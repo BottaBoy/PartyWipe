@@ -40,6 +40,8 @@ export class Store {
     const now = Date.now(); return this.db.transaction(() => { const id = Number(this.db.prepare('INSERT INTO users(name,key,pass,role,created,seen) VALUES(?,?,?,?,?,?)').run(name, nameKey(name), pass, role, now, now).lastInsertRowid); for (const h of role === 'admin' ? HERO_IDS : BASE_HEROES) this.unlock(id, h); if (role === 'admin') this.db.prepare('UPDATE users SET slots=6 WHERE id=?').run(id); return this.user(id)!; })();
   }
   unlock = (id: number, h: HeroId) => this.db.prepare('INSERT OR IGNORE INTO heroes(user,hero) VALUES(?,?)').run(id, h).changes > 0;
+  /** Un administrateur a tous les héros. Appelé à chaque démarrage : ceux d'une nouvelle version arrivent donc tout seuls. */
+  unlockAdmins = () => this.db.transaction(() => { for (const { id } of this.db.prepare("SELECT id FROM users WHERE role='admin'").all() as { id: number }[]) for (const h of HERO_IDS) this.unlock(id, h); })();
   give = (id: number, it: Item) => Number(this.db.prepare('INSERT INTO items(user,tpl,r,at) VALUES(?,?,?,?)').run(id, it.tpl, it.r, Date.now()).lastInsertRowid);
   profile(id: number) {
     const u = this.user(id)!; let settings: Record<string, unknown> = {}; try { settings = JSON.parse(u.settings); } catch { /* réglages illisibles : valeurs de départ */ }

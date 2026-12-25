@@ -131,6 +131,9 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Le démoniste paie ses attaques en points de vie et en reprend sur les ennemis vaincus. Il ne se trouve ni dans les coffres ni dans les cages : on le gagne à la première victoire sur Belzé Ki Buth, pour tous les joueurs de la partie.
 - Robot : débutant à 2 héros, 4 à 7 minutes selon l'équipe. Équipe de 6 héros entraînés : 15 min 27 avec les anciens, 13 min 57 avec les nouveaux.
 
+## Livré : V1.5.1 (25/12/2026)
+- Un compte administrateur a tous les héros, y compris ceux des prochaines versions : le serveur les lui donne à chaque démarrage.
+
 ## Plus tard
 L'arcaniste, nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.
 

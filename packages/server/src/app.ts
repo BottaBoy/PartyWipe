@@ -15,7 +15,7 @@ import { Hub } from './rooms';
 declare module 'fastify' { interface FastifyInstance { store: Store; conf: Config; hub: Hub } interface FastifyRequest { uid: number | null } }
 export async function buildApp(conf: Config, log = false): Promise<FastifyInstance> {
   const app = Fastify({ logger: log ? { level: 'warn' } : false, trustProxy: '127.0.0.1', bodyLimit: 64 * 1024 }), db = openDb(conf.data);
-  app.decorate('store', new Store(db)); app.decorate('conf', conf); app.decorate('hub', new Hub(app.store, (m) => app.log.warn(m), conf.data === ':memory:' ? null : path.join(conf.data, 'salons.json'))); app.decorateRequest('uid', null);
+  app.decorate('store', new Store(db)); app.store.unlockAdmins(); app.decorate('conf', conf); app.decorate('hub', new Hub(app.store, (m) => app.log.warn(m), conf.data === ':memory:' ? null : path.join(conf.data, 'salons.json'))); app.decorateRequest('uid', null);
   await app.register(cookie); await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute', allowList: (q) => !q.url.startsWith('/api/') }); await app.register(websocket, { options: { maxPayload: 16 * 1024, perMessageDeflate: { threshold: 700, zlibDeflateOptions: { level: 3 } } } });
   // toute écriture exige un en-tête que seul notre page envoie : un autre site ne peut pas agir à la place du joueur
   app.addHook('onRequest', async (q, r) => { if (q.method !== 'GET' && q.method !== 'HEAD' && q.headers['x-party-wipe'] !== '1') return r.code(403).send({ error: 'Requête refusée.' }); });

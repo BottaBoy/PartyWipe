@@ -7,4 +7,4 @@ export * from './events';
 export * from './donjon';
 export * from './snap';
 export * from './rng';
-export const VERSION = '1.5.0';
+export const VERSION = '1.5.1';
