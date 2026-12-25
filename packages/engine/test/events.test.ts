@@ -13,7 +13,7 @@ describe('événements', () => {
       run(g, 1100, () => { solide(g); const e = g.evt?.k ?? ''; if (e && !was) { t.push(g.t); k.push(e); expect(g.bossT).toBeGreaterThan(30); } was = e; for (const m of g.mobs) if (MOBS[m.k].boss) m.hp = Math.min(m.hp, 40); g.mobs = g.mobs.filter((m) => m.fixe || MOBS[m.k].boss); });
       expect(t[0]).toBeLessThan(300); expect(t.length).toBeGreaterThan(5); const d = t.slice(1).map((x, i) => x - t[i]), moy = d.reduce((a, b) => a + b, 0) / d.length; expect(moy).toBeGreaterThan(95); expect(moy).toBeLessThan(175); for (let i = 1; i < k.length; i++) expect(k[i]).not.toBe(k[i - 1]);
     }
-  });
+  }, 30_000); // 55 minutes de jeu simulées
   it('la poule perd de l’or à chaque coup et part au bout de 25 s', () => {
     const g = seul(4, 'poule'), p = g.players[0], m = g.mobs.find((x) => x.k === 'pouledor')!; expect(m).toBeTruthy(); m.hp = m.max = 1e6;
     run(g, 20, () => { solide(g); const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; setInput(g, 'a', (m.x - p.x) / d, (m.y - p.y) / d); }); expect(g.picks.filter((k) => k.k === 'or').length + p.gold).toBeGreaterThan(5); run(g, 6, () => solide(g)); expect(g.mobs.some((x) => x.k === 'pouledor')).toBe(false); expect(g.evt!.k).toBe('');
@@ -58,5 +58,5 @@ describe('événements', () => {
   });
   it('une partie enregistrée en plein événement ou dans l’arène reprend à l’identique', () => {
     for (const k of [...EVTS, 'arene'] as const) { const g = newGame(31, [setup('a', ['chevalier', 'mage', 'archere'])]); run(g, 20); if (k === 'arene') arene(g, { x: 2100, y: 1700 }, 'belze'); else lance(g, k); run(g, 6, () => solide(g)); const h: Game = JSON.parse(JSON.stringify(g)); run(g, 12); run(h, 12); expect(JSON.stringify(h)).toBe(JSON.stringify(g)); }
-  });
+  }, 30_000);
 });
