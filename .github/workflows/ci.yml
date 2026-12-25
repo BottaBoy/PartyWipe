@@ -39,3 +39,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "captures-${{ matrix.ecran }}-${{ matrix.partie }}", path: captures, retention-days: 7, if-no-files-found: ignore }
+  plusieurs:
+    name: À plusieurs (${{ matrix.essai.nom }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        essai:
+          - { nom: rejouer 1, outil: rejouer, morceau: "1" }
+          - { nom: rejouer 2, outil: rejouer, morceau: "2" }
+          - { nom: héros, outil: duo-heros, morceau: "" }
+    env: { MORCEAU: "${{ matrix.essai.morceau }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx tsx tools/${{ matrix.essai.outil }}.mts

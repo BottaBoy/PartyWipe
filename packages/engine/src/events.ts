@@ -1,5 +1,5 @@
 // Événements au hasard : poule aux œufs d'or, héros en cage, œuf de dragon, autel maudit et son arène, tombes agitées, procession d'escargots.
-import { ALLURE, HEROES, HERO_IDS, MOBS, type HeroId, type MobId, type ShotKind } from './data';
+import { ALLURE, HEROES, HEROS_COFFRES, MOBS, type HeroId, type MobId, type ShotKind } from './data';
 import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLine, nextFoe, openChest, rollItem, speedOf, strike, worldOf, zone, type Game, type Hero, type Item, type Mob, type Party, type Pick, type Shot, type Zone } from './game';
 import { cocon, type Donjon, type DonjonId } from './donjon';
 import { SIZE, type World } from './map';
@@ -64,7 +64,7 @@ export function evenements(g: Game): void {
 /** Démarre un événement, au hasard ou choisi (essais de l'admin). Il remplace celui en cours. */
 export function lance(g: Game, id?: EvtId): boolean {
   if (g.lieu || g.over) return false; const e = (g.evt ??= newEvt(0)), act = up(g); if (!act.length) return false; if (e.k) { for (const m of ofKind(g, 'pouledor', 'tombeau')) m.hp = 0; fin(g); }
-  const libres = HERO_IDS.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = EVTS.filter((k) => k !== e.last && (k !== 'cage' || libres.length)), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
+  const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = EVTS.filter((k) => k !== e.last && (k !== 'cage' || libres.length)), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
   const p = pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: between(g, 105, 140), par: -1, s: 0 });
   if (k === 'poule') { const q = coin(g, p, 190, 250, 40); const m = addMob(g, 'pouledor', q.x, q.y); m.fixe = true; fx(g, 'apparait', q.x, q.y); }
   if (k === 'cage') { const c = coin(g, p, 400, 520, 120), nb = 5 + Math.min(4, Math.floor(min / 3)) + n; chose(g, 'cage', c.x, c.y, { hero: pick(g, libres) }); for (let i = 0; i < nb; i++) { const a = i / nb * 6.283 + .4, m = addMob(g, 'geolier', c.x + Math.cos(a) * 66, c.y + Math.sin(a) * 50); m.fixe = m.dort = true; m.face = Math.cos(a) > 0 ? 1 : -1; } }

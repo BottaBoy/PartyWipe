@@ -1,27 +1,36 @@
 // Données du jeu : héros, attaques, passifs, monstres, objets. Les réglages d'équilibrage sont ici.
-export type HeroId = 'chevalier' | 'archere' | 'mage' | 'berserk' | 'pretre' | 'necro';
+export type HeroId = 'chevalier' | 'archere' | 'mage' | 'berserk' | 'pretre' | 'necro' | 'demoniste' | 'voleuse' | 'artificier' | 'paladine' | 'druide' | 'barde';
 export type Role = 'tank' | 'melee' | 'tireur' | 'soutien';
-/** Bonus en proportion (0,15 = +15 %), sauf `armure` (points), `regen` (PV par seconde) et `esquive`, `crit` (chance) */
-export interface Mods { pv: number; force: number; cadence: number; portee: number; vitesse: number; armure: number; crit: number; or: number; exp: number; soin: number; sorts: number; regen: number; reveil: number; aimant: number; esquive: number }
+/** Bonus en proportion (0,15 = +15 %), sauf `armure` (points), `regen` (PV par seconde) et `esquive`, `crit` (chance). `invoc` : vie et dégâts des squelettes, démons et tourelles. `recharge` : attaques actives prêtes plus tôt. */
+export interface Mods { pv: number; force: number; cadence: number; portee: number; vitesse: number; armure: number; crit: number; or: number; exp: number; soin: number; sorts: number; regen: number; reveil: number; aimant: number; esquive: number; invoc: number; recharge: number }
 export type Mod = keyof Mods;
-export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0 });
+export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
-export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; histoire: string }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil';
+export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId }
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note';
 
 export const HEROES: Record<HeroId, HeroDef> = {
-  chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'] },
-  archere: { id: 'archere', nom: 'Fléchette', classe: 'Archère', role: 'tireur', roleNom: 'Tire de loin', mot: 'Vise le genou, touche l’épaule', histoire: 'N’a jamais raté une vache dans un couloir. On lui a repris la vache.', pv: 105, force: 13, cadence: .72, portee: 235, armure: 0, attire: .9, shot: 'fleche', skills: ['tir', 'pluie', 'filet'], visibles: ['couronne', 'fleches', 'ronces', 'gobelin'] },
-  mage: { id: 'mage', nom: 'Pyrus', classe: 'Mage', role: 'tireur', roleNom: 'Brûle des groupes', mot: 'A déjà brûlé trois tavernes', histoire: 'La quatrième taverne lui fait payer d’avance.', pv: 90, force: 17, cadence: 1.25, portee: 205, armure: 0, attire: .9, shot: 'flamme', skills: ['feu', 'gel', 'foudre'], visibles: ['chapeau', 'baton', 'braises', 'cranes'] },
-  berserk: { id: 'berserk', nom: 'Gudrun la Calme', classe: 'Berserk', role: 'melee', roleNom: 'Frappe fort de près', mot: 'N’est pas calme', histoire: 'A suivi un stage de méditation. Le stage est fermé.', pv: 175, force: 25, cadence: .95, portee: 70, armure: 2, attire: 1.1, skills: ['rage', 'saut', 'cri'], visibles: ['chapeau', 'hache', 'braises', 'gobelin'] },
-  pretre: { id: 'pretre', nom: 'Frère Tisane', classe: 'Prêtre', role: 'soutien', roleNom: 'Soigne l’équipe', mot: 'Soigne tout à la camomille', histoire: 'Le roi avait une jambe cassée. Maintenant il a une jambe cassée et il dort bien.', pv: 120, force: 9, cadence: 1.15, portee: 180, armure: 0, attire: .8, shot: 'goutte', skills: ['the', 'benediction', 'ebouillante'], visibles: ['aureole', 'theiere', 'vapeur', 'theieres'] },
-  necro: { id: 'necro', nom: 'Mortimer', classe: 'Nécromancien', role: 'soutien', roleNom: 'Lève des squelettes', mot: 'Parle surtout à des squelettes', histoire: 'Les squelettes ne répondent pas. C’est ce qu’il aime chez eux.', pv: 100, force: 12, cadence: 1.1, portee: 195, armure: 0, attire: .8, shot: 'crane', skills: ['releve', 'malediction', 'drain'], visibles: ['aureole', 'cranegeant', 'brume', 'cranes'] },
+  chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
+  archere: { id: 'archere', nom: 'Fléchette', classe: 'Archère', role: 'tireur', roleNom: 'Tire de loin', mot: 'Vise le genou, touche l’épaule', histoire: 'N’a jamais raté une vache dans un couloir. On lui a repris la vache.', pv: 105, force: 13, cadence: .72, portee: 235, armure: 0, attire: .9, shot: 'fleche', skills: ['tir', 'pluie', 'filet'], visibles: ['bandeau', 'fleches', 'chaussons', 'rebond'], stats: ['biceps', 'cafe', 'oeil'] },
+  mage: { id: 'mage', nom: 'Pyrus', classe: 'Mage', role: 'tireur', roleNom: 'Brûle des groupes', mot: 'A déjà brûlé trois tavernes', histoire: 'La quatrième taverne lui fait payer d’avance.', pv: 90, force: 17, cadence: 1.25, portee: 205, armure: 0, attire: .9, shot: 'flamme', skills: ['feu', 'gel', 'foudre'], visibles: ['chapeau', 'baton', 'braises', 'flammeches'], stats: ['biceps', 'cafe', 'oeil', 'grimoire'] },
+  berserk: { id: 'berserk', nom: 'Gudrun la Calme', classe: 'Berserk', role: 'melee', roleNom: 'Frappe fort de près', mot: 'N’est pas calme', histoire: 'A suivi un stage de méditation. Le stage est fermé.', pv: 175, force: 25, cadence: .95, portee: 70, armure: 2, attire: 1.1, skills: ['rage', 'saut', 'cri'], visibles: ['chapeau', 'hache', 'braises', 'gobelin'], stats: ['os', 'biceps', 'cafe', 'oeil'] },
+  pretre: { id: 'pretre', nom: 'Frère Tisane', classe: 'Prêtre', role: 'soutien', roleNom: 'Soigne l’équipe', mot: 'Soigne tout à la camomille', histoire: 'Le roi avait une jambe cassée. Maintenant il a une jambe cassée et il dort bien.', pv: 120, force: 9, cadence: 1.15, portee: 180, armure: 0, attire: .8, shot: 'goutte', skills: ['the', 'benediction', 'ebouillante'], visibles: ['aureole', 'theiere', 'vapeur', 'theieres'], stats: ['os', 'grimoire', 'cafe'] },
+  necro: { id: 'necro', nom: 'Mortimer', classe: 'Nécromancien', role: 'soutien', roleNom: 'Lève des squelettes', mot: 'Parle surtout à des squelettes', histoire: 'Les squelettes ne répondent pas. C’est ce qu’il aime chez eux.', pv: 100, force: 12, cadence: 1.1, portee: 195, armure: 0, attire: .8, shot: 'crane', skills: ['releve', 'malediction', 'drain'], visibles: ['couronneos', 'cranegeant', 'brume', 'cranes'], stats: ['biceps', 'cafe', 'grimoire'] },
+  voleuse: { id: 'voleuse', nom: 'Violette Sans-Bruit', classe: 'Voleuse', role: 'melee', roleNom: 'Vise les plus gros', mot: 'La reine du braquage au royaume des sourds', histoire: 'A cambriolé le même château douze fois. Le roi lui laisse la clé sous le paillasson.', pv: 140, force: 14, cadence: 0.52, portee: 60, armure: 1, attire: 0.8, skills: ['dos', 'danse', 'fumigene'], visibles: ['capuche', 'surin', 'clous', 'couverts'], stats: ['biceps', 'cafe', 'oeil'], esquive: .12 },
+  artificier: { id: 'artificier', nom: 'Barnabé Oups', classe: 'Artificier', role: 'tireur', roleNom: 'Tourelles et explosions', mot: 'A définitivement un permis pour ça', histoire: 'Le permis est en trois morceaux. Le bureau qui les donne aussi.', pv: 115, force: 14, cadence: 1.3, portee: 215, armure: 0, attire: 0.9, shot: 'bombe', skills: ['tourelle', 'mines', 'baril'], visibles: ['casque', 'calibre', 'braises', 'boulons'], stats: ['biceps', 'grimoire', 'outils'] },
+  paladine: { id: 'paladine', nom: 'Dame Vertu', classe: 'Paladine', role: 'tank', roleNom: 'Encaisse et soigne', mot: 'A fait vœu de silence, et en parle beaucoup', histoire: 'Elle a aussi fait vœu de modestie. Elle le tient mieux que tout le monde.', pv: 210, force: 15, cadence: 1.1, portee: 64, armure: 4, attire: 1.8, skills: ['terresainte', 'hardi', 'jugement'], visibles: ['aureole', 'marteau', 'lumiere', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
+  druide: { id: 'druide', nom: 'Père Racine', classe: 'Druide', role: 'soutien', roleNom: 'Soigne et devient ours', mot: 'Prend racine dès qu’on l’attend', histoire: 'Se change en ours depuis vingt ans. Se rechange en homme depuis seulement dix-neuf.', pv: 140, force: 12, cadence: 1.0, portee: 185, armure: 1, attire: 0.9, shot: 'feuille', skills: ['ours', 'seve', 'racines'], visibles: ['bois', 'gland', 'ronces', 'abeilles'], stats: ['os', 'grimoire', 'fourrure'] },
+  barde: { id: 'barde', nom: 'Fanfaron Bémol', classe: 'Barde', role: 'soutien', roleNom: 'Pousse toute l’équipe', mot: 'Joue faux, mais très fort', histoire: 'Interdit de chanson dans quatre royaumes. Le cinquième n’a pas encore entendu parler de lui.', pv: 118, force: 14, cadence: 0.95, portee: 190, armure: 0, attire: 0.8, shot: 'note', skills: ['ritournelle', 'bis', 'berceuse'], visibles: ['plumet', 'luth', 'tempo', 'notes'], stats: ['os', 'cafe', 'grimoire'] },
+  demoniste: { id: 'demoniste', nom: 'Maître Clause', classe: 'Démoniste', role: 'tireur', roleNom: 'Paie en points de vie', mot: 'A lu les petites lignes trop tard', histoire: 'A signé pour la puissance absolue. En dessous, en tout petit : « prélevée chaque mois ».', pv: 125, force: 18, cadence: 1.2, portee: 205, armure: 0, attire: 0.9, shot: 'malefice', skills: ['diablotin', 'portail', 'demon'], visibles: ['cornes', 'fourche', 'braises', 'cranes'], stats: ['biceps', 'grimoire', 'clause'], via: 'belze' },
 };
 export const HERO_IDS = Object.keys(HEROES) as HeroId[];
 export const BASE_HEROES: HeroId[] = ['chevalier', 'archere', 'mage'];
+/** Ceux qu'on trouve dans les coffres et les cages */
+export const HEROS_COFFRES: HeroId[] = HERO_IDS.filter((h) => !HEROES[h].via);
 export const MAX_HEROES = 6, MAX_PLAYERS = 6, RESPAWN = 20, MAX_SKILL_LVL = 5, MAX_PASSIVE_LVL = 5;
 
-export type SkillId = 'garde' | 'charge' | 'cloche' | 'tir' | 'pluie' | 'filet' | 'feu' | 'gel' | 'foudre' | 'rage' | 'saut' | 'cri' | 'the' | 'benediction' | 'ebouillante' | 'releve' | 'malediction' | 'drain';
+export type SkillId = 'garde' | 'charge' | 'cloche' | 'tir' | 'pluie' | 'filet' | 'feu' | 'gel' | 'foudre' | 'rage' | 'saut' | 'cri' | 'the' | 'benediction' | 'ebouillante' | 'releve' | 'malediction' | 'drain'
+  | 'diablotin' | 'portail' | 'demon' | 'dos' | 'danse' | 'fumigene' | 'tourelle' | 'mines' | 'baril' | 'terresainte' | 'hardi' | 'jugement' | 'ours' | 'seve' | 'racines' | 'ritournelle' | 'bis' | 'berceuse';
 export interface SkillDef { id: SkillId; hero: HeroId; nom: string; cd: number; reach: number; texte: string; blague: string; besoin: 'ennemi' | 'blesse' | 'mort' }
 const S = (id: SkillId, hero: HeroId, nom: string, cd: number, reach: number, texte: string, blague: string, besoin: SkillDef['besoin'] = 'ennemi'): SkillDef => ({ id, hero, nom, cd, reach, texte, blague, besoin });
 export const SKILLS: Record<SkillId, SkillDef> = {
@@ -40,14 +49,33 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   the: S('the', 'pretre', 'Tisane', 10, 220, 'Soigne toute l’équipe.', 'Camomille, miel, et on n’en parle plus.', 'blesse'),
   benediction: S('benediction', 'pretre', 'Bénédiction', 15, 220, 'L’équipe et les alliés proches frappent plus fort.', 'Valable aussi sur le pain.'),
   ebouillante: S('ebouillante', 'pretre', 'Eau bouillante', 10, 210, 'Laisse une flaque brûlante.', 'Infuser trois minutes.'),
-  releve: S('releve', 'necro', 'Relève-toi', 14, 260, 'Appelle deux squelettes amis.', 'Ils avaient piscine.'),
+  releve: S('releve', 'necro', 'Relève-toi', 14, 260, 'Appelle des squelettes amis. Plus nombreux et plus forts à chaque niveau.', 'Ils avaient piscine.'),
   malediction: S('malediction', 'necro', 'Malédiction', 13, 230, 'Les ennemis touchés subissent plus de dégâts.', 'Et leurs tartines tombent mal.'),
   drain: S('drain', 'necro', 'Siphon', 10, 200, 'Vole la vie de trois ennemis.', 'Avec une paille.'),
+  diablotin: S('diablotin', 'demoniste', 'Diablotin', 9, 290, 'Un petit démon fonce sur l’ennemi et explose.', 'Il est payé à la mission.'),
+  portail: S('portail', 'demoniste', 'Portail', 14, 260, 'Aspire les ennemis en un seul point.', 'Sens unique. C’était écrit en petit.'),
+  demon: S('demon', 'demoniste', 'Invocation', 24, 270, 'Un démon reste sur place 15 s et lance des boules de feu.', 'Il facture aussi le déplacement.'),
+  dos: S('dos', 'voleuse', 'Dans le dos', 8, 240, 'Apparaît derrière le plus gros et frappe très fort.', '« Surprise ! », dit-elle. Trop tôt.'),
+  danse: S('danse', 'voleuse', 'Danse des dagues', 8, 150, 'Lance des dagues tout autour d’elle.', 'Le ramassage n’est pas compris.'),
+  fumigene: S('fumigene', 'voleuse', 'Fumigène', 15, 150, 'Toute l’équipe esquive dans la fumée. Les ennemis ralentissent.', 'Elle tousse. Tout le monde l’entend.'),
+  tourelle: S('tourelle', 'artificier', 'Tourelle', 15, 250, 'Pose une tourelle qui tire toute seule.', 'Elle reconnaît les amis. En général.'),
+  mines: S('mines', 'artificier', 'Mines', 11, 190, 'Sème des mines qui explosent au passage.', 'Il a noté où. Puis perdu la note.'),
+  baril: S('baril', 'artificier', 'Baril farceur', 14, 240, 'Attire les ennemis, puis explose.', 'Marqué « fromage » sur le côté.'),
+  terresainte: S('terresainte', 'paladine', 'Terre sainte', 14, 150, 'Une zone de lumière soigne l’équipe et brûle les ennemis pendant 5 s.', 'Merci de s’essuyer les pieds.'),
+  hardi: S('hardi', 'paladine', 'Hardis !', 15, 190, 'Toute l’équipe gagne de l’armure.', 'Son vœu de silence a une exception.'),
+  jugement: S('jugement', 'paladine', 'Jugement', 10, 230, 'Un marteau tombe du ciel. Plus fort sur les blessés.', 'Pas d’appel possible.'),
+  ours: S('ours', 'druide', 'Forme d’ours', 14, 190, 'Charge et devient ours 3 s : plus solide, frappe tout devant lui.', 'Ne pas lui proposer de miel.'),
+  seve: S('seve', 'druide', 'Sève', 11, 220, 'Soigne toute l’équipe petit à petit.', 'Colle un peu.', 'blesse'),
+  racines: S('racines', 'druide', 'Racines', 12, 250, 'Cloue les ennemis au sol 1 s et les blesse un peu.', 'Il leur a pourtant demandé gentiment.'),
+  ritournelle: S('ritournelle', 'barde', 'Ritournelle', 14, 230, 'Toute l’équipe marche et attaque plus vite.', 'Impossible à oublier. Hélas.'),
+  bis: S('bis', 'barde', 'Bis !', 19, 230, 'Les autres attaques de l’équipe se rechargent plus tôt.', 'Personne ne l’avait demandé.'),
+  berceuse: S('berceuse', 'barde', 'Berceuse', 16, 140, 'Endort les ennemis proches, qui prennent plus de dégâts.', 'Le barde bâille aussi.'),
 };
 
 export type Slot = 'tete' | 'main' | 'pieds' | 'autour';
 export type PassiveId = 'couronne' | 'chapeau' | 'aureole' | 'epee' | 'hache' | 'fleches' | 'baton' | 'theiere' | 'cranegeant' | 'ronces' | 'braises' | 'vapeur' | 'brume' | 'gobelin' | 'ecus' | 'cranes' | 'theieres'
-  | 'os' | 'biceps' | 'cafe' | 'oeil' | 'cotte' | 'bottes' | 'aimant' | 'reveil';
+  | 'bandeau' | 'chaussons' | 'rebond' | 'flammeches' | 'couronneos' | 'cornes' | 'fourche' | 'capuche' | 'surin' | 'clous' | 'couverts' | 'casque' | 'calibre' | 'boulons' | 'marteau' | 'lumiere' | 'bois' | 'gland' | 'abeilles' | 'plumet' | 'luth' | 'tempo' | 'notes'
+  | 'grimoire' | 'clause' | 'outils' | 'fourrure' | 'os' | 'biceps' | 'cafe' | 'oeil' | 'cotte' | 'bottes' | 'aimant' | 'reveil';
 export interface PassiveDef { id: PassiveId; nom: string; slot?: Slot; equipe?: boolean; effet: string; blague: string; mods?: Partial<Mods> }
 const PV = (id: PassiveId, nom: string, slot: Slot, effet: string, blague: string, mods?: Partial<Mods>): PassiveDef => ({ id, nom, slot, effet, blague, mods });
 export const PASSIVES: Record<PassiveId, PassiveDef> = {
@@ -68,6 +96,33 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
   ecus: PV('ecus', 'Écus volants', 'autour', 'Bloquent des coups', 'Ils ont leur propre syndicat.', { esquive: .1 }),
   cranes: PV('cranes', 'Crânes bavards', 'autour', 'Cognent en tournant', 'Sujet du jour : la météo.'),
   theieres: PV('theieres', 'Théières volantes', 'autour', 'Ébouillantent en tournant', 'Le service est un peu sec.'),
+  bandeau: PV('bandeau', 'Bandeau de championne', 'tete', 'Critiques +7 %, attaque 5 % plus vite', 'Championne du village. Trois habitants.', { crit: .07, cadence: .05 }),
+  chaussons: PV('chaussons', 'Chaussons de course', 'pieds', 'Attaque 10 % plus vite', 'Elle court même assise.', { cadence: .1 }),
+  rebond: PV('rebond', 'Flèches élastiques', 'autour', 'Ses flèches rebondissent sur 1 ennemi de plus', 'Volées à un marchand de bretelles.'),
+  flammeches: PV('flammeches', 'Flammèches apprivoisées', 'autour', 'Brûlent en tournant', 'Elles répondent à leur nom. En crépitant.'),
+  couronneos: PV('couronneos', 'Couronne d’os', 'tete', 'Squelettes : vie et dégâts +22 %', 'Élu roi à l’unanimité des os.', { invoc: .22 }),
+  cornes: PV('cornes', 'Cornes de location', 'tete', 'Attaques actives +10 %, démon : vie et dégâts +12 %', 'À rendre propres avant minuit.', { sorts: .1, invoc: .12 }),
+  fourche: PV('fourche', 'Fourche trop pointue', 'main', 'Dégâts +16 %', 'Très bien aussi pour le foin.', { force: .16 }),
+  capuche: PV('capuche', 'Capuche discrète', 'tete', 'Esquive +5 %, critiques +5 %', 'Avec un grelot au bout.', { esquive: .05, crit: .05 }),
+  surin: PV('surin', 'Dague de trop', 'main', 'Dégâts +10 %, attaque 6 % plus vite', 'Une par jour. Deux le dimanche.', { force: .1, cadence: .06 }),
+  clous: PV('clous', 'Clous de tapissier', 'pieds', 'Piquent et ralentissent autour', 'Le tapissier les cherche encore.'),
+  couverts: PV('couverts', 'Couverts volants', 'autour', 'Tranchent en tournant', 'L’argenterie du roi. Elle compte la rendre.'),
+  casque: PV('casque', 'Casque de chantier', 'tete', 'Vie +8 %, attaques actives +12 %', 'Obligatoire, sous peine de boum.', { pv: .08, sorts: .12 }),
+  calibre: PV('calibre', 'Gros calibre', 'main', 'Explosions 10 % plus larges, dégâts +12 %', 'Le recul est compris. Dans les deux sens.', { force: .12 }),
+  boulons: PV('boulons', 'Boulons en trop', 'autour', 'Cognent en tournant', 'Il en restait après le montage. Mauvais signe.'),
+  marteau: PV('marteau', 'Marteau trop lourd', 'main', 'Dégâts +15 %, portée +12 %', 'Elle l’a béni. Il n’a pas remercié.', { force: .15, portee: .12 }),
+  lumiere: PV('lumiere', 'Pas de lumière', 'pieds', 'Soigne l’équipe et brûle les ennemis autour', 'Pratique pour lire au lit.'),
+  bois: PV('bois', 'Bois de cerf', 'tete', 'Soins +20 %, attaques actives +8 %', 'Passe les portes de profil.', { soin: .2, sorts: .08 }),
+  gland: PV('gland', 'Gland de compétition', 'main', 'Dégâts +14 %, soins +10 %', 'Un écureuil a porté plainte.', { force: .14, soin: .1 }),
+  abeilles: PV('abeilles', 'Abeilles du quartier', 'autour', 'Piquent en tournant', 'Font aussi du miel. Jamais au bon moment.'),
+  plumet: PV('plumet', 'Chapeau à plume', 'tete', 'Chansons 10 % plus longues', 'L’oiseau réclame des droits d’auteur.'),
+  luth: PV('luth', 'Luth désaccordé', 'main', 'Dégâts +15 %, attaques actives +8 %', 'Accordé une fois, en 1204.', { force: .15, sorts: .08 }),
+  tempo: PV('tempo', 'Pied qui tape', 'pieds', 'Blesse et repousse autour, en rythme', 'Toujours un peu en avance.'),
+  notes: PV('notes', 'Notes perdues', 'autour', 'Cognent en tournant', 'Il manque le si. Personne n’ose le dire.'),
+  grimoire: { id: 'grimoire', nom: 'Grimoire annoté', effet: 'Attaques actives prêtes 7 % plus tôt', blague: 'Les notes en marge sont pires que le texte.', mods: { recharge: .07 } },
+  clause: { id: 'clause', nom: 'Petites lignes', effet: 'Rend plus de vie par ennemi vaincu', blague: 'Illisibles sans loupe. C’est le but.' },
+  outils: { id: 'outils', nom: 'Boîte à outils', effet: 'Tourelle et baril : vie et dégâts +20 %', blague: 'Il manque la clé de douze.', mods: { invoc: .2 } },
+  fourrure: { id: 'fourrure', nom: 'Fourrure d’hiver', effet: 'Ours : 0,4 s de plus et dégâts +12 %', blague: 'Lavage à la main. Pas la tienne.' },
   os: { id: 'os', nom: 'Crâne épais', effet: 'Vie +18 %', blague: 'Rien n’y entre, rien n’en sort.', mods: { pv: .18 } },
   biceps: { id: 'biceps', nom: 'Gros bras', effet: 'Dégâts +14 %', blague: 'Surtout le gauche.', mods: { force: .14 } },
   cafe: { id: 'cafe', nom: 'Café serré', effet: 'Attaque 12 % plus vite', blague: 'N’a pas dormi depuis la Toussaint.', mods: { cadence: .12 } },
@@ -77,7 +132,6 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
   aimant: { id: 'aimant', nom: 'Poches profondes', equipe: true, effet: 'Toute l’équipe : ramasse de plus loin', blague: 'On y a retrouvé un voisin.', mods: { aimant: .35 } },
   reveil: { id: 'reveil', nom: 'Coq de combat', equipe: true, effet: 'Retour des héros 15 % plus rapide', blague: 'Chante à l’aube et pendant les enterrements.', mods: { reveil: .15 } },
 };
-export const STATS: PassiveId[] = ['os', 'biceps', 'cafe', 'oeil', 'cotte'];
 export const EQUIPE: PassiveId[] = ['bottes', 'aimant', 'reveil'];
 
 export type MobId = 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon'
@@ -169,7 +223,7 @@ const NUM = (n: number) => `${n > 0 ? '+' : '−'}${String(Math.abs(Math.round(n
 export const MOD_NOM: Record<Mod, (v: number) => string> = {
   pv: (v) => `Vie ${PCT(v)}`, force: (v) => `Dégâts ${PCT(v)}`, cadence: (v) => `Vitesse d’attaque ${PCT(v)}`, portee: (v) => `Portée ${PCT(v)}`, vitesse: (v) => `Vitesse ${PCT(v)}`,
   armure: (v) => `Armure ${NUM(v)}`, crit: (v) => `Coups critiques ${PCT(v)}`, or: (v) => `Or ${PCT(v)}`, exp: (v) => `Expérience ${PCT(v)}`, soin: (v) => `Soins ${PCT(v)}`, sorts: (v) => `Attaques actives ${PCT(v)}`,
-  regen: (v) => `${NUM(v)} PV par seconde`, reveil: (v) => `Retour plus rapide ${PCT(v)}`, aimant: (v) => `Ramassage ${PCT(v)}`, esquive: (v) => `Coups bloqués ${PCT(v)}`,
+  regen: (v) => `${NUM(v)} PV par seconde`, reveil: (v) => `Retour plus rapide ${PCT(v)}`, aimant: (v) => `Ramassage ${PCT(v)}`, esquive: (v) => `Coups bloqués ${PCT(v)}`, invoc: (v) => `Renforts ${PCT(v)}`, recharge: (v) => `Attaques actives prêtes plus tôt ${PCT(v)}`,
 };
 export const modsText = (m: Partial<Mods>) => (Object.entries(m) as [Mod, number][]).map(([k, v]) => MOD_NOM[k](v)).join(', ');
 

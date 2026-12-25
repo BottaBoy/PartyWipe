@@ -12,3 +12,7 @@ export const L: (d: string, c?: string, w?: number) => string;
 export const FIG: Record<string, () => string>;
 export const PIG: Record<string, string>;
 export const K: string, LA: string, VE: string, OR: string, VT: string, PA: string, BC: string, MA: string;
+export const bean: (c: string, w?: number, h?: number) => string;
+export const shade: (w?: number, h?: number) => string;
+export const feet: (c: string) => string;
+export const hand: (x: number, y: number, c: string) => string;

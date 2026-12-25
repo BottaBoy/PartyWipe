@@ -114,10 +114,25 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Taupe blindée, nouvel ennemi classique dès 2 min 30 : 190 points de vie, armure 3, lente. Ni recul, ni ralentissement, ni gel, ni filet. Seule la Cloche l'assomme. Elle ne vient ni en vague ni en version élite.
 - La barre de vie des boss affiche leurs points de vie en chiffres.
 
-Demandé ensuite : quatre nouveaux héros, dont un démoniste qui ne se gagne qu'en battant Belzé Ki Buth. Proposition faite, choix attendu avant de coder.
+## Livré : V1.5.0 (25/12/2026), six héros et rejouer sur téléphone
+- **Rejouer** : le bouton « Lancer la partie » ou « Je suis prêt » est maintenant sur toutes les pages, pas seulement dans le salon. Un téléphone en veille à la fin d'une partie retrouve ses résultats et le salon au réveil. En salon à plusieurs, on garde sa place 2 minutes hors ligne au lieu de 45 secondes.
+- **Bonus par classe** : chaque héros a sa liste de bonus, visibles et discrets. L'archère n'a plus d'armure ni de vie en plus : dégâts, vitesse d'attaque et flèches qui rebondissent. Le nécromancien renforce la vie, les dégâts et le nombre de ses squelettes, et ne soigne plus.
+- **Six héros** (12 en tout) :
+
+| Héros | Attaque de départ | En carte |
+|---|---|---|
+| Violette Sans-Bruit, voleuse | Dans le dos | Danse des dagues, Fumigène |
+| Barnabé Oups, artificier | Tourelle | Mines, Baril farceur |
+| Dame Vertu, paladine | Terre sainte (5 s, soigne et blesse) | Hardis (armure de l'équipe), Jugement |
+| Père Racine, druide | Forme d'ours (3 s) | Sève (soin sur la durée), Racines |
+| Fanfaron Bémol, barde | Ritournelle (marche et attaque plus vite) | Bis ! (les autres attaques reviennent plus tôt), Berceuse (endort) |
+| Maître Clause, démoniste | Diablotin | Portail, Invocation (un démon sur place, 15 s) |
+
+- Le démoniste paie ses attaques en points de vie et en reprend sur les ennemis vaincus. Il ne se trouve ni dans les coffres ni dans les cages : on le gagne à la première victoire sur Belzé Ki Buth, pour tous les joueurs de la partie.
+- Robot : débutant à 2 héros, 4 à 7 minutes selon l'équipe. Équipe de 6 héros entraînés : 15 min 27 avec les anciens, 13 min 57 avec les nouveaux.
 
 ## Plus tard
-Les 5 autres héros (paladin, voleur, druide, artificier, arcaniste), nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.
+L'arcaniste, nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.
 
 ## Technique
 - Solo calculé sur l'appareil. À plusieurs, le serveur fait foi et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.

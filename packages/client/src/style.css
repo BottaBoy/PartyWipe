@@ -52,7 +52,7 @@ label{display:block}
 .bdg{position:absolute;top:3px;left:calc(50% + 9px);background:var(--vif);color:#fff;border:2px solid var(--k);border-radius:20px;min-width:23px;font-size:14px;line-height:19px;padding:0 4px}
 .dock{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:10;display:flex;flex-direction:column;align-items:center}.dock.mini .btn.big{min-height:50px;font-size:19px}.dock .btn{box-shadow:0 0 0 5px var(--pa)}.dock .link{background:var(--pa);border-radius:8px}
 /* héros */
-.picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.pk{text-align:center;font-size:14px;line-height:1.15;min-width:0;overflow-wrap:break-word}
+.picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 5px}.pk{text-align:center;font-size:13px;line-height:1.15;min-width:0;overflow-wrap:break-word}
 .pick{display:block;width:100%;aspect-ratio:1;padding:0;overflow:hidden;background:#E9D6A8;border:2.5px solid var(--k);border-radius:10px;margin-bottom:3px;min-height:44px}.pick .port{width:100%;overflow:hidden}.pick.on{background:#A9C97F;box-shadow:0 0 0 3px var(--moi)}
 .pick:not(.on) .port{opacity:.55}.no .port{filter:brightness(0);opacity:.35!important}
 .seats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}.seats li{border:2.5px solid var(--k);border-left:9px solid var(--ami);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:7px;background:#FFFBEF}.seats li.me{border-left-color:var(--moi)}

@@ -23,7 +23,7 @@ describe('comptes', () => {
   });
   it('compte administrateur : lien à usage unique, or sans limite, réservé', async () => {
     const u = app.store.create('Patronne', null, 'admin'), t = makeLink(app.store.db, u.id), b = new Bot('Patronne'); expect((await b.call('POST', '/api/login', { name: 'Patronne', pass: 'nimportequoi' })).code).toBe(401);
-    expect((await b.call('POST', `/api/link/${t}`, { pass: 'court' })).code).toBe(400); const r = await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' }); expect(r.me.admin).toBe(true); expect(Object.keys(r.me.heroes)).toHaveLength(6); expect((await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' })).code).toBe(404);
+    expect((await b.call('POST', `/api/link/${t}`, { pass: 'court' })).code).toBe(400); const r = await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' }); expect(r.me.admin).toBe(true); expect(Object.keys(r.me.heroes)).toHaveLength(12); expect((await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' })).code).toBe(404);
     for (let i = 0; i < 10; i++) expect((await b.call('POST', '/api/hero/mage/up', { track: 'force' })).code).toBe(200); expect((await b.call('GET', '/api/me')).me.gold).toBe(0); const n = await new Bot('Norbert').signup(); expect((await n.call('POST', '/api/admin/unlock')).code).toBe(403); expect((await n.call('GET', '/api/admin/users')).code).toBe(403);
   });
 });
