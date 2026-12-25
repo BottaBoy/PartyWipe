@@ -14,5 +14,5 @@ await wait(6000); await shot('05-combat'); await wait(9000); await shot('06-comb
 for (let i = 0; i < 6; i++) { await wait(4000); if (await p.$('.upbtn')) break; } await shot('07-niveau');
 if (tel) await p.touchscreen.touchEnd(); else await p.keyboard.up('KeyD');
 if (await p.$('.upbtn')) { await p.evaluate(() => document.querySelector('.upbtn').click()); await wait(500); await shot('08-cartes'); await p.evaluate(() => document.querySelector('.card')?.click()); await wait(800); }
-await p.evaluate(() => document.querySelector('.chip.sq')?.click()); await wait(500); await shot('09-pause');
+await p.evaluate(() => document.querySelector('.pausb')?.click()); await wait(500); await shot('09-pause');
 fs.writeFileSync(`${out}/nom.txt`, nom); console.log(await p.evaluate(() => document.querySelector('.modal')?.innerText)); await b.close();

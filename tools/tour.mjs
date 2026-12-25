@@ -14,6 +14,6 @@ if (mode === 'menus') {
   await p.goto(url, { waitUntil: 'networkidle0' }); await wait(500); await click('Reprendre'); await wait(2500); await shot('c1');
   for (let i = 2; i < 8; i++) { await wait(2600); await p.evaluate(() => { document.querySelector('.tile.sweet')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }); await wait(250); await shot(`c${i}`); const c = await p.$('.cards.full .card'); if (c) { await p.evaluate(() => document.querySelector('.card').click()); } }
   await p.evaluate(() => document.querySelector('.face')?.click()); await wait(300); await shot('fiche'); await p.evaluate(() => document.querySelector('.x')?.click()); await wait(200); await click(''); 
-  await p.evaluate(() => document.querySelector('.chip.sq')?.click()); await wait(300); if (!(await p.$('.modal'))) await p.evaluate(() => document.querySelector('.chip.sq')?.click()); await click('Abandonner'); await wait(300); await p.evaluate(() => [...document.querySelectorAll('.modal button')].filter((x) => x.textContent === 'Abandonner').pop()?.click()); await wait(1800); await shot('fin', true);
+  await p.evaluate(() => document.querySelector('.pausb')?.click()); await wait(300); if (!(await p.$('.modal'))) await p.evaluate(() => document.querySelector('.pausb')?.click()); await click('Abandonner'); await wait(300); await p.evaluate(() => [...document.querySelectorAll('.modal button')].filter((x) => x.textContent === 'Abandonner').pop()?.click()); await wait(1800); await shot('fin', true);
 }
 await b.close();
