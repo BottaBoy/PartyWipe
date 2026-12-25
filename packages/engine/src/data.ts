@@ -7,7 +7,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
@@ -134,11 +134,11 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
 };
 export const EQUIPE: PassiveId[] = ['bottes', 'aimant', 'reveil'];
 
-export type MobId = 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon'
+export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon'
   | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze'
   | 'taupe' | 'gardien' | 'livre' | 'encrier' | 'plume' | 'moine' | 'saucisse' | 'braisette' | 'gril' | 'golem' | 'arachnee' | 'sauteuse' | 'cocon' | 'aragne';
 /** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi */
-export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde';
+export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce';
 /** `grand` : boss d'arène ou de donjon, hors du château. `invincible` : on ne peut que le fuir ou l'assommer. */
 /** `solide` : ni repoussé, ni ralenti, ni immobilisé par les héros ; seul un coup de cloche l'assomme. */
 export interface MobDef { solide?: boolean; grand?: boolean; invincible?: boolean; id: MobId; nom: string; pv: number; degats: number; vitesse: number; portee: number; cadence: number; r: number; xp: number; or: number; depuis: number; poids: number; boss?: boolean; semi?: boolean; coup?: Coup; groupe?: number; armure?: number; shot?: ShotKind; taille: number }
@@ -152,6 +152,10 @@ export const MOBS: Record<MobId, MobDef> = {
   gargouille: { id: 'gargouille', nom: 'Gargouille mal lunée', pv: 60, degats: 26, vitesse: 56, portee: 230, cadence: 3.4, r: 16, xp: 5, or: .4, depuis: 160, poids: 4, coup: 'laser', taille: .54 },
   gobelin: { id: 'gobelin', nom: 'Gobelin', pv: 58, degats: 16, vitesse: 84, portee: 27, cadence: 1, r: 14, xp: 3, or: .4, depuis: 200, poids: 8, taille: .5 },
   taupe: { id: 'taupe', nom: 'Taupe blindée', pv: 190, degats: 15, vitesse: 44, portee: 28, cadence: 1.5, r: 18, xp: 11, or: .8, depuis: 150, poids: 4, armure: 3, solide: true, taille: .58 },
+  // les costauds de la huitième minute
+  pigeon: { id: 'pigeon', nom: 'Pigeon déterminé', pv: 88, degats: 27, vitesse: 104, portee: 26, cadence: 1.2, r: 15, xp: 8, or: .55, depuis: 480, poids: 6, coup: 'fonce', taille: .6 },
+  dragonneau: { id: 'dragonneau', nom: 'Dragonneau', pv: 118, degats: 19, vitesse: 64, portee: 225, cadence: 3.1, r: 17, xp: 9, or: .6, depuis: 480, poids: 5, shot: 'flammeche', taille: .66 },
+  lion: { id: 'lion', nom: 'Lion pédant', pv: 215, degats: 29, vitesse: 78, portee: 36, cadence: 1.05, r: 22, xp: 14, or: .9, depuis: 480, poids: 4, armure: 3, taille: .74 },
   geleeroyale: { id: 'geleeroyale', nom: 'Gelée royale', pv: 330, degats: 20, vitesse: 50, portee: 38, cadence: 1.2, r: 28, xp: 14, or: 1, depuis: 100, poids: 0, semi: true, coup: 'crachat', taille: .86 },
   troll: { id: 'troll', nom: 'Troll de péage', pv: 400, degats: 34, vitesse: 54, portee: 44, cadence: 1.5, r: 27, xp: 16, or: 1, depuis: 150, poids: 0, semi: true, coup: 'choc', taille: .82 },
   noir: { id: 'noir', nom: 'Chevalier noir', pv: 380, degats: 30, vitesse: 78, portee: 44, cadence: 1.2, r: 22, xp: 18, or: 1, depuis: 260, poids: 0, armure: 4, semi: true, coup: 'charge', taille: .76 },

@@ -1,5 +1,5 @@
 // Affichage du combat (PixiJS) : la page de parchemin, les personnages, les effets.
-import { Application, BitmapFont, BitmapText, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
+import { Application, BitmapFont, BitmapText, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { DONJONS, F, HEROES, HF, MOBS, PASSIVES, PRES, SAUTE, SIZE, orbCount, orbPos, rand, worldOf, type DonjonId, type Ev, type HeroId, type MobId, type Seeded, type Snap, type World } from '@pw/engine';
 import * as A from '../art/art';
 import { DonjonVue } from './donjon';
@@ -14,7 +14,7 @@ interface Pop { t: number; d: number; o: BitmapText; x: number; y: number; vy: n
 interface Bit { s: Sprite; t: number; d: number; vx: number; vy: number; g: number; r: number }
 
 export class Scene {
-  app = new Application(); world = new Container(); zoom = 1; cx = SIZE / 2; cy = SIZE / 2; w = 0; h = 0; reduced = false; bobbing = true;
+  /** Les répliques s'affichent en bulles */ bulles = true; app = new Application(); world = new Container(); zoom = 1; cx = SIZE / 2; cy = SIZE / 2; w = 0; h = 0; reduced = false; bobbing = true; /** Malédiction « Nuit noire » */ nuit = false; private voileNuit: Sprite | null = null;
   private map!: World; private ground = new Container(); private low = new Graphics(); private flat = new Container(); private ents = new Container(); private bars = new Graphics(); private nums = new Container(); private shots = new Container(); private high = new Graphics(); private texts = new Container();
   private heroes = new Map<string, Ent>(); private mobs = new Map<number, Ent>(); private minis = new Map<number, Ent>(); private shotM = new Map<number, Sprite>(); private pickM = new Map<number, Sprite & { ty?: number }>(); private placeM = new Map<number, Sprite>(); private choseM = new Map<number, Ent>(); private dj: DonjonVue | null = null; private boite = new Container();
   private still: { o: Container; x: number; y: number; r: number }[] = []; private fx: Fx[] = []; private pops: Pop[] = []; private bits: Bit[] = []; private shake = 0; private tick = 0; private ringQ = new Map<string, number>();
@@ -31,7 +31,7 @@ export class Scene {
     Scene.fonts = true;
     this.map = worldOf(this.seed); this.buildGround();
     this.world.addChild(this.ground, this.boite, this.low, this.flat, this.ents, this.bars, this.nums, this.shots, this.high, this.texts); this.ents.sortableChildren = true; this.app.stage.addChild(this.world);
-    for (const id of ['geolier', 'tombeau', 'pelerin', 'escargot', 'gelee', 'lapin', 'poule', 'belier', 'squelette', 'gargouille', 'gobelin', 'coffre', 'taupe', 'geleeroyale', 'troll', 'noir'] as MobId[]) this.mobTx(id, false);
+    for (const id of ['geolier', 'tombeau', 'pelerin', 'escargot', 'gelee', 'lapin', 'poule', 'belier', 'squelette', 'gargouille', 'gobelin', 'coffre', 'taupe', 'geleeroyale', 'troll', 'noir', 'lion', 'dragonneau', 'pigeon'] as MobId[]) this.mobTx(id, false);
     for (const s of Object.keys(A.shotArt)) this.shotTx(s); for (const s of ['ours', 'demon', 'tourelle', 'diablotin', 'baril']) this.autreTx(s, 'moi');
     await ready();
   }
@@ -75,7 +75,7 @@ export class Scene {
   private camp = (id: string): A.Camp => id === this.me ? 'moi' : 'allie';
   heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), BOX); }
   private mobTx(id: MobId, chef: boolean, camp: A.Camp = 'ennemi'): Tx { const big = MOBS[id].boss; return tx(`m:${id}:${chef ? 1 : 0}:${camp}`, () => { const b = A.mobBody(id) + (chef ? A.chef(id) : ''); return A.border(b, camp, big ? .6 : MOBS[id].semi ? .8 : 1); }, A.CADRE[id] ?? (MOBS[id].semi || MOBS[id].coup ? MG : MB), big ? 2 : MOBS[id].semi ? 1.5 : 1); }
-  private shotTx = (k: string) => tx(`s:${k}`, () => A.border(A.shotArt[k] ? A.shotArt[k]() : '', k === 'os' ? 'ennemi' : 'neutre', .5), [-40, -32, 80, 64]);
+  private shotTx = (k: string) => tx(`s:${k}`, () => A.border(A.shotArt[k] ? A.shotArt[k]() : '', k === 'os' || k === 'flammeche' ? 'ennemi' : 'neutre', .5), [-40, -32, 80, 64]);
 
   /** Ours, démon, tourelle, diablotin, baril */
   private autreTx = (k: string, camp: A.Camp): Tx => tx(`w:${k}:${camp}`, () => A.border(A.autreBody(k), camp), BOX);
@@ -111,7 +111,18 @@ export class Scene {
     this.fx = this.fx.filter((f) => { f.t += dt; if (f.t >= f.d) return false; f.f(f.low ? low : high, f.t / f.d); return true; });
     for (const p of this.pops) if (p.busy) { p.t += dt; const u = p.t / p.d; if (u >= 1) { p.busy = false; p.o.visible = false; continue; } p.o.position.set(p.x, p.y - p.vy * (1 - (1 - u) ** 2)); p.o.alpha = u > .7 ? (1 - u) / .3 : 1; }
     this.bits = this.bits.filter((q) => { q.t += dt; if (q.t >= q.d) { q.s.destroy(); return false; } q.vy += q.g * dt; q.s.x += q.vx * dt; q.s.y += q.vy * dt; q.s.rotation += q.r * dt; q.s.alpha = Math.min(1, (1 - q.t / q.d) * 2); return true; });
-    this.app.render();
+    this.obscur(dt); this.app.render();
+  }
+  /** Nuit noire : on ne voit bien que quelques pas autour de l'équipe */
+  private obscur(dt: number): void {
+    if (!this.nuit) { if (this.voileNuit) this.voileNuit.visible = false; return; }
+    if (!this.voileNuit) { const c = document.createElement('canvas'), n = c.width = c.height = 1024, q = c.getContext('2d')!, d = q.createRadialGradient(n / 2, n / 2, n * .053, n / 2, n / 2, n * .118); d.addColorStop(0, 'rgba(22,14,30,0)'); d.addColorStop(.55, 'rgba(22,14,30,.5)'); d.addColorStop(1, 'rgba(22,14,30,.93)'); q.fillStyle = d; q.fillRect(0, 0, n, n); this.voileNuit = new Sprite(Texture.from(c)); this.voileNuit.anchor.set(.5); this.voileNuit.alpha = 0; this.app.stage.addChild(this.voileNuit); }
+    const v = this.voileNuit; v.visible = true; v.alpha = Math.min(1, v.alpha + dt * .5); v.position.set(this.w / 2, this.h * this.fy); v.scale.set(this.zoom * 1900 / 1024 * (this.reduced ? 1 : 1 + Math.sin(this.tick * 5) * .012 + Math.sin(this.tick * 13) * .008)); // la bougie tremble un peu
+  }
+  /** Où se trouve, à l'écran, le dessus de la tête d'un héros (« compte/rang ») ou d'un monstre (« m12 ») */
+  ouEst(k: string): { x: number; y: number } | null {
+    const m = k[0] === 'm', e = m ? this.mobs.get(Number(k.slice(1))) : this.heroes.get(k); if (!e) return null; const z = this.zoom;
+    return { x: (e.x - this.cx) * z + this.w / 2, y: (e.y - (m ? 88 : e.key === 'tombe' ? 52 : 66) - this.cy) * z + this.h * this.fy };
   }
   /** On entre dans un donjon ou on en sort : la carte laisse la place aux salles */
   private lieu(b: Snap): void {
@@ -166,9 +177,13 @@ export class Scene {
       this.pose(e, x, y, fl & F.gauche ? -1 : 1, fl & (F.stun | F.dort) || !d.vitesse ? 0 : fl & F.arme ? Math.sin(this.tick * 50) * 1.6 : jump, dt, q[6] !== 0 || q[7] !== 0, q[6], q[7], S, t);
       // un gros devant l'équipe devient transparent : on voit toujours ses héros
       const cache = (d.boss || mk === 'dragonne') && !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < 78 * S && h[1] < y - 4 && h[1] > y - 175 * S);
-      e.sp.alpha += ((born ? .25 : calme && !pieux ? .72 : cache ? .55 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun ? 0x9fd0f2 : fl & F.vuln ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : calme && !pieux ? 0xb9a9b4 : 0xffffff;
+      e.sp.alpha += ((born ? .25 : calme && !pieux ? .72 : cache ? .55 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun ? 0x9fd0f2 : fl & F.vuln && !(fl & F.fier) ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : calme && !pieux ? 0xb9a9b4 : 0xffffff;
       low.ellipse(x, y + 1, d.r * (el ? 1.3 : 1) * 1.15, d.r * (el ? 1.3 : 1) * .42).fill({ color: INK, alpha: born ? .1 : .26 });
       if (fl & F.stun) for (let i = 0; i < 3; i++) { const g = this.tick * 4 + i * 2.1; bars.star(x + Math.cos(g) * 14 * S * 2, y - 96 * S + Math.sin(g) * 4, 5, 4.5).fill(GOLD).stroke({ color: INK, width: 1.2 }); }
+      if (fl & F.fier) { // le lion : des étoiles quand il pose, un cercle doré quand il est en forme
+        if (fl & F.vuln) { e.sp.scale.x *= 1.1; e.sp.scale.y *= 1.1; for (let i = 0; i < 3; i++) { const g = this.tick * 2.2 + i * 2.1, u = 6 + Math.sin(this.tick * 7 + i) * 2; bars.star(x + Math.cos(g) * 40, y - 58 + Math.sin(g * 1.3) * 34, 4, u, u * .35).fill(GOLD).stroke({ color: INK, width: 1.2 }); } }
+        else low.ellipse(x, y + 1, 34, 14).stroke({ color: GOLD, width: 4, alpha: .6 + Math.sin(this.tick * 12) * .3 });
+      }
       if (mk === 'pouledor' && Math.random() < dt * 7 && !this.reduced) this.bit('piece', x, y - 20, 0xffffff, .3, .5, (Math.random() - .5) * 80, -60 - Math.random() * 50, 260);
       if (hp < 100 && !d.boss && !calme) { const w = d.semi ? 54 : el ? 38 : 26; bars.roundRect(x - w / 2, y + 5, w, 5.5, 2.5).fill(INK); bars.roundRect(x - w / 2 + 1.4, y + 6.4, (w - 2.8) * hp / 100, 2.7, 1.2).fill(0xe0533a); }
     }
@@ -280,7 +295,7 @@ export class Scene {
     else if (k === 'griffe') { const a = e.p / 100; this.fx.push({ t: 0, d: .2, f: (g, q) => { const c = Math.cos(a), n = Math.sin(a); for (const [col, w] of [[INK, 8], [CREAM, 4.5]]) for (const o of [-15, 0, 15]) { const l = 30 * Math.min(1, q * 2.4 + .3); g.moveTo(x - n * (o + 16) - c * 8, y + c * (o + 16) - n * 8).quadraticCurveTo(x - n * o + c * 16, y + c * o + n * 16, x - n * (o + 16 - l * 1.3), y + c * (o + 16 - l * 1.3)).stroke({ color: col, width: w * (1 - q * .7), alpha: 1 - q * .6, cap: 'round' }); } } }); }
     else if (k === 'humain') { this.ring(x, y, 54, LEAF, .5, 8); for (let i = 0; i < 6; i++) this.bit('feuille', x, y - 20, 0xffffff, .5, .7, (Math.random() - .5) * 130, -50 - Math.random() * 60, 140); this.pop(x, y - 60, 'Pardon.', 'pwK', 18, .9, 18); }
     else if (k === 'pare') this.pop(x, y - 54, 'paré', 'pwK', 14, .5, 14); else if (k === 'vol') this.pop(x, y - 48, 'pris !', 'pwO', 16, .8);
-    else if (k === 'mort') { this.pop(x, y - 60, 'Aïe !', 'pwR', 28, 1.2, 40); this.shake = 1; } else if (k === 'retour') { this.ring(x, y, 60, LEAF, .7); this.pop(x, y - 60, 'Me revoilà !', 'pwG', 22, 1.2, 34); }
+    else if (k === 'mort') { this.pop(x, y - 60, 'Aïe !', 'pwR', 28, 1.2, 40); this.shake = 1; } else if (k === 'retour') { this.ring(x, y, 60, LEAF, .7); if (!this.bulles) this.pop(x, y - 60, 'Me revoilà !', 'pwG', 22, 1.2, 34); }
     else if (k === 'niveau') { this.ring(x, y, 120, GOLD, .8, 9); if (this.pops.length) this.pop(x, y - 90, 'Niveau !', 'pwO', 28, 1.1, 30); } else if (k === 'coffre' || k === 'source' || k === 'autel') { this.ring(x, y, 90, k === 'source' ? 0x4f8f86 : GOLD, .8, 8); if (k === 'coffre') for (let i = 0; i < 9; i++) this.bit('piece', x, y - 20, 0xffffff, .5, .7, (Math.random() - .5) * 190, -110 - Math.random() * 120, 480); }
     else if (k === 'pouf') { this.ring(x, y, 46, CREAM, .5, 8); for (let i = 0; i < 6; i++) this.bit('gemme', x, y - 14, 0xe8d3a0, .35, .5, (Math.random() - .5) * 120, -30 - Math.random() * 70, 120); }
     else if (k === 'apparait' || k === 'libre' || k === 'gagne') { this.ring(x, y, 110, GOLD, .8, 9); for (let i = 0; i < 9; i++) this.bit('piece', x, y - 20, 0xffffff, .5, .8, (Math.random() - .5) * 220, -120 - Math.random() * 120, 480); if (k === 'libre') this.pop(x, y - 96, 'Libre !', 'pwG', 28, 1.4, 34); }
@@ -291,7 +306,7 @@ export class Scene {
     else if (k === 'garde2') this.pop(x, y - 60, 'Intrus !', 'pwR', 26, 1.1, 26); else if (k === 'p-etagere' || k === 'p-trappe') { this.shake = Math.max(this.shake, .35); this.ring(x, y, 60, 0xc9b48c, .45, 7); } else if (k === 'p-jet') this.ring(x, y, 60, 0xe0702a, .4, 7);
     else if (k === 'toile') this.pop(x, y - 56, 'Collé !', 'pwR', 20, 1, 20); else if (k === 'cafe') this.pop(x, y - 150, 'Encore un café…', 'pwK', 22, 1.4, 22); else if (k === 'cafe2') { this.ring(x, y, 110, 0x7a4b2a, .7, 10); this.pop(x, y - 150, 'Plus vite !', 'pwR', 26, 1.1, 26); } else if (k === 'chut') { if (Math.random() < .5) this.pop(x, y - 150, 'Chut !', 'pwR', 24, .9, 20); }
     else if (k === 'ventre') this.pop(x, y - 176, 'Bidou !', 'pwR', 26, 1, 22); else if (k === 'tricot') { this.ring(x, y, 100, 0xc0607e, .7, 9); this.pop(x, y - 140, 'Mes petits !', 'pwO', 22, 1.1, 22); } else if (k === 'hallebarde') this.pop(x, y - 118, 'En garde !', 'pwR', 22, 1, 18); else if (k === 'pique') this.pop(x, y - 66, 'Pique !', 'pwO', 17, .8, 16);
-    else if (k === 'dinde') this.ring(x, y, 40, LEAF, .4); else if (k === 'meuh') this.pop(x, y - 52, 'Bêêê !', 'pwR', 20, .8, 20); else if (k === 'charge') this.pop(x, y - 56, 'Hhhhh…', 'pwO', 18, 1.1, 16); else if (k === 'leve') this.pop(x, y - 84, 'Péage !', 'pwR', 22, .9, 18);
+    else if (k === 'dinde') this.ring(x, y, 40, LEAF, .4); else if (k === 'meuh') this.pop(x, y - 52, 'Bêêê !', 'pwR', 20, .8, 20); else if (k === 'roucoule') this.pop(x, y - 62, 'Rouuu !', 'pwR', 22, .9, 20); else if (k === 'pose') this.ring(x, y, 70, GOLD, .7, 7); else if (k === 'charge') this.pop(x, y - 56, 'Hhhhh…', 'pwO', 18, 1.1, 16); else if (k === 'leve') this.pop(x, y - 84, 'Péage !', 'pwR', 22, .9, 18);
   }
   private skill(e: Extract<Ev, { e: 's' }>, b: Snap): void {
     const { x, y, x2, y2, r } = e, mine = b.pl[e.p]?.id === this.me;

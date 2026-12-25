@@ -42,6 +42,9 @@ const CAUSES: Record<Killer, string[]> = {
   sauteuse: ['{h} a levé les yeux. Trop tard.', 'une araignée est tombée sur {h}. Elle visait.'],
   cocon: ['{h} a secoué le cocon pour voir.'],
   aragne: ['Mamie Huit-Pattes a tricoté un linceul à la taille de {h}.', '{h} a dit que le pull grattait.', 'Mamie Huit-Pattes a invité l’équipe à dîner. À être le dîner.'],
+  lion: ['{h} n’a pas applaudi le lion.', 'le lion a demandé un avis sincère. {h} l’a donné.', '{h} a dit « joli chat ».', 'le lion se trouve très bien. {h}, beaucoup moins.'],
+  dragonneau: ['un dragonneau a éternué. {h} était en face.', '{h} a trouvé le petit dragon mignon. Le petit dragon a trouvé {h} croustillant.', 'il fait ses flammes. Comme un bébé fait ses dents.'],
+  pigeon: ['le pigeon avait un but dans la vie. C’était {h}.', '{h} a refusé une miette à un pigeon.', 'le message du pigeon était court. {h} l’a reçu en pleine tête.', 'rien n’arrête un pigeon déterminé. Surtout pas {h}.'],
   piege: ['{h} a marché exactement là où il ne fallait pas.', 'le piège était signalé. {h} a lu l’autre panneau.', '{h} a déclenché le piège « pour prévenir les autres ».'],
   zone: ['{h} est resté dans le rond rouge pour voir.', 'le rond rouge n’était pas une décoration.', '{h} trouvait le sol très joli à cet endroit.'],
   abandon: ['l’équipe est rentrée boire un coup.', 'personne n’est mort, mais l’honneur, si.', 'retraite stratégique, en courant et en criant.'],
@@ -76,6 +79,10 @@ export const CONSEILS = [
   'Une porte de donjon attend tout le monde. Même celui qui fouille un coffre à l’autre bout de la carte.',
   'Les pièges d’un donjon ne choisissent pas leur camp. Les monstres le savent. Pas toujours à temps.',
   'Dans un donjon, restez à l’entrée pour souffler : personne ne vient pendant trente secondes.',
+  'Quand le lion fait le fier, il ne regarde pas ses côtes. C’est le moment.',
+  'Un dragonneau crache droit devant. Un pas de côté, et c’est le voisin qui chauffe.',
+  'Le pigeon déterminé ne change jamais d’avis. Ni de direction.',
+  'Une malédiction paie bien. C’est même à cela qu’on la reconnaît.',
   'Le bord de la page est le bord du monde. Le moine n’avait plus de parchemin.',
 ];
-export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !' };
+export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !', lion: 'Un lion pédant ! Surtout, ne l’applaudissez pas.', dragonneau: 'Un dragonneau ! Il fait ses flammes.', pigeon: 'Un pigeon déterminé ! Il a une lettre pour vous.' };

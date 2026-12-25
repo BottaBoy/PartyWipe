@@ -1,4 +1,6 @@
 // Donjons : une porte s'ouvre un moment, parfois gardée. Derrière, un tunnel, trois salles, des pièges, puis un boss dans son arène.
+import { coupsA } from './courbe';
+import { disent } from './repliques';
 import { ITEMS, MOBS, type MobId } from './data';
 import { coin, move, offre, pluie, say, fx, up, nearest, chose, find } from './events';
 import { DT, addMob, alive, d2, dist, drop, givesLevels, hurtHero, hurtMob, tue, type Game, type Item, type Mob, type Pick } from './game';
@@ -97,7 +99,7 @@ export function entre(g: Game, d: DonjonId): void {
   g.lieu = { k: 'donjon', d, graine, x: 0, y: 0, r: 0, t: 0, ph: 0, mob: 0, demon: '', salle: 1, calme: 30, att: 0, pieges: P.pieges.map((q) => ({ st: 0, t: between(g, .5, CYCLE[q.k][0] + .5), d: 0, vus: [] })) }; if (g.porte) Object.assign(g.porte, { id: 0, garde: 0, t: 0, pres: 0 });
   g.players.forEach((p, i) => { const q = dansEntree(P, i, g.players.length); move(p, q.x, q.y); delete p.lent; for (const h of p.heroes) { h.dead = 0; h.hp = h.max; h.toile = 0; } p.dx = 0; p.dy = -1; }); // tout le monde est soigné, même ceux qui étaient à terre
   for (const q of g.minions) { const p = g.players[q.p]; q.x = p.x + 24; q.y = p.y + 24; }
-  peuple(g, g.lieu as Donjon, P); say(g, DONJONS[d].entree, 'info');
+  peuple(g, g.lieu as Donjon, P); say(g, DONJONS[d].entree, 'info'); disent(g, 'donjon');
 }
 /** Remplit une salle de monstres endormis */
 function peuple(g: Game, L: Donjon, P: Plan): void {
@@ -133,16 +135,16 @@ export function donjonStep(g: Game): void {
     const r = P.rects[8], la = act.filter((p) => dedans(p, r, 10) && p.y < r.y + r.h - 70).length; if (la) L.att += DT;
     if (la === act.length || L.att > 9) { // la grille se referme derrière les derniers
       L.ph = 2; g.players.forEach((p, i) => { if (!dedans(p, r, 10) || p.y > r.y + r.h - 60) { move(p, r.x + r.w / 2 + (i - 2.5) * 60, r.y + r.h - 110); fx(g, 'appel', p.x, p.y, i); } }); for (const q of g.minions) if (!dedans(q, r)) { q.x = g.players[q.p].x; q.y = g.players[q.p].y; }
-      const b = g.mobs.find((m) => m.id === L.mob); if (b) { b.dort = false; b.stT = 1.6; b.atk = 1.2; } fx(g, 'demon', r.x + r.w / 2, r.y + r.h * .34); say(g, D.reveil, 'boss');
+      const b = g.mobs.find((m) => m.id === L.mob); if (b) { b.dort = false; b.stT = 1.6; b.atk = 1.2; } fx(g, 'demon', r.x + r.w / 2, r.y + r.h * .34); say(g, D.reveil, 'boss'); disent(g, 'boss');
     }
   } else if (L.ph === 2) {
     if (g.mobs.some((m) => m.id === L.mob && m.hp > 0)) return; const min = (g.t - g.hors!) / 60, r = P.rects[8], x = r.x + r.w / 2, y = r.y + r.h / 2;
-    L.ph = 3; L.att = 0; for (const m of g.mobs) if (m.hp > 0) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); fx(g, 'gagne', x, y); say(g, D.fin, 'bien');
+    L.ph = 3; L.att = 0; for (const m of g.mobs) if (m.hp > 0) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); fx(g, 'gagne', x, y); say(g, D.fin, 'bien'); disent(g, 'victoire');
     for (const p of g.players) p.bosses++; pluie(g, x, y, 20, 5 + Math.round(min * 1.3), 4 + Math.round(min), 120); offre(g, () => butin(g)); for (const p of g.players) givesLevels(g, p, 1);
   } else { L.att += DT; if (L.att > 5) sors(g); }
 }
 /** Force des pièges : elle suit la difficulté, figée pendant le donjon */
-const mal = (g: Game) => { const m = (g.t - (g.hors ?? 0)) / 60; return 1 + .045 * m + .005 * m * m; };
+const mal = (g: Game) => coupsA((g.t - (g.hors ?? 0)) / 60);
 function pieges(g: Game, L: Donjon, P: Plan): void {
   P.pieges.forEach((q, i) => {
     if (q.salle > L.salle) return; const s = L.pieges[i]; if (!s) return;

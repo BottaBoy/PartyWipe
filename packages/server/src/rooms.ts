@@ -1,7 +1,7 @@
 // Salons et parties à plusieurs. Le serveur calcule la partie et envoie 15 instantanés par seconde.
 import fs from 'node:fs';
 import type { WebSocket } from 'ws';
-import { DT, HERO_IDS, MAX_HEROES, MAX_PLAYERS, VERSION, abandon, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, vote, type Ev, type Game, type HeroId } from '@pw/engine';
+import { DT, HERO_IDS, MAL_IDS, type MalId, MAX_HEROES, MAX_PLAYERS, VERSION, abandon, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, vote, type Ev, type Game, type HeroId } from '@pw/engine';
 import type { Store } from './db';
 interface Seat { uid: number; name: string; on: boolean; ready: boolean; team: HeroId[]; host: boolean; where: 'salon' | 'partie'; left: number }
 interface Room { code: string; seats: Seat[]; chat: { n: string; m: string }[]; game: Game | null; runs: Record<string, string>; banned: number[]; clock: number; due: number; ev: Record<string, Ev[]>; born: number }
@@ -64,17 +64,19 @@ export class Hub {
       case 'host': { const q = r.seats.find((y) => y.uid === num(m.id)); if (!s.host || !q) return; q.host = !q.host || q === s; break; }
       case 'chat': { const t = String(m.m ?? '').trim().slice(0, 200); if (!t) return; r.chat.push({ n: s.name, m: t }); if (r.chat.length > 40) r.chat.shift(); break; }
       case 'invite': { const to = num(m.id), ok = this.store.db.prepare('SELECT 1 FROM friends WHERE ok=1 AND ((a=? AND b=?) OR (a=? AND b=?))').get(uid, to, to, uid); if (!ok) return; r.banned = r.banned.filter((b) => b !== to); this.tell(to, { t: 'invitation', from: s.name, code: r.code }); return; }
-      case 'start': this.start(r, s, num(m.at)); return;
+      case 'start': this.start(r, s, num(m.at), String(m.mal ?? '')); return;
       default: return;
     }
     this.push(r);
   }
-  private start(r: Room, s: Seat, at: number): void {
+  private start(r: Room, s: Seat, at: number, mal = ''): void {
     const err = (m: string) => this.tell(s.uid, { t: 'err', m }); if (!s.host) return err('Seul un hôte peut lancer la partie.'); if (r.game) return err('Une partie est déjà en cours.');
     const seed = Math.floor(Math.random() * 2 ** 31), from = this.store.user(s.uid)?.role === 'admin' ? Math.max(0, Math.min(1500, at)) : 0;
-    if (r.seats.length === 1) { this.tell(s.uid, { t: 'solo', seed, run: this.store.startRun(s.uid, true), setup: this.store.setup(s.uid, s.team), at: from }); return; }
+    // une malédiction au hasard, sauf pour une toute première partie en solo ; l'administrateur peut la choisir
+    const hote = this.store.user(s.uid)!, sort: MalId | null = hote.role === 'admin' && mal ? MAL_IDS.find((k) => k === mal) ?? null : r.seats.length === 1 && !hote.runs ? null : MAL_IDS[Math.floor(Math.random() * MAL_IDS.length)];
+    if (r.seats.length === 1) { this.tell(s.uid, { t: 'solo', mal: sort, seed, run: this.store.startRun(s.uid, true), setup: this.store.setup(s.uid, s.team), at: from }); return; }
     const wait = r.seats.find((q) => q !== s && (!q.ready || !q.on)); if (wait) return err(`${wait.name} n’est pas prêt.`);
-    r.game = newGame(seed, r.seats.map((q) => this.store.setup(q.uid, q.team)), from); r.clock = 0; r.ev = {}; r.runs = {}; for (const q of r.seats) { q.where = 'partie'; q.ready = false; r.runs[q.uid] = this.store.startRun(q.uid, false); this.tell(q.uid, { t: 'partie', seed }); } this.push(r);
+    r.game = newGame(seed, r.seats.map((q) => this.store.setup(q.uid, q.team)), from, sort); r.clock = 0; r.ev = {}; r.runs = {}; for (const q of r.seats) { q.where = 'partie'; q.ready = false; r.runs[q.uid] = this.store.startRun(q.uid, false); this.tell(q.uid, { t: 'partie', seed }); } this.push(r);
   }
   private play(r: Room, dt: number): void {
     const g = r.game!; r.clock = Math.min(.3, r.clock + dt); let n = 0; while (r.clock >= DT && !g.over) { r.clock -= DT; step(g); n++; } if (!n) return;

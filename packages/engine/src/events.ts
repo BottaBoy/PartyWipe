@@ -3,6 +3,7 @@ import { ALLURE, HEROES, HEROS_COFFRES, MOBS, type HeroId, type MobId, type Shot
 import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLine, nextFoe, openChest, rollItem, speedOf, strike, worldOf, zone, type Game, type Hero, type Item, type Mob, type Party, type Pick, type Shot, type Zone } from './game';
 import { cocon, type Donjon, type DonjonId } from './donjon';
 import { SIZE, type World } from './map';
+import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
 
 export type EvtId = 'poule' | 'cage' | 'oeuf' | 'autel' | 'tombes' | 'procession';
@@ -150,6 +151,20 @@ export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | 
     let a = Math.atan2(m.y - p.y, m.x - p.x) + Math.sin(m.hop * 2.6) * .9; const bx = SIZE / 2 - m.x, by = SIZE / 2 - m.y; if (Math.abs(bx) > SIZE / 2 - 170 || Math.abs(by) > SIZE / 2 - 170) a = Math.atan2(by, bx) + (m.id % 2 ? .9 : -.9);
     m.x += Math.cos(a) * v * DT; m.y += Math.sin(a) * v * DT; m.face = Math.cos(a) > 0 ? 1 : -1; bounds(m, w, 9);
   },
+  // --- les costauds de la huitième minute
+  /** Il prend la pose devant l'équipe, et baisse sa garde ; puis il est très en forme */
+  lion(g, m) {
+    m.stT -= DT;
+    if (m.st === 'pose') { m.vuln = Math.max(m.vuln, .1); if (m.stT <= 0) { m.st = 'fier'; m.stT = 5; } return true; }
+    if (m.st === 'fier') { if (m.stT <= 0) { m.st = ''; m.stT = between(g, 5, 8); } return false; }
+    const p = nearest(g, m); if (m.stT > 0 || d2(p, m) > 250 * 250) return false;
+    m.st = 'pose'; m.stT = 1.7; m.face = p.x > m.x ? 1 : -1; fx(g, 'pose', m.x, m.y); vante(g, m.id); return true;
+  },
+  /** Trois flammes de suite, sur la même ligne */
+  dragonneau(g, m) {
+    if (m.n <= 0) return false; m.stT -= DT; if (m.stT > 0) return false; m.stT = .17; m.n--; const v = 215 * ALLURE;
+    g.shots.push({ id: g.next++, k: 'flammeche', x: m.x + m.ax * 20, y: m.y - 24 + m.ay * 12, vx: m.ax * v, vy: m.ay * v, ttl: 1.6, r: 9, dmg: m.dmg * .55, p: -1, h: 0, pierce: 0, boom: 0, hits: [], crit: false, slow: 0, big: m.elite, src: m.k }); if (m.n === 2) fx(g, 'crache', m.x, m.y); return false;
+  },
   tombeau() { /* une tombe ne marche pas */ },
   /** La mère suit son œuf, un peu plus vite que celui qui le porte */
   dragonne(g, m, w) {
@@ -175,7 +190,7 @@ export const enArene = (g: Game): boolean => g.lieu?.k === 'arene';
 export function areneStep(g: Game): void {
   const L = g.lieu as Arene; L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT;
   if (L.ph === 0 && L.t > 1.8) {
-    const r = rand(g), k = L.demon || (r < .2 ? 'feufollet' : r < .8 ? 'demonmoyen' : 'belze'); L.demon = k; const p = nearest(g, L), a = Math.atan2(L.y - p.y, L.x - p.x), m = addMob(g, k, L.x + Math.cos(a) * 60, L.y + Math.sin(a) * 60 + 10); L.mob = m.id; L.ph = 1; fx(g, 'demon', m.x, m.y);
+    const r = rand(g), k = L.demon || (r < .2 ? 'feufollet' : r < .8 ? 'demonmoyen' : 'belze'); L.demon = k; const p = nearest(g, L), a = Math.atan2(L.y - p.y, L.x - p.x), m = addMob(g, k, L.x + Math.cos(a) * 60, L.y + Math.sin(a) * 60 + 10); L.mob = m.id; L.ph = 1; if (k !== 'feufollet') disent(g, 'boss'); fx(g, 'demon', m.x, m.y);
     say(g, k === 'feufollet' ? 'Un mini feu follet ! L’autel s’excuse.' : k === 'demonmoyen' ? 'Un démon moyen. Il a eu 12 sur 20.' : 'Belzé Ki Buth, roi des démons, daigne se déplacer.', 'boss');
   } else if (L.ph === 1 && !g.mobs.some((m) => m.id === L.mob && m.hp > 0)) {
     const min = age(g) / 60; L.ph = 2; L.t = 0; for (const m of g.mobs) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0);

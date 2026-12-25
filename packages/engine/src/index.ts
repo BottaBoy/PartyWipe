@@ -1,4 +1,7 @@
 export * from './data';
+export * from './courbe';
+export * from './maledictions';
+export * from './repliques';
 export * from './texts';
 export * from './map';
 export * from './game';
@@ -7,4 +10,4 @@ export * from './events';
 export * from './donjon';
 export * from './snap';
 export * from './rng';
-export const VERSION = '1.5.2';
+export const VERSION = '1.6.0';

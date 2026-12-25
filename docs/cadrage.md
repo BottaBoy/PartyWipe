@@ -137,8 +137,21 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 ## Livré : V1.5.2 (26/12/2026)
 - **Ordre des attaques** : un chiffre dans le coin de chaque attaque, 1 = la prochaine. Le 1 est rouge et plus gros, le 2 et le 3 sont noirs, les autres clairs. « … » : l'attaque est prête mais attend un ennemi, ou un blessé pour un soin.
 
+## Livré : V1.6.0 (26/12/2026), plus dur, plus drôle
+- **Étiquettes lisibles** : les flèches du bord (« Coffre 49 m », « Boss 80 m ») passaient derrière le panneau d'attaques. Elles contournent maintenant le panneau, le joystick et les boutons.
+- **Difficulté** : débuts presque inchangés, puis une pente qui se redresse (`packages/engine/src/courbe.ts`). Au robot, sans amélioration ni objet : 4 héros 13:20 → 7:13, 6 héros 12:41 → 9:34. Avec entraînement et objets : 4 héros 11:41, 6 héros 13:24 (jusqu'à 20:51).
+- **Dès 8 minutes** : le lion pédant (il prend la pose, il encaisse alors 30 % de dégâts en plus, puis il est plus rapide et plus fort pendant 5 s), le dragonneau (trois flammes sur la même ligne), le pigeon déterminé (il annonce son trajet et son point d'arrivée, fonce, et frappe tout autour). Jamais en vague.
+- **Répliques** : 12 héros, 11 moments, en bulles. Réglage « Répliques des héros ». Le hasard des répliques est à part de celui du combat.
+- **Malédictions** : une au hasard à chaque partie, sauf la toute première en solo. Nuit noire (or +60 %, 1 objet), Haricots magiques (or +50 %, 1 objet), Boss en avance (or +50 %, 1 objet), Grande famille (or +40 %, 1 objet), Tisane froide (or +80 %, 2 objets). Les objets de plus demandent 4 minutes de survie. L'admin peut choisir la sienne au salon.
+
+## Décidé pour la suite (26/12/2026)
+1. 1.7.0 : contrats du tavernier.
+2. 1.8.0 : montagne enneigée, tempêtes qui gênent les joueurs, donjon de la mine façon Moria.
+
+Proposés et non retenus : combos entre héros, défi de la semaine.
+
 ## Plus tard
-L'arcaniste, nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.
+L'arcaniste, d'autres régions et boss, héros épiques, e-mail pour le mot de passe oublié.
 
 ## Technique
 - Solo calculé sur l'appareil. À plusieurs, le serveur fait foi et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.
