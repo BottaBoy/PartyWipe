@@ -105,6 +105,8 @@ export const BOSSES: MobId[] = ['roiescargot', 'roilapin', 'dragon'];
 /** Plus gros et plus rares : ils arrivent seuls, un à la fois au début */
 export const SEMIS: MobId[] = ['geleeroyale', 'troll', 'noir'];
 export const BOSS_EVERY = 210;
+/** Vitesse générale des déplacements : héros, monstres, charges et projectiles ennemis */
+export const ALLURE = 1.1;
 
 export type Rarity = 0 | 1 | 2;
 export const RARITY = [{ nom: 'Commun', k: 1, vente: 30 }, { nom: 'Rare', k: 1.7, vente: 90 }, { nom: 'Épique', k: 2.8, vente: 260 }] as const;

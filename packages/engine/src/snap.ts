@@ -1,6 +1,6 @@
 // Instantané envoyé à l'affichage : le même en solo et à plusieurs. Nombres arrondis pour rester léger.
 import { MOBS, PASSIVES, xpNeed, type HeroId, type PassiveId, type Slot } from './data';
-import { RING, type Card, type Ev, type Game, type Loot, type Over } from './game';
+import { RING, speedOf, type Card, type Ev, type Game, type Loot, type Over } from './game';
 /** id, sorte, x, y, vie en %, drapeaux, élan x, élan y */
 export type MobSnap = [number, string, number, number, number, number, number, number];
 export const F = { elite: 1, stun: 2, slow: 4, born: 8, hit: 16, vuln: 32, arme: 64, gauche: 128, petit: 256 } as const;
@@ -30,7 +30,7 @@ export function snapshot(g: Game, id: string, ev: Ev[], view = 1300): Snap {
     a: g.minions.map((q) => [q.id, q.p, r1(q.x), r1(q.y), R(q.hp / q.max * 100), q.face, q.swing > 0 ? 1 : 0]),
     u: Object.entries(g.used).filter(([, v]) => v === -1 || v > g.t).map(([k]) => Number(k)),
     ev: ev.filter((e) => !('to' in e) || !e.to || e.to === me.id),
-    me: { lvl: me.lvl, xp: R(me.xp / xpNeed(me.lvl) * 1000) / 1000, gold: me.gold, pend: me.pend, cards: me.cards, re: 1 - me.reroll, kills: me.kills, sp: 122 * (1 + Math.min(.6, me.heroes.reduce((a, h) => Math.max(a, h.m.vitesse), 0))), team: Object.entries(me.team) as [string, number][],
+    me: { lvl: me.lvl, xp: R(me.xp / xpNeed(me.lvl) * 1000) / 1000, gold: me.gold, pend: me.pend, cards: me.cards, re: 1 - me.reroll, kills: me.kills, sp: speedOf(me), team: Object.entries(me.team) as [string, number][],
       h: me.heroes.map((h) => ({ hp: h.dead > 0 ? 0 : Math.max(1, R(h.hp)), max: h.max, sh: R(h.sh), sk: h.sk.map((s) => ({ id: s.id, l: s.lvl, cd: s.ring > 0 ? 1 : Math.max(0, Math.min(1, R((1 - s.cd / s.max) * 100) / 100)), q: s.ring > 0 ? R(s.ring / RING * 1000) / 1000 : 0 })), pa: Object.entries(h.pa) as [string, number][] })) },
     bt: R(g.bossT), loot: g.loot.map((l) => ({ id: l.id, it: l.it, t: R(l.t), mine: l.votes[me.id] ?? null })), over: g.over,
   };

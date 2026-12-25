@@ -54,6 +54,38 @@
 - **Musiques** : Thatched Villagers (menus et taverne), musique de combat d'origine, Crunk Knight (boss). Unholy Knight est gardée dans `docs/musique` pour des boss spéciaux.
 - Durées au robot : 7 min débutant, 8 min à 3 héros un peu améliorés, 10 min à 4 héros, 15 min à 6 héros améliorés.
 
+## Livré : V1.1.1 (25/12/2026)
+- Les changements de la 1.1.0 sont validés par l'utilisateur.
+- Déplacements 10 % plus rapides pour les héros et les monstres (`ALLURE` dans `data.ts`).
+- En solo avec pause, les annonces attendent la fin du choix d'une carte au lieu de s'afficher par-dessus.
+
+## Décidé pour la suite : événements aléatoires (25/12/2026)
+**Rythme** : un premier événement avant 5 min, puis un toutes les 2 min environ, au hasard. Les donjons ont leur propre rythme, indépendant, et peuvent être plus fréquents.
+
+**Événements retenus**
+- **Poule aux œufs d'or** : elle s'enfuit et lâche de l'or à chaque coup, le temps est limité.
+- **Héros en cage** : battre les geôliers libère un héros qui se bat avec l'équipe pendant un temps, avec une chance de le débloquer.
+- **Œuf de dragon** : le porter jusqu'au nid, poursuivi par la mère, contre un objet.
+- **Autel maudit** : rester à côté un certain temps invoque un démon au hasard parmi trois. Mini feu follet (très facile), Démon moyen, Belzé Ki Buth roi des démons. Le premier et le dernier sont plus rares. L'autel crée une arène, tous les joueurs y sont téléportés et ne sortent qu'à la fin du combat. Les monstres de l'extérieur n'entrent pas et n'arrivent plus pendant ce temps. Un modèle nouveau par démon.
+- **Tombes agitées** : des tombes crachent des squelettes jusqu'à leur destruction.
+- **Procession d'escargots** : ils passent sans attaquer, sauf si on les touche. Le dernier porte un trésor.
+
+**Proposés, pas repris dans sa réponse** : erreur de copie, marchand ambulant, dragon de passage, tournoi du roi, concours des équipes. À confirmer.
+
+**Donjons**
+- Une porte s'ouvre pendant un temps limité. Toutes les équipes debout doivent être à côté, les équipes à terre suivent. S'il manque un joueur, le donjon ne se lance pas.
+- Une porte peut être gardée par un grand guerrier en armure violette, aux yeux rouges, avec beaucoup de vie et un coup de hallebarde chargé devant lui. Modèle entièrement nouveau, pas une variante du Chevalier noir.
+- À l'entrée, les équipes sont soignées. Si elles restent au début, aucun monstre n'attaque avant 30 s.
+- Décor de tunnel, monstres d'apparence différente, pièges, puis un boss plutôt dur dans une arène.
+- Dehors, tout s'arrête, boss compris ; le temps de survie continue.
+- Toute l'équipe tombe dans le donjon : Party Wipe. Une fois entré, il faut finir, pas de sortie.
+- Durée : 2 à 3 min.
+- Récompense : or, expérience, et un objet dont la rareté est tirée au sort (l'épique n'est pas garanti).
+- Trois donjons, trois décors, trois boss aux modèles nouveaux :
+  - **La bibliothèque interdite** : un moine qui boit du café et jette des livres.
+  - **Le volcan du barbecue** (feu et montagne) : un grand golem de feu au ventre apparent, qui aime les barbecues et crée des zones de flammes au sol.
+  - **Le repaire des arachnides** : le boss jette des fils de toile qui peuvent bloquer des héros.
+
 ## À juger en jeu
 Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de timing, fluidité sur téléphone, parties à plusieurs.
 

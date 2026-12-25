@@ -17,7 +17,7 @@ function setLife(el: HTMLElement, hp: number, max: number): void { const k = Mat
 export class Play {
   scene: Scene; root: HTMLElement; private raf = 0; private prev = 0; private view: View | null = null; private hud!: Record<string, HTMLElement>; private rows: { el: HTMLElement; face: HTMLElement; vis: string; tiles: Tile[]; dead: number; pips: HTMLElement; vie: HTMLElement }[] = []; private amis = new Map<string, { el: HTMLElement; vie: HTMLElement; wait: HTMLElement; face: HTMLElement; vis: string }>(); private amisKey = '¤';
   private mouse: { x: number; y: number; ui: '' | 'garde' | 'stop'; el: HTMLElement | null } | null = null; private dir: [number, number] = [0, 0]; private suit = false; private want = false;
-  private keys = new Set<string>(); private stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null; private hudAt = 0; private cardsKey = '¤'; private open = false; private over = false; private menu: HTMLElement | null = null; private news: HTMLElement; private lootKey = ''; private ro: ResizeObserver; private wide = false; private gone = false; private notes: { t: string; c: string }[] = []; private noteBusy = false;
+  private keys = new Set<string>(); private stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null; private hudAt = 0; private cardsKey = '¤'; private open = false; private over = false; private menu: HTMLElement | null = null; private news: HTMLElement; private lootKey = ''; private ro: ResizeObserver; private wide = false; private gone = false; private notes: { t: string; c: string }[] = []; private noteBusy = false; private noteAt = 0; private noteT = 0; private noteNow: { t: string; c: string } | null = null; private held = false;
   constructor(host: HTMLElement, private src: Source, private o: PlayOpts) {
     this.root = h(`div.play${o.left ? '.gaucher' : ''}`); host.append(this.root); const cv = h('div.field'); this.root.append(cv);
     this.scene = new Scene(cv, src.seed, src.me); this.scene.reduced = o.calm; this.news = h('div.news', { role: 'status', 'aria-live': 'polite' }); this.build(); this.setMouse(o.mouse);
@@ -108,8 +108,9 @@ export class Play {
   }
   private cards(s: Snap): void {
     const m = s.me, full = this.src.solo && !this.src.dynamic, e = this.hud, show = !!m.cards && !this.over && (full || this.open || this.wide); e.up.hidden = !m.cards || full || this.wide || this.over; e.upn.textContent = `+${m.pend}`; e.up.classList.toggle('open', this.open); e.up.setAttribute('aria-expanded', String(this.open));
-    const key = show ? JSON.stringify([m.cards, m.re, full, this.wide, m.pend]) : ''; if (key === this.cardsKey) return; this.cardsKey = key; e.cards.replaceChildren(); e.cards.className = `cards${show ? full ? ' full' : ' side' : ''}`; if (!show) return;
+    this.hold(show && full); const key = show ? JSON.stringify([m.cards, m.re, full, this.wide, m.pend]) : ''; if (key === this.cardsKey) return; this.cardsKey = key; e.cards.replaceChildren(); e.cards.className = `cards${show ? full ? ' full' : ' side' : ''}`; this.root.classList.toggle('cote', show && !full); this.news.style.top = ''; if (!show) return;
     e.cards.append(h('div.chead', null, h('h2', null, full ? `Niveau ${m.lvl - m.pend + 1} !` : 'Améliorer'), full ? h('p', null, m.pend > 1 ? `Choisis une carte, encore ${m.pend}` : 'Choisis une carte pour l’équipe') : null), ...m.cards!.map((c, i) => this.card(c, i, full)), h('button.btn.go', { disabled: m.re <= 0, onclick: () => { play('clic'); this.src.reroll(); this.hudAt = 0; } }, m.re > 0 ? 'Relancer, encore 1 fois' : 'Plus de relance'));
+    if (!full && !this.wide) this.news.style.top = `${e.cards.offsetTop + e.cards.offsetHeight + 8}px`; // téléphone : les annonces passent sous le panneau
   }
   private loots(s: Snap): void {
     const key = JSON.stringify(s.loot); if (key === this.lootKey) return; this.lootKey = key;
@@ -127,10 +128,15 @@ export class Play {
     const put: [number, number, number][] = []; list.forEach((q, i) => { const el = box.children[i] as HTMLElement, x = (q.x - me.x) * z + w / 2, y = (q.y - me.y) * z + H * fy, inside = x > 20 && x < w - 20 && y > T - 20 && y < H - 40; el.hidden = inside; if (inside) return; const txt = `${q.t} ${m(q.x, q.y)} m`; if (el.dataset.t !== txt) { el.dataset.t = txt; el.firstElementChild!.textContent = txt; el.dataset.w = String(el.offsetWidth / 2 + 8); } const hw = Number(el.dataset.w) || 60, L = hw, R = w - hw, cx = w / 2, cy = H * fy, dx = x - cx, dy = y - cy, k = Math.min(dx > 0 ? (R - cx) / dx : dx < 0 ? (L - cx) / dx : 9, dy > 0 ? (B - cy) / dy : dy < 0 ? (T - cy) / dy : 9, 1); el.className = `arrow ${q.c}${dx < 0 ? ' gau' : ''}`; const ax = cx + dx * k; let ay = cy + dy * k; for (const [px, py, pw] of put) if (Math.abs(px - ax) < pw + hw - 12 && Math.abs(py - ay) < 30) ay = py + (ay > cy ? -31 : 31); put.push([ax, ay, hw]); el.style.transform = `translate(${ax}px,${ay}px) translate(-50%,-50%)`; (el.lastElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; });
   }
   // ---------- événements : effets, sons, annonces
-  private note(t: string, c: string): void { this.notes.push({ t, c }); if (!this.noteBusy) this.nextNote(); }
-  private nextNote(): void { const n = this.notes.shift(); if (!n || this.gone) { this.noteBusy = false; return; } this.noteBusy = true; const e = h(`div.note.${n.c}`, null, n.t); this.news.replaceChildren(e); setTimeout(() => { e.remove(); this.nextNote(); }, this.notes.length > 2 ? 1300 : 2600); }
+  private note(t: string, c: string): void { this.notes.push({ t, c }); if (!this.noteBusy && !this.held) this.nextNote(); }
+  /** Pendant le choix d'une carte en pause, les annonces attendent : elles s'affichent après */
+  private hold(on: boolean): void {
+    if (on === this.held) return; this.held = on; if (!on) { this.nextNote(); return; }
+    clearTimeout(this.noteT); if (this.noteNow && performance.now() - this.noteAt < 1200) this.notes.unshift(this.noteNow); this.noteNow = null; this.noteBusy = false; this.news.replaceChildren();
+  }
+  private nextNote(): void { const n = this.notes.shift(); this.noteNow = n ?? null; if (!n || this.gone) { this.noteBusy = false; return; } this.noteBusy = true; this.noteAt = performance.now(); const e = h(`div.note.${n.c}`, null, n.t); this.news.replaceChildren(e); this.noteT = window.setTimeout(() => { e.remove(); this.nextNote(); }, this.notes.length > 2 ? 1300 : 2600); }
   private events(ev: Ev[], s: Snap): void {
-    if (this.gone || !this.scene.app.renderer) return; const c = this.scene, near = (x: number, y: number) => Math.abs(x - c.cx) < 700 && Math.abs(y - c.cy) < 700;
+    if (this.gone || !this.scene.app.renderer) return; if (s.me.cards && this.src.solo && !this.src.dynamic) this.hold(true); const c = this.scene, near = (x: number, y: number) => Math.abs(x - c.cx) < 700 && Math.abs(y - c.cy) < 700;
     for (const e of ev) {
       if (document.hidden) continue; c.event(e, s);
       if (e.e === 'd' && near(e.x, e.y)) play(e.c ? 'crit' : 'coup'); else if (e.e === 'o' && near(e.x, e.y)) play('aie'); else if (e.e === 'k' && near(e.x, e.y)) play('plop'); else if (e.e === 'boom' && near(e.x, e.y)) play('boom'); else if (e.e === 's' && near(e.x, e.y)) { play(SKILL_SOUND[e.id]); if (e.ok && s.pl[e.p]?.id === this.src.me) play('parfait'); }
