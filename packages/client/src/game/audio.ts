@@ -1,6 +1,6 @@
 // Bruitages et musique de combat fabriqués par le navigateur : luth, tambourin, foire médiévale. Menus et boss : deux morceaux de Kevin MacLeod (voir README).
 export interface Sound { music: boolean; sfx: boolean; volume: number }
-let ac: AudioContext | null = null, master: GainNode, mus: GainNode, sfx: GainNode, noise: AudioBuffer, timer = 0, mode: 'menu' | 'combat' | 'boss' | null = null, conf: Sound = { music: true, sfx: true, volume: .7 };
+let ac: AudioContext | null = null, master: GainNode, mus: GainNode, sfx: GainNode, noise: AudioBuffer, timer = 0, mode: 'menu' | 'combat' | Filed | null = null, conf: Sound = { music: true, sfx: true, volume: .7 };
 const plucks = new Map<number, AudioBuffer>(), last = new Map<string, number>();
 export function unlock(): void {
   if (ac) { if (ac.state === 'suspended' && !document.hidden) void ac.resume(); return; }
@@ -12,8 +12,8 @@ export function unlock(): void {
 export function setSound(s: Sound): void { conf = s; if (!ac) return; const t = ac.currentTime; master.gain.setTargetAtTime(s.volume, t, .05); mus.gain.setTargetAtTime(s.music ? .34 : 0, t, .1); if (filed(mode)) { if (!s.music) { clearInterval(timer); stopTune(); } else if (!el || el.paused || loaded !== mode) startTune(mode); } sfx.gain.setTargetAtTime(s.sfx ? .8 : 0, t, .02); }
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { el?.pause(); void ac.suspend(); } else { void ac.resume(); if (filed(mode) && conf.music) startTune(mode); } });
 // ---------- morceaux enregistrés : lus au fil de l'eau, en boucle. S'ils manquent (hors ligne), le luth prend le relais.
-type Filed = 'menu' | 'boss';
-const FILES: Record<Filed, string> = { menu: '/musique/thatched-villagers.mp3', boss: '/musique/crunk-knight.mp3' }, filed = (m: string | null): m is Filed => m === 'menu' || m === 'boss';
+type Filed = 'menu' | 'boss' | 'grand';
+const FILES: Record<Filed, string> = { menu: '/musique/thatched-villagers.mp3', boss: '/musique/crunk-knight.mp3', grand: '/musique/unholy-knight.mp3' }, filed = (m: string | null): m is Filed => m === 'menu' || m === 'boss' || m === 'grand';
 /** Force des morceaux par rapport au luth */
 const TUNE = 1.7;
 // un seul lecteur pour tous les morceaux : les téléphones n'autorisent que celui qu'un geste a déjà lancé
@@ -29,7 +29,7 @@ function startTune(k: Filed): void {
   };
   if (loaded && loaded !== k && !el.paused) { tuneG.gain.setTargetAtTime(0, ac.currentTime, .12); swap = window.setTimeout(go, 420); } else go();
 }
-function stopTune(): void { if (!ac || !el || el.paused) return; clearTimeout(swap); tuneG.gain.setTargetAtTime(0, ac.currentTime, .22); swap = window.setTimeout(() => { el!.pause(); if (loaded === 'boss') loaded = null; }, 1100); }
+function stopTune(): void { if (!ac || !el || el.paused) return; clearTimeout(swap); tuneG.gain.setTargetAtTime(0, ac.currentTime, .22); swap = window.setTimeout(() => { el!.pause(); if (loaded !== 'menu') loaded = null; }, 1100); }
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 /** Corde pincée (Karplus-Strong), calculée une fois par note */
 function pluck(n: number): AudioBuffer {
@@ -44,11 +44,12 @@ function jingle(t: number, v: number, to: AudioNode = mus): void { const s = ac!
 const SCALE = [62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79, 81];
 const PHR = [[4, -1, 3, 4, -1, 5, 4, -1, 2, 0, -1, -1, 2, -1, 3, 4, -1, 2, 1, -1, 0, 1, -1, -1], [7, -1, 6, 5, -1, 4, 5, -1, 6, 4, -1, -1, 2, 3, 4, 3, -1, 1, 0, -1, -1, 0, -1, -1], [4, 5, 6, 7, -1, 4, 6, -1, 5, 4, -1, 2, 3, -1, 1, 2, -1, 0, 1, -1, 2, 0, -1, -1], [9, -1, 8, 7, -1, 6, 7, -1, 5, 4, -1, -1, 5, 6, 7, 4, -1, 2, 3, 2, 1, 0, -1, -1]];
 const BASS = [[50, 57], [48, 55], [50, 57], [45, 57], [53, 60], [48, 55], [50, 57], [50, 57]];
-export function music(m: 'menu' | 'combat' | 'boss' | null): void {
+export function music(m: 'menu' | 'combat' | Filed | null): void {
   if (m === mode) return; mode = m; clearInterval(timer); if (!ac) return; if (!filed(m)) stopTune(); if (!m) return;
   if (!filed(m)) synth(m); else if (conf.music) startTune(m);
 }
-function synth(m: 'menu' | 'combat' | 'boss'): void {
+function synth(m: 'menu' | 'combat' | Filed): void {
+  if (m === 'grand') m = 'boss';
   clearInterval(timer); if (!ac) return;
   let next = ac.currentTime + .08, i = 0, ph = PHR[0]; const beat = m === 'menu' ? .235 : m === 'combat' ? .175 : .145, tr = m === 'boss' ? -2 : 0;
   timer = window.setInterval(() => {
@@ -71,6 +72,7 @@ const S: Record<string, [number, () => void]> = {
   niveau: [400, () => [62, 66, 69, 74, 78].forEach((n, i) => tone({ f: hz(n), d: .3, v: .16, w: 'square', at: i * .07 }))], coffre: [400, () => { hiss(300, .22, .4, 3, 0, 900); [69, 73, 76, 81].forEach((n, i) => tone({ f: hz(n), d: .3, v: .14, at: .2 + i * .08 })); }], mort: [200, () => { tone({ f: 330, to: 82, d: .6, v: .3, w: 'sawtooth' }); }], retour: [200, () => [57, 64, 69].forEach((n, i) => tone({ f: hz(n), d: .25, v: .16, at: i * .08 }))],
   boss: [900, () => { [38, 38, 45].forEach((n, i) => { tone({ f: hz(n), d: .75, v: .3, w: 'sawtooth', at: i * .42 }); tone({ f: hz(n + 12), d: .75, v: .13, w: 'square', at: i * .42 }); }); }], boom: [80, () => { hiss(240, .4, .7, .7, 0, 60); tone({ f: 110, to: 38, d: .35, v: .5, w: 'sine' }); }], feu: [90, () => hiss(500, .35, .35, .8, 0, 1800)], gel: [90, () => [0, 5, 11, 16].forEach((n, i) => tone({ f: hz(86 + n), d: .25, v: .07, w: 'sine', at: i * .035 }))], foudre: [90, () => { hiss(3200, .22, .5, .6, 0, 400); tone({ f: 90, to: 40, d: .3, v: .4, w: 'square' }); }], cloche: [90, () => [1, 2.76, 5.4].forEach((k, i) => tone({ f: 330 * k, d: 1.1 / (i + 1), v: .22 / (i + 1), w: 'sine' }))], garde: [90, () => { tone({ f: 520, d: .3, v: .2, w: 'square' }); hiss(2600, .16, .24, 3); }], soin: [90, () => [72, 76, 79, 84].forEach((n, i) => tone({ f: hz(n), d: .35, v: .1, w: 'sine', at: i * .06 }))], cri: [90, () => { tone({ f: 170, to: 260, d: .45, v: .35, w: 'sawtooth' }); hiss(700, .45, .3, 1.5); }], sombre: [90, () => { tone({ f: 146, to: 98, d: .6, v: .26, w: 'square' }); tone({ f: 155, to: 104, d: .6, v: .2, w: 'sawtooth' }); }], tir: [90, () => hiss(1800, .14, .3, 1, 0, 600)], clic: [40, () => tone({ f: 520, to: 700, d: .05, v: .09 })], bon: [120, () => [69, 76].forEach((n, i) => tone({ f: hz(n), d: .16, v: .12, at: i * .07 }))],
   belier: [250, () => { tone({ f: 190, to: 165, d: .5, v: .22, w: 'sawtooth' }); tone({ f: 196, to: 158, d: .5, v: .16, w: 'square', at: .03 }); }], souffle: [300, () => { hiss(300, 1.2, .22, 4, 0, 2600); tone({ f: 180, to: 720, d: 1.25, v: .07, w: 'sine' }); }], rayon: [120, () => { hiss(2600, .3, .4, .8, 0, 500); tone({ f: 980, to: 160, d: .32, v: .22, w: 'sawtooth' }); }],
+  evt: [600, () => { [62, 69, 74, 77, 81].forEach((n, i) => tone({ f: hz(n), d: .28, v: .15, at: i * .075 })); jingle(ac!.currentTime + .3, .2, sfx); }], cot: [260, () => { tone({ f: 720, to: 460, d: .09, v: .16, w: 'square' }); tone({ f: 980, to: 520, d: .13, v: .16, w: 'square', at: .11 }); }], demon: [500, () => { tone({ f: 70, to: 210, d: .9, v: .34, w: 'sawtooth' }); hiss(200, .9, .4, 2, 0, 1400); }],
   wipe: [2000, () => { [58, 57, 56, 55].forEach((n, i) => tone({ f: hz(n), to: i === 3 ? hz(n) * .82 : undefined, d: i === 3 ? 1.3 : .34, v: .3, w: 'sawtooth', at: i * .36 })); }], leurre: [200, () => { tone({ f: 140, to: 420, d: .22, v: .3, w: 'sawtooth' }); hiss(900, .2, .3, 2, .1); }],
 };
 export function play(k: string): void { if (!ac || !conf.sfx || ac.state !== 'running') return; const s = S[k]; if (!s) return; const n = performance.now(); if (n - (last.get(k) ?? 0) < s[0]) return; last.set(k, n); s[1](); }

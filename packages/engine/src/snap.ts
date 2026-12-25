@@ -1,16 +1,17 @@
 // Instantané envoyé à l'affichage : le même en solo et à plusieurs. Nombres arrondis pour rester léger.
+import { EVT_NOM } from './events';
 import { MOBS, PASSIVES, xpNeed, type HeroId, type PassiveId, type Slot } from './data';
 import { RING, speedOf, type Card, type Ev, type Game, type Loot, type Over } from './game';
 /** id, sorte, x, y, vie en %, drapeaux, élan x, élan y */
 export type MobSnap = [number, string, number, number, number, number, number, number];
-export const F = { elite: 1, stun: 2, slow: 4, born: 8, hit: 16, vuln: 32, arme: 64, gauche: 128, petit: 256 } as const;
+export const F = { elite: 1, stun: 2, slow: 4, born: 8, hit: 16, vuln: 32, arme: 64, gauche: 128, petit: 256, calme: 512, dort: 1024 } as const;
 /** héros : x, y, vie en %, mort (s), drapeaux, élan x, élan y, points de vie, points de vie au maximum */
 export type HeroSnap = [number, number, number, number, number, number, number, number, number];
 export const HF = { hit: 1, sh: 2, haste: 4, bless: 8, dash: 16, gauche: 32, swing: 64 } as const;
 export interface PartySnap { id: string; n: string; x: number; y: number; on: number; h: HeroSnap[]; ids: HeroId[]; v: string[] }
 export interface HudSkill { id: string; l: number; cd: number; q: number }
 export interface Hud { lvl: number; xp: number; gold: number; pend: number; cards: Card[] | null; re: number; kills: number; sp: number; team: [string, number][]; h: { hp: number; max: number; sh: number; sk: HudSkill[]; pa: [string, number][] }[] }
-export interface Snap { t: number; pl: PartySnap[]; m: MobSnap[]; s: [number, string, number, number, number, number, number][]; z: [number, string, number, number, number, number, number, number, number][]; k: [number, number, number, number, number][]; a: [number, number, number, number, number, number, number][]; u: number[]; ev: Ev[]; me: Hud; bt: number; loot: (Omit<Loot, 'votes'> & { mine: string | null })[]; over: Over | null }
+export interface Snap { t: number; pl: PartySnap[]; m: MobSnap[]; s: [number, string, number, number, number, number, number][]; z: [number, string, number, number, number, number, number, number, number][]; k: [number, number, number, number, number][]; a: [number, number, number, number, number, number, number, string?][]; /** objets d'événement : id, sorte, x, y, état, progression en %, héros en cage */ c: [number, string, number, number, number, number, string][]; /** arène : x, y, rayon, étape */ lieu: [string, number, number, number, number] | null; /** événement en cours et secondes restantes */ evt: [string, number] | null; u: number[]; ev: Ev[]; me: Hud; bt: number; loot: (Omit<Loot, 'votes'> & { mine: string | null })[]; over: Over | null }
 const R = Math.round, r1 = (n: number) => Math.round(n * 10) / 10;
 export const visOf = (pa: Partial<Record<PassiveId, number>>): string => {
   const by: Partial<Record<Slot, [PassiveId, number]>> = {};
@@ -20,14 +21,18 @@ export const visOf = (pa: Partial<Record<PassiveId, number>>): string => {
 const PK = { xp: 0, or: 1, dinde: 2 } as const;
 export function snapshot(g: Game, id: string, ev: Ev[], view = 1300): Snap {
   const pi = Math.max(0, g.players.findIndex((p) => p.id === id)), me = g.players[pi], near = (o: { x: number; y: number }) => Math.abs(o.x - me.x) < view && Math.abs(o.y - me.y) < view;
+  const calmes = new Set([...(g.neutres ?? []), ...(g.dehors?.mobs ?? [])]), e = g.evt;
   return {
     t: Math.round(g.t * 1000) / 1000,
     pl: g.players.map((p) => ({ id: p.id, n: p.name, x: r1(p.x), y: r1(p.y), on: p.on ? 1 : 0, ids: p.heroes.map((h) => h.id), v: p.heroes.map((h) => visOf(h.pa)), h: p.heroes.map((h): HeroSnap => [r1(h.x), r1(h.y), R(h.hp / h.max * 100), Math.ceil(h.dead), (h.hit > 0 ? 1 : 0) | (h.sh > 0 ? 2 : 0) | (h.haste > 0 ? 4 : 0) | (h.bless > 0 ? 8 : 0) | (h.dash > 0 ? 16 : 0) | (h.face < 0 ? 32 : 0) | (h.swing > 0 ? 64 : 0), r1(h.sx), r1(h.sy), h.dead > 0 ? 0 : Math.max(1, R(h.hp)), h.max]) })),
-    m: g.mobs.filter((m) => m.hp > 0 && (near(m) || MOBS[m.k].boss)).map((m) => [m.id, m.k, r1(m.x), r1(m.y), Math.max(1, R(m.hp / m.max * 100)), (m.elite ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.slow > 0 ? 4 : 0) | (m.born > 0 ? 8 : 0) | (m.hit > 0 ? 16 : 0) | (m.vuln > 0 ? 32 : 0) | (m.st === 'arme' || m.st === 'roule' ? 64 : 0) | (m.face < 0 ? 128 : 0) | (m.small ? 256 : 0), m.swing > 0 ? r1(m.ax) : 0, m.swing > 0 ? r1(m.ay) : 0]),
+    // le public d'une arène et les escargots en procession sont là, mais ne comptent pas comme des ennemis
+    m: [...g.mobs.filter((m) => m.hp > 0 && (near(m) || MOBS[m.k].boss)), ...(g.neutres ?? []).filter((m) => m.born <= 0 && near(m)), ...(g.dehors?.mobs ?? []).filter(near)].map((m) => [m.id, m.k, r1(m.x), r1(m.y), Math.max(1, R(m.hp / m.max * 100)), (m.elite ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.slow > 0 ? 4 : 0) | (m.born > 0 ? 8 : 0) | (m.hit > 0 ? 16 : 0) | (m.vuln > 0 ? 32 : 0) | (m.st === 'arme' || m.st === 'roule' ? 64 : 0) | (m.face < 0 ? 128 : 0) | (m.small ? 256 : 0) | (m.dort ? 1024 : 0) | (calmes.has(m) ? 512 : 0), m.swing > 0 ? r1(m.ax) : 0, m.swing > 0 ? r1(m.ay) : 0]),
     s: g.shots.filter(near).map((s) => [s.id, s.k, R(s.x), R(s.y), R(Math.atan2(s.vy, s.vx) * 100) / 100, s.big ? 1 : 0, s.p]),
     z: g.zones.filter(near).map((z) => [z.id, z.k, R(z.x), R(z.y), R(z.r), R(z.a * 100) / 100, R(z.w * 100) / 100, R(z.t / z.dur * 100) / 100, z.foe ? -1 : z.p]),
     k: g.picks.filter(near).map((k) => [k.id, PK[k.k], R(k.x), R(k.y), k.v]),
-    a: g.minions.map((q) => [q.id, q.p, r1(q.x), r1(q.y), R(q.hp / q.max * 100), q.face, q.swing > 0 ? 1 : 0]),
+    a: g.minions.map((q) => [q.id, q.p, r1(q.x), r1(q.y), R(q.hp / q.max * 100), q.face, q.swing > 0 ? 1 : 0, q.hero ?? '']),
+    c: (g.choses ?? []).map((c) => [c.id, c.k, c.x, c.y, c.st, R(c.pr * 100), c.hero ?? '']),
+    lieu: g.lieu ? [g.lieu.k, R(g.lieu.x), R(g.lieu.y), g.lieu.r, g.lieu.ph] : null, evt: g.lieu ? ['Arène', 0] : e?.k ? [EVT_NOM[e.k], Math.max(0, Math.ceil(e.t))] : null,
     u: Object.entries(g.used).filter(([, v]) => v === -1 || v > g.t).map(([k]) => Number(k)),
     ev: ev.filter((e) => !('to' in e) || !e.to || e.to === me.id),
     me: { lvl: me.lvl, xp: R(me.xp / xpNeed(me.lvl) * 1000) / 1000, gold: me.gold, pend: me.pend, cards: me.cards, re: 1 - me.reroll, kills: me.kills, sp: speedOf(me), team: Object.entries(me.team) as [string, number][],

@@ -1,13 +1,15 @@
 // Une partie à l'écran : affichage, commandes (pouce, souris, clavier), panneau d'attaques, cartes de niveau.
-import { HEROES, ITEM, MOBS, PASSIVES, RARITY, SKILLS, SWEET, itemMods, modsText, worldOf, type Card, type Ev, type HeroId, type MobId, type PassiveId, type Result, type PartySnap, type SkillId, type Snap } from '@pw/engine';
+import { EVTS, EVT_NOM, F, HEROES, ITEM, MOBS, PASSIVES, RARITY, SKILLS, SWEET, itemMods, modsText, worldOf, type Card, type Ev, type HeroId, type MobId, type PassiveId, type Result, type PartySnap, type SkillId, type Snap } from '@pw/engine';
 import * as A from '../art/art';
 import { Scene } from '../render/scene';
 import { art, ask, clock, h, hasMouse } from '../ui/dom';
 import { SKILL_SOUND, music, play, prepare } from './audio';
 import type { Source, View } from './source';
-export interface PlayOpts { left: boolean; calm: boolean; mouse: boolean; settings: (back: () => void) => HTMLElement; onOver: (r: Result[]) => void; onQuit: () => void }
+export interface PlayOpts { admin?: boolean; left: boolean; calm: boolean; mouse: boolean; settings: (back: () => void) => HTMLElement; onOver: (r: Result[]) => void; onQuit: () => void }
 interface Tile { el: HTMLButtonElement; q: number; at: number }
 const TYPE = { tete: ['Passif, sur la tête', '#A8660F'], main: ['Passif, dans la main', '#27509F'], pieds: ['Passif, sous les pieds', '#8A4A2E'], autour: ['Passif, autour du héros', '#3F6B34'] } as const;
+/** Ces boss-là ont leur propre musique */
+const GRAND = ['belze'];
 const SLOT_BG = ['#EBC765', '#9DB8DC', '#E5B39C', '#A9C6A0'];
 
 /** Barre de vie avec ses chiffres, posée en bas d'un portrait */
@@ -36,10 +38,10 @@ export class Play {
   // ---------- interface
   private build(): void {
     const e: Record<string, HTMLElement> = {}; this.hud = e;
-    e.fill = h('i'); e.lvl = h('span'); e.gold = h('span', null, '0'); e.time = h('span.time', null, '0:00'); e.boss = h('span.bosst'); e.bhp = h('div.bosshp', { hidden: true }, e.bn = h('span'), h('div', null, e.bf = h('i')));
+    e.fill = h('i'); e.lvl = h('span'); e.gold = h('span', null, '0'); e.time = h('span.time', null, '0:00'); e.boss = h('span.bosst'); e.evt = h('div.evt', { hidden: true }, e.evn = h('span'), e.evs = h('b')); e.bhp = h('div.bosshp', { hidden: true }, e.bn = h('span'), h('div', null, e.bf = h('i')));
     e.panel = h('div.panel', null, e.amis = h('div.amis', { 'aria-label': 'Santé des équipes alliées' }), e.rangs = h('div.rangs')); e.up = h('button.upbtn', { hidden: true, onclick: () => { this.open = !this.open; this.cardsKey = '?'; this.hudAt = 0; play('clic'); } }, e.upn = h('b', null, '+1'), h('span', null, 'Améliorer')); e.cards = h('div.cards'); e.arrows = h('div.arrows'); e.loot = h('div.loots');
     e.knob = h('i.knob', { html: '<svg viewBox="-28 -28 56 56" aria-hidden="true"><path d="M0,-20L5,-5L20,0L5,5L0,20L-5,5L-20,0L-5,-5Z" fill="#F2C54B"/></svg>' }); e.stick = h('div.stick', null, e.knob); e.pad = h('div.pad', { 'aria-hidden': 'true' }, e.stick);
-    this.root.append(e.pad, h('div.top', null, h('div.xp', null, e.fill, e.lvl), h('div.bar', null, h('div.chip', { 'aria-label': 'Or' }, art('<svg viewBox="-14 -14 28 28"><circle r="11" fill="#F2C54B" stroke="#3A2010" stroke-width="3"/><path d="M0,-5V5" stroke="#3A2010" stroke-width="3" stroke-linecap="round"/></svg>', 'coin'), e.gold), h('div.mid', null, e.time, e.boss), h('button.chip.sq', { 'aria-label': 'Pause et réglages', onclick: () => this.pause() }, art('<svg viewBox="0 0 16 18"><path d="M2,1h4v16h-4ZM10,1h4v16h-4Z" fill="currentColor"/></svg>', 'pz'))), e.bhp), e.arrows, this.news, e.loot, e.up, e.panel, e.cards);
+    this.root.append(e.pad, h('div.top', null, h('div.xp', null, e.fill, e.lvl), h('div.bar', null, h('div.chip', { 'aria-label': 'Or' }, art('<svg viewBox="-14 -14 28 28"><circle r="11" fill="#F2C54B" stroke="#3A2010" stroke-width="3"/><path d="M0,-5V5" stroke="#3A2010" stroke-width="3" stroke-linecap="round"/></svg>', 'coin'), e.gold), h('div.mid', null, e.time, e.boss), h('button.chip.sq', { 'aria-label': 'Pause et réglages', onclick: () => this.pause() }, art('<svg viewBox="0 0 16 18"><path d="M2,1h4v16h-4ZM10,1h4v16h-4Z" fill="currentColor"/></svg>', 'pz'))), e.evt, e.bhp), e.arrows, this.news, e.loot, e.up, e.panel, e.cards);
     const pad = e.pad, st = e.stick; const set = (x: number, y: number) => { const s = this.stick!, dx = x - s.x, dy = y - s.y, l = Math.hypot(dx, dy), k = l > 46 ? 46 / l : 1; s.dx = l < 7 ? 0 : dx * k / 46; s.dy = l < 7 ? 0 : dy * k / 46; if (l > 78) { s.x += dx / l * (l - 78); s.y += dy / l * (l - 78); place(); } e.knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; }, place = () => { const r = pad.getBoundingClientRect(); st.style.left = `${this.stick!.x - r.left}px`; st.style.top = `${this.stick!.y - r.top}px`; st.style.bottom = 'auto'; st.classList.add('held'); };
     const end = (v: PointerEvent) => { if (this.stick?.id !== v.pointerId) return; this.stick = null; e.knob.style.transform = ''; st.style.cssText = ''; st.classList.remove('held'); };
     pad.addEventListener('pointerdown', (v) => { if (this.stick || (this.suit && v.pointerType === 'mouse')) return; v.preventDefault(); pad.setPointerCapture(v.pointerId); this.stick = { id: v.pointerId, x: v.clientX, y: v.clientY, dx: 0, dy: 0 }; place(); }); pad.addEventListener('pointermove', (v) => { if (this.stick?.id === v.pointerId) set(v.clientX, v.clientY); }); pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('contextmenu', (v) => v.preventDefault());
@@ -75,8 +77,8 @@ export class Play {
   }
   private paint(s: Snap): void {
     const e = this.hud, m = s.me, set = (n: HTMLElement, t: string) => { if (n.textContent !== t) n.textContent = t; };
-    e.fill.style.width = `${m.xp * 100}%`; set(e.lvl, `Niveau ${m.lvl}`); set(e.gold, String(m.gold)); set(e.time, clock(s.t)); const boss = s.m.filter((q) => MOBS[q[1] as MobId].boss); set(e.boss, boss.length ? 'Boss !' : `Boss dans ${clock(s.bt)}`); e.bhp.hidden = !boss.length; if (boss[0]) { set(e.bn, MOBS[boss[0][1] as MobId].nom); e.bf.style.width = `${boss[0][4]}%`; }
-    if (!this.over) { music(boss.length ? 'boss' : 'combat'); if (s.bt < 25) prepare('boss'); }
+    e.fill.style.width = `${m.xp * 100}%`; set(e.lvl, `Niveau ${m.lvl}`); set(e.gold, String(m.gold)); set(e.time, clock(s.t)); const boss = s.m.filter((q) => MOBS[q[1] as MobId].boss && !(q[5] & F.calme)); set(e.boss, s.lieu ? 'Arène' : boss.length ? 'Boss !' : `Boss dans ${clock(s.bt)}`); e.evt.hidden = !s.evt || !!s.lieu; this.root.classList.toggle('deux', !e.evt.hidden && !!boss.length); if (s.evt) { set(e.evn, s.evt[0]); set(e.evs, clock(s.evt[1])); } e.bhp.hidden = !boss.length; if (boss[0]) { set(e.bn, MOBS[boss[0][1] as MobId].nom); e.bf.style.width = `${boss[0][4]}%`; }
+    if (!this.over) { music(boss.some((q) => GRAND.includes(q[1])) ? 'grand' : boss.length ? 'boss' : 'combat'); if (s.bt < 25) prepare('boss'); if (s.c.some((c) => c[1] === 'autelm')) { prepare('boss'); prepare('grand'); } }
     const pl = s.pl.find((p) => p.id === this.src.me)!;
     if (this.rows.length !== m.h.length) { e.rangs.replaceChildren(); this.rows = m.h.map((_, i) => { const face = h('span'), pips = h('span.pips'), vie = life(true), b = h('button.face', { 'aria-label': `Fiche de ${HEROES[pl.ids[i]].nom}`, onclick: () => this.sheet(i) }, face, pips, vie), el = h('div.hrow', null, b); e.rangs.append(el); return { el, face, vis: '?', tiles: [], dead: -1, pips, vie }; }); }
     m.h.forEach((q, i) => {
@@ -120,11 +122,14 @@ export class Play {
   private arrows(v: View): void {
     const s = v.b, z = this.scene.zoom, w = this.scene.w, H = this.scene.h, W = worldOf(this.src.seed), me = v.cam, fy = w < H ? .47 : .52, list: { x: number; y: number; t: string; c: string }[] = [], used = new Set(s.u), m = (x: number, y: number) => Math.round(Math.hypot(x - me.x, y - me.y) / 12);
     for (const p of s.pl) if (p.id !== this.src.me) list.push({ x: p.x, y: p.y, t: p.n, c: 'ally' });
-    for (const q of s.m) if (MOBS[q[1] as MobId].boss) list.push({ x: q[2], y: q[3], t: 'Boss', c: 'foe' });
-    const near = (k: string[]) => W.places.filter((p) => k.includes(p.k) && !used.has(p.id)).sort((a, b) => m(a.x, a.y) - m(b.x, b.y))[0], c = near(['coffre', 'mimique']), f = near(['source']); if (c) list.push({ x: c.x, y: c.y, t: 'Coffre', c: 'gold' });
-    const my = s.pl.find((p) => p.id === this.src.me); if (f && my?.h.some((q) => q[2] < 45)) list.push({ x: f.x, y: f.y, t: 'Source', c: 'tea' });
+    for (const q of s.m) if (MOBS[q[1] as MobId].boss && !(q[5] & F.calme)) list.push({ x: q[2], y: q[3], t: 'Boss', c: 'foe' });
+    if (s.lieu) list.length = 0; else { // l'événement en cours : où aller
+      for (const c of s.c) { const t = c[1] === 'oeuf' ? c[4] ? '' : 'Œuf' : c[1] === 'nid' ? s.c.some((o) => o[1] === 'oeuf' && o[4]) ? 'Nid' : '' : c[1] === 'cage' ? 'Cage' : 'Autel maudit'; if (t) list.push({ x: c[2], y: c[3], t, c: 'evt' }); }
+      const q = s.m.find((o) => o[1] === 'pouledor' || o[1] === 'tombeau' || (o[1] === 'tresorier')); if (q) list.push({ x: q[2], y: q[3], t: q[1] === 'pouledor' ? 'Poule en or' : q[1] === 'tombeau' ? 'Tombes' : 'Trésor', c: 'evt' }); }
+    const near = (k: string[]) => W.places.filter((p) => k.includes(p.k) && !used.has(p.id)).sort((a, b) => m(a.x, a.y) - m(b.x, b.y))[0], c = near(['coffre', 'mimique']), f = near(['source']); if (c && !s.lieu) list.push({ x: c.x, y: c.y, t: 'Coffre', c: 'gold' });
+    const my = s.pl.find((p) => p.id === this.src.me); if (f && !s.lieu && my?.h.some((q) => q[2] < 45)) list.push({ x: f.x, y: f.y, t: 'Source', c: 'tea' });
     const box = this.hud.arrows; while (box.childElementCount < list.length) box.append(h('div.arrow', null, h('span'), h('i'))); while (box.childElementCount > list.length) box.lastElementChild!.remove();
-    const T = (this.wide ? 100 : 150) + (this.hud.bhp.hidden ? 0 : this.wide ? 66 : 46), B = H - (this.wide ? 60 : 300);
+    const T = (this.wide ? 100 : 150) + (this.hud.bhp.hidden ? 0 : this.wide ? 66 : 46) + (this.hud.evt.hidden ? 0 : 34), B = H - (this.wide ? 60 : 300);
     const put: [number, number, number][] = []; list.forEach((q, i) => { const el = box.children[i] as HTMLElement, x = (q.x - me.x) * z + w / 2, y = (q.y - me.y) * z + H * fy, inside = x > 20 && x < w - 20 && y > T - 20 && y < H - 40; el.hidden = inside; if (inside) return; const txt = `${q.t} ${m(q.x, q.y)} m`; if (el.dataset.t !== txt) { el.dataset.t = txt; el.firstElementChild!.textContent = txt; el.dataset.w = String(el.offsetWidth / 2 + 8); } const hw = Number(el.dataset.w) || 60, L = hw, R = w - hw, cx = w / 2, cy = H * fy, dx = x - cx, dy = y - cy, k = Math.min(dx > 0 ? (R - cx) / dx : dx < 0 ? (L - cx) / dx : 9, dy > 0 ? (B - cy) / dy : dy < 0 ? (T - cy) / dy : 9, 1); el.className = `arrow ${q.c}${dx < 0 ? ' gau' : ''}`; const ax = cx + dx * k; let ay = cy + dy * k; for (const [px, py, pw] of put) if (Math.abs(px - ax) < pw + hw - 12 && Math.abs(py - ay) < 30) ay = py + (ay > cy ? -31 : 31); put.push([ax, ay, hw]); el.style.transform = `translate(${ax}px,${ay}px) translate(-50%,-50%)`; (el.lastElementChild as HTMLElement).style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; });
   }
   // ---------- événements : effets, sons, annonces
@@ -140,11 +145,12 @@ export class Play {
     for (const e of ev) {
       if (document.hidden) continue; c.event(e, s);
       if (e.e === 'd' && near(e.x, e.y)) play(e.c ? 'crit' : 'coup'); else if (e.e === 'o' && near(e.x, e.y)) play('aie'); else if (e.e === 'k' && near(e.x, e.y)) play('plop'); else if (e.e === 'boom' && near(e.x, e.y)) play('boom'); else if (e.e === 's' && near(e.x, e.y)) { play(SKILL_SOUND[e.id]); if (e.ok && s.pl[e.p]?.id === this.src.me) play('parfait'); }
-      else if (e.e === 'x') { const mine = s.pl[e.p]?.id === this.src.me; if (['xp', 'or', 'dinde'].includes(e.k)) { if (mine) play(e.k); } else if (['mort', 'retour'].includes(e.k)) play(e.k); else if (e.k === 'niveau' && mine) play('niveau'); else if (e.k === 'coffre') play('coffre'); else if (e.k === 'source' || e.k === 'autel') play('soin'); else if (e.k === 'meuh' && near(e.x, e.y)) play('belier'); else if (e.k === 'charge' && near(e.x, e.y)) play('souffle'); else if (e.k === 'leve' && near(e.x, e.y)) play('sombre'); }
+      else if (e.e === 'x') { const mine = s.pl[e.p]?.id === this.src.me; if (['xp', 'or', 'dinde'].includes(e.k)) { if (mine) play(e.k); } else if (['mort', 'retour'].includes(e.k)) play(e.k); else if (e.k === 'niveau' && mine) play('niveau'); else if (e.k === 'coffre') play('coffre'); else if (e.k === 'source' || e.k === 'autel') play('soin'); else if (e.k === 'meuh' && near(e.x, e.y)) play('belier'); else if (e.k === 'charge' && near(e.x, e.y)) play('souffle'); else if (e.k === 'leve' && near(e.x, e.y)) play('sombre'); else if (e.k === 'apparait') play('cot'); else if (e.k === 'gagne' || e.k === 'libre') play('coffre'); else if (e.k === 'arene' || e.k === 'demon') play('demon'); else if (e.k === 'garde' || e.k === 'fache') play('leurre'); else if (e.k === 'tapette') play('boom'); }
       else if (e.e === 'rayon') { if (near(e.x, e.y)) play('rayon'); }
-      else if (e.e === 't') { this.note(e.t, e.s); if (e.s === 'boss') play('boss'); if (e.t.startsWith('Le coffre a')) play('leurre'); }
+      else if (e.e === 't') { this.note(e.t, e.s); if (e.s === 'boss') play('boss'); else if (e.s === 'evt') play('evt'); if (e.t.startsWith('Le coffre a')) play('leurre'); }
       else if (e.e === 'coffre') {
         const nom = e.hero ? HEROES[e.hero as HeroId].nom : ''; if (e.quoi === 'neuf') { this.note(`Nouveau héros : ${nom} !`, 'neuf'); play('niveau'); }
+        else if (e.quoi === 'butin') { this.note(`Récompense : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, 'bien'); play('coffre'); }
         else this.note(e.quoi === 'doublon' ? `${nom} était dans le coffre. Encore. +${e.or} or` : e.quoi === 'or' ? `Une bourse bien remplie : +${e.or} or` : e.quoi === 'exp' ? 'Un grimoire presque lisible : un niveau de plus !' : e.quoi === 'festin' ? 'Un festin encore tiède : l’équipe est soignée' : `Dans le coffre : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, 'bien');
       }
       else if (e.e === 'loot') { const n = ITEM[e.it.tpl].nom; this.note(e.qui ? e.jets ? `${e.qui} gagne : ${n}. ${e.jets}` : `Butin : ${n} (${RARITY[e.it.r].nom.toLowerCase()})` : `${n} : personne n’en a voulu.`, 'bien'); play('coffre'); }
@@ -157,6 +163,7 @@ export class Play {
   pause(): void {
     if (this.over) return; if (this.menu) { this.resume(); return; } play('clic'); this.src.save(); const s = this.view?.b;
     this.overlay(h('div.sheet', null, h('h2', null, 'Pause'), this.src.solo ? null : h('p', null, 'À plusieurs, la partie continue.'), h('div.col', null, h('button.btn.go', { onclick: () => this.resume() }, 'Reprendre'), h('button.btn', { onclick: () => this.overlay(this.o.settings(() => { this.resume(); this.pause(); })) }, 'Réglages'), s ? h('div.faces', { 'aria-label': 'Fiches des héros' }, ...(s.pl.find((p) => p.id === this.src.me)?.ids ?? []).map((id, i) => h('button.face', { 'aria-label': `Fiche de ${HEROES[id].nom}`, html: A.portrait(id), onclick: () => this.sheet(i) }))) : null,
+      this.o.admin && this.src.essai ? h('div.essais', null, h('h3', null, 'Essais (admin)'), h('div.egr', null, ...[...EVTS.filter((k) => k !== 'autel').map((k) => [k, EVT_NOM[k]]), ['autel', 'Autel (au hasard)'], ['feufollet', 'Feu follet'], ['demonmoyen', 'Démon moyen'], ['belze', 'Belzé Ki Buth']].map(([k, n]) => h('button.btn', { onclick: () => { this.src.essai!(k); this.resume(); } }, n)))) : null,
       h('button.btn.red', { onclick: async () => { if (await ask('Abandonner ?', this.src.solo ? 'La partie s’arrête ici. Tu gardes tout l’or ramassé.' : 'Tu quittes la partie. Les autres continuent, et ton or t’attend à la fin.', 'Abandonner', 'Continuer', true)) { this.resume(); if (this.src.solo) this.src.quit(); else this.o.onQuit(); } } }, 'Abandonner'))));
   }
   sheet(i: number): void {

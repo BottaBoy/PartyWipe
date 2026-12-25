@@ -1,6 +1,7 @@
 // Moteur de Party Wipe : état en données simples (enregistrable tel quel), avance par pas fixes de 1/30 s.
 // Le même code tourne sur l'appareil en solo et sur le serveur à plusieurs.
 import { ALLURE, BOSSES, BOSS_EVERY, CHEST_PITY, EQUIPE, HEROES, HERO_IDS, ITEMS, MAX_PASSIVE_LVL, MAX_SKILL_LVL, MOBS, PASSIVES, RESPAWN, SEMIS, SKILLS, STATS, TRACKS, itemMods, noMods, xpNeed, type HeroId, type MobId, type Mod, type Mods, type PassiveId, type Rarity, type ShotKind, type SkillId, type Track } from './data';
+import { IA, age, areneStep, evenements, grand, type Chose, type Dehors, type Evt, type Lieu } from './events';
 import { SIZE, makeWorld, type World } from './map';
 import { between, pick, rand } from './rng';
 import { ANNONCES, cause } from './texts';
@@ -14,18 +15,18 @@ export interface SkillState { id: SkillId; lvl: number; cd: number; max: number;
 export interface Hero { id: HeroId; x: number; y: number; hp: number; max: number; dead: number; atk: number; tgt: number; face: number; sk: SkillState[]; pa: Partial<Record<PassiveId, number>>; base: Mods; m: Mods; sh: number; shT: number; haste: number; bless: number; hit: number; swing: number; sx: number; sy: number; dash: number; aura: number; orb: number; kills: number; repli?: boolean }
 export interface Card { h: HeroId | null; k: 's' | 'p'; id: SkillId | PassiveId; lvl: number }
 export interface Item { tpl: string; r: Rarity }
-export interface Party { id: string; name: string; x: number; y: number; ix: number; iy: number; dx: number; dy: number; tx: number; ty: number; heroes: Hero[]; team: Partial<Record<PassiveId, number>>; lvl: number; xp: number; gold: number; pend: number; cards: Card[] | null; reroll: number; kills: number; bosses: number; owned: HeroId[]; fresh: HeroId[]; pity: number; chests: number; items: Item[]; on: boolean }
-export interface Mob { id: number; k: MobId; x: number; y: number; hp: number; max: number; dmg: number; atk: number; born: number; stun: number; slow: number; vuln: number; elite: boolean; face: number; hit: number; swing: number; hop: number; kx: number; ky: number; st: string; stT: number; ax: number; ay: number; n: number; small?: boolean; ox?: number; oy?: number; tp?: number }
-export interface Shot { id: number; k: ShotKind; x: number; y: number; vx: number; vy: number; ttl: number; r: number; dmg: number; p: number; h: number; pierce: number; boom: number; hits: number[]; crit: boolean; slow: number; big: boolean }
+export interface Party { id: string; name: string; x: number; y: number; ix: number; iy: number; dx: number; dy: number; tx: number; ty: number; heroes: Hero[]; team: Partial<Record<PassiveId, number>>; lvl: number; xp: number; gold: number; pend: number; cards: Card[] | null; reroll: number; kills: number; bosses: number; owned: HeroId[]; fresh: HeroId[]; pity: number; chests: number; items: Item[]; on: boolean; lent?: number }
+export interface Mob { id: number; k: MobId; x: number; y: number; hp: number; max: number; dmg: number; atk: number; born: number; stun: number; slow: number; vuln: number; elite: boolean; face: number; hit: number; swing: number; hop: number; kx: number; ky: number; st: string; stT: number; ax: number; ay: number; n: number; small?: boolean; ox?: number; oy?: number; tp?: number; fixe?: boolean; dort?: boolean }
+export interface Shot { id: number; k: ShotKind; x: number; y: number; vx: number; vy: number; ttl: number; r: number; dmg: number; p: number; h: number; pierce: number; boom: number; hits: number[]; crit: boolean; slow: number; big: boolean; src?: MobId }
 export interface Zone { id: number; k: 'pluie' | 'ebouillante' | 'rage' | 'bave' | 'flammes' | 'alerte' | 'ligne' | 'cone'; x: number; y: number; r: number; a: number; w: number; t: number; dur: number; dmg: number; next: number; every: number; p: number; h: number; foe: boolean; mob: number }
 export interface Pick { id: number; k: 'xp' | 'or' | 'dinde'; x: number; y: number; v: number; to: number }
-export interface Minion { id: number; p: number; x: number; y: number; hp: number; max: number; ttl: number; atk: number; dmg: number; face: number; swing: number }
+export interface Minion { id: number; p: number; x: number; y: number; hp: number; max: number; ttl: number; atk: number; dmg: number; face: number; swing: number; hero?: HeroId }
 export interface Loot { id: number; it: Item; t: number; votes: Record<string, 'b' | 'c' | 'p'> }
-export type Ev = { e: 'd' | 'o' | 'h'; x: number; y: number; v: number; c?: number } | { e: 'k'; k: MobId; x: number; y: number; b?: number } | { e: 's'; id: SkillId; x: number; y: number; x2: number; y2: number; ok: number; r: number; p: number } | { e: 'boom'; k: string; x: number; y: number; r: number } | { e: 'zap'; pts: number[] } | { e: 'x'; k: string; x: number; y: number; p: number } | { e: 't'; t: string; s: 'info' | 'boss' | 'bien'; to?: string } | { e: 'rayon'; x: number; y: number; x2: number; y2: number } | { e: 'coffre'; to: string; quoi: ChestKind; hero: HeroId | null; or: number; it?: Item } | { e: 'loot'; it: Item; qui: string; jets: string };
-/** Ce qu'un coffre contient : héros neuf, héros déjà connu, bourse, grimoire, festin ou objet */
-export type ChestKind = 'neuf' | 'doublon' | 'or' | 'exp' | 'festin' | 'objet';
+export type Ev = { e: 'd' | 'o' | 'h'; x: number; y: number; v: number; c?: number } | { e: 'k'; k: MobId; x: number; y: number; b?: number } | { e: 's'; id: SkillId; x: number; y: number; x2: number; y2: number; ok: number; r: number; p: number } | { e: 'boom'; k: string; x: number; y: number; r: number } | { e: 'zap'; pts: number[] } | { e: 'x'; k: string; x: number; y: number; p: number } | { e: 't'; t: string; s: 'info' | 'boss' | 'bien' | 'evt'; to?: string } | { e: 'rayon'; x: number; y: number; x2: number; y2: number } | { e: 'coffre'; to: string; quoi: ChestKind; hero: HeroId | null; or: number; it?: Item } | { e: 'loot'; it: Item; qui: string; jets: string };
+/** Ce qu'un coffre contient : héros neuf, héros déjà connu, bourse, grimoire, festin ou objet. « butin » : objet gagné sans coffre. */
+export type ChestKind = 'neuf' | 'doublon' | 'or' | 'exp' | 'festin' | 'objet' | 'butin';
 export interface Over { killer: string; hero: HeroId | null; cause: string; t: number }
-export interface Game { v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null }; semi?: number }
+export interface Game { v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null }; semi?: number; evt?: Evt; choses?: Chose[]; neutres?: Mob[]; lieu?: Lieu | null; dehors?: Dehors | null; hors?: number }
 
 const worlds = new Map<number, World>();
 export function worldOf(seed: number): World {
@@ -33,8 +34,10 @@ export function worldOf(seed: number): World {
   if (!w) { w = makeWorld(seed); if (worlds.size > 12) worlds.delete(worlds.keys().next().value!); worlds.set(seed, w); }
   return w;
 }
-const d2 = (a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
-const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+/** Le terrain du moment : la carte, ou la carte bornée par une arène */
+export const placeOf = (g: Game): World => { const w = worldOf(g.seed); return g.lieu ? { ...w, ring: g.lieu } : w; };
+export const d2 = (a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+export const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const addMods = (to: Mods, m: Partial<Mods>, k = 1) => { for (const [n, v] of Object.entries(m) as [Mod, number][]) to[n] += v * k; };
 
 export function newGame(seed: number, setups: PlayerSetup[], startAt = 0): Game {
@@ -66,8 +69,8 @@ export function refresh(p: Party): void {
   }
 }
 const teamMod = (p: Party, m: Mod) => p.heroes.reduce((a, h) => Math.max(a, h.m[m]), 0);
-const alive = (p: Party) => p.heroes.some((h) => h.dead <= 0);
-export const speedOf = (p: Party) => 122 * ALLURE * (1 + Math.min(.6, teamMod(p, 'vitesse')));
+export const alive = (p: Party) => p.heroes.some((h) => h.dead <= 0);
+export const speedOf = (p: Party) => 122 * ALLURE * (1 + Math.min(.6, teamMod(p, 'vitesse'))) * (p.lent ?? 1);
 
 // ---------- commandes des joueurs
 export function setInput(g: Game, id: string, x: number, y: number): void {
@@ -122,16 +125,17 @@ function deal(g: Game, p: Party, avoid = new Set<string>()): void {
 
 // ---------- dégâts, soins, récompenses
 function hurtMob(g: Game, m: Mob, v: number, pi: number, o: { crit?: boolean; kx?: number; ky?: number; k?: number; quiet?: boolean; h?: number } = {}): number {
-  if (m.hp <= 0 || m.born > 0) return 0;
-  const d = MOBS[m.k], n = Math.max(1, v * (m.vuln > 0 ? 1.3 : 1) - (d.armure ?? 0) * (o.quiet ? .3 : 1));
+  const d = MOBS[m.k]; if (m.hp <= 0 || m.born > 0 || d.invincible) return 0;
+  const n = Math.max(1, v * (m.vuln > 0 ? 1.3 : 1) - (d.armure ?? 0) * (o.quiet ? .3 : 1));
   m.hp -= n; m.hit = .12;
-  if (o.k && !d.boss && !m.st) { o.k *= d.semi ? .25 : m.elite ? .5 : 1; const l = Math.hypot(o.kx ?? 0, o.ky ?? 0) || 1; m.kx += (o.kx ?? 0) / l * o.k; m.ky += (o.ky ?? 0) / l * o.k; }
+  if (m.k === 'pouledor' && m.stT <= 0) { m.stT = .32; drop(g, 'or', m.x, m.y, 1 + Math.round(age(g) / 100)); }
+  if (o.k && !d.boss && !m.st && d.vitesse) { o.k *= d.semi ? .25 : m.elite ? .5 : 1; const l = Math.hypot(o.kx ?? 0, o.ky ?? 0) || 1; m.kx += (o.kx ?? 0) / l * o.k; m.ky += (o.ky ?? 0) / l * o.k; }
   if (!o.quiet) g.ev.push({ e: 'd', x: Math.round(m.x), y: Math.round(m.y), v: Math.round(n), c: o.crit ? 1 : 0 });
   if (m.hp <= 0) killMob(g, m, pi, o.h);
   return n;
 }
 function killMob(g: Game, m: Mob, pi: number, hi?: number): void {
-  const d = MOBS[m.k], min = g.t / 60, p = g.players[pi];
+  const d = MOBS[m.k], min = age(g) / 60, p = g.players[pi];
   if (p) { p.kills++; if (hi !== undefined && p.heroes[hi]) p.heroes[hi].kills++; }
   g.ev.push({ e: 'k', k: m.k, x: m.x, y: m.y, b: d.boss || d.semi || m.elite ? 1 : 0 });
   const xp = m.small ? 1 : Math.round(d.xp * (m.elite ? 4 : 1) * (1 + min * .05));
@@ -142,7 +146,10 @@ function killMob(g: Game, m: Mob, pi: number, hi?: number): void {
   if (m.k === 'coffre') { for (let i = 0; i < 5; i++) drop(g, 'or', m.x + between(g, -30, 30), m.y + between(g, -20, 20), 3 + Math.round(min)); openChest(g); }
   if (m.st === 'arme' && !d.boss) calm(g, m);
   if (m.k === 'geleeroyale') for (let i = 0; i < 4; i++) { const b = addMob(g, 'gelee', m.x + Math.cos(i * 1.57) * 22, m.y + Math.sin(i * 1.57) * 18); b.born = 0; b.kx = Math.cos(i * 1.57) * 170; b.ky = Math.sin(i * 1.57) * 130; }
-  if (d.boss) {
+  if (m.k === 'pouledor') for (let i = 0; i < 12; i++) drop(g, 'or', m.x + between(g, -50, 50), m.y + between(g, -36, 36), 3 + Math.round(min * .8));
+  if (m.k === 'tresorier') { for (let i = 0; i < 7; i++) drop(g, 'or', m.x + between(g, -40, 40), m.y + between(g, -28, 28), 3 + Math.round(min)); openChest(g); }
+  if (d.grand) g.zones = g.zones.filter((z) => z.mob !== m.id);
+  else if (d.boss) {
     for (const q of g.players) q.bosses++;
     for (let i = 0; i < 14; i++) drop(g, i % 2 ? 'or' : 'xp', m.x + between(g, -70, 70), m.y + between(g, -50, 50), 5 + Math.round(min * 1.2));
     drop(g, 'dinde', m.x, m.y + 30, 1);
@@ -158,14 +165,14 @@ export function rollItem(g: { rs: number }, luck: number): Item {
   const r = rand(g), rar: Rarity = r < .06 + luck * .08 ? 2 : r < .28 + luck * .22 ? 1 : 0;
   return { tpl: pick(g, ITEMS).id, r: rar };
 }
-function drop(g: Game, k: Pick['k'], x: number, y: number, v: number): void {
+export function drop(g: Game, k: Pick['k'], x: number, y: number, v: number, to = -1): void {
   if (g.picks.length > 130 && k !== 'dinde') { let b: Pick | null = null, bd = 1e9; for (const q of g.picks) if (q.k === k) { const d = d2(q, { x, y }); if (d < bd) { bd = d; b = q; } } if (b) { b.v += v; return; } }
-  g.picks.push({ id: g.next++, k, x: x + between(g, -9, 9), y: y + between(g, -7, 7), v, to: -1 });
+  g.picks.push({ id: g.next++, k, x: x + between(g, -9, 9), y: y + between(g, -7, 7), v, to });
 }
 /** Un coffre profite à toutes les équipes : parfois un héros neuf, sinon une bourse, un grimoire, un festin, un objet, ou un héros déjà connu */
 export function openChest(g: Game): void {
   for (const p of g.players) {
-    p.chests++; const miss = HERO_IDS.filter((h) => !p.owned.includes(h)), min = g.t / 60, say = (quoi: ChestKind, o: { hero?: HeroId; or?: number; it?: Item } = {}) => g.ev.push({ e: 'coffre', to: p.id, quoi, hero: null, or: 0, ...o });
+    p.chests++; const miss = HERO_IDS.filter((h) => !p.owned.includes(h)), min = age(g) / 60, say = (quoi: ChestKind, o: { hero?: HeroId; or?: number; it?: Item } = {}) => g.ev.push({ e: 'coffre', to: p.id, quoi, hero: null, or: 0, ...o });
     if (miss.length && (p.pity >= CHEST_PITY - 1 || rand(g) < .16 + p.pity * .16)) { const h = pick(g, miss); p.owned.push(h); p.fresh.push(h); p.pity = 0; say('neuf', { hero: h }); continue; }
     if (miss.length) p.pity++;
     const r = rand(g);
@@ -176,12 +183,14 @@ export function openChest(g: Game): void {
     else { const it = rollItem(g, .4); p.items.push(it); say('objet', { it }); }
   }
 }
+/** Niveaux offerts, sans passer par l'expérience */
+export function givesLevels(g: Game, p: Party, n: number): void { p.lvl += n; p.pend += n; for (const h of p.heroes) if (h.dead <= 0) h.hp = Math.min(h.max, h.hp + h.max * .06 * n); g.ev.push({ e: 'x', k: 'niveau', x: p.x, y: p.y, p: g.players.indexOf(p) }); deal(g, p); }
 function gainXp(g: Game, p: Party, v: number): void {
   p.xp += v * (1 + teamMod(p, 'exp'));
   while (p.xp >= xpNeed(p.lvl)) { p.xp -= xpNeed(p.lvl); p.lvl++; p.pend++; for (const h of p.heroes) if (h.dead <= 0) h.hp = Math.min(h.max, h.hp + h.max * .06); g.ev.push({ e: 'x', k: 'niveau', x: p.x, y: p.y, p: g.players.indexOf(p) }); }
   deal(g, p);
 }
-function hurtHero(g: Game, pi: number, h: Hero, v: number, killer: string): void {
+export function hurtHero(g: Game, pi: number, h: Hero, v: number, killer: string): void {
   if (h.dead > 0 || h.dash > 0 || g.over) return;
   if (rand(g) < Math.min(.5, h.m.esquive)) { g.ev.push({ e: 'x', k: 'pare', x: h.x, y: h.y, p: pi }); return; }
   const arm = HEROES[h.id].armure + h.m.armure; let n = Math.max(v * .5, v - arm);
@@ -212,7 +221,7 @@ function densest(g: Game, h: { x: number; y: number }, reach: number, r: number)
   for (const m of near) { let s = MOBS[m.k].boss ? 3 : m.elite ? 2 : 1; for (const n of near) if (n !== m && d2(m, n) < r * r) s++; s -= dist(h, m) / 900; if (s > bs) { bs = s; b = m; } }
   return b;
 }
-const zone = (g: Game, z: Partial<Zone> & Pick2): void => { g.zones.push({ id: g.next++, a: 0, w: 0, t: 0, dmg: 0, next: 0, every: .5, p: -1, h: -1, foe: false, mob: 0, ...z }); };
+export const zone = (g: Game, z: Partial<Zone> & Pick2): void => { g.zones.push({ id: g.next++, a: 0, w: 0, t: 0, dmg: 0, next: 0, every: .5, p: -1, h: -1, foe: false, mob: 0, ...z }); };
 type Pick2 = { k: Zone['k']; x: number; y: number; r: number; dur: number };
 export function cast(g: Game, pi: number, hi: number, s: SkillState, ok: boolean): void {
   const p = g.players[pi], h = p.heroes[hi], L = s.lvl, d = SKILLS[s.id], K = (ok ? 1.6 : 1) * (1 + h.m.sorts), F = (1 + h.m.force * .7) * (h.bless > 0 ? 1.25 : 1), H = (1 + h.m.soin) * K;
@@ -239,7 +248,7 @@ export function cast(g: Game, pi: number, hi: number, s: SkillState, ok: boolean
     case 'the': for (const f of friends()) healHero(g, f, (20 + 10 * L) * H + f.max * .05); r = 90; break;
     case 'benediction': for (const f of friends()) f.bless = (5 + .7 * L) * (ok ? 1.5 : 1); r = 90; break;
     case 'ebouillante': { const m = densest(g, h, 210, 70); if (m) { x2 = m.x; y2 = m.y; } r = 66 + 5 * L; zone(g, { k: 'ebouillante', x: x2, y: y2, r, dur: 3.6, every: .45, dmg: (7 + 4 * L) * F * K, p: pi, h: hi }); break; }
-    case 'releve': for (let i = 0; i < 2; i++) { const mine = g.minions.filter((q) => q.p === pi); if (mine.length >= 3) g.minions.splice(g.minions.indexOf(mine[0]), 1); const mx = (46 + 24 * L) * K * (1 + g.t / 400); g.minions.push({ id: g.next++, p: pi, x: h.x + (i ? 30 : -30), y: h.y + 14, hp: mx, max: mx, ttl: 13 + L, atk: .4, dmg: (10 + 6 * L) * F * K, face: 1, swing: 0 }); } r = 50; break;
+    case 'releve': for (let i = 0; i < 2; i++) { const mine = g.minions.filter((q) => q.p === pi && !q.hero); if (mine.length >= 3) g.minions.splice(g.minions.indexOf(mine[0]), 1); const mx = (46 + 24 * L) * K * (1 + age(g) / 400); g.minions.push({ id: g.next++, p: pi, x: h.x + (i ? 30 : -30), y: h.y + 14, hp: mx, max: mx, ttl: 13 + L, atk: .4, dmg: (10 + 6 * L) * F * K, face: 1, swing: 0 }); } r = 50; break;
     case 'malediction': { const m = densest(g, h, 230, 120); if (m) { x2 = m.x; y2 = m.y; } r = 120 + 8 * L; for (const q of mobsIn(g, x2, y2, r)) { q.vuln = (5 + .6 * L) * (ok ? 1.5 : 1); hurtMob(g, q, (8 + 5 * L) * F * K, pi, { h: hi }); } break; }
     case 'drain': { const pts: number[] = []; let tot = 0; for (const m of mobsIn(g, h.x, h.y, 200).sort((a, b) => d2(a, h) - d2(b, h)).slice(0, 3)) { tot += hurtMob(g, m, (24 + 12 * L) * F * K, pi, { h: hi }); pts.push(Math.round(m.x), Math.round(m.y)); } x2 = pts[0] ?? h.x; y2 = pts[1] ?? h.y; for (const f of p.heroes) healHero(g, f, tot * .22 * (1 + h.m.soin)); break; }
   }
@@ -252,23 +261,23 @@ function shoot(g: Game, pi: number, hi: number, k: ShotKind, a: number, v: numbe
 
 // ---------- monstres
 export function addMob(g: Game, k: MobId, x: number, y: number, elite = false): Mob {
-  const d = MOBS[k], min = g.t / 60, team = g.players.reduce((a, p) => a + p.heroes.length, 0);
+  const d = MOBS[k], min = age(g) / 60, team = g.players.reduce((a, p) => a + p.heroes.length, 0);
   const boss = d.boss ? (.55 + .16 * team) : 1, hp = d.pv * (1 + .1 * min + .016 * min * min) * (elite ? 3.6 : 1) * boss, dmg = d.degats * (1 + .045 * min + .005 * min * min) * (elite ? 1.45 : 1);
   const m: Mob = { id: g.next++, k, x: Math.max(30, Math.min(SIZE - 30, x)), y: Math.max(40, Math.min(SIZE - 20, y)), hp, max: hp, dmg, atk: between(g, .3, 1), born: d.boss ? 1 : .55, stun: 0, slow: 0, vuln: 0, elite, face: 1, hit: 0, swing: 0, hop: rand(g) * 2, kx: 0, ky: 0, st: '', stT: d.boss ? 4 : d.coup ? between(g, .3, 1.5) : 0, ax: 0, ay: 0, n: 0 };
   g.mobs.push(m); return m;
 }
-const unlocked = (g: Game) => (Object.values(MOBS)).filter((d) => d.poids > 0 && d.depuis <= g.t);
-function spawnPos(g: Game, p: { x: number; y: number }, a: number, r = between(g, 430, 540)) {
+const unlocked = (g: Game) => (Object.values(MOBS)).filter((d) => d.poids > 0 && d.depuis <= age(g));
+export function spawnPos(g: Game, p: { x: number; y: number }, a: number, r = between(g, 430, 540)) {
   for (let i = 0; i < 6; i++) { const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r * .95; if (x > 40 && y > 50 && x < SIZE - 40 && y < SIZE - 30) return { x, y }; a += 1.1; }
   return { x: SIZE / 2, y: SIZE / 2 };
 }
 /** Direction d'arrivée : surtout devant une équipe qui avance, et de plus en plus avec le temps. Sinon, de partout. */
 function ahead(g: Game, p: Party, spread = 1): number {
   const go = Math.hypot(p.ix, p.iy) > .2, k = rand(g), a = rand(g);
-  return go && k < Math.min(.88, .55 + g.t / 1500) ? Math.atan2(p.dy, p.dx) + (a * 2 - 1) * spread : a * 6.283;
+  return go && k < Math.min(.88, .55 + age(g) / 1500) ? Math.atan2(p.dy, p.dx) + (a * 2 - 1) * spread : a * 6.283;
 }
 function director(g: Game): void {
-  const min = g.t / 60, act = g.players.filter(alive), team = g.players.reduce((a, p) => a + p.heroes.length, 0) / g.players.length;
+  const T = age(g), min = T / 60, act = g.players.filter(alive), team = g.players.reduce((a, p) => a + p.heroes.length, 0) / g.players.length;
   if (!act.length) return;
   const cap = Math.min(44, (10.5 + min * 1.65) * (.79 + .055 * team)), max = Math.min(120, cap * (1 + (act.length - 1) * .7));
   g.spawn -= DT;
@@ -278,14 +287,14 @@ function director(g: Game): void {
     if (near < cap * 1.15) {
       const list = unlocked(g); let r = rand(g) * list.reduce((a, d) => a + d.poids, 0), k = list[0];
       for (const d of list) { r -= d.poids; if (r <= 0) { k = d; break; } }
-      const a = ahead(g, p), el = g.t > 80 && k.id !== 'poule' && rand(g) < .025 + min * .005, n = el ? 1 : k.groupe ?? 1;
+      const a = ahead(g, p), el = T > 80 && k.id !== 'poule' && rand(g) < .025 + min * .005, n = el ? 1 : k.groupe ?? 1;
       for (let i = 0; i < n; i++) { const q = spawnPos(g, p, a + i * .09); addMob(g, k.id, q.x, q.y, el); }
     }
   }
   // costauds : rares, et jamais trop à la fois
   g.semi = (g.semi ?? 40) - DT;
   if (g.semi <= 0) {
-    const list = SEMIS.filter((k) => MOBS[k].depuis <= g.t), n = g.mobs.filter((m) => MOBS[m.k].semi).length;
+    const list = SEMIS.filter((k) => MOBS[k].depuis <= T), n = g.mobs.filter((m) => MOBS[m.k].semi).length;
     if (!list.length || n >= 1 + Math.floor(min / 4) + (act.length - 1)) g.semi = 5;
     else { const p = pick(g, act), k = pick(g, list), q = spawnPos(g, p, ahead(g, p)); addMob(g, k, q.x, q.y); g.ev.push({ e: 't', t: ANNONCES[k] ?? MOBS[k].nom, s: 'info' }); g.semi = Math.max(15, 48 - min * 2.6) / Math.sqrt(act.length); }
   }
@@ -302,14 +311,14 @@ function director(g: Game): void {
   }
   // semer les monstres ne sert à rien : ceux qui sortent de l'écran reviennent par-devant
   for (const m of g.mobs) {
-    if (MOBS[m.k].boss || m.hp <= 0 || act.some((p) => Math.abs(m.x - p.x) < 730 && Math.abs(m.y - p.y) < 560)) continue;
+    if (MOBS[m.k].boss || m.fixe || m.hp <= 0 || act.some((p) => Math.abs(m.x - p.x) < 730 && Math.abs(m.y - p.y) < 560)) continue;
     const p = pick(g, act), q = spawnPos(g, p, ahead(g, p)); if (m.st) calm(g, m); m.x = q.x; m.y = q.y; m.born = .5; m.kx = m.ky = 0;
   }
 }
 /** Coup annoncé interrompu : la zone rouge disparaît */
 function calm(g: Game, m: Mob): void { if (m.st === 'arme') g.zones = g.zones.filter((z) => z.mob !== m.id || !(z.k === 'ligne' || z.k === 'alerte' || z.k === 'cone')); m.st = ''; m.stT = 1.6; }
 /** Un boss s'occupe de toutes les équipes : il en change après chaque coup spécial */
-function nextFoe(g: Game, m: Mob): number {
+export function nextFoe(g: Game, m: Mob): number {
   const up = g.players.map((_, i) => i).filter((i) => alive(g.players[i])), near = up.filter((i) => d2(g.players[i], m) < 950 * 950), l = near.length ? near : [...up].sort((a, b) => d2(g.players[a], m) - d2(g.players[b], m)).slice(0, 1);
   return l.find((i) => i > (m.tp ?? -1)) ?? l[0] ?? 0;
 }
@@ -317,8 +326,9 @@ function moveMob(g: Game, m: Mob, w: World): void {
   const d = MOBS[m.k];
   if (m.born > 0) { m.born -= DT; return; }
   m.hit -= DT; m.swing -= DT; m.vuln -= DT; m.slow -= DT;
-  const f = Math.exp(-6 * DT); m.x += m.kx * DT; m.y += m.ky * DT; m.kx *= f; m.ky *= f;
+  if (m.dort) return; const f = Math.exp(-6 * DT); m.x += m.kx * DT; m.y += m.ky * DT; m.kx *= f; m.ky *= f;
   if (m.stun > 0) { m.stun -= DT; if (m.st && !d.boss) calm(g, m); if (!d.boss || !m.st) { bounds(m, w, d.r * .6, d.boss); return; } }
+  const ia = IA[m.k]; if (ia) { ia(g, m, w); return; }
   // cible : le héros le plus proche ; le chevalier attire davantage, un héros qui se replie beaucoup moins
   if (d.boss && (m.tp === undefined || !g.players[m.tp] || !alive(g.players[m.tp]))) m.tp = nextFoe(g, m);
   let best: Hero | Minion | null = null, bp = -1, bd = 1e18;
@@ -326,9 +336,9 @@ function moveMob(g: Game, m: Mob, w: World): void {
   for (const q of g.minions) { const e = d2(m, q) / (d.boss ? .6 : 1.7); if (e < bd) { bd = e; best = q; bp = -1; } }
   if (!best) return;
   const t = best as Hero | Minion, dx = t.x - m.x, dy = t.y - m.y, l = Math.hypot(dx, dy) || 1;
-  if (d.boss ? boss(g, m, l) : d.coup && special(g, m, d, t, l)) { bounds(m, w, d.r * .6, d.boss); return; }
+  if (d.grand ? grand(g, m, l) : d.boss ? boss(g, m, l) : d.coup && special(g, m, d, t, l)) { bounds(m, w, d.r * .6, d.boss); return; }
   const reach = d.portee * (m.elite ? 1.2 : 1) + 8, far = d.shot || d.coup === 'laser';
-  let v = d.vitesse * ALLURE * (m.slow > 0 ? .5 : 1) * (m.elite ? .9 : 1) * (1 + Math.min(.4, g.t / 2400));
+  let v = d.vitesse * ALLURE * (m.slow > 0 ? .5 : 1) * (m.elite ? .9 : 1) * (1 + Math.min(.4, age(g) / 2400));
   if (m.k === 'lapin' || m.k === 'roilapin') { m.hop += DT * 2.3; v *= m.hop % 1 < .58 ? 1.55 : .12; }
   if (d.boss && l > 380) v = Math.max(v, 150 * ALLURE);
   if (l > reach * (far ? .92 : .8)) { m.x += dx / l * v * DT; m.y += dy / l * v * DT; } else if (far && l < 100) { m.x -= dx / l * v * .6 * DT; m.y -= dy / l * v * .6 * DT; }
@@ -336,7 +346,7 @@ function moveMob(g: Game, m: Mob, w: World): void {
   m.atk -= DT * (m.slow > 0 ? .7 : 1);
   if (m.atk <= 0 && l <= reach && d.coup !== 'laser') {
     m.atk = d.cadence; m.swing = .22; m.ax = dx / l; m.ay = dy / l; const v2 = m.dmg * (d.coup ? .55 : 1);
-    if (d.shot) g.shots.push({ id: g.next++, k: d.shot, x: m.x, y: m.y - 18, vx: dx / l * 170 * ALLURE, vy: dy / l * 170 * ALLURE, ttl: 1.55, r: 8, dmg: m.dmg, p: -1, h: m.elite ? 1 : 0, pierce: 0, boom: 0, hits: [], crit: false, slow: 0, big: m.elite });
+    if (d.shot) g.shots.push({ id: g.next++, k: d.shot, x: m.x, y: m.y - 18, vx: dx / l * 170 * ALLURE, vy: dy / l * 170 * ALLURE, ttl: 1.55, r: 8, dmg: m.dmg, p: -1, h: m.elite ? 1 : 0, pierce: 0, boom: 0, hits: [], crit: false, slow: 0, big: m.elite, src: m.k });
     else if (bp >= 0) { hurtHero(g, bp, t as Hero, v2, m.k); const p = g.players[bp]; if (m.k === 'gobelin' && p.gold > 0) { const n = Math.min(p.gold, 2); p.gold -= n; g.ev.push({ e: 'x', k: 'vol', x: m.x, y: m.y, p: bp }); } }
     else (t as Minion).hp -= v2;
     if (d.boss || d.semi) strike(g, m, (h) => h !== t && dist(h, m) <= reach + 8, v2 * .7); // les gros frappent tous ceux qui sont autour
@@ -344,9 +354,9 @@ function moveMob(g: Game, m: Mob, w: World): void {
   bounds(m, w, d.r * .6, d.boss);
 }
 /** Blesse tous les héros touchés, de toutes les équipes */
-const strike = (g: Game, m: Mob, test: (h: Hero) => boolean, v: number) => g.players.forEach((p, i) => p.heroes.forEach((h) => { if (h.dead <= 0 && test(h)) hurtHero(g, i, h, v, m.k); }));
+export const strike = (g: Game, m: Mob, test: (h: Hero) => boolean, v: number) => g.players.forEach((p, i) => p.heroes.forEach((h) => { if (h.dead <= 0 && test(h)) hurtHero(g, i, h, v, m.k); }));
 /** Vrai si le point est dans une bande qui part de (x, y) dans la direction (c, s) */
-const inLine = (h: { x: number; y: number }, x: number, y: number, c: number, s: number, len: number, w: number) => { const dx = h.x - x, dy = h.y - y, u = dx * c + dy * s; return u > -10 && u < len && Math.abs(dy * c - dx * s) < w; };
+export const inLine = (h: { x: number; y: number }, x: number, y: number, c: number, s: number, len: number, w: number) => { const dx = h.x - x, dy = h.y - y, u = dx * c + dy * s; return u > -10 && u < len && Math.abs(dy * c - dx * s) < w; };
 const DASH = 460 * ALLURE, ROLL = 540 * ALLURE;
 /** Longueur, demi-largeur, temps d'annonce */
 const COUPS = { charge: [250, 25, .9], laser: [350, 13, 1.35], choc: [86, 0, .95], crachat: [340, 48, 1.25] } as const;
@@ -408,9 +418,10 @@ function boss(g: Game, m: Mob, l: number): boolean {
   }
   return false;
 }
-function bounds(o: { x: number; y: number }, w: World, r: number, ghost = false): void {
+export function bounds(o: { x: number; y: number }, w: World, r: number, ghost = false): void {
   if (!ghost) for (const k of w.rocks) { const dx = o.x - k.x, dy = o.y - k.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue; const l = Math.hypot(dx, dy * 1.5), R = k.r + r; if (l < R && l > .01) { o.x += dx / l * (R - l); o.y += dy * 1.5 / l * (R - l) * .7; } }
   const c = w.places[1], dx = o.x - c.x, dy = (o.y - c.y + 18) * 1.4, l = Math.hypot(dx, dy); if (!ghost && l < 74 && l > .01) { o.x += dx / l * (74 - l); o.y += dy / l * (74 - l) * .7; }
+  if (w.ring) { const ex = o.x - w.ring.x, ey = o.y - w.ring.y, q = Math.hypot(ex, ey), R = w.ring.r - r - 6; if (q > R) { o.x = w.ring.x + ex / q * R; o.y = w.ring.y + ey / q * R; } }
   o.x = Math.max(24, Math.min(SIZE - 24, o.x)); o.y = Math.max(44, Math.min(SIZE - 14, o.y));
 }
 
@@ -452,7 +463,7 @@ function heroStep(g: Game, pi: number, hi: number, h: Hero, p: Party, ux: number
   let gx = p.x + ux * f - uy * li, gy = p.y + uy * f + ux * li * 1.2, sp = v * 1.02 + Math.min(220, Math.hypot(gx - h.x, gy - h.y) * 3.4);
   // cible : la plus proche à portée ; les bagarreurs s'éloignent un peu de l'équipe, puis reviennent
   const leash = d.role === 'tank' ? 105 : 150; let t: Mob | null = null, bd = 1e9;
-  for (const m of g.mobs) { if (m.hp <= 0 || m.born > 0) continue; const q = dist(m, h) - MOBS[m.k].r; if (close ? dist(m, p) - MOBS[m.k].r > leash : q > reach) continue; if (q < bd) { bd = q; t = m; } }
+  for (const m of g.mobs) { if (m.hp <= 0 || m.born > 0 || MOBS[m.k].invincible) continue; const q = dist(m, h) - MOBS[m.k].r; if (close ? dist(m, p) - MOBS[m.k].r > leash : q > reach) continue; if (q < bd) { bd = q; t = m; } }
   h.tgt = t?.id ?? 0;
   if (t && close && !h.repli) {
     // il frappe à bout de bras et garde ses distances : hors de portée du monstre quand c'est possible
@@ -475,13 +486,13 @@ function heroStep(g: Game, pi: number, hi: number, h: Hero, p: Party, ux: number
   // passifs qui agissent tout seuls
   h.aura -= DT;
   if (h.aura <= 0) {
-    h.aura = .5; const F = 1 + h.m.force * .5 + g.t / 900;
+    h.aura = .5; const F = 1 + h.m.force * .5 + age(g) / 900;
     for (const id of ['ronces', 'braises', 'brume'] as const) { const l = h.pa[id]; if (l) for (const m of mobsIn(g, h.x, h.y, 58 + 5 * l)) { hurtMob(g, m, (id === 'brume' ? 2 : 3) * (1 + l * .75) * F, pi, { quiet: true, h: hi }); if (id === 'brume') m.slow = Math.max(m.slow, .8); } }
     if (h.pa.vapeur) for (const q of g.players) for (const o of q.heroes) if (o.dead <= 0 && dist(o, h) < 95) healHero(g, o, (.6 + .5 * h.pa.vapeur) * (1 + h.m.soin), true);
   }
   h.orb -= DT;
   if (h.orb <= 0) {
-    h.orb = .22; const F = 1 + h.m.force * .5 + g.t / 900;
+    h.orb = .22; const F = 1 + h.m.force * .5 + age(g) / 900;
     for (const id of ['gobelin', 'cranes', 'theieres', 'ecus'] as const) { const l = h.pa[id]; if (!l) continue; const n = orbCount(id, l); for (let i = 0; i < n; i++) { const o = orbPos(h, id, i, n, g.t); for (const m of mobsIn(g, o.x, o.y, 12)) hurtMob(g, m, (id === 'gobelin' ? 7 : id === 'ecus' ? 2.5 : 4) * (1 + l * .4) * F, pi, { quiet: true, h: hi, kx: m.x - h.x, ky: m.y - h.y, k: id === 'ecus' ? 120 : 30 }); } }
   }
   h.sk.forEach((s) => {
@@ -497,22 +508,24 @@ export function orbPos(h: { x: number; y: number }, id: string, i: number, n: nu
 }
 
 // ---------- un pas de jeu
+const lourd = (m: Mob) => !!MOBS[m.k].boss || !MOBS[m.k].vitesse || !!m.dort;
 export function step(g: Game): void {
   if (g.over) return;
-  const w = worldOf(g.seed); g.t += DT;
-  director(g);
+  g.t += DT;
+  if (g.lieu) areneStep(g); else { director(g); evenements(g); }
+  const w = placeOf(g);
   for (let i = 0; i < g.players.length; i++) moveParty(g, i, w);
   for (const m of g.mobs) if (m.hp > 0) moveMob(g, m, w);
   if (g.over) return;
   // les monstres ne se marchent pas dessus
-  const ms = g.mobs; for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) { const a = ms[i], b = ms[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue; const R = (MOBS[a.k].r + MOBS[b.k].r) * .92, l = Math.hypot(dx, dy) || 1; if (l < R) { const k = (R - l) * .25, wa = MOBS[a.k].boss ? 0 : MOBS[b.k].boss ? 2 : 1, wb = 2 - wa; a.x -= dx / l * k * wa; a.y -= dy / l * k * wa; b.x += dx / l * k * wb; b.y += dy / l * k * wb; } }
-  shots(g); zones(g); minions(g); places(g, w); pickups(g); loots(g);
+  const ms = g.mobs; for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) { const a = ms[i], b = ms[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue; const R = (MOBS[a.k].r + MOBS[b.k].r) * .92, l = Math.hypot(dx, dy) || 1; if (l < R) { const k = (R - l) * .25, wa = lourd(a) ? 0 : lourd(b) ? 2 : 1, wb = 2 - wa; a.x -= dx / l * k * wa; a.y -= dy / l * k * wa; b.x += dx / l * k * wb; b.y += dy / l * k * wb; } }
+  shots(g); zones(g); minions(g); if (!g.lieu) places(g, w); pickups(g); loots(g);
   g.mobs = g.mobs.filter((m) => m.hp > 0);
 }
 function shots(g: Game): void {
   for (const s of g.shots) {
     s.x += s.vx * DT; s.y += s.vy * DT; s.ttl -= DT;
-    if (s.p < 0) { g.players.forEach((p, i) => { for (const h of p.heroes) if (s.ttl > 0 && h.dead <= 0 && (h.x - s.x) ** 2 + (h.y - 16 - s.y) ** 2 < (s.r + 13) ** 2) { hurtHero(g, i, h, s.dmg, 'squelette'); s.ttl = 0; } }); continue; }
+    if (s.p < 0) { g.players.forEach((p, i) => { for (const h of p.heroes) if (s.ttl > 0 && h.dead <= 0 && (h.x - s.x) ** 2 + (h.y - 16 - s.y) ** 2 < (s.r + 13) ** 2) { hurtHero(g, i, h, s.dmg, s.src ?? 'squelette'); s.ttl = 0; } }); continue; }
     if (s.big && s.boom) { if (s.ttl <= 0) boom(g, s); continue; }
     for (const m of g.mobs) {
       if (s.ttl <= 0) break; if (m.hp <= 0 || m.born > 0 || s.hits.includes(m.id)) continue;
@@ -543,11 +556,14 @@ function zones(g: Game): void {
 function minions(g: Game): void {
   for (const q of g.minions) {
     q.ttl -= DT; q.atk -= DT; q.swing -= DT; const p = g.players[q.p]; let t: Mob | null = null, b = 230 * 230;
-    for (const m of g.mobs) if (m.hp > 0 && m.born <= 0) { const e = d2(m, q); if (e < b && d2(m, p) < 300 * 300) { b = e; t = m; } }
-    const to = t ?? p, l = dist(to, q) || 1, R = t ? MOBS[t.k].r + 20 : 70;
+    for (const m of g.mobs) if (m.hp > 0 && m.born <= 0 && !m.dort && !MOBS[m.k].invincible) { const e = d2(m, q); if (e < b && d2(m, p) < 300 * 300) { b = e; t = m; } }
+    // un héros libéré garde ses habitudes : le tireur reste à distance
+    const H = q.hero ? HEROES[q.hero] : null, tir = H?.shot, to = t ?? p, l = dist(to, q) || 1, R = t ? MOBS[t.k].r + (tir ? H!.portee * .8 : 20) : 70;
     if (l > R) { q.x += (to.x - q.x) / l * 125 * ALLURE * DT; q.y += (to.y - q.y) / l * 125 * ALLURE * DT; }
     if (Math.abs(to.x - q.x) > 3) q.face = to.x > q.x ? 1 : -1;
-    if (t && l <= R + 6 && q.atk <= 0) { q.atk = .85; q.swing = .2; hurtMob(g, t, q.dmg, q.p, { kx: t.x - q.x, ky: t.y - q.y, k: 50 }); }
+    if (H) { q.hp = Math.min(q.max, q.hp + q.max * .006 * DT); q.x = Math.max(30, Math.min(SIZE - 30, q.x)); }
+    if (t && tir && l <= R + 20 && q.atk <= 0) { q.atk = H!.cadence; q.swing = .2; const a = Math.atan2(t.y - q.y, t.x - q.x), v = tir === 'fleche' ? 430 : 300; g.shots.push({ id: g.next++, k: tir, x: q.x + Math.cos(a) * 16, y: q.y + Math.sin(a) * 10 - 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ttl: H!.portee * 1.15 / v, r: 7, dmg: q.dmg, p: q.p, h: -1, pierce: tir === 'fleche' ? 1 : 0, boom: tir === 'flamme' ? 44 : 0, hits: [], crit: false, slow: 0, big: false }); }
+    else if (t && !tir && l <= R + 6 && q.atk <= 0) { q.atk = H?.cadence ?? .85; q.swing = .2; hurtMob(g, t, q.dmg, q.p, { kx: t.x - q.x, ky: t.y - q.y, k: 50 }); }
   }
   g.minions = g.minions.filter((q) => q.ttl > 0 && q.hp > 0);
 }

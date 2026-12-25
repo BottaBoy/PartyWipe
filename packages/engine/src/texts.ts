@@ -19,6 +19,15 @@ const CAUSES: Record<Killer, string[]> = {
   roiescargot: ['écrasés avec majesté, à deux lieues par semaine.', '{h} n’a pas fait la révérence au Roi Escargot.', 'le Roi Escargot est passé. Lentement. Sur tout le monde.'],
   roilapin: ['{h} a proposé une carotte au rabais à Sa Majesté.', 'Sa Majesté Lapin a sauté le repas. Et l’équipe.', 'le trône était un piège, et le piège avait des oreilles.'],
   dragon: ['{h} a voulu caresser le dragon.', '{h} a demandé au dragon s’il avait du feu.', 'cuisson à point, service parfait, compliments au dragon.', '{h} a crié « je m’occupe du dragon ».'],
+  pouledor: ['une poule en or massif. Au moins, c’était cher.'],
+  geolier: ['{h} voulait ouvrir la cage. Il y a de la place.', 'le geôlier a perdu la clé. Et la patience.', '{h} a demandé les horaires de visite.'],
+  tombeau: ['{h} est tombé sur une tombe. Dans le bon sens.'],
+  pelerin: ['{h} a doublé dans une procession d’escargots.', 'les pèlerins pardonnent tout. Sauf {h}.', '{h} a marché sur un pèlerin. En pleine prière.'],
+  tresorier: ['le trésorier tient ses comptes. {h} est passé en pertes.', '{h} a voulu vérifier la caisse de l’escargot.'],
+  dragonne: ['{h} a expliqué à une mère comment tenir son œuf.', 'la mère du dragon est venue chercher son petit. Elle a croisé {h}.', '{h} pensait que c’était l’heure de l’omelette.'],
+  feufollet: ['un mini feu follet. Le plus petit des trois. Vraiment.', '{h} a voulu souffler dessus.'],
+  demonmoyen: ['un démon moyen. {h} n’avait pas la moyenne.', 'le démon moyen a eu 12 sur 20. {h}, zéro.', '{h} a dit « moyen, sans plus » un peu trop fort.'],
+  belze: ['Belzé Ki Buth porte bien son nom.', '{h} a demandé « Belzé qui ? ».', '{h} a été écrasé comme une mouche. Avec la tapette.'],
   zone: ['{h} est resté dans le rond rouge pour voir.', 'le rond rouge n’était pas une décoration.', '{h} trouvait le sol très joli à cet endroit.'],
   abandon: ['l’équipe est rentrée boire un coup.', 'personne n’est mort, mais l’honneur, si.', 'retraite stratégique, en courant et en criant.'],
 };
@@ -44,6 +53,10 @@ export const CONSEILS = [
   'Un bagarreur trop blessé se replie derrière les autres. Il appelle ça une stratégie.',
   'Le troll de péage accepte l’or, les bijoux et les genoux.',
   'Mortimer range ses squelettes par taille. Ne touchez à rien.',
+  'Une poule aux œufs d’or ne s’attrape pas. Elle se tape.',
+  'Rester à côté d’un autel maudit invoque un démon. Personne n’a jamais demandé pourquoi l’autel reste seul.',
+  'Dans une procession d’escargots, seul le dernier porte un trésor. Les autres portent plainte.',
+  'La mère d’un dragon ne se bat pas, elle se fuit. On peut aussi l’assommer, mais elle s’en souviendra.',
   'Le bord de la page est le bord du monde. Le moine n’avait plus de parchemin.',
 ];
 export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !' };

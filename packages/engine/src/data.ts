@@ -80,10 +80,12 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
 export const STATS: PassiveId[] = ['os', 'biceps', 'cafe', 'oeil', 'cotte'];
 export const EQUIPE: PassiveId[] = ['bottes', 'aimant', 'reveil'];
 
-export type MobId = 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon';
+export type MobId = 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon'
+  | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze';
 /** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat */
 export type Coup = 'charge' | 'laser' | 'choc' | 'crachat';
-export interface MobDef { id: MobId; nom: string; pv: number; degats: number; vitesse: number; portee: number; cadence: number; r: number; xp: number; or: number; depuis: number; poids: number; boss?: boolean; semi?: boolean; coup?: Coup; groupe?: number; armure?: number; shot?: ShotKind; taille: number }
+/** `grand` : boss d'arène ou de donjon, hors du château. `invincible` : on ne peut que le fuir ou l'assommer. */
+export interface MobDef { grand?: boolean; invincible?: boolean; id: MobId; nom: string; pv: number; degats: number; vitesse: number; portee: number; cadence: number; r: number; xp: number; or: number; depuis: number; poids: number; boss?: boolean; semi?: boolean; coup?: Coup; groupe?: number; armure?: number; shot?: ShotKind; taille: number }
 export const MOBS: Record<MobId, MobDef> = {
   escargot: { id: 'escargot', nom: 'Escargot de combat', pv: 52, degats: 14, vitesse: 46, portee: 26, cadence: 1.3, r: 17, xp: 2, or: .22, depuis: 0, poids: 10, armure: 2, taille: .5 },
   gelee: { id: 'gelee', nom: 'Gelée au citron', pv: 34, degats: 9, vitesse: 64, portee: 24, cadence: 1.1, r: 15, xp: 1, or: .17, depuis: 0, poids: 10, taille: .48 },
@@ -100,6 +102,16 @@ export const MOBS: Record<MobId, MobDef> = {
   roiescargot: { id: 'roiescargot', nom: 'Le Roi Escargot', pv: 1150, degats: 24, vitesse: 46, portee: 52, cadence: 1.4, r: 42, xp: 40, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, taille: 1.25 },
   roilapin: { id: 'roilapin', nom: 'Sa Majesté Lapin', pv: 1050, degats: 26, vitesse: 88, portee: 46, cadence: 1.1, r: 34, xp: 40, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, taille: 1.15 },
   dragon: { id: 'dragon', nom: 'Le Dragon', pv: 1500, degats: 32, vitesse: 58, portee: 70, cadence: 1.5, r: 48, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 5, boss: true, taille: 1.05 },
+  // monstres des événements : ils n'arrivent jamais seuls
+  pouledor: { id: 'pouledor', nom: 'Poule aux œufs d’or', pv: 430, degats: 0, vitesse: 150, portee: 20, cadence: 9, r: 15, xp: 8, or: 1, depuis: 1e9, poids: 0, taille: .62 },
+  geolier: { id: 'geolier', nom: 'Geôlier', pv: 115, degats: 17, vitesse: 74, portee: 32, cadence: 1.15, r: 17, xp: 5, or: .5, depuis: 1e9, poids: 0, armure: 2, taille: .58 },
+  tombeau: { id: 'tombeau', nom: 'Tombe agitée', pv: 150, degats: 0, vitesse: 0, portee: 0, cadence: 9, r: 22, xp: 10, or: 1, depuis: 1e9, poids: 0, armure: 2, taille: .72 },
+  pelerin: { id: 'pelerin', nom: 'Escargot pèlerin', pv: 74, degats: 17, vitesse: 74, portee: 26, cadence: 1.2, r: 17, xp: 4, or: .4, depuis: 1e9, poids: 0, armure: 2, taille: .54 },
+  tresorier: { id: 'tresorier', nom: 'Escargot trésorier', pv: 260, degats: 22, vitesse: 62, portee: 30, cadence: 1.3, r: 21, xp: 12, or: 1, depuis: 1e9, poids: 0, armure: 4, semi: true, taille: .66 },
+  dragonne: { id: 'dragonne', nom: 'Maman Dragon', pv: 9999, degats: 24, vitesse: 120, portee: 56, cadence: 1.1, r: 38, xp: 0, or: 0, depuis: 1e9, poids: 0, invincible: true, taille: .8 },
+  feufollet: { id: 'feufollet', nom: 'Mini feu follet', pv: 62, degats: 6, vitesse: 88, portee: 24, cadence: 1.1, r: 14, xp: 4, or: 1, depuis: 1e9, poids: 0, taille: .56 },
+  demonmoyen: { id: 'demonmoyen', nom: 'Démon moyen', pv: 1100, degats: 24, vitesse: 70, portee: 48, cadence: 1.3, r: 28, xp: 24, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, grand: true, taille: .98 },
+  belze: { id: 'belze', nom: 'Belzé Ki Buth, roi des démons', pv: 1600, degats: 24, vitesse: 62, portee: 64, cadence: 1.4, r: 44, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: 1.12 },
 };
 export const BOSSES: MobId[] = ['roiescargot', 'roilapin', 'dragon'];
 /** Plus gros et plus rares : ils arrivent seuls, un à la fois au début */

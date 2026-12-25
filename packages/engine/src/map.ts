@@ -6,7 +6,9 @@ export interface Place { id: number; k: PlaceKind; x: number; y: number }
 export type RockKind = 'arbre' | 'colline' | 'rocher' | 'puits';
 export interface Rock { k: RockKind; x: number; y: number; s: number; r: number; v: number }
 export interface Blob { x: number; y: number; r: number; pts: number[] }
-export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][] }
+export interface Rect { x: number; y: number; w: number; h: number }
+/** `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). */
+export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[] }
 const far = (a: { x: number; y: number }[], x: number, y: number, d: number) => a.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > d * d);
 
 export function makeWorld(seed: number): World {

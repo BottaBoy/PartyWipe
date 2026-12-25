@@ -141,3 +141,7 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
 .hint a{color:var(--bleu)}
 
 .wide.cote .news{left:322px}.wide.gaucher.cote .news{left:12px;right:322px}
+.evt{align-self:center;display:flex;gap:8px;align-items:center;background:#54465A;color:#FFFDF5;border:2.5px solid var(--k);border-radius:9px;padding:0 10px;font-size:18px;line-height:26px}.evt[hidden]{display:none}.evt b{color:#F2C54B;font-weight:800}
+.arrow.evt{background:#54465A;color:#FFFDF5;display:flex;font-size:15px;line-height:1.15;padding:1px 7px 2px;align-self:auto}.arrow.evt i{background:#D9B0F0}.arrow[hidden]{display:none!important}
+.essais h3{margin:4px 0 6px}.egr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.egr .btn{font-size:16px;min-height:40px;padding:4px 6px}
+.deux .news{top:calc(196px + env(safe-area-inset-top))}.wide.deux .news{top:172px}

@@ -1,7 +1,7 @@
 // D'où vient la partie : calculée ici (solo) ou reçue du serveur (à plusieurs). L'affichage ne voit pas la différence.
-import { DT, abandon, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type Game, type PlayerSetup, type Result, type Snap } from '@pw/engine';
+import { DT, EVTS, MOBS, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type Snap } from '@pw/engine';
 export interface View { a: Snap; b: Snap; k: number; off: { x: number; y: number }; cam: { x: number; y: number } }
-export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; save(): void; close(): void }
+export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; save(): void; close(): void; /** Solo, admin : déclenche un événement */ essai?: (k: string) => void }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export class Local implements Source {
@@ -26,6 +26,7 @@ export class Local implements Source {
   choose(i: number): void { choose(this.g, this.me, i); this.refresh(); }
   reroll(): void { reroll(this.g, this.me); this.refresh(); }
   vote(id: number, v: 'b' | 'c' | 'p'): void { vote(this.g, this.me, id, v); }
+  essai = (k: string): void => { const p = this.g.players[0]; if (this.g.lieu) return; if (EVTS.includes(k as EvtId)) lance(this.g, k as EvtId); else if (k in MOBS) arene(this.g, coin(this.g, p, 60, 160, 150, 400), k as MobId); this.refresh(); };
   quit(): void { abandon(this.g); this.finish(); }
   close(): void { this.save(); }
 }

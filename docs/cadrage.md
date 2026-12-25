@@ -59,32 +59,44 @@
 - Déplacements 10 % plus rapides pour les héros et les monstres (`ALLURE` dans `data.ts`).
 - En solo avec pause, les annonces attendent la fin du choix d'une carte au lieu de s'afficher par-dessus.
 
-## Décidé pour la suite : événements aléatoires (25/12/2026)
-**Rythme** : un premier événement avant 5 min, puis un toutes les 2 min environ, au hasard. Les donjons ont leur propre rythme, indépendant, et peuvent être plus fréquents.
+## Livré : V1.2.0 (25/12/2026), les six événements
+Poule aux œufs d'or, héros en cage, œuf de dragon, autel maudit et son arène, tombes agitées, procession d'escargots. Bandeau avec le temps restant, flèches vers le lieu, public de monstres autour de l'arène, neuf nouveaux modèles et quatre objets. Le temps passé dans l'arène ne fait pas monter la difficulté. L'admin peut déclencher chaque événement depuis la pause, en solo.
+
+## Décidé pour la suite : événements et donjons (25/12/2026)
+Deux versions : 1.2.0 pour les événements, 1.3.0 pour les donjons.
+
+**Rythme des événements** : un premier avant 5 min, puis un toutes les 2 min environ, au hasard, jamais juste avant ni pendant un boss.
 
 **Événements retenus**
-- **Poule aux œufs d'or** : elle s'enfuit et lâche de l'or à chaque coup, le temps est limité.
-- **Héros en cage** : battre les geôliers libère un héros qui se bat avec l'équipe pendant un temps, avec une chance de le débloquer.
-- **Œuf de dragon** : le porter jusqu'au nid, poursuivi par la mère, contre un objet.
-- **Autel maudit** : rester à côté un certain temps invoque un démon au hasard parmi trois. Mini feu follet (très facile), Démon moyen, Belzé Ki Buth roi des démons. Le premier et le dernier sont plus rares. L'autel crée une arène, tous les joueurs y sont téléportés et ne sortent qu'à la fin du combat. Les monstres de l'extérieur n'entrent pas et n'arrivent plus pendant ce temps. Un modèle nouveau par démon.
-- **Tombes agitées** : des tombes crachent des squelettes jusqu'à leur destruction.
+- **Poule aux œufs d'or** : elle s'enfuit et lâche de l'or à chaque coup, pendant 25 s.
+- **Héros en cage** : battre les geôliers libère un héros au hasard, pas encore dans l'équipe. Il se bat seul pendant 1 min, avec 30 % de chances de le débloquer.
+- **Œuf de dragon** : le porter jusqu'au nid, poursuivi par la mère. Elle est invincible : on peut seulement fuir ou l'assommer. Récompense : un objet rare.
+- **Autel maudit** : rester à côté un certain temps invoque un démon. Une seule équipe suffit, toutes les autres sont téléportées dans l'arène. Personne ne sort avant la fin, les monstres de l'extérieur n'entrent pas et n'arrivent plus. Un modèle nouveau par démon :
+  - Mini feu follet, 20 % : très facile, un peu d'or.
+  - Démon moyen, 60 % : un coffre.
+  - Belzé Ki Buth, roi des démons, 20 % : un objet rare ou épique et deux niveaux.
+- **Tombes agitées** : des tombes crachent des squelettes jusqu'à leur destruction, contre de l'or et de l'expérience.
 - **Procession d'escargots** : ils passent sans attaquer, sauf si on les touche. Le dernier porte un trésor.
 
-**Proposés, pas repris dans sa réponse** : erreur de copie, marchand ambulant, dragon de passage, tournoi du roi, concours des équipes. À confirmer.
+**Abandonnés** : erreur de copie, marchand ambulant, dragon de passage, tournoi du roi, concours des équipes.
 
 **Donjons**
-- Une porte s'ouvre pendant un temps limité. Toutes les équipes debout doivent être à côté, les équipes à terre suivent. S'il manque un joueur, le donjon ne se lance pas.
-- Une porte peut être gardée par un grand guerrier en armure violette, aux yeux rouges, avec beaucoup de vie et un coup de hallebarde chargé devant lui. Modèle entièrement nouveau, pas une variante du Chevalier noir.
-- À l'entrée, les équipes sont soignées. Si elles restent au début, aucun monstre n'attaque avant 30 s.
-- Décor de tunnel, monstres d'apparence différente, pièges, puis un boss plutôt dur dans une arène.
-- Dehors, tout s'arrête, boss compris ; le temps de survie continue.
-- Toute l'équipe tombe dans le donjon : Party Wipe. Une fois entré, il faut finir, pas de sortie.
-- Durée : 2 à 3 min.
-- Récompense : or, expérience, et un objet dont la rareté est tirée au sort (l'épique n'est pas garanti).
-- Trois donjons, trois décors, trois boss aux modèles nouveaux :
-  - **La bibliothèque interdite** : un moine qui boit du café et jette des livres.
-  - **Le volcan du barbecue** (feu et montagne) : un grand golem de feu au ventre apparent, qui aime les barbecues et crée des zones de flammes au sol.
-  - **Le repaire des arachnides** : le boss jette des fils de toile qui peuvent bloquer des héros.
+- Rythme à part : première porte vers 3 min, puis une toutes les 3 min environ, ouverte 90 s.
+- Une porte sur deux est gardée par un grand guerrier en armure violette, aux yeux rouges, avec beaucoup de vie et un coup de hallebarde chargé devant lui. Modèle entièrement nouveau, pas une variante du Chevalier noir.
+- Une fois la porte débloquée, le titre du donjon s'affiche au-dessus d'elle.
+- Toutes les équipes debout doivent être à côté, les équipes à terre suivent. S'il manque un joueur, le donjon ne se lance pas.
+- À l'entrée, les équipes sont soignées. Si elles restent au début, aucun monstre n'attaque avant 30 s. Avancer les réveille.
+- Un tunnel et trois salles : il faut battre tous les monstres d'une salle pour ouvrir la suivante. Les pièges blessent aussi les monstres. Puis un boss plutôt dur dans une arène. Durée : 2 à 3 min.
+- Dehors, tout s'arrête, boss compris. Le temps de survie continue, mais la difficulté est figée pendant le donjon.
+- Un héros tombé revient après 20 s, même pendant le boss. Toute l'équipe à terre : Party Wipe. Pas de sortie avant la fin.
+- Butin : pour chaque joueur un objet (55 % commun, 35 % rare, 10 % épique, gardien ou non), de l'or et un niveau.
+- Musique « Unholy Knight » pour les boss de donjon et pour Belzé Ki Buth.
+
+| Donjon | Monstres | Pièges | Boss |
+|---|---|---|---|
+| La bibliothèque interdite | Livre qui mord, encrier sur pattes, plume qui pique | Étagères qui tombent, flaques d'encre qui ralentissent | Un moine qui jette des livres et accélère à chaque café |
+| Le volcan du barbecue | Saucisse enflammée, braise sauteuse, gril à pattes | Jets de feu, boules de roche | Un golem de feu au ventre apparent : grandes zones de flammes, coup de ventre |
+| Le repaire des arachnides | Petites araignées en groupe, araignée sauteuse, cocon qui éclate | Toiles collantes, trappes | Une araignée : ses fils bloquent un héros 3 s, sans autre effet |
 
 ## À juger en jeu
 Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de timing, fluidité sur téléphone, parties à plusieurs.
