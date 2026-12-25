@@ -26,6 +26,19 @@ describe('bonus adaptés aux classes', () => {
   });
   it('grimoire : l’attaque revient plus tôt', () => { const { g, p, h } = scene(['mage'], [['gobelin', 60, 0]]); h.sk = [{ id: 'gel', lvl: 1, cd: 0, max: 13, ring: 1 }]; h.pa.grimoire = 3; refresh(p); cast(g, 0, 0, h.sk[0], false); expect(h.sk[0].cd).toBeCloseTo(SKILLS.gel.cd * .79, 1); });
 });
+describe('ordre de départ des attaques', () => {
+  const rang = (g: Game) => Object.fromEntries(snapshot(g, 'a', []).me.h.flatMap((h) => h.sk.map((s) => [s.id, s.n])));
+  it('1 est bien la prochaine : l’ordre affiché est celui des vrais départs', () => {
+    const { g, p, m } = scene(['chevalier', 'mage', 'archere', 'paladine'], [['gobelin', 40, 0], ['gobelin', -40, 10], ['gobelin', 30, 60], ['gobelin', -30, 70]]); let n = 0;
+    for (const h of p.heroes) h.sk = [HEROES[h.id].skills[0], HEROES[h.id].skills[1], HEROES[h.id].skills[2]].map((id) => ({ id, lvl: 1, cd: [4, 1, 6, 2.5, 7, .3, 5, 3.2, 1.8, 6.6, 2, 5.5][n++], max: 9, ring: 0 }));
+    p.heroes[0].sk[1].ring = .4; p.heroes[0].sk[1].cd = 0; const prevu = Object.entries(rang(g)).sort((a, b) => a[1] - b[1]).map(([id]) => id), vrai: string[] = []; expect(Object.values(rang(g)).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    run(g, 11, () => { for (const q of m) q.stun = 99; for (const h of p.heroes) { h.hp = h.max * .6; for (const s of h.sk) if (s.cd > s.max - .05 && !vrai.includes(s.id)) vrai.push(s.id); } }); expect(vrai.slice(0, 12)).toEqual(prevu);
+  });
+  it('une attaque prête sans cible n’a pas de rang, un héros à terre non plus', () => {
+    const { g, p } = scene(['chevalier', 'mage']); const [a, b] = p.heroes; a.sk = [{ id: HEROES.chevalier.skills[0], lvl: 1, cd: 0, max: 9, ring: 0 }, { id: HEROES.chevalier.skills[1], lvl: 1, cd: 3, max: 9, ring: 0 }]; b.sk = [{ id: HEROES.mage.skills[0], lvl: 1, cd: 1, max: 9, ring: 0 }];
+    expect(snapshot(g, 'a', []).me.h.map((h) => h.sk.map((s) => s.n))).toEqual([[0, 2], [1]]); b.dead = 12; expect(snapshot(g, 'a', []).me.h.map((h) => h.sk.map((s) => s.n))).toEqual([[0, 1], [0]]);
+  });
+});
 describe('démoniste', () => {
   it('ne sort jamais d’un coffre : il faut battre Belzé, et tous les joueurs le gagnent', () => {
     expect(HEROS_COFFRES).not.toContain('demoniste'); const g = newGame(3, [setup('a', ['chevalier']), setup('b', ['mage'])]); for (let i = 0; i < 300; i++) openChest(g); expect(g.players.every((p) => !p.owned.includes('demoniste') && p.owned.length === HERO_IDS.length - 1)).toBe(true);

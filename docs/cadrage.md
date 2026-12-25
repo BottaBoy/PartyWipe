@@ -134,6 +134,9 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 ## Livré : V1.5.1 (25/12/2026)
 - Un compte administrateur a tous les héros, y compris ceux des prochaines versions : le serveur les lui donne à chaque démarrage.
 
+## Livré : V1.5.2 (26/12/2026)
+- **Ordre des attaques** : un chiffre dans le coin de chaque attaque, 1 = la prochaine. Le 1 est rouge et plus gros, le 2 et le 3 sont noirs, les autres clairs. « … » : l'attaque est prête mais attend un ennemi, ou un blessé pour un soin.
+
 ## Plus tard
 L'arcaniste, nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.
 

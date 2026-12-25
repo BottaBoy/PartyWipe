@@ -6,7 +6,7 @@ import { art, ask, clock, h, hasMouse, nb, version } from '../ui/dom';
 import { SKILL_SOUND, music, play, prepare } from './audio';
 import type { Source, View } from './source';
 export interface PlayOpts { admin?: boolean; left: boolean; calm: boolean; mouse: boolean; settings: (back: () => void) => HTMLElement; onOver: (r: Result[]) => void; onQuit: () => void }
-interface Tile { el: HTMLButtonElement; q: number; at: number }
+interface Tile { el: HTMLButtonElement; rg: HTMLElement; q: number; at: number }
 const TYPE = { tete: ['Passif, sur la tête', '#A8660F'], main: ['Passif, dans la main', '#27509F'], pieds: ['Passif, sous les pieds', '#8A4A2E'], autour: ['Passif, autour du héros', '#3F6B34'] } as const;
 /** Ces boss-là ont leur propre musique */
 const GRAND = ['belze', 'moine', 'golem', 'aragne'];
@@ -92,7 +92,8 @@ export class Play {
       if (r.pips.childElementCount !== Math.min(5, q.pa.length)) r.pips.replaceChildren(...q.pa.slice(0, 5).map(() => h('i')));
       if (dead > 0) { if (r.dead <= 0) { r.el.classList.add('dead'); r.tiles.forEach((t) => t.el.remove()); r.tiles = []; r.el.append(h('span.wait')); } r.dead = dead; const w = r.el.querySelector('.wait'); if (w) set(w as HTMLElement, clock(dead)); return; }
       if (r.dead !== 0) { r.dead = 0; r.el.classList.remove('dead'); r.el.querySelector('.wait')?.remove(); }
-      q.sk.forEach((k, j) => { let t = r.tiles[j]; if (!t) { const el = h<HTMLButtonElement>('button.tile', { 'aria-label': `${SKILLS[k.id as SkillId].nom}, ${HEROES[id].nom}`, html: A.pic(k.id) }); el.addEventListener('pointerdown', (v) => { v.preventDefault(); v.stopPropagation(); this.hit(i, j); }); el.addEventListener('click', (v) => { if (v.detail === 0) this.hit(i, j); }); r.el.append(el); t = r.tiles[j] = { el, q: 0, at: 0 }; }
+      q.sk.forEach((k, j) => { let t = r.tiles[j]; if (!t) { const rg = h('b.rg'), el = h<HTMLButtonElement>('button.tile', { 'aria-label': `${SKILLS[k.id as SkillId].nom}, ${HEROES[id].nom}`, html: A.pic(k.id) }); el.addEventListener('pointerdown', (v) => { v.preventDefault(); v.stopPropagation(); this.hit(i, j); }); el.addEventListener('click', (v) => { if (v.detail === 0) this.hit(i, j); }); el.append(rg); r.el.append(el); t = r.tiles[j] = { el, rg, q: 0, at: 0 }; }
+        set(t.rg, k.n ? String(k.n) : '…'); t.rg.className = `rg${k.n === 1 ? ' un' : k.n === 2 || k.n === 3 ? ' tot' : k.n ? '' : ' att'}`;
         t.el.style.setProperty('--v', `${Math.round(k.cd * 360)}deg`); if (k.q > 0) { if (t.q <= 0 || Math.abs(this.q(t) - k.q) > .12) { t.q = k.q; t.at = performance.now(); } } else t.q = 0; t.el.classList.toggle('ring', t.q > 0); if (t.q <= 0) t.el.classList.remove('sweet'); });
     });
     this.allies(s.pl.filter((p) => p.id !== this.src.me)); this.cards(s); this.loots(s);

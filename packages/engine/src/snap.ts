@@ -11,7 +11,8 @@ export const F = { elite: 1, stun: 2, slow: 4, born: 8, hit: 16, vuln: 32, arme:
 export type HeroSnap = [number, number, number, number, number, number, number, number, number];
 export const HF = { hit: 1, sh: 2, haste: 4, bless: 8, dash: 16, gauche: 32, swing: 64, toile: 128, fumee: 256, ours: 512, armure: 1024, seve: 2048 } as const;
 export interface PartySnap { id: string; n: string; x: number; y: number; on: number; h: HeroSnap[]; ids: HeroId[]; v: string[] }
-export interface HudSkill { id: string; l: number; cd: number; q: number }
+/** n : ordre de départ parmi les attaques de l'équipe, 1 = la prochaine ; 0 = prête, mais elle attend une cible */
+export interface HudSkill { id: string; l: number; cd: number; q: number; n: number }
 export interface Hud { lvl: number; xp: number; gold: number; pend: number; cards: Card[] | null; re: number; kills: number; sp: number; team: [string, number][]; h: { hp: number; max: number; sh: number; sk: HudSkill[]; pa: [string, number][] }[] }
 export interface Snap { t: number; pl: PartySnap[]; m: MobSnap[]; s: [number, string, number, number, number, number, number][]; z: [number, string, number, number, number, number, number, number, number][]; k: [number, number, number, number, number][]; a: [number, number, number, number, number, number, number, string?][]; /** objets d'événement : id, sorte, x, y, état, progression en %, héros en cage */ c: [number, string, number, number, number, number, string][]; /** arène : x, y, rayon, étape */ /** ou donjon : sorte, graine, salle, étape */ lieu: ['arene', number, number, number, number] | ['donjon', number, DonjonId, number, number] | null; /** événement en cours et secondes restantes (négatif : nombre de monstres) */ evt: [string, number] | null; /** porte ouverte : titre, secondes, équipes présentes, équipes debout */ porte: [string, number, number, number] | null; /** pièges : numéro, état, progression en % */ pi: [number, number, number][]; u: number[]; ev: Ev[]; me: Hud; bt: number; loot: (Omit<Loot, 'votes'> & { mine: string | null })[]; over: Over | null }
 const R = Math.round, r1 = (n: number) => Math.round(n * 10) / 10;
@@ -20,10 +21,15 @@ export const visOf = (pa: Partial<Record<PassiveId, number>>): string => {
   for (const [id, l] of Object.entries(pa) as [PassiveId, number][]) { const s = PASSIVES[id].slot; if (s && (!by[s] || by[s]![1] < l)) by[s] = [id, l]; }
   return Object.values(by).map(([id, l]) => `${id}:${l}`).join(',');
 };
+/** Ordre de départ des attaques d'une équipe, calculé sur les vraies durées : arrondies, deux attaques proches échangeraient leur place sans arrêt */
+export function rangs(heroes: Game['players'][number]['heroes']): Map<object, number> {
+  const l = heroes.filter((h) => h.dead <= 0).flatMap((h) => h.sk).filter((s) => s.ring > 0 || s.cd > 0).map((s) => ({ s, t: s.ring > 0 ? RING - s.ring : RING + s.cd }));
+  return new Map(l.sort((a, b) => a.t - b.t).map(({ s }, i) => [s, i + 1]));
+}
 const PK = { xp: 0, or: 1, dinde: 2 } as const;
 export function snapshot(g: Game, id: string, ev: Ev[], view = 1300): Snap {
   const pi = Math.max(0, g.players.findIndex((p) => p.id === id)), me = g.players[pi], near = (o: { x: number; y: number }) => Math.abs(o.x - me.x) < view && Math.abs(o.y - me.y) < view;
-  const calmes = new Set([...(g.neutres ?? []), ...(g.dehors?.mobs ?? [])]), e = g.evt, L = g.lieu, po = g.porte;
+  const calmes = new Set([...(g.neutres ?? []), ...(g.dehors?.mobs ?? [])]), e = g.evt, L = g.lieu, po = g.porte, rg = rangs(me.heroes);
   return {
     t: Math.round(g.t * 1000) / 1000,
     pl: g.players.map((p) => ({ id: p.id, n: p.name, x: r1(p.x), y: r1(p.y), on: p.on ? 1 : 0, ids: p.heroes.map((h) => h.id), v: p.heroes.map((h) => visOf(h.pa)), h: p.heroes.map((h): HeroSnap => [r1(h.x), r1(h.y), R(h.hp / h.max * 100), Math.ceil(h.dead), (h.hit > 0 ? 1 : 0) | (h.sh > 0 ? 2 : 0) | (h.haste > 0 ? 4 : 0) | (h.bless > 0 ? 8 : 0) | (h.dash > 0 ? 16 : 0) | (h.face < 0 ? 32 : 0) | (h.swing > 0 ? 64 : 0) | ((h.toile ?? 0) > 0 ? 128 : 0) | ((h.fum ?? 0) > 0 ? 256 : 0) | ((h.ours ?? 0) > 0 ? 512 : 0) | ((h.armT ?? 0) > 0 ? 1024 : 0) | ((h.hotT ?? 0) > 0 ? 2048 : 0), r1(h.sx), r1(h.sy), h.dead > 0 ? 0 : Math.max(1, R(h.hp)), h.max]) })),
@@ -40,7 +46,7 @@ export function snapshot(g: Game, id: string, ev: Ev[], view = 1300): Snap {
     u: Object.entries(g.used).filter(([, v]) => v === -1 || v > g.t).map(([k]) => Number(k)),
     ev: ev.filter((e) => !('to' in e) || !e.to || e.to === me.id),
     me: { lvl: me.lvl, xp: R(me.xp / xpNeed(me.lvl) * 1000) / 1000, gold: me.gold, pend: me.pend, cards: me.cards, re: 1 - me.reroll, kills: me.kills, sp: speedOf(me), team: Object.entries(me.team) as [string, number][],
-      h: me.heroes.map((h) => ({ hp: h.dead > 0 ? 0 : Math.max(1, R(h.hp)), max: h.max, sh: R(h.sh), sk: h.sk.map((s) => ({ id: s.id, l: s.lvl, cd: s.ring > 0 ? 1 : Math.max(0, Math.min(1, R((1 - s.cd / s.max) * 100) / 100)), q: s.ring > 0 ? R(s.ring / RING * 1000) / 1000 : 0 })), pa: Object.entries(h.pa) as [string, number][] })) },
+      h: me.heroes.map((h) => ({ hp: h.dead > 0 ? 0 : Math.max(1, R(h.hp)), max: h.max, sh: R(h.sh), sk: h.sk.map((s) => ({ id: s.id, l: s.lvl, cd: s.ring > 0 ? 1 : Math.max(0, Math.min(1, R((1 - s.cd / s.max) * 100) / 100)), q: s.ring > 0 ? R(s.ring / RING * 1000) / 1000 : 0, n: rg.get(s) ?? 0 })), pa: Object.entries(h.pa) as [string, number][] })) },
     bt: R(g.bossT), loot: g.loot.map((l) => ({ id: l.id, it: l.it, t: R(l.t), mine: l.votes[me.id] ?? null })), over: g.over,
   };
 }

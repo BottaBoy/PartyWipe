@@ -27,6 +27,7 @@ try {
     await clic('.card'); ok(await until(async () => (await p.evaluate(() => document.querySelector('.chead h2')?.textContent)) !== v), S('choisir une carte ferme le menu')); ok(await until(async () => (await lire()).t > a.t), S('la partie repart'));
     for (let i = 0; i < 6 && (await lire()).n; i++) { await clic('.card'); await wait(400); } ok(await until(async () => (await lire()).n === 0, 45000), S('plus aucune carte à l’écran')); await photo('apres');
     const vies = await p.evaluate(() => [...document.querySelectorAll('.hrow .vie b')].map((e) => e.textContent)); ok(vies.length === 3 && vies.every((x) => /^\d+\/\d+$/.test(x)), S(`points de vie sur les icônes (${vies.join(', ')})`));
+    const rg = await p.evaluate(() => [...document.querySelectorAll('.tile')].map((e) => e.querySelector('.rg')?.textContent ?? '')), nums = rg.filter((x) => x !== '…').map(Number).sort((a, b) => a - b); ok(rg.length >= 3 && nums.every((x, i) => x === i + 1), S(`ordre de départ des attaques (${rg.join(', ')})`));
     // suivre la souris : l'équipe va vers le curseur, et ne bouge plus quand il est sur elle
     if (!tactile) {
       // la pause enregistre la partie : on y lit la place de l'équipe
