@@ -1,0 +1,67 @@
+// Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { makeLink } from './auth';
+import type { HeroRow, ItemRow } from './db';
+const Hero = z.enum(HERO_IDS as [HeroId, ...HeroId[]]), Id = z.coerce.number().int().positive();
+const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), calm: z.boolean(), team: z.array(Hero).max(6), seen: z.boolean() }).partial();
+const Offer = z.object({ to: z.string().max(40), give: z.array(Id).max(8), want: z.array(Id).max(8), giveGold: z.number().int().min(0).max(1e6), wantGold: z.number().int().min(0).max(1e6) });
+const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(6), items: z.array(z.object({ tpl: z.string().refine((t) => t in ITEM), r: z.union([z.literal(0), z.literal(1), z.literal(2)]) })).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable() }) });
+
+export function apiRoutes(app: FastifyInstance): void {
+  const { store, hub } = app, db = store.db, no = (r: FastifyReply, error: string, c = 400) => r.code(c).send({ error }), out = (id: number) => ({ me: store.profile(id) });
+  const on = (m: 'GET' | 'POST' | 'DELETE', url: string, f: (id: number, q: FastifyRequest, r: FastifyReply) => unknown, admin = false) => app.route({ method: m, url, handler: async (q, r) => { if (!q.uid) return no(r, 'Connecte-toi d’abord.', 401); if (admin && store.user(q.uid)?.role !== 'admin') return no(r, 'Réservé à l’administrateur.', 403); return f(q.uid, q, r); } });
+  const P = (q: FastifyRequest) => q.params as Record<string, string>, B = (q: FastifyRequest) => (q.body ?? {}) as Record<string, unknown>;
+  on('GET', '/api/me', (id) => out(id));
+  on('POST', '/api/settings', (id, q, r) => { const s = Settings.safeParse(q.body); if (!s.success) return no(r, 'Réglage inconnu.'); db.prepare('UPDATE users SET settings=? WHERE id=?').run(JSON.stringify({ ...store.profile(id).settings, ...s.data }), id); return out(id); });
+
+  // ---------- taverne
+  on('POST', '/api/slot', (id, _q, r) => { const u = store.user(id)!; if (u.slots >= 6) return no(r, 'Toutes les places sont déjà ouvertes.'); if (!store.pay(id, SLOT_COST[u.slots])) return no(r, 'Pas assez d’or.'); db.prepare('UPDATE users SET slots=slots+1 WHERE id=?').run(id); hub.refresh(id); return out(id); });
+  on('POST', '/api/hero/:h/up', (id, q, r) => {
+    const h = Hero.safeParse(P(q).h), t = B(q).track as Track; if (!h.success || !(t in TRACKS)) return no(r, 'Héros inconnu.'); const row = store.heroes(id).find((x) => x.hero === h.data) as HeroRow | undefined; if (!row) return no(r, 'Ce héros n’est pas encore dans ta taverne.'); if (row[t] >= MAX_TRACK) return no(r, 'Déjà au maximum.');
+    const cost = trackCost(row[t]); if (!store.pay(id, cost)) return no(r, 'Pas assez d’or.'); db.prepare(`UPDATE heroes SET ${t}=${t}+1, spent=spent+? WHERE user=? AND hero=?`).run(store.user(id)!.role === 'admin' ? 0 : cost, id, h.data); return out(id);
+  });
+  on('POST', '/api/hero/:h/reset', (id, q, r) => { const h = Hero.safeParse(P(q).h), row = h.success && store.heroes(id).find((x) => x.hero === h.data); if (!row) return no(r, 'Héros inconnu.'); db.transaction(() => { store.earn(id, row.spent); db.prepare('UPDATE heroes SET pv=0, force=0, cadence=0, spent=0 WHERE user=? AND hero=?').run(id, row.hero); })(); return out(id); });
+
+  // ---------- objets
+  const mine = (id: number, i: unknown) => { const k = Id.safeParse(i); return k.success ? store.items(id).find((x) => x.id === k.data) : undefined; };
+  on('POST', '/api/item/:i/equip', (id, q, r) => { const it = mine(id, P(q).i), h = B(q).hero === null ? null : Hero.safeParse(B(q).hero).data; if (!it || h === undefined) return no(r, 'Objet introuvable.'); if (h) { if (!store.heroes(id).some((x) => x.hero === h)) return no(r, 'Ce héros n’est pas encore dans ta taverne.'); if (store.items(id).filter((x) => x.hero === h && x.id !== it.id).length >= ITEM_SLOTS) return no(r, `${HEROES[h].nom} porte déjà ${ITEM_SLOTS} objets.`); } db.prepare('UPDATE items SET hero=? WHERE id=?').run(h, it.id); return out(id); });
+  on('POST', '/api/item/:i/sell', (id, q, r) => { const it = mine(id, P(q).i); if (!it) return no(r, 'Objet introuvable.'); if (it.hero) return no(r, 'Retire d’abord cet objet.'); db.transaction(() => { db.prepare('DELETE FROM items WHERE id=?').run(it.id); store.earn(id, RARITY[it.r as 0].vente); })(); return out(id); });
+
+  // ---------- fin d'une partie solo : calculée sur l'appareil, bornée ici
+  on('POST', '/api/run', (id, q, r) => {
+    const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
+    const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, Math.round(300 + t * 6)), items: x.items.slice(0, 3 + Math.floor(t / 120)) as Item[] };
+    store.endRun(b.data.run, id, res); return out(id);
+  });
+
+  // ---------- amis
+  on('GET', '/api/friends', (id) => ({ friends: (db.prepare('SELECT u.id, u.name, u.best, f.ok, f.a FROM friends f JOIN users u ON u.id = CASE WHEN f.a=? THEN f.b ELSE f.a END WHERE f.a=? OR f.b=? ORDER BY f.ok, u.name').all(id, id, id) as { id: number; name: string; best: number; ok: number; a: number }[]).map((f) => ({ id: f.id, name: f.name, best: f.best, ok: !!f.ok, asked: f.a === id, on: hub.online(f.id), room: f.ok ? hub.where(f.id) : null })) }));
+  on('POST', '/api/friends', (id, q, r) => { const u = store.byName(String(B(q).name ?? '')); if (!u) return no(r, 'Aucun joueur avec ce pseudo.', 404); if (u.id === id) return no(r, 'C’est toi. Mais bien essayé.'); const inv = db.prepare('UPDATE friends SET ok=1 WHERE a=? AND b=?').run(u.id, id).changes; if (!inv && !db.prepare('SELECT 1 FROM friends WHERE a=? AND b=?').get(id, u.id)) db.prepare('INSERT INTO friends(a,b) VALUES(?,?)').run(id, u.id); hub.tell(u.id, { t: 'amis' }); return { ok: true }; });
+  on('DELETE', '/api/friends/:f', (id, q) => { const f = Number(P(q).f); db.prepare('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)').run(id, f, f, id); hub.tell(f, { t: 'amis' }); return { ok: true }; });
+
+  // ---------- échanges
+  const list = (ids: number[]) => ids.map((i) => db.prepare('SELECT id,user,tpl,r,hero FROM items WHERE id=?').get(i) as ItemRow | undefined);
+  on('GET', '/api/player/:n', (id, q, r) => { const u = store.byName(P(q).n); if (!u || u.id === id) return no(r, 'Aucun joueur avec ce pseudo.', 404); return { name: u.name, items: store.items(u.id).filter((i) => !i.hero).map(({ id: i, tpl, r: k }) => ({ id: i, tpl, r: k })) }; });
+  on('GET', '/api/trades', (id) => ({ trades: (db.prepare("SELECT t.*, x.name an, y.name bn FROM trades t JOIN users x ON x.id=t.a JOIN users y ON y.id=t.b WHERE (t.a=? OR t.b=?) AND (t.state='attente' OR t.at>?) ORDER BY t.id DESC LIMIT 30").all(id, id, Date.now() - 3 * 864e5) as { id: number; a: number; an: string; bn: string; give: string; want: string; giveGold: number; wantGold: number; state: string }[]).map((t) => ({ id: t.id, mine: t.a === id, who: t.a === id ? t.bn : t.an, state: t.state, giveGold: t.giveGold, wantGold: t.wantGold, give: JSON.parse(t.give), want: JSON.parse(t.want) })) }));
+  on('POST', '/api/trades', (id, q, r) => {
+    const o = Offer.safeParse(q.body); if (!o.success) return no(r, 'Échange incomplet.'); const d = o.data, u = store.byName(d.to); if (!u || u.id === id) return no(r, 'Aucun joueur avec ce pseudo.', 404); if (!d.give.length && !d.want.length) return no(r, 'Choisis au moins un objet.');
+    const g = list(d.give), w = list(d.want); if (g.some((i) => !i || i.user !== id || i.hero) || w.some((i) => !i || i.user !== u.id || i.hero)) return no(r, 'Un des objets n’est plus disponible.'); const me = store.user(id)!; if (me.role !== 'admin' && me.gold < d.giveGold) return no(r, 'Pas assez d’or.');
+    if ((db.prepare("SELECT count(*) n FROM trades WHERE a=? AND state='attente'").get(id) as { n: number }).n >= 10) return no(r, 'Dix propositions en attente, c’est déjà un marché.'); const s = (l: (ItemRow | undefined)[]) => JSON.stringify(l.map((i) => ({ id: i!.id, tpl: i!.tpl, r: i!.r })));
+    db.prepare('INSERT INTO trades(a,b,give,want,giveGold,wantGold,at) VALUES(?,?,?,?,?,?,?)').run(id, u.id, s(g), s(w), d.giveGold, d.wantGold, Date.now()); hub.tell(u.id, { t: 'echange', from: me.name }); return { ok: true };
+  });
+  on('POST', '/api/trades/:i/:act', (id, q, r) => {
+    const t = db.prepare("SELECT * FROM trades WHERE id=? AND state='attente'").get(Number(P(q).i)) as { id: number; a: number; b: number; give: string; want: string; giveGold: number; wantGold: number } | undefined, act = P(q).act; if (!t || (t.a !== id && t.b !== id)) return no(r, 'Cet échange n’existe plus.', 404); const state = (s: string) => db.prepare('UPDATE trades SET state=?, at=? WHERE id=?').run(s, Date.now(), t.id), other = t.a === id ? t.b : t.a;
+    if (act === 'refuser' && t.b === id) { state('refusé'); hub.tell(other, { t: 'amis' }); return out(id); } if (act === 'annuler' && t.a === id) { state('annulé'); hub.tell(other, { t: 'amis' }); return out(id); } if (act !== 'accepter' || t.b !== id) return no(r, 'Action impossible.');
+    const G = JSON.parse(t.give) as { id: number }[], W = JSON.parse(t.want) as { id: number }[];
+    const err = db.transaction((): string | null => { if (list(G.map((x) => x.id)).some((i) => !i || i.user !== t.a || i.hero) || list(W.map((x) => x.id)).some((i) => !i || i.user !== t.b || i.hero)) { state('caduc'); return 'Un des objets n’est plus disponible.'; } const net = t.giveGold - t.wantGold; if (net > 0 && !store.pay(t.a, net)) return 'L’autre joueur n’a plus assez d’or.'; if (net < 0 && !store.pay(t.b, -net)) return 'Pas assez d’or.'; if (net > 0) store.earn(t.b, net); if (net < 0) store.earn(t.a, -net); const mv = db.prepare('UPDATE items SET user=?, hero=NULL WHERE id=?'); for (const x of G) mv.run(t.b, x.id); for (const x of W) mv.run(t.a, x.id); state('accepté'); return null; })();
+    if (err) return no(r, err); hub.tell(other, { t: 'profil', note: `${store.user(id)!.name} a accepté ton échange.` }); return out(id);
+  });
+
+  // ---------- administrateur
+  on('POST', '/api/admin/unlock', (id) => { for (const h of HERO_IDS) store.unlock(id, h); db.prepare('UPDATE users SET slots=6 WHERE id=?').run(id); hub.refresh(id); return out(id); }, true);
+  on('POST', '/api/admin/items', (id) => { for (let i = 0; i < 6; i++) store.give(id, { tpl: ITEMS[Math.floor(Math.random() * ITEMS.length)].id, r: (i % 3) as 0 }); return out(id); }, true);
+  on('GET', '/api/admin/users', () => ({ users: db.prepare('SELECT id, name, role, best, runs, seen FROM users ORDER BY seen DESC LIMIT 200').all(), ...hub.stats() }), true);
+  on('POST', '/api/admin/link/:u', (_id, q, r) => { const u = store.user(Number(P(q).u)); if (!u) return no(r, 'Joueur inconnu.', 404); return { link: `${app.conf.url}/lien/${makeLink(db, u.id, 48)}` }; }, true);
+}

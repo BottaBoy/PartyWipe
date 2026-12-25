@@ -1,0 +1,55 @@
+# Party Wipe : cadrage
+
+État au 25/12/2026. « Décidé » = validé par l'utilisateur. 
+
+## Décidé
+- **Nom** : Party Wipe. Il s'affiche à la place de « Game over ».
+- **Genre** : survie automatique à la Vampire Survivors, mais avec une équipe d'aventuriers et peu d'ennemis, lisibles (10 à 25 à l'écran).
+- **Ton** : donjon et dragons cartoon et drôle, parodie de jeu de rôle, tout public. Héros nommés, avec un défaut comique.
+- **Partie** : 10 à 20 min, 30 min pour les très bonnes. Pas de victoire : la difficulté monte jusqu'à la défaite. Les boss donnent les grosses récompenses.
+- **Carte** : ouverte, générée à chaque partie, avec des lieux à explorer et une salle de boss. Les donjons peuvent se ressembler.
+- **Équipe** : 6 héros au maximum. On commence à 2, les places s'achètent. L'équipe attaque en marchant, sans choix de cible ni esquive.
+- **Placement** : groupe élastique (tank vers la menace, mêlée qui bondit et revient, tireurs et soutiens derrière). À juger en jeu.
+- **Attaques actives** : 3 au plus par héros. Un panneau, une ligne par héros (symbole + un minuteur par attaque). Réussir le timing donne un bonus ; rater ne coûte rien.
+- **Passifs** : certains se voient sur le héros (aura, couronne, arme plus grande, petit compagnon qui tourne autour).
+- **Expérience** : niveau d'équipe. Améliorations aléatoires pour l'équipe ou pour un héros. Remis à zéro à chaque partie.
+- **Améliorations** : 3 cartes, pour au moins 2 héros différents, 1 relance par niveau. En solo, au choix, pause ou mode dynamique sans pause. À plusieurs, panneau latéral sans pause, comme Fantasy Survivors.
+- **Mort d'un héros** : il revient après 20 s, délai réductible par des améliorations.
+- **Or** : tout l'or ramassé est gardé. L'or investi dans un héros est récupérable en totalité.
+- **Combos entre héros** : oui. Invocations hors taille d'équipe, limitées à 2 ou 3.
+- **Héros au lancement (11)** : chevalier, paladin, voleur, berserk, archère, mage, prêtre, nécromancien, druide, artificier, arcaniste. Chacun a son style de jeu. Un même héros une seule fois par joueur. Pas de variantes, sauf des héros épiques (nouvelle apparence, petit bonus) gagnés par des exploits, événements ou missions.
+- **Débloquer un héros** : chevalier, archère et mage au départ, puis une chance dans les coffres. Un héros déjà possédé donne de l'or et de l'expérience pour la partie en cours.
+- **Personnages et blagues** : validés pour Sire Cabosse, Gudrun la Calme, Fléchette, Pyrus, Frère Tisane et Mortimer.
+- **Objets** : permanents, rangés sur le compte. Gagnés en fin de partie, équipables et retirables sur les héros, vendables contre de l'or entre les parties. Échanges entre joueurs.
+- **Multijoueur** : 6 joueurs au plus, 6 héros au plus en tout, répartis comme les joueurs le veulent. Jouer à plusieurs débloque les places d'office. Déplacement libre, une caméra par joueur, flèche et distance des autres équipes au bord de l'écran. Pas de bonus de proximité, sauf capacités de zone.
+- **Téléphone debout**, version large sur PC. Web app installable.
+- **Compte pour tous**, e-mail facultatif.
+- **Compte administrateur** : or illimité, tous les héros et améliorations déblocables pour les essais. Mot de passe choisi par un lien à usage unique, jamais écrit dans les fichiers.
+- **Salon** : plusieurs hôtes possibles, exclure un joueur, bouton retour partout, réglages au salon et en jeu, sans spectateurs.
+- **Public** : l'utilisateur et ses amis d'abord, vente possible plus tard. Français, textes prêts à traduire.
+- **Style** : V1 « Enluminure autocollant », menus compris, avec des blagues médiévales (escargots, lapins armés) et un message de fin adapté à ce qui a tué l'équipe. Interface et écran de fin écrits comme la V3 (Uncial Antiqua pour les textes du terrain et de la fin, Alegreya pour les chiffres et boutons), menus en Grenze Gotisch.
+- **Bords de couleur** : vert = mes héros, bleu = alliés, rouge = ennemis.
+- **Passifs visibles** : 4 places par héros (tête, main, pieds, autour). Une pastille par passif sous le portrait, toucher le portrait ouvre la fiche.
+- **Gaucher ou droitier** : réglage qui échange le côté des attaques et du joystick.
+- **Multijoueur et échanges entre joueurs dès la V1.** Les triches ne sont pas un souci pour l'instant.
+- **Périmètre V1** : 6 héros (3 à débloquer), 6 monstres, 3 boss, 1 région, taverne, comptes, 3 objets par héros, besoin / cupidité / passer.
+
+## Livré : V1.0.0 (25/12/2026)
+- Mettre à jour le jeu en ligne : `deploy/installer.sh` (contrôle, tests, construction, copie, relance ; une partie en cours reprend).
+- Durées mesurées au robot : 8 min 30 pour un débutant à 2 héros, 12 min à 3 héros un peu améliorés, 16 min à 6 héros améliorés.
+
+## Corrigé en 1.0.1 et 1.0.2
+- Le menu de niveau restait affiché après le choix d'une carte, et la partie continuait derrière. `npm run essai` contrôle maintenant ce parcours avec de vrais clics.
+- Boutons de l'écran de fin toujours visibles, écran de fin plus compact sur PC.
+
+## À juger en jeu
+Placement élastique des héros, force du bonus de timing, sons et musique, fluidité sur téléphone, durée des parties.
+
+## Plus tard
+Les 5 autres héros (paladin, voleur, druide, artificier, arcaniste), nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.
+
+## Technique
+- Solo calculé sur l'appareil. À plusieurs, le serveur fait foi et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.
+- Le décor doit rester valable dans toutes les directions : pas d'horizon en haut de l'écran (corrigé dans les variations).
+- Pas de calcul synchronisé entre appareils (lockstep) : il ajoute un délai à chaque commande, gênant au joystick, et la partie suit l'appareil le plus lent.
+- Toutes les parties dans un même processus (environ 0,2 ms de calcul par pas).

@@ -1,0 +1,21 @@
+# Serveur de Party Wipe. Installé par deploy/installer.sh. Code : ~/partywipe-prod, données : ~/partywipe-data.
+[Unit]
+Description=Party Wipe : serveur de jeu (comptes, salons, parties à plusieurs)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/partywipe-prod
+EnvironmentFile=/home/ubuntu/partywipe-data/partywipe.env
+ExecStart=/usr/bin/env node --import tsx packages/server/src/index.ts
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/home/ubuntu/partywipe-data
+
+[Install]
+WantedBy=multi-user.target

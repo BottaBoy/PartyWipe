@@ -1,0 +1,56 @@
+// D'où vient la partie : calculée ici (solo) ou reçue du serveur (à plusieurs). L'affichage ne voit pas la différence.
+import { DT, abandon, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type Game, type PlayerSetup, type Result, type Snap } from '@pw/engine';
+export interface View { a: Snap; b: Snap; k: number; off: { x: number; y: number }; cam: { x: number; y: number } }
+export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; close(): void }
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+
+export class Local implements Source {
+  solo = true; paused = false; onEvents: Source['onEvents'] = () => {}; onOver: Source['onOver'] = () => {};
+  g: Game; seed: number; private a: Snap; private b: Snap; private acc = 0; private done = false; private saved = 0;
+  constructor(public me: string, seed: number, setup: PlayerSetup, public dynamic: boolean, private key: string, private run: string, from?: Game, startAt = 0) { this.g = from ?? newGame(seed, [setup], startAt); this.seed = this.g.seed; this.b = this.a = snapshot(this.g, me, []); }
+  view(dt: number): View {
+    const wait = this.paused || (!this.dynamic && !!this.g.players[0].cards);
+    if (!wait && !this.done) {
+      this.acc = Math.min(this.acc + dt, .2);
+      while (this.acc >= DT) { this.acc -= DT; step(this.g); const ev = this.g.ev; this.g.ev = []; this.a = this.b; this.b = snapshot(this.g, this.me, ev); if (ev.length) this.onEvents(this.b.ev, this.b); if (this.g.over) { this.finish(); break; } if (!this.dynamic && this.g.players[0].cards) break; }
+      if (this.g.t - this.saved > 6) this.save();
+    }
+    const k = Math.min(1, this.acc / DT), p = this.a.pl[0], q = this.b.pl[0];
+    return { a: this.a, b: this.b, k, off: { x: 0, y: 0 }, cam: { x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k) } };
+  }
+  save(): void { if (this.done) return; this.saved = this.g.t; try { localStorage.setItem(this.key, JSON.stringify({ run: this.run, g: this.g, at: Date.now() })); } catch { /* mémoire pleine : la partie continue */ } }
+  private finish(): void { if (this.done) return; this.done = true; try { localStorage.removeItem(this.key); } catch { /* rien */ } this.onOver(results(this.g)); }
+  private refresh(): void { const ev = this.g.ev; this.g.ev = []; this.b = snapshot(this.g, this.me, ev); }
+  input(x: number, y: number): void { setInput(this.g, this.me, x, y); }
+  tap(h: number, s: number, q: number): void { if (!this.paused) tap(this.g, this.me, h, s, q); }
+  choose(i: number): void { choose(this.g, this.me, i); this.refresh(); }
+  reroll(): void { reroll(this.g, this.me); this.refresh(); }
+  vote(id: number, v: 'b' | 'c' | 'p'): void { vote(this.g, this.me, id, v); }
+  quit(): void { abandon(this.g); this.finish(); }
+  close(): void { this.save(); }
+}
+export class Net implements Source {
+  solo = false; paused = false; dynamic = true; onEvents: Source['onEvents'] = () => {}; onOver: Source['onOver'] = () => {};
+  private buf: Snap[] = []; private lag: number | null = null; private px = 0; private py = 0; private ix = 0; private iy = 0; private init = false; private sent = 0; private sx = 9; private sy = 9;
+  constructor(public me: string, public seed: number, private send: (m: unknown) => void) {}
+  push(s: Snap): void {
+    const l = performance.now() / 1000 - s.t; // horloge du serveur vue d'ici : on garde le meilleur retard, qui remonte doucement
+    this.lag = this.lag === null || Math.abs(l - this.lag) > 1.5 ? l : l < this.lag ? l : this.lag + (l - this.lag) * .02;
+    this.buf.push(s); if (this.buf.length > 24) this.buf.shift(); if (s.ev.length) this.onEvents(s.ev, s);
+  }
+  view(dt: number): View | null {
+    const n = this.buf.length; if (!n) return null; const t = performance.now() / 1000 - this.lag! - .13; let i = n - 1; while (i > 0 && this.buf[i].t > t) i--;
+    const a = this.buf[i], b = this.buf[Math.min(n - 1, i + 1)], k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))), z = this.buf[n - 1], pi = b.pl.findIndex((p) => p.id === this.me), A = a.pl[pi] ?? b.pl[pi], B = b.pl[pi], Z = z.pl[pi]; if (!B) return null;
+    const ex = lerp(A.x, B.x, k), ey = lerp(A.y, B.y, k), up = Z.h.some((h) => !h[3]);
+    // le déplacement de ma propre équipe est anticipé : pas d'attente au joystick
+    if (!this.init || !up) { this.px = ex; this.py = ey; this.init = true; } else { const v = z.me.sp; this.px += this.ix * v * dt; this.py += this.iy * v * dt; const gx = Z.x + this.ix * v * .1, gy = Z.y + this.iy * v * .1, e = Math.hypot(gx - this.px, gy - this.py), c = e > 160 ? 1 : Math.min(1, dt * (e > 40 ? 7 : 3.5)); this.px += (gx - this.px) * c; this.py += (gy - this.py) * c; }
+    return { a, b, k, off: { x: this.px - ex, y: this.py - ey }, cam: { x: this.px, y: this.py } };
+  }
+  input(x: number, y: number): void { this.ix = x; this.iy = y; const n = performance.now(), d = Math.hypot(x - this.sx, y - this.sy); if (d < .02 && n - this.sent < 500) return; if (n - this.sent < 45 && d < .5 && (x || y)) return; this.sent = n; this.sx = x; this.sy = y; this.send({ t: 'in', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 }); }
+  tap(h: number, s: number, q: number): void { this.send({ t: 'tap', h, s, q: Math.round(q * 1000) / 1000 }); }
+  choose(i: number): void { this.send({ t: 'pick', i }); }
+  reroll(): void { this.send({ t: 'reroll' }); }
+  vote(id: number, v: 'b' | 'c' | 'p'): void { this.send({ t: 'vote', id, v }); }
+  quit(): void { this.send({ t: 'quit' }); }
+  close(): void { /* le serveur garde la partie */ }
+}

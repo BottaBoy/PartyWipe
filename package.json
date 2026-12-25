@@ -1,0 +1,27 @@
+{
+  "name": "party-wipe",
+  "private": true,
+  "version": "1.0.2",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "packages/client",
+    "packages/server"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @pw/client",
+    "dev:server": "npm run dev -w @pw/server",
+    "check": "tsc --noEmit -p packages/engine && tsc --noEmit -p packages/client && tsc --noEmit -p packages/server",
+    "test": "vitest run",
+    "essai": "node tools/essai-ecran.mjs",
+    "build": "npm run build -w @pw/client",
+    "admin": "tsx packages/server/src/admin.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
+  }
+}

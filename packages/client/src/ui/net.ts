@@ -1,0 +1,25 @@
+// Liaison avec le serveur : requêtes et temps réel, avec reconnexion automatique.
+import type { HeroId, PlayerSetup, Result, Snap } from '@pw/engine';
+export interface OwnItem { id: number; tpl: string; r: number; hero?: HeroId | null }
+export interface Settings { side?: 'droite' | 'gauche'; mode?: 'pause' | 'dynamique'; music?: boolean; sfx?: boolean; volume?: number; calm?: boolean; team?: HeroId[]; seen?: boolean }
+export interface Me { id: number; name: string; admin: boolean; gold: number; slots: number; nextSlot: number | null; settings: Settings; best: number; runs: number; kills: number; bosses: number; heroes: Partial<Record<HeroId, { pv: number; force: number; cadence: number; spent: number }>>; items: OwnItem[]; trades: number }
+export interface Seat { id: number; name: string; on: boolean; ready: boolean; team: HeroId[]; host: boolean; where: 'salon' | 'partie' }
+export interface Room { code: string; play: boolean; inside: boolean; chat: { n: string; m: string }[]; seats: Seat[] }
+export type In = { t: 'salon'; room: Room } | { t: 'solo'; seed: number; run: string; setup: PlayerSetup; at: number } | { t: 'partie'; seed: number } | { t: 's'; s: Snap } | { t: 'fin'; r: Result[] } | { t: 'err'; m: string } | { t: 'amis' } | { t: 'profil'; note?: string } | { t: 'echange'; from: string } | { t: 'invitation'; from: string; code: string } | { t: 'exclu'; by: string } | { t: 'remplace' } | { t: 'salut'; v: string };
+export class Fail extends Error { constructor(m: string, public code: number) { super(m); } }
+export async function api<T = { me: Me }>(method: 'GET' | 'POST' | 'DELETE', url: string, body?: unknown): Promise<T> {
+  let r: Response; try { r = await fetch(url, { method, headers: { 'x-party-wipe': '1', ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined }); } catch { throw new Fail('Pas de réseau. Le pigeon voyageur est en pause.', 0); }
+  const j = await r.json().catch(() => ({})) as T & { error?: string }; if (!r.ok) throw new Fail(j.error ?? 'Le serveur a trébuché. Réessaie.', r.status); return j;
+}
+export class Live {
+  private ws: WebSocket | null = null; private tries = 0; private stop = false; private timer = 0; up = false;
+  constructor(private on: (m: In) => void, private state: (up: boolean) => void) { this.open(); addEventListener('online', this.kick); document.addEventListener('visibilitychange', this.kick); }
+  private kick = () => { if (!document.hidden && !this.up && !this.stop) { clearTimeout(this.timer); this.tries = 0; this.open(); } };
+  private open(): void {
+    if (this.stop || (this.ws && this.ws.readyState <= 1)) return; const w = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    w.onopen = () => { this.up = true; this.tries = 0; this.state(true); }; w.onmessage = (e) => { const m = JSON.parse(e.data as string) as In; if (m.t === 'remplace') this.stop = true; this.on(m); };
+    w.onclose = () => { if (this.ws !== w) return; this.ws = null; if (this.up) { this.up = false; this.state(false); } if (!this.stop) this.timer = window.setTimeout(() => this.open(), Math.min(8000, 400 * 1.7 ** this.tries++)); };
+  }
+  send = (m: unknown): void => { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m)); };
+  close(): void { this.stop = true; clearTimeout(this.timer); removeEventListener('online', this.kick); document.removeEventListener('visibilitychange', this.kick); const w = this.ws; this.ws = null; w?.close(); }
+}

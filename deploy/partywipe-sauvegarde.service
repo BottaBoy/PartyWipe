@@ -1,0 +1,9 @@
+[Unit]
+Description=Party Wipe : copie de la base (14 jours gardés dans ~/backups/partywipe)
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/partywipe-prod
+EnvironmentFile=/home/ubuntu/partywipe-data/partywipe.env
+ExecStart=/usr/bin/env node deploy/sauvegarde.mjs

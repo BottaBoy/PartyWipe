@@ -1,0 +1,47 @@
+# Party Wipe
+
+Survie automatique en équipe : tu mènes jusqu'à 6 aventuriers contre des escargots, des lapins armés et un dragon susceptible. Personne ne gagne. On regarde juste combien de temps ça tient.
+
+Jeu web pour téléphone (debout) et PC, seul ou jusqu'à 6 joueurs.
+
+![Combat contre Sa Majesté Lapin, choix d'une carte de niveau, écran de fin](docs/captures/apercu.png)
+
+## Lancer le jeu chez soi
+
+Il faut Node 22.
+
+```bash
+npm ci
+npm run dev:server   # comptes, salons, parties à plusieurs, port 8795
+npm run dev          # le jeu, http://localhost:5174
+```
+
+Créer un compte administrateur (la commande affiche un lien pour choisir son mot de passe) :
+
+```bash
+npm run admin -- UnPseudo
+```
+
+## Contrôler
+
+| Commande | Ce qu'elle vérifie |
+| --- | --- |
+| `npm run check` | les types |
+| `npm test` | le moteur et le serveur |
+| `npm run essai` | le jeu dans un vrai navigateur, avec de vrais clics (après `npm run build`, demande Google Chrome) |
+| `npx tsx tools/robot.mts 8` | la durée des parties, jouées par un robot |
+
+## Organisation
+
+- `packages/engine` : les règles, sans affichage. Même code en solo (sur l'appareil) et à plusieurs (sur le serveur).
+- `packages/client` : l'affichage (PixiJS), les menus, les sons.
+- `packages/server` : comptes, taverne, échanges, salons (Fastify, SQLite).
+- `tools` : essais, robot d'équilibrage, captures, icônes.
+- `deploy` : mise en ligne sur un serveur Ubuntu (systemd, nginx, sauvegarde).
+- `docs/cadrage.md` : les décisions du jeu.
+
+## Droits
+
+Code, dessins et textes : tous droits réservés. Le dépôt est public pour être lu, pas pour être réutilisé sans accord.
+
+Polices sous licence SIL Open Font License : Alegreya, Grenze Gotisch, Uncial Antiqua.

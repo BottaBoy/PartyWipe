@@ -1,0 +1,11 @@
+import * as A from '../packages/client/src/art/art.ts';
+import { HEROES, HERO_IDS, MOBS, PASSIVES, ITEMS, SKILLS } from '../packages/engine/src/index.ts';
+import fs from 'node:fs';
+const cell = (h: string, t: string, w = 110) => `<div style="width:${w}px;text-align:center;font:12px sans-serif">${h}<br>${t}</div>`;
+let o = '<body style="background:#E3CB96;margin:8px"><style>.full{width:110px;height:100px}.ic{width:56px;height:56px}.port{width:44px}.row{display:flex;flex-wrap:wrap;gap:4px}svg{overflow:visible}</style>';
+o += '<div class=row>' + HERO_IDS.map((h, i) => cell(A.heroFull(h, [], i < 3 ? 'moi' : 'allie'), h)).join('') + (Object.keys(MOBS) as any[]).map((m) => cell(A.mobFull(m, 'ennemi'), m)).join('') + '</div>';
+o += '<div class=row>' + HERO_IDS.map((h) => cell(A.heroFull(h, HEROES[h].visibles, 'moi'), h + ' +')).join('') + ['escargot', 'gelee', 'lapin', 'squelette', 'gobelin', 'coffre'].map((m: any) => cell(A.svgWrap(A.border(A.mobBody(m) + A.chef(m), 'ennemi'), '-66 -120 132 130', 'full'), 'chef ' + m)).join('') + '</div>';
+o += '<div class=row>' + ITEMS.map((i) => cell(A.icon(A.itemIcon(i.icone)), i.nom, 70)).join('') + Object.keys(PASSIVES).map((i) => cell(A.icon(A.passiveIcon(i)), i, 70)).join('') + '</div>';
+o += '<div class=row>' + Object.keys(SKILLS).map((s) => cell(`<div style="width:44px;height:44px;margin:auto;background:#FBF3DF">${A.pic(s)}</div>`, s, 70)).join('') + '</div>';
+o += '<div class=row>' + Object.keys(A.decor).map((s) => cell(A.svgWrap(A.decor[s](), '-50 -110 100 125', 'full'), s, 80)).join('') + Object.keys(A.shotArt).map((s) => cell(A.icon(A.shotArt[s]()), s, 70)).join('') + '</div>';
+fs.writeFileSync(process.argv[2], o);

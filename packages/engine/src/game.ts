@@ -1,0 +1,509 @@
+// Moteur de Party Wipe : état en données simples (enregistrable tel quel), avance par pas fixes de 1/30 s.
+// Le même code tourne sur l'appareil en solo et sur le serveur à plusieurs.
+import { BOSSES, BOSS_EVERY, CHEST_PITY, EQUIPE, HEROES, HERO_IDS, ITEMS, MAX_PASSIVE_LVL, MAX_SKILL_LVL, MOBS, PASSIVES, RESPAWN, SKILLS, STATS, TRACKS, itemMods, noMods, xpNeed, type HeroId, type MobId, type Mod, type Mods, type PassiveId, type Rarity, type ShotKind, type SkillId, type Track } from './data';
+import { SIZE, makeWorld, type World } from './map';
+import { between, pick, rand } from './rng';
+import { ANNONCES, cause } from './texts';
+
+export const DT = 1 / 30;
+/** Durée du cercle qui se referme, et moment parfait (en proportion) */
+export const RING = 1.7, SWEET = [.68, .94] as const, CONTACT = .81;
+export interface HeroSetup { id: HeroId; up: Record<Track, number>; items: { tpl: string; r: number }[] }
+export interface PlayerSetup { id: string; name: string; heroes: HeroSetup[]; owned: HeroId[]; pity: number }
+export interface SkillState { id: SkillId; lvl: number; cd: number; max: number; ring: number }
+export interface Hero { id: HeroId; x: number; y: number; hp: number; max: number; dead: number; atk: number; tgt: number; face: number; sk: SkillState[]; pa: Partial<Record<PassiveId, number>>; base: Mods; m: Mods; sh: number; shT: number; haste: number; bless: number; hit: number; swing: number; sx: number; sy: number; dash: number; aura: number; orb: number; kills: number }
+export interface Card { h: HeroId | null; k: 's' | 'p'; id: SkillId | PassiveId; lvl: number }
+export interface Item { tpl: string; r: Rarity }
+export interface Party { id: string; name: string; x: number; y: number; ix: number; iy: number; dx: number; dy: number; tx: number; ty: number; heroes: Hero[]; team: Partial<Record<PassiveId, number>>; lvl: number; xp: number; gold: number; pend: number; cards: Card[] | null; reroll: number; kills: number; bosses: number; owned: HeroId[]; fresh: HeroId[]; pity: number; chests: number; items: Item[]; on: boolean }
+export interface Mob { id: number; k: MobId; x: number; y: number; hp: number; max: number; dmg: number; atk: number; born: number; stun: number; slow: number; vuln: number; elite: boolean; face: number; hit: number; swing: number; hop: number; kx: number; ky: number; st: string; stT: number; ax: number; ay: number; n: number; small?: boolean }
+export interface Shot { id: number; k: ShotKind; x: number; y: number; vx: number; vy: number; ttl: number; r: number; dmg: number; p: number; h: number; pierce: number; boom: number; hits: number[]; crit: boolean; slow: number; big: boolean }
+export interface Zone { id: number; k: 'pluie' | 'ebouillante' | 'rage' | 'bave' | 'flammes' | 'alerte' | 'ligne' | 'cone'; x: number; y: number; r: number; a: number; w: number; t: number; dur: number; dmg: number; next: number; every: number; p: number; h: number; foe: boolean; mob: number }
+export interface Pick { id: number; k: 'xp' | 'or' | 'dinde'; x: number; y: number; v: number; to: number }
+export interface Minion { id: number; p: number; x: number; y: number; hp: number; max: number; ttl: number; atk: number; dmg: number; face: number; swing: number }
+export interface Loot { id: number; it: Item; t: number; votes: Record<string, 'b' | 'c' | 'p'> }
+export type Ev = { e: 'd' | 'o' | 'h'; x: number; y: number; v: number; c?: number } | { e: 'k'; k: MobId; x: number; y: number; b?: number } | { e: 's'; id: SkillId; x: number; y: number; x2: number; y2: number; ok: number; r: number; p: number } | { e: 'boom'; k: string; x: number; y: number; r: number } | { e: 'zap'; pts: number[] } | { e: 'x'; k: string; x: number; y: number; p: number } | { e: 't'; t: string; s: 'info' | 'boss' | 'bien'; to?: string } | { e: 'coffre'; to: string; hero: HeroId; neuf: number; or: number } | { e: 'loot'; it: Item; qui: string; jets: string };
+export interface Over { killer: string; hero: HeroId | null; cause: string; t: number }
+export interface Game { v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null } }
+
+const worlds = new Map<number, World>();
+export function worldOf(seed: number): World {
+  let w = worlds.get(seed);
+  if (!w) { w = makeWorld(seed); if (worlds.size > 12) worlds.delete(worlds.keys().next().value!); worlds.set(seed, w); }
+  return w;
+}
+const d2 = (a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+const addMods = (to: Mods, m: Partial<Mods>, k = 1) => { for (const [n, v] of Object.entries(m) as [Mod, number][]) to[n] += v * k; };
+
+export function newGame(seed: number, setups: PlayerSetup[], startAt = 0): Game {
+  const g: Game = { v: 1, seed, rs: seed ^ 0x5bd1e995, t: startAt, next: 1, players: [], mobs: [], shots: [], zones: [], picks: [], minions: [], loot: [], ev: [], spawn: 1.2, wave: startAt + 62, bossT: startAt ? 60 : BOSS_EVERY, bossN: startAt ? Math.floor(startAt / BOSS_EVERY) : 0, used: {}, over: null, last: { k: 'escargot', h: null } };
+  setups.forEach((p, i) => {
+    const a = i / Math.max(1, setups.length) * 6.283, d = setups.length > 1 ? 90 : 0, x = SIZE / 2 + Math.cos(a) * d, y = SIZE / 2 + 70 + Math.sin(a) * d;
+    g.players.push({ id: p.id, name: p.name, x, y, ix: 0, iy: 0, dx: 0, dy: -1, tx: 0, ty: -1, team: {}, lvl: 1, xp: 0, gold: 0, pend: 0, cards: null, reroll: 0, kills: 0, bosses: 0, owned: [...p.owned], fresh: [], pity: p.pity, chests: 0, items: [], on: true,
+      heroes: p.heroes.map((h, j) => newHero(h, x + (j % 3 - 1) * 34, y + Math.floor(j / 3) * 34)) });
+  });
+  for (const p of g.players) { refresh(p); for (const h of p.heroes) h.hp = h.max; }
+  if (startAt) for (const p of g.players) { p.pend = Math.floor(startAt / 40); deal(g, p); }
+  return g;
+}
+function newHero(s: HeroSetup, x: number, y: number): Hero {
+  const base = noMods();
+  for (const t of Object.keys(TRACKS) as Track[]) base[t] += TRACKS[t].pas * (s.up[t] ?? 0);
+  for (const it of s.items) addMods(base, itemMods(it.tpl, it.r));
+  const id = HEROES[s.id].skills[0];
+  return { id: s.id, x, y, hp: 1, max: 1, dead: 0, atk: .5, tgt: 0, face: 1, sk: [{ id, lvl: 1, cd: 3, max: SKILLS[id].cd, ring: 0 }], pa: {}, base, m: base, sh: 0, shT: 0, haste: 0, bless: 0, hit: 0, swing: 0, sx: 0, sy: 0, dash: 0, aura: 0, orb: 0, kills: 0 };
+}
+/** Recalcule les bonus d'une équipe après un choix */
+export function refresh(p: Party): void {
+  for (const h of p.heroes) {
+    const m = { ...h.base };
+    for (const [id, l] of Object.entries(h.pa) as [PassiveId, number][]) if (PASSIVES[id].mods) addMods(m, PASSIVES[id].mods!, l);
+    for (const [id, l] of Object.entries(p.team) as [PassiveId, number][]) if (PASSIVES[id].mods) addMods(m, PASSIVES[id].mods!, l);
+    const max = Math.round(HEROES[h.id].pv * (1 + m.pv)), k = h.max > 1 ? h.hp / h.max : 1;
+    h.m = m; h.hp = Math.min(max, max * k); h.max = max;
+  }
+}
+const teamMod = (p: Party, m: Mod) => p.heroes.reduce((a, h) => Math.max(a, h.m[m]), 0);
+const alive = (p: Party) => p.heroes.some((h) => h.dead <= 0);
+const speedOf = (p: Party) => 122 * (1 + Math.min(.6, teamMod(p, 'vitesse')));
+
+// ---------- commandes des joueurs
+export function setInput(g: Game, id: string, x: number, y: number): void {
+  const p = g.players.find((q) => q.id === id); if (!p || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+  p.ix = x; p.iy = y;
+}
+export function tap(g: Game, id: string, hi: number, si: number, q?: number): void {
+  const pi = g.players.findIndex((p) => p.id === id), h = g.players[pi]?.heroes[hi], s = h?.sk[si];
+  if (!h || !s || h.dead > 0 || s.ring <= 0) return;
+  const at = q !== undefined && Number.isFinite(q) ? q : s.ring / RING;
+  cast(g, pi, hi, s, at >= SWEET[0] && at <= SWEET[1]);
+}
+export function choose(g: Game, id: string, i: number): void {
+  const p = g.players.find((q) => q.id === id), c = p?.cards?.[i]; if (!p || !c) return;
+  if (c.k === 's') {
+    const h = p.heroes.find((x) => x.id === c.h)!, s = h.sk.find((x) => x.id === c.id);
+    if (s) s.lvl++; else h.sk.push({ id: c.id as SkillId, lvl: 1, cd: 1.5, max: SKILLS[c.id as SkillId].cd, ring: 0 });
+  } else if (c.h) { const h = p.heroes.find((x) => x.id === c.h)!; h.pa[c.id as PassiveId] = (h.pa[c.id as PassiveId] ?? 0) + 1; }
+  else p.team[c.id as PassiveId] = (p.team[c.id as PassiveId] ?? 0) + 1;
+  refresh(p); p.pend--; p.cards = null; p.reroll = 0; deal(g, p);
+}
+export function reroll(g: Game, id: string): void {
+  const p = g.players.find((q) => q.id === id); if (!p?.cards || p.reroll >= 1) return;
+  p.reroll++; const old = new Set(p.cards.map((c) => c.id + (c.h ?? ''))); p.cards = null; deal(g, p, old);
+}
+export function vote(g: Game, id: string, lootId: number, v: 'b' | 'c' | 'p'): void { const l = g.loot.find((x) => x.id === lootId); if (l && !l.votes[id]) l.votes[id] = v; }
+export function setOnline(g: Game, id: string, on: boolean): void { const p = g.players.find((q) => q.id === id); if (p) { p.on = on; if (!on) p.ix = p.iy = 0; } }
+export function abandon(g: Game): void { if (!g.over) end(g, 'abandon', null); }
+
+function deal(g: Game, p: Party, avoid = new Set<string>()): void {
+  if (p.pend <= 0 || p.cards) return;
+  const pool: { c: Card; w: number }[] = [], put = (c: Card, w: number) => { if (!avoid.has(c.id + (c.h ?? ''))) pool.push({ c, w }); };
+  for (const h of p.heroes) {
+    const d = HEROES[h.id];
+    if (h.sk.length < 3) for (const s of d.skills) if (!h.sk.some((x) => x.id === s)) put({ h: h.id, k: 's', id: s, lvl: 1 }, 2.4);
+    for (const s of h.sk) if (s.lvl < MAX_SKILL_LVL) put({ h: h.id, k: 's', id: s.id, lvl: s.lvl + 1 }, 2);
+    for (const a of d.visibles) { const l = h.pa[a] ?? 0; if (l < MAX_PASSIVE_LVL) put({ h: h.id, k: 'p', id: a, lvl: l + 1 }, l ? 1.9 : 2); }
+    for (const a of STATS) { const l = h.pa[a] ?? 0; if (l < MAX_PASSIVE_LVL) put({ h: h.id, k: 'p', id: a, lvl: l + 1 }, .8); }
+  }
+  for (const a of EQUIPE) { const l = p.team[a] ?? 0; if (l < MAX_PASSIVE_LVL) put({ h: null, k: 'p', id: a, lvl: l + 1 }, 1.5); }
+  const out: Card[] = [];
+  while (out.length < 3 && pool.length) {
+    // au moins deux héros différents : la 3e carte évite le héros déjà tiré deux fois
+    const same = out.length === 2 && out[0].h === out[1].h ? out[0].h : undefined, ok = same === undefined ? pool : pool.filter((x) => x.c.h !== same), src = ok.length ? ok : pool;
+    let r = rand(g) * src.reduce((a, x) => a + x.w, 0), k = src[0];
+    for (const x of src) { r -= x.w; if (r <= 0) { k = x; break; } }
+    out.push(k.c); pool.splice(pool.indexOf(k), 1);
+  }
+  if (out.length) p.cards = out; else p.pend = 0;
+}
+
+// ---------- dégâts, soins, récompenses
+function hurtMob(g: Game, m: Mob, v: number, pi: number, o: { crit?: boolean; kx?: number; ky?: number; k?: number; quiet?: boolean; h?: number } = {}): number {
+  if (m.hp <= 0 || m.born > 0) return 0;
+  const d = MOBS[m.k], n = Math.max(1, v * (m.vuln > 0 ? 1.3 : 1) - (d.armure ?? 0) * (o.quiet ? .3 : 1));
+  m.hp -= n; m.hit = .12;
+  if (o.k && !d.boss) { const l = Math.hypot(o.kx ?? 0, o.ky ?? 0) || 1; m.kx += (o.kx ?? 0) / l * o.k; m.ky += (o.ky ?? 0) / l * o.k; }
+  if (!o.quiet) g.ev.push({ e: 'd', x: Math.round(m.x), y: Math.round(m.y), v: Math.round(n), c: o.crit ? 1 : 0 });
+  if (m.hp <= 0) killMob(g, m, pi, o.h);
+  return n;
+}
+function killMob(g: Game, m: Mob, pi: number, hi?: number): void {
+  const d = MOBS[m.k], min = g.t / 60, p = g.players[pi];
+  if (p) { p.kills++; if (hi !== undefined && p.heroes[hi]) p.heroes[hi].kills++; }
+  g.ev.push({ e: 'k', k: m.k, x: m.x, y: m.y, b: d.boss || m.elite ? 1 : 0 });
+  const xp = m.small ? 1 : Math.round(d.xp * (m.elite ? 4 : 1) * (1 + min * .05));
+  drop(g, 'xp', m.x, m.y, xp);
+  if (rand(g) < d.or) drop(g, 'or', m.x, m.y, Math.max(1, Math.round((m.elite ? 6 : 1) * (1 + min * .16))));
+  if (rand(g) < (m.elite ? .35 : .012)) drop(g, 'dinde', m.x, m.y, 1);
+  if (m.k === 'gelee' && !m.small) for (let i = 0; i < 2; i++) { const b = addMob(g, 'gelee', m.x + between(g, -14, 14), m.y + between(g, -10, 10)); b.small = true; b.max = b.hp = b.max * .42; b.dmg *= .6; b.born = 0; b.kx = (i ? 1 : -1) * 120; }
+  if (m.k === 'coffre') { for (let i = 0; i < 5; i++) drop(g, 'or', m.x + between(g, -30, 30), m.y + between(g, -20, 20), 3 + Math.round(min)); openChest(g); }
+  if (d.boss) {
+    for (const q of g.players) q.bosses++;
+    for (let i = 0; i < 14; i++) drop(g, i % 2 ? 'or' : 'xp', m.x + between(g, -70, 70), m.y + between(g, -50, 50), 5 + Math.round(min * 1.2));
+    drop(g, 'dinde', m.x, m.y + 30, 1);
+    g.zones = g.zones.filter((z) => z.mob !== m.id);
+    g.ev.push({ e: 't', t: `${d.nom} est tombé !`, s: 'bien' });
+    const it = rollItem(g, 1);
+    if (g.players.length === 1) { g.players[0].items.push(it); g.ev.push({ e: 'loot', it, qui: g.players[0].name, jets: '' }); }
+    else g.loot.push({ id: g.next++, it, t: 15, votes: {} });
+    openChest(g);
+  }
+}
+export function rollItem(g: { rs: number }, luck: number): Item {
+  const r = rand(g), rar: Rarity = r < .06 + luck * .08 ? 2 : r < .28 + luck * .22 ? 1 : 0;
+  return { tpl: pick(g, ITEMS).id, r: rar };
+}
+function drop(g: Game, k: Pick['k'], x: number, y: number, v: number): void {
+  if (g.picks.length > 130 && k !== 'dinde') { let b: Pick | null = null, bd = 1e9; for (const q of g.picks) if (q.k === k) { const d = d2(q, { x, y }); if (d < bd) { bd = d; b = q; } } if (b) { b.v += v; return; } }
+  g.picks.push({ id: g.next++, k, x: x + between(g, -9, 9), y: y + between(g, -7, 7), v, to: -1 });
+}
+/** Un coffre profite à toutes les équipes : héros neuf, ou or et expérience si on l'a déjà */
+function openChest(g: Game): void {
+  for (const p of g.players) {
+    p.chests++; const miss = HERO_IDS.filter((h) => !p.owned.includes(h));
+    if (miss.length && (p.pity >= CHEST_PITY - 1 || rand(g) < .16 + p.pity * .16)) { const h = pick(g, miss); p.owned.push(h); p.fresh.push(h); p.pity = 0; g.ev.push({ e: 'coffre', to: p.id, hero: h, neuf: 1, or: 0 }); continue; }
+    if (miss.length) p.pity++;
+    const or = 18 + Math.round(g.t / 60 * 4); p.gold += or; gainXp(g, p, xpNeed(p.lvl) * .5);
+    g.ev.push({ e: 'coffre', to: p.id, hero: pick(g, p.owned), neuf: 0, or });
+  }
+}
+function gainXp(g: Game, p: Party, v: number): void {
+  p.xp += v * (1 + teamMod(p, 'exp'));
+  while (p.xp >= xpNeed(p.lvl)) { p.xp -= xpNeed(p.lvl); p.lvl++; p.pend++; for (const h of p.heroes) if (h.dead <= 0) h.hp = Math.min(h.max, h.hp + h.max * .1); g.ev.push({ e: 'x', k: 'niveau', x: p.x, y: p.y, p: g.players.indexOf(p) }); }
+  deal(g, p);
+}
+function hurtHero(g: Game, pi: number, h: Hero, v: number, killer: string): void {
+  if (h.dead > 0 || h.dash > 0 || g.over) return;
+  if (rand(g) < Math.min(.5, h.m.esquive)) { g.ev.push({ e: 'x', k: 'pare', x: h.x, y: h.y, p: pi }); return; }
+  const arm = HEROES[h.id].armure + h.m.armure; let n = Math.max(v * .3, v - arm);
+  if (h.sh > 0) { const a = Math.min(h.sh, n); h.sh -= a; n -= a; }
+  if (n <= 0) return;
+  h.hp -= n; h.hit = .14; g.ev.push({ e: 'o', x: h.x, y: h.y, v: Math.round(n) });
+  if (h.hp > 0) return;
+  h.hp = 0; h.dead = RESPAWN * (1 - Math.min(.6, h.m.reveil)); h.sk.forEach((s) => { s.ring = 0; s.cd = Math.max(s.cd, 3); });
+  g.last = { k: killer, h: h.id }; g.ev.push({ e: 'x', k: 'mort', x: h.x, y: h.y, p: pi });
+  if (g.players.every((p) => !alive(p))) end(g, killer, h.id);
+}
+function healHero(g: Game, h: Hero, v: number, quiet = false): void {
+  if (h.dead > 0 || h.hp >= h.max) return;
+  const n = Math.min(v, h.max - h.hp); h.hp += n; if (!quiet && n >= 1) g.ev.push({ e: 'h', x: h.x, y: h.y, v: Math.round(n) });
+}
+function end(g: Game, killer: string, h: HeroId | null): void {
+  g.over = { killer, hero: h, cause: cause(killer as MobId, h, rand(g)), t: g.t };
+  // butin de fin de partie : un objet toutes les 4 minutes, plus un pour deux boss
+  for (const l of g.loot) settle(g, l);
+  g.loot = [];
+  for (const p of g.players) { const n = g.t < 100 ? 0 : Math.min(6, 1 + Math.floor(g.t / 240) + Math.floor(p.bosses / 2)); for (let i = 0; i < n; i++) p.items.push(rollItem(g, Math.min(1.5, g.t / 900))); }
+}
+
+// ---------- attaques actives
+const mobsIn = (g: Game, x: number, y: number, r: number) => g.mobs.filter((m) => m.hp > 0 && m.born <= 0 && (m.x - x) ** 2 + (m.y - y) ** 2 < (r + MOBS[m.k].r) ** 2);
+function densest(g: Game, h: { x: number; y: number }, reach: number, r: number): Mob | null {
+  let b: Mob | null = null, bs = 0; const near = mobsIn(g, h.x, h.y, reach);
+  for (const m of near) { let s = MOBS[m.k].boss ? 3 : m.elite ? 2 : 1; for (const n of near) if (n !== m && d2(m, n) < r * r) s++; s -= dist(h, m) / 900; if (s > bs) { bs = s; b = m; } }
+  return b;
+}
+const zone = (g: Game, z: Partial<Zone> & Pick2): void => { g.zones.push({ id: g.next++, a: 0, w: 0, t: 0, dmg: 0, next: 0, every: .5, p: -1, h: -1, foe: false, mob: 0, ...z }); };
+type Pick2 = { k: Zone['k']; x: number; y: number; r: number; dur: number };
+export function cast(g: Game, pi: number, hi: number, s: SkillState, ok: boolean): void {
+  const p = g.players[pi], h = p.heroes[hi], L = s.lvl, d = SKILLS[s.id], K = (ok ? 1.6 : 1) * (1 + h.m.sorts), F = (1 + h.m.force * .7) * (h.bless > 0 ? 1.25 : 1), H = (1 + h.m.soin) * K;
+  const x0 = h.x, y0 = h.y;
+  s.ring = 0; s.max = d.cd * (1 - .05 * (L - 1)); s.cd = s.max;
+  let x2 = h.x, y2 = h.y, r = d.reach;
+  const friends = () => g.players.flatMap((q, i) => q.heroes.filter((x) => x.dead <= 0 && (i === pi || d2(x, h) < 200 * 200)));
+  const near = [...g.mobs].filter((m) => m.hp > 0 && m.born <= 0).sort((a, b) => d2(a, h) - d2(b, h));
+  switch (s.id) {
+    case 'garde': for (const f of friends()) { f.sh = (26 + 14 * L) * K; f.shT = 4.5; } r = 95; for (const m of mobsIn(g, h.x, h.y, 95)) hurtMob(g, m, (8 + 5 * L) * F * K, pi, { kx: m.x - h.x, ky: m.y - h.y, k: 330, h: hi }); break;
+    case 'charge': { const m = densest(g, h, 190, 60) ?? near[0], a = m ? Math.atan2(m.y - h.y, m.x - h.x) : 0, l = 180; x2 = h.x + Math.cos(a) * l; y2 = h.y + Math.sin(a) * l;
+      for (const q of g.mobs) { const t = Math.max(0, Math.min(l, (q.x - h.x) * Math.cos(a) + (q.y - h.y) * Math.sin(a))); if (Math.hypot(q.x - h.x - Math.cos(a) * t, q.y - h.y - Math.sin(a) * t) < 34 + MOBS[q.k].r) { hurtMob(g, q, (34 + 14 * L) * F * K, pi, { kx: -Math.sin(a) * (((q.y - h.y) * Math.cos(a) - (q.x - h.x) * Math.sin(a)) >= 0 ? 1 : -1) + Math.cos(a) * .6, ky: Math.cos(a) * (((q.y - h.y) * Math.cos(a) - (q.x - h.x) * Math.sin(a)) >= 0 ? 1 : -1) + Math.sin(a) * .6, k: 360, h: hi }); q.stun = Math.max(q.stun, .5); } }
+      h.dash = .3; h.x = x2; h.y = y2; break; }
+    case 'cloche': r = 105 + 6 * L; for (const m of mobsIn(g, h.x, h.y, r)) { hurtMob(g, m, (14 + 7 * L) * F * K, pi, { h: hi }); m.stun = Math.max(m.stun, (1.3 + .2 * L) * (ok ? 1.5 : 1) * (MOBS[m.k].boss ? .3 : 1)); } break;
+    case 'rage': r = 84 + 5 * L; zone(g, { k: 'rage', x: h.x, y: h.y, r, dur: 1.25, every: .4, dmg: (17 + 7 * L) * F * K, p: pi, h: hi }); break;
+    case 'saut': { const m = densest(g, h, 215, 70) ?? near[0]; if (m) { x2 = m.x; y2 = m.y; } r = 74 + 4 * L; h.dash = .35; h.x = x2; h.y = y2 + 4; for (const q of mobsIn(g, x2, y2, r)) hurtMob(g, q, (40 + 17 * L) * F * K, pi, { kx: q.x - x2, ky: q.y - y2, k: 260, h: hi }); break; }
+    case 'cri': for (const f of friends()) f.haste = (4 + .6 * L) * (ok ? 1.5 : 1); r = 140; for (const m of mobsIn(g, h.x, h.y, 140)) { m.kx += (m.x - h.x) * 2.4; m.ky += (m.y - h.y) * 2.4; m.slow = Math.max(m.slow, 2); } break;
+    case 'tir': { const m = near[0]; if (m) { const a = Math.atan2(m.y - h.y, m.x - h.x); x2 = m.x; y2 = m.y; shoot(g, pi, hi, 'fleche', a, 560, .75, (38 + 17 * L) * F * K, { pierce: 99, big: true, crit: ok }); } break; }
+    case 'pluie': { const m = densest(g, h, 270, 80); if (m) { x2 = m.x; y2 = m.y; } r = 78 + 5 * L; zone(g, { k: 'pluie', x: x2, y: y2, r, dur: 2.6, every: .42, dmg: (9 + 4.5 * L) * F * K, p: pi, h: hi }); break; }
+    case 'filet': { const m = densest(g, h, 240, 85); if (m) { x2 = m.x; y2 = m.y; } r = 84 + 5 * L; for (const q of mobsIn(g, x2, y2, r)) { hurtMob(g, q, (12 + 7 * L) * F * K, pi, { h: hi }); q.stun = Math.max(q.stun, (1.8 + .25 * L) * (ok ? 1.4 : 1) * (MOBS[q.k].boss ? .3 : 1)); } break; }
+    case 'feu': { const m = densest(g, h, 270, 75); if (m) { x2 = m.x; y2 = m.y; const a = Math.atan2(m.y - h.y, m.x - h.x); shoot(g, pi, hi, 'boule', a, 330, Math.min(.95, dist(h, m) / 330 + .1), (36 + 16 * L) * F * K, { boom: 72 + 5 * L, big: true, crit: ok }); } break; }
+    case 'gel': r = 125 + 8 * L; for (const m of mobsIn(g, h.x, h.y, r)) { hurtMob(g, m, (15 + 8 * L) * F * K, pi, { h: hi }); m.stun = Math.max(m.stun, (.9 + .15 * L) * (ok ? 1.4 : 1) * (MOBS[m.k].boss ? .3 : 1)); m.slow = Math.max(m.slow, 3.2); } break;
+    case 'foudre': { const big = mobsIn(g, h.x, h.y, 300).sort((a, b) => b.hp - a.hp)[0]; if (big) { x2 = big.x; y2 = big.y; const pts = [h.x, h.y - 60, big.x, big.y]; let v = (58 + 26 * L) * F * K, c = big; const seen = new Set([big.id]); hurtMob(g, big, v, pi, { crit: true, h: hi }); for (let i = 0; i < 1 + L; i++) { const n = mobsIn(g, c.x, c.y, 130).filter((m) => !seen.has(m.id)).sort((a, b) => d2(a, c) - d2(b, c))[0]; if (!n) break; seen.add(n.id); v *= .7; pts.push(n.x, n.y); hurtMob(g, n, v, pi, { h: hi }); c = n; } g.ev.push({ e: 'zap', pts: pts.map(Math.round) }); } break; }
+    case 'the': for (const f of friends()) healHero(g, f, (20 + 10 * L) * H + f.max * .05); r = 90; break;
+    case 'benediction': for (const f of friends()) f.bless = (5 + .7 * L) * (ok ? 1.5 : 1); r = 90; break;
+    case 'ebouillante': { const m = densest(g, h, 210, 70); if (m) { x2 = m.x; y2 = m.y; } r = 66 + 5 * L; zone(g, { k: 'ebouillante', x: x2, y: y2, r, dur: 3.6, every: .45, dmg: (7 + 4 * L) * F * K, p: pi, h: hi }); break; }
+    case 'releve': for (let i = 0; i < 2; i++) { const mine = g.minions.filter((q) => q.p === pi); if (mine.length >= 3) g.minions.splice(g.minions.indexOf(mine[0]), 1); const mx = (46 + 24 * L) * K * (1 + g.t / 400); g.minions.push({ id: g.next++, p: pi, x: h.x + (i ? 30 : -30), y: h.y + 14, hp: mx, max: mx, ttl: 13 + L, atk: .4, dmg: (10 + 6 * L) * F * K, face: 1, swing: 0 }); } r = 50; break;
+    case 'malediction': { const m = densest(g, h, 230, 120); if (m) { x2 = m.x; y2 = m.y; } r = 120 + 8 * L; for (const q of mobsIn(g, x2, y2, r)) { q.vuln = (5 + .6 * L) * (ok ? 1.5 : 1); hurtMob(g, q, (8 + 5 * L) * F * K, pi, { h: hi }); } break; }
+    case 'drain': { const pts: number[] = []; let tot = 0; for (const m of mobsIn(g, h.x, h.y, 200).sort((a, b) => d2(a, h) - d2(b, h)).slice(0, 3)) { tot += hurtMob(g, m, (24 + 12 * L) * F * K, pi, { h: hi }); pts.push(Math.round(m.x), Math.round(m.y)); } x2 = pts[0] ?? h.x; y2 = pts[1] ?? h.y; for (const f of p.heroes) healHero(g, f, tot * .22 * (1 + h.m.soin)); break; }
+  }
+  g.ev.push({ e: 's', id: s.id, x: Math.round(x0), y: Math.round(y0), x2: Math.round(x2), y2: Math.round(y2), ok: ok ? 1 : 0, r: Math.round(r), p: pi });
+}
+function shoot(g: Game, pi: number, hi: number, k: ShotKind, a: number, v: number, ttl: number, dmg: number, o: Partial<Shot> = {}): void {
+  const h = g.players[pi].heroes[hi];
+  g.shots.push({ id: g.next++, k, x: h.x + Math.cos(a) * 16, y: h.y + Math.sin(a) * 10 - 14, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ttl, r: 7, dmg, p: pi, h: hi, pierce: 0, boom: 0, hits: [], crit: false, slow: 0, big: false, ...o });
+}
+
+// ---------- monstres
+export function addMob(g: Game, k: MobId, x: number, y: number, elite = false): Mob {
+  const d = MOBS[k], min = g.t / 60, team = g.players.reduce((a, p) => a + p.heroes.length, 0);
+  const boss = d.boss ? (.55 + .16 * team) : 1, hp = d.pv * (1 + .17 * min + .018 * min * min) * (elite ? 3.6 : 1) * boss, dmg = d.degats * (1 + .1 * min + .006 * min * min) * (elite ? 1.45 : 1);
+  const m: Mob = { id: g.next++, k, x: Math.max(30, Math.min(SIZE - 30, x)), y: Math.max(40, Math.min(SIZE - 20, y)), hp, max: hp, dmg, atk: between(g, .3, 1), born: d.boss ? 1 : .55, stun: 0, slow: 0, vuln: 0, elite, face: 1, hit: 0, swing: 0, hop: rand(g) * 2, kx: 0, ky: 0, st: '', stT: d.boss ? 4 : 0, ax: 0, ay: 0, n: 0 };
+  g.mobs.push(m); return m;
+}
+const unlocked = (g: Game) => (Object.values(MOBS)).filter((d) => d.poids > 0 && d.depuis <= g.t);
+function spawnPos(g: Game, p: { x: number; y: number }, a: number, r = between(g, 430, 540)) {
+  for (let i = 0; i < 6; i++) { const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r * .95; if (x > 40 && y > 50 && x < SIZE - 40 && y < SIZE - 30) return { x, y }; a += 1.1; }
+  return { x: SIZE / 2, y: SIZE / 2 };
+}
+function director(g: Game): void {
+  const min = g.t / 60, act = g.players.filter(alive), team = g.players.reduce((a, p) => a + p.heroes.length, 0) / g.players.length;
+  if (!act.length) return;
+  const cap = Math.min(27, (5.5 + min * 1.55) * (.62 + .13 * team)), max = Math.min(80, cap * (1 + (act.length - 1) * .75));
+  g.spawn -= DT;
+  if (g.spawn <= 0 && g.mobs.length < max) {
+    const p = pick(g, act), near = g.mobs.filter((m) => d2(m, p) < 760 * 760).length;
+    g.spawn = Math.max(.22, .95 - min * .045) / Math.sqrt(act.length);
+    if (near < cap * 1.15) {
+      const list = unlocked(g); let r = rand(g) * list.reduce((a, d) => a + d.poids, 0), k = list[0];
+      for (const d of list) { r -= d.poids; if (r <= 0) { k = d; break; } }
+      const a = rand(g) * 6.283, el = g.t > 80 && rand(g) < .02 + min * .004, n = k.id === 'lapin' && !el ? 2 : 1;
+      for (let i = 0; i < n; i++) { const q = spawnPos(g, p, a + i * .09); addMob(g, k.id, q.x, q.y, el); }
+    }
+  }
+  if (g.t >= g.wave) {
+    g.wave = g.t + 72; const list = unlocked(g), k = pick(g, list).id, n = Math.min(14, Math.round(5 + min * .8));
+    for (const p of act) for (let i = 0; i < n; i++) { const q = spawnPos(g, p, i / n * 6.283, 400); addMob(g, k, q.x, q.y); }
+    g.ev.push({ e: 't', t: ANNONCES[k] ?? 'Ils sont nombreux !', s: 'info' });
+  }
+  g.bossT -= DT;
+  if (g.bossT <= 0) {
+    const c = worldOf(g.seed).places[1], n = 1 + Math.floor(g.bossN / 3);
+    for (let i = 0; i < n; i++) { const k = BOSSES[(g.bossN + i) % 3]; addMob(g, k, c.x + i * 90, c.y + 60); g.ev.push({ e: 't', t: `${MOBS[k].nom} sort du château !`, s: 'boss' }); }
+    g.bossN++; g.bossT = BOSS_EVERY;
+  }
+}
+function moveMob(g: Game, m: Mob, w: World): void {
+  const d = MOBS[m.k];
+  if (m.born > 0) { m.born -= DT; return; }
+  m.hit -= DT; m.swing -= DT; m.vuln -= DT; m.slow -= DT;
+  const f = Math.exp(-6 * DT); m.x += m.kx * DT; m.y += m.ky * DT; m.kx *= f; m.ky *= f;
+  if (m.stun > 0) { m.stun -= DT; bounds(m, w, d.r * .6, d.boss); return; }
+  // cible : le héros le plus proche, le chevalier attire davantage
+  let best: Hero | Minion | null = null, bp = -1, bd = 1e18;
+  g.players.forEach((p, i) => { for (const h of p.heroes) if (h.dead <= 0) { const q = d2(m, h) / HEROES[h.id].attire ** 2; if (q < bd) { bd = q; best = h; bp = i; } } });
+  for (const q of g.minions) { const e = d2(m, q) / 1.7; if (e < bd) { bd = e; best = q; bp = -1; } }
+  if (!best) return;
+  const t = best as Hero | Minion, dx = t.x - m.x, dy = t.y - m.y, l = Math.hypot(dx, dy) || 1;
+  if (d.boss && boss(g, m, t, l)) return;
+  const reach = d.portee * (m.elite ? 1.2 : 1) + 8;
+  let v = d.vitesse * (m.slow > 0 ? .5 : 1) * (m.elite ? .9 : 1) * (1 + Math.min(.35, g.t / 3000));
+  if (m.k === 'lapin' || m.k === 'roilapin') { m.hop += DT * 2.3; v *= m.hop % 1 < .58 ? 1.55 : .12; }
+  if (d.boss && l > 560) v *= 2.6;
+  if (l > reach * (d.shot ? .92 : .8)) { m.x += dx / l * v * DT; m.y += dy / l * v * DT; } else if (d.shot && l < 90) { m.x -= dx / l * v * .6 * DT; m.y -= dy / l * v * .6 * DT; }
+  if (Math.abs(dx) > 4) m.face = dx > 0 ? 1 : -1;
+  m.atk -= DT * (m.slow > 0 ? .7 : 1);
+  if (m.atk <= 0 && l <= reach) {
+    m.atk = d.cadence; m.swing = .22; m.ax = dx / l; m.ay = dy / l;
+    if (d.shot) g.shots.push({ id: g.next++, k: d.shot, x: m.x, y: m.y - 18, vx: dx / l * 170, vy: (dy) / l * 170, ttl: 1.7, r: 8, dmg: m.dmg, p: -1, h: m.elite ? 1 : 0, pierce: 0, boom: 0, hits: [], crit: false, slow: 0, big: m.elite });
+    else if (bp >= 0) { hurtHero(g, bp, t as Hero, m.dmg, m.k); const p = g.players[bp]; if (m.k === 'gobelin' && p.gold > 0) { const n = Math.min(p.gold, 2); p.gold -= n; g.ev.push({ e: 'x', k: 'vol', x: m.x, y: m.y, p: bp }); } }
+    else (t as Minion).hp -= m.dmg;
+  }
+  bounds(m, w, d.r * .6, d.boss);
+}
+/** Coups spéciaux des boss, annoncés par une zone rouge. Vrai : il est occupé, il ne marche pas. */
+function boss(g: Game, m: Mob, t: { x: number; y: number }, l: number): boolean {
+  const hitAll = (test: (h: Hero) => boolean, v: number) => g.players.forEach((p, i) => p.heroes.forEach((h) => { if (h.dead <= 0 && test(h)) hurtHero(g, i, h, v, m.k); }));
+  m.stT -= DT;
+  if (m.st === 'roule') {
+    m.x += m.ax * 540 * DT; m.y += m.ay * 540 * DT;
+    g.players.forEach((p, i) => p.heroes.forEach((h, j) => { const id = i * 10 + j; if (h.dead <= 0 && dist(h, m) < 58 && !(m.n & (1 << (id % 30)))) { m.n |= 1 << (id % 30); hurtHero(g, i, h, m.dmg * 1.5, m.k); } }));
+    if (m.stT <= 0) { m.st = ''; m.stT = 3.6; zone(g, { k: 'bave', x: m.x, y: m.y, r: 78, dur: 7, every: .6, dmg: m.dmg * .32, foe: true, mob: m.id }); }
+    return true;
+  }
+  if (m.st === 'arme') {
+    if (m.stT > 0) return true;
+    if (m.k === 'roiescargot') { m.st = 'roule'; m.stT = .78; m.n = 0; }
+    else if (m.k === 'roilapin') { m.x = m.ax; m.y = m.ay; hitAll((h) => dist(h, m) < 92, m.dmg * 1.4); g.ev.push({ e: 'boom', k: 'choc', x: m.x, y: m.y, r: 92 }); m.st = ''; m.stT = 2.6; }
+    else { const a = Math.atan2(m.ay, m.ax); hitAll((h) => { const q = dist(h, m); let e = Math.atan2(h.y - m.y, h.x - m.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return q < 250 && Math.abs(e) < .5; }, m.dmg * 1.35); g.ev.push({ e: 'boom', k: 'souffle', x: m.x + m.ax * 120, y: m.y + m.ay * 120, r: 110 }); for (let i = 1; i < 4; i++) zone(g, { k: 'flammes', x: m.x + m.ax * 68 * i, y: m.y + m.ay * 68 * i, r: 30 + i * 10, dur: 3.4, every: .5, dmg: m.dmg * .28, foe: true, mob: m.id }); m.st = ''; m.stT = 3; }
+    return true;
+  }
+  if (m.stT <= 0 && l < 420) {
+    const ux = (t.x - m.x) / l, uy = (t.y - m.y) / l; m.n++; m.st = 'arme'; m.stT = 1.15; m.face = ux > 0 ? 1 : -1;
+    if (m.k === 'roiescargot') { m.ax = ux; m.ay = uy; zone(g, { k: 'ligne', x: m.x, y: m.y, r: 440, w: 56, a: Math.atan2(uy, ux), dur: 1.15, foe: true, mob: m.id }); }
+    else if (m.k === 'roilapin') {
+      if (m.n % 3 === 0) { m.st = ''; m.stT = 3; for (let i = 0; i < 4; i++) addMob(g, 'lapin', m.x + Math.cos(i * 1.57) * 60, m.y + Math.sin(i * 1.57) * 50); g.ev.push({ e: 't', t: 'Sa Majesté appelle sa famille. Elle est grande.', s: 'info' }); return false; }
+      m.ax = t.x; m.ay = t.y; zone(g, { k: 'alerte', x: t.x, y: t.y, r: 92, dur: 1.15, foe: true, mob: m.id });
+    } else if (m.n % 2) { m.ax = ux; m.ay = uy; zone(g, { k: 'cone', x: m.x, y: m.y, r: 250, w: .5, a: Math.atan2(uy, ux), dur: 1.15, foe: true, mob: m.id }); }
+    else { m.st = ''; m.stT = 3.4; for (const p of g.players) for (let i = 0; i < 4; i++) { const a = rand(g) * 6.283, q = i ? between(g, 40, 170) : 0; if (dist(p, m) < 600) zone(g, { k: 'alerte', x: p.x + Math.cos(a) * q, y: p.y + Math.sin(a) * q, r: 58, dur: 1.5 + i * .15, dmg: m.dmg * 1.1, foe: true, mob: m.id, w: 1 }); } return false; }
+    return true;
+  }
+  return false;
+}
+function bounds(o: { x: number; y: number }, w: World, r: number, ghost = false): void {
+  if (!ghost) for (const k of w.rocks) { const dx = o.x - k.x, dy = o.y - k.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue; const l = Math.hypot(dx, dy * 1.5), R = k.r + r; if (l < R && l > .01) { o.x += dx / l * (R - l); o.y += dy * 1.5 / l * (R - l) * .7; } }
+  const c = w.places[1], dx = o.x - c.x, dy = (o.y - c.y + 18) * 1.4, l = Math.hypot(dx, dy); if (!ghost && l < 74 && l > .01) { o.x += dx / l * (74 - l); o.y += dy / l * (74 - l) * .7; }
+  o.x = Math.max(24, Math.min(SIZE - 24, o.x)); o.y = Math.max(44, Math.min(SIZE - 14, o.y));
+}
+
+// ---------- équipes
+const ROW: Record<string, number> = { tank: 46, melee: 20, tireur: -16, soutien: -42 };
+function moveParty(g: Game, pi: number, w: World): void {
+  const p = g.players[pi], v = speedOf(p);
+  if (!alive(p)) { // équipe à terre : elle se relèvera près de l'allié debout le plus proche
+    const o = g.players.filter((q) => q !== p && alive(q)).sort((a, b) => d2(a, p) - d2(b, p))[0];
+    if (o) { p.x += (o.x + 40 - p.x) * DT * .8; p.y += (o.y - p.y) * DT * .8; }
+  } else {
+    let ix = p.ix, iy = p.iy;
+    if (!p.on) { const o = g.players.filter((q) => q !== p && q.on && alive(q)).sort((a, b) => d2(a, p) - d2(b, p))[0]; if (o) { const l = dist(o, p); ix = l > 130 ? (o.x - p.x) / l : 0; iy = l > 130 ? (o.y - p.y) / l : 0; } }
+    p.x += ix * v * DT; p.y += iy * v * DT;
+    const l = Math.hypot(ix, iy); if (l > .15) { p.dx += (ix / l - p.dx) * .15; p.dy += (iy / l - p.dy) * .15; }
+    bounds(p, w, 10);
+  }
+  // direction de la menace : le chevalier se place devant elle
+  let tx = 0, ty = 0;
+  for (const m of g.mobs) { const q = dist(m, p); if (q < 250 && m.born <= 0) { const k = (MOBS[m.k].boss ? 4 : 1) / Math.max(30, q); tx += (m.x - p.x) / q * k; ty += (m.y - p.y) / q * k; } }
+  const tl = Math.hypot(tx, ty); if (tl > .002) { tx /= tl; ty /= tl; } else { const e = Math.hypot(p.dx, p.dy) || 1; tx = p.dx / e; ty = p.dy / e; }
+  p.tx += (tx - p.tx) * .07; p.ty += (ty - p.ty) * .07;
+  const nl = Math.hypot(p.tx, p.ty) || 1, ux = p.tx / nl, uy = p.ty / nl, rows: Record<string, number[]> = {};
+  p.heroes.forEach((h, i) => { if (h.dead <= 0) (rows[HEROES[h.id].role] ??= []).push(i); });
+  p.heroes.forEach((h, hi) => {
+    if (h.dead > 0) { h.dead -= DT; if (h.dead <= 0) { h.dead = 0; h.hp = h.max * .7; h.x = p.x; h.y = p.y; g.ev.push({ e: 'x', k: 'retour', x: h.x, y: h.y, p: pi }); } return; }
+    heroStep(g, pi, hi, h, p, ux, uy, rows, v, w);
+  });
+  for (let i = 0; i < p.heroes.length; i++) for (let j = i + 1; j < p.heroes.length; j++) { const a = p.heroes[i], b = p.heroes[j]; if (a.dead > 0 || b.dead > 0) continue; const dx = b.x - a.x, dy = (b.y - a.y) * 1.25, l = Math.hypot(dx, dy) || 1; if (l < 34) { const k = (34 - l) * .18; a.x -= dx / l * k; a.y -= dy / l * k; b.x += dx / l * k; b.y += dy / l * k; } }
+}
+function heroStep(g: Game, pi: number, hi: number, h: Hero, p: Party, ux: number, uy: number, rows: Record<string, number[]>, v: number, w: World): void {
+  const d = HEROES[h.id], close = d.role === 'tank' || d.role === 'melee', reach = d.portee * (1 + h.m.portee);
+  h.hit -= DT; h.swing -= DT; h.dash -= DT; h.haste -= DT; h.bless -= DT; if (h.shT > 0) { h.shT -= DT; if (h.shT <= 0) h.sh = 0; }
+  healHero(g, h, (.45 + h.m.regen) * DT, true);
+  const row = rows[d.role], li = (row.indexOf(hi) - (row.length - 1) / 2) * 44, f = ROW[d.role];
+  let gx = p.x + ux * f - uy * li, gy = p.y + (uy * f + ux * li) * .85, sp = v * 1.02 + Math.min(220, Math.hypot(gx - h.x, gy - h.y) * 3.4);
+  // cible : la plus proche à portée ; les bagarreurs s'éloignent un peu de l'équipe, puis reviennent
+  const leash = d.role === 'tank' ? 105 : 150; let t: Mob | null = null, bd = 1e9;
+  for (const m of g.mobs) { if (m.hp <= 0 || m.born > 0) continue; const q = dist(m, h) - MOBS[m.k].r; if (close ? dist(m, p) - MOBS[m.k].r > leash : q > reach) continue; if (q < bd) { bd = q; t = m; } }
+  h.tgt = t?.id ?? 0;
+  if (t && close && bd > reach * .55) { gx = t.x; gy = t.y; sp = v + 95; } else if (t && close) { gx = h.x; gy = h.y; }
+  if (h.dash <= 0) { const dx = gx - h.x, dy = gy - h.y, l = Math.hypot(dx, dy); if (l > 2) { const s = Math.min(l, sp * DT); h.x += dx / l * s; h.y += dy / l * s; if (!t && Math.abs(dx) > 3) h.face = dx > 0 ? 1 : -1; } }
+  bounds(h, w, 6);
+  if (dist(h, p) > 420) { h.x = p.x; h.y = p.y; }
+  if (t) h.face = t.x > h.x ? 1 : -1;
+  h.atk -= DT * (1 + h.m.cadence) * (h.haste > 0 ? 1.4 : 1);
+  if (t && h.atk <= 0 && bd <= reach) {
+    h.atk = d.cadence; h.swing = .2; const a = Math.atan2(t.y - h.y, t.x - h.x); h.sx = Math.cos(a); h.sy = Math.sin(a);
+    const crit = rand(g) < .05 + h.m.crit, dmg = d.force * (1 + h.m.force) * (h.bless > 0 ? 1.25 : 1) * between(g, .88, 1.12) * (crit ? 2 : 1), cold = h.pa.hache ?? 0;
+    if (d.shot) { const n = 1 + (h.pa.fleches ?? 0); for (let i = 0; i < n; i++) shoot(g, pi, hi, d.shot, a + (i - (n - 1) / 2) * .16, d.shot === 'fleche' ? 430 : 300, reach / (d.shot === 'fleche' ? 430 : 300) + .15, dmg * (i ? .62 : 1), { crit, boom: d.shot === 'flamme' ? 34 : 0 }); }
+    else { const arc = d.id === 'berserk' ? 1.1 : .75; g.ev.push({ e: 'x', k: d.id === 'berserk' ? 'hache' : 'epee', x: Math.round(h.x + h.sx * reach * .6), y: Math.round(h.y + h.sy * reach * .6 - 12), p: Math.round(a * 100) }); for (const m of mobsIn(g, h.x, h.y, reach)) { let e = Math.atan2(m.y - h.y, m.x - h.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); if (m === t || Math.abs(e) < arc) { hurtMob(g, m, m === t ? dmg : dmg * .6, pi, { crit, kx: h.sx, ky: h.sy, k: 70, h: hi }); if (cold) m.slow = Math.max(m.slow, 1 + cold * .3); } } }
+  }
+  // passifs qui agissent tout seuls
+  h.aura -= DT;
+  if (h.aura <= 0) {
+    h.aura = .5; const F = 1 + h.m.force * .5 + g.t / 900;
+    for (const id of ['ronces', 'braises', 'brume'] as const) { const l = h.pa[id]; if (l) for (const m of mobsIn(g, h.x, h.y, 58 + 5 * l)) { hurtMob(g, m, (id === 'brume' ? 2 : 3) * (1 + l * .75) * F, pi, { quiet: true, h: hi }); if (id === 'brume') m.slow = Math.max(m.slow, .8); } }
+    if (h.pa.vapeur) for (const q of g.players) for (const o of q.heroes) if (o.dead <= 0 && dist(o, h) < 95) healHero(g, o, (.6 + .5 * h.pa.vapeur) * (1 + h.m.soin), true);
+  }
+  h.orb -= DT;
+  if (h.orb <= 0) {
+    h.orb = .22; const F = 1 + h.m.force * .5 + g.t / 900;
+    for (const id of ['gobelin', 'cranes', 'theieres', 'ecus'] as const) { const l = h.pa[id]; if (!l) continue; const n = orbCount(id, l); for (let i = 0; i < n; i++) { const o = orbPos(h, id, i, n, g.t); for (const m of mobsIn(g, o.x, o.y, 12)) hurtMob(g, m, (id === 'gobelin' ? 7 : id === 'ecus' ? 2.5 : 4) * (1 + l * .4) * F, pi, { quiet: true, h: hi, kx: m.x - h.x, ky: m.y - h.y, k: id === 'ecus' ? 120 : 30 }); } }
+  }
+  h.sk.forEach((s) => {
+    if (s.cd > 0) { s.cd -= DT; return; }
+    if (s.ring <= 0) { const b = SKILLS[s.id].besoin, reachS = SKILLS[s.id].reach, go = b === 'blesse' ? p.heroes.some((x) => x.dead <= 0 && x.hp < x.max * .82) : mobsIn(g, h.x, h.y, reachS * .9).length > 0; if (!go) return; }
+    s.ring += DT; if (s.ring >= RING) cast(g, pi, hi, s, false);
+  });
+}
+export const orbCount = (id: string, l: number) => id === 'gobelin' ? (l >= 4 ? 2 : 1) : id === 'cranes' ? 2 + Math.floor(l / 2) : 1 + Math.ceil(l / 2);
+export function orbPos(h: { x: number; y: number }, id: string, i: number, n: number, t: number): { x: number; y: number; front: boolean } {
+  const a = t * (id === 'gobelin' ? 2.3 : 1.9) + i / n * 6.283, r = id === 'gobelin' ? 52 : 46;
+  return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * .5, front: Math.sin(a) >= 0 };
+}
+
+// ---------- un pas de jeu
+export function step(g: Game): void {
+  if (g.over) return;
+  const w = worldOf(g.seed); g.t += DT;
+  director(g);
+  for (let i = 0; i < g.players.length; i++) moveParty(g, i, w);
+  for (const m of g.mobs) if (m.hp > 0) moveMob(g, m, w);
+  if (g.over) return;
+  // les monstres ne se marchent pas dessus
+  const ms = g.mobs; for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) { const a = ms[i], b = ms[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue; const R = (MOBS[a.k].r + MOBS[b.k].r) * .92, l = Math.hypot(dx, dy) || 1; if (l < R) { const k = (R - l) * .25, wa = MOBS[a.k].boss ? 0 : MOBS[b.k].boss ? 2 : 1, wb = 2 - wa; a.x -= dx / l * k * wa; a.y -= dy / l * k * wa; b.x += dx / l * k * wb; b.y += dy / l * k * wb; } }
+  shots(g); zones(g); minions(g); places(g, w); pickups(g); loots(g);
+  // les morts partent, les traînards aussi (ils reviendront plus près)
+  g.mobs = g.mobs.filter((m) => m.hp > 0 && (MOBS[m.k].boss || g.players.some((p) => d2(m, p) < 1050 * 1050)));
+}
+function shots(g: Game): void {
+  for (const s of g.shots) {
+    s.x += s.vx * DT; s.y += s.vy * DT; s.ttl -= DT;
+    if (s.p < 0) { g.players.forEach((p, i) => { for (const h of p.heroes) if (s.ttl > 0 && h.dead <= 0 && (h.x - s.x) ** 2 + (h.y - 16 - s.y) ** 2 < (s.r + 13) ** 2) { hurtHero(g, i, h, s.dmg, 'squelette'); s.ttl = 0; } }); continue; }
+    if (s.big && s.boom) { if (s.ttl <= 0) boom(g, s); continue; }
+    for (const m of g.mobs) {
+      if (s.ttl <= 0) break; if (m.hp <= 0 || m.born > 0 || s.hits.includes(m.id)) continue;
+      const R = MOBS[m.k].r + s.r + (s.big ? 8 : 0); if ((m.x - s.x) ** 2 + (m.y - 12 - s.y) ** 2 > R * R) continue;
+      if (s.boom) { boom(g, s); s.ttl = 0; break; }
+      hurtMob(g, m, s.dmg, s.p, { crit: s.crit, kx: s.vx, ky: s.vy, k: 50, h: s.h }); s.hits.push(m.id);
+      if (s.pierce-- <= 0) s.ttl = 0;
+    }
+  }
+  g.shots = g.shots.filter((s) => s.ttl > 0);
+}
+function boom(g: Game, s: Shot): void {
+  for (const m of mobsIn(g, s.x, s.y + 12, s.boom)) hurtMob(g, m, s.dmg, s.p, { crit: s.crit, kx: m.x - s.x, ky: m.y - s.y, k: s.big ? 170 : 30, h: s.h });
+  g.ev.push({ e: 'boom', k: 'feu', x: Math.round(s.x), y: Math.round(s.y + 12), r: s.boom });
+}
+function zones(g: Game): void {
+  for (const z of g.zones) {
+    z.t += DT;
+    if (z.k === 'rage') { const h = g.players[z.p]?.heroes[z.h]; if (!h || h.dead > 0) { z.t = z.dur; continue; } z.x = h.x; z.y = h.y; }
+    if (z.k === 'ligne' || z.k === 'cone') continue;
+    if (z.k === 'alerte') { if (z.w && z.t >= z.dur) { g.players.forEach((p, i) => p.heroes.forEach((h) => { if (h.dead <= 0 && dist(h, z) < z.r + 6) hurtHero(g, i, h, z.dmg, 'zone'); })); g.ev.push({ e: 'boom', k: 'feu', x: z.x, y: z.y, r: z.r }); } continue; }
+    z.next -= DT; if (z.next > 0) continue; z.next = z.every;
+    if (z.foe) { const src = g.mobs.find((m) => m.id === z.mob)?.k ?? 'zone'; g.players.forEach((p, i) => p.heroes.forEach((h) => { if (h.dead <= 0 && dist(h, z) < z.r) hurtHero(g, i, h, z.dmg, src); })); }
+    else for (const m of mobsIn(g, z.x, z.y, z.r)) { hurtMob(g, m, z.dmg, z.p, { h: z.h, kx: m.x - z.x, ky: m.y - z.y, k: z.k === 'rage' ? 60 : 0 }); if (z.k === 'ebouillante') m.slow = Math.max(m.slow, .7); }
+  }
+  g.zones = g.zones.filter((z) => z.t < z.dur);
+}
+function minions(g: Game): void {
+  for (const q of g.minions) {
+    q.ttl -= DT; q.atk -= DT; q.swing -= DT; const p = g.players[q.p]; let t: Mob | null = null, b = 230 * 230;
+    for (const m of g.mobs) if (m.hp > 0 && m.born <= 0) { const e = d2(m, q); if (e < b && d2(m, p) < 300 * 300) { b = e; t = m; } }
+    const to = t ?? p, l = dist(to, q) || 1, R = t ? MOBS[t.k].r + 20 : 70;
+    if (l > R) { q.x += (to.x - q.x) / l * 125 * DT; q.y += (to.y - q.y) / l * 125 * DT; }
+    if (Math.abs(to.x - q.x) > 3) q.face = to.x > q.x ? 1 : -1;
+    if (t && l <= R + 6 && q.atk <= 0) { q.atk = .85; q.swing = .2; hurtMob(g, t, q.dmg, q.p, { kx: t.x - q.x, ky: t.y - q.y, k: 50 }); }
+  }
+  g.minions = g.minions.filter((q) => q.ttl > 0 && q.hp > 0);
+}
+function places(g: Game, w: World): void {
+  for (const c of w.places) {
+    if (c.k === 'camp' || c.k === 'chateau') continue;
+    const u = g.used[c.id]; if (u === -1) continue; if (u && u > g.t) continue;
+    const p = g.players.find((q) => alive(q) && d2(q, c) < (c.k === 'mimique' ? 95 : c.k === 'coffre' ? 52 : 74) ** 2); if (!p) continue;
+    const pi = g.players.indexOf(p);
+    if (c.k === 'coffre') { g.used[c.id] = -1; g.ev.push({ e: 'x', k: 'coffre', x: c.x, y: c.y, p: pi }); openChest(g); }
+    else if (c.k === 'mimique') { g.used[c.id] = -1; const m = addMob(g, 'coffre', c.x, c.y); m.born = .25; g.ev.push({ e: 't', t: 'Le coffre a des jambes !', s: 'info', to: p.id }); }
+    else if (c.k === 'source') { if (!g.players.some((q) => d2(q, c) < 200 * 200 && q.heroes.some((h) => h.dead > 0 || h.hp < h.max * .85))) continue; g.used[c.id] = g.t + 80; for (const q of g.players) if (d2(q, c) < 220 * 220) for (const h of q.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max); } g.ev.push({ e: 'x', k: 'source', x: c.x, y: c.y, p: pi }); g.ev.push({ e: 't', t: 'Source de tisane : toute l’équipe est soignée', s: 'bien', to: p.id }); }
+    else { g.used[c.id] = g.t + 95; const force = rand(g) < .5; for (const q of g.players) if (d2(q, c) < 220 * 220) for (const h of q.heroes) { if (force) h.bless = 22; else h.haste = 22; } g.ev.push({ e: 'x', k: 'autel', x: c.x, y: c.y, p: pi }); g.ev.push({ e: 't', t: force ? 'Autel : dégâts +25 % pendant 22 s' : 'Autel : attaque 40 % plus vite pendant 22 s', s: 'bien', to: p.id }); }
+  }
+}
+function pickups(g: Game): void {
+  for (const k of g.picks) {
+    if (k.to < 0) { for (let i = 0; i < g.players.length; i++) { const p = g.players[i]; if (alive(p) && d2(p, k) < ((k.k === 'dinde' ? 62 : 88) * (1 + teamMod(p, 'aimant'))) ** 2) { k.to = i; break; } } continue; }
+    const p = g.players[k.to], l = dist(p, k) || 1, s = Math.min(l, 400 * DT); k.x += (p.x - k.x) / l * s; k.y += (p.y - k.y) / l * s;
+    if (l > 18) continue;
+    k.v = -k.v; g.ev.push({ e: 'x', k: k.k, x: k.x, y: k.y, p: k.to });
+    // à plusieurs, tout le monde profite de tout : pas de course au butin
+    for (const q of g.players) if (k.k === 'xp') gainXp(g, q, -k.v); else if (k.k === 'or') q.gold += Math.max(1, Math.round(-k.v * (1 + teamMod(q, 'or')))); else if (q === p) for (const h of q.heroes) healHero(g, h, h.max * .35);
+  }
+  g.picks = g.picks.filter((k) => k.v > 0);
+}
+function settle(g: Game, l: Loot): void {
+  const say = { b: 'Besoin', c: 'Cupidité' }, r = g.players.map((p) => ({ p, v: l.votes[p.id] ?? 'c', n: 1 + Math.floor(rand(g) * 100) })).filter((x) => x.v !== 'p'), need = r.filter((x) => x.v === 'b'), pool = (need.length ? need : r).sort((a, b) => b.n - a.n);
+  if (!pool.length) { g.ev.push({ e: 'loot', it: l.it, qui: '', jets: 'Personne n’en a voulu.' }); return; }
+  pool[0].p.items.push(l.it);
+  g.ev.push({ e: 'loot', it: l.it, qui: pool[0].p.name, jets: pool.map((x) => `${x.p.name} ${x.n} (${say[x.v as 'b' | 'c']})`).join(', ') });
+}
+function loots(g: Game): void { for (const l of g.loot) { l.t -= DT; if (l.t <= 0 || g.players.filter((p) => p.on).every((p) => l.votes[p.id])) { settle(g, l); l.t = -1; } } g.loot = g.loot.filter((l) => l.t > 0); }
+
+export interface Result { id: string; name: string; t: number; lvl: number; gold: number; kills: number; bosses: number; chests: number; pity: number; fresh: HeroId[]; items: Item[]; team: HeroId[]; best: HeroId | null; cause: string; killer: string; hero: HeroId | null }
+export const results = (g: Game): Result[] => g.players.map((p) => ({ id: p.id, name: p.name, t: Math.round(g.t), lvl: p.lvl, gold: p.gold, kills: p.kills, bosses: p.bosses, chests: p.chests, pity: p.pity, fresh: p.fresh, items: p.items, team: p.heroes.map((h) => h.id), best: [...p.heroes].sort((a, b) => b.kills - a.kills)[0]?.id ?? null, cause: g.over?.cause ?? '', killer: g.over?.killer ?? 'abandon', hero: g.over?.hero ?? null }));
+

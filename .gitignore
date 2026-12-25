@@ -1,0 +1,10 @@
+node_modules
+dist
+/data
+.env*
+*.log
+# notes sur le serveur et essais de style : gardés en local
+/docs/prive
+/docs/socle-salon-menus.md
+/maquettes
+/captures

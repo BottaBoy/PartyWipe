@@ -1,0 +1,231 @@
+// Affichage du combat (PixiJS) : la page de parchemin, les personnages, les effets.
+import { Application, BitmapFont, BitmapText, Container, Graphics, Sprite, TilingSprite } from 'pixi.js';
+import { F, HF, MOBS, PASSIVES, SIZE, orbCount, orbPos, rand, worldOf, type Ev, type HeroId, type MobId, type Seeded, type Snap, type World } from '@pw/engine';
+import * as A from '../art/art';
+import { ready, setRes, tx, type Tx } from './tex';
+
+const HS = .58, BOX: [number, number, number, number] = [-92, -142, 184, 158], MB: [number, number, number, number] = [-70, -124, 140, 138];
+const INK = 0x3a2010, CREAM = 0xfffbef, RED = 0xc5341f, GOLD = 0xf2c54b, LEAF = 0x9ccb5a, BLUE = 0x5f9be0;
+interface Ent { root: Container; sp: Sprite; key: string; ph: number; sw: number; sx: number; sy: number; x: number; y: number; seen: number; face: number; extra: Sprite[]; fall?: number }
+interface Fx { t: number; d: number; f: (g: Graphics, k: number) => void; low?: boolean }
+interface Pop { t: number; d: number; o: BitmapText; x: number; y: number; vy: number; busy: boolean; n: number; c: boolean }
+interface Bit { s: Sprite; t: number; d: number; vx: number; vy: number; g: number; r: number }
+
+export class Scene {
+  app = new Application(); world = new Container(); zoom = 1; cx = SIZE / 2; cy = SIZE / 2; w = 0; h = 0; reduced = false; bobbing = true;
+  private map!: World; private ground = new Container(); private low = new Graphics(); private flat = new Container(); private ents = new Container(); private bars = new Graphics(); private shots = new Container(); private high = new Graphics(); private texts = new Container();
+  private heroes = new Map<string, Ent>(); private mobs = new Map<number, Ent>(); private minis = new Map<number, Ent>(); private shotM = new Map<number, Sprite>(); private pickM = new Map<number, Sprite & { ty?: number }>(); private placeM = new Map<number, Sprite>();
+  private still: { o: Container; x: number; y: number; r: number }[] = []; private fx: Fx[] = []; private pops: Pop[] = []; private bits: Bit[] = []; private shake = 0; private tick = 0; private ringQ = new Map<string, number>();
+  constructor(private host: HTMLElement, public seed: number, public me: string, private tint: Record<string, number> = {}) {}
+
+  async init(): Promise<void> {
+    await this.app.init({ background: 0x4a2e1a, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, resizeTo: this.host, preference: 'webgl', powerPreference: 'high-performance' });
+    this.app.ticker.stop(); this.host.append(this.app.canvas); this.app.canvas.setAttribute('aria-hidden', 'true');
+    this.resize(); setRes(Math.min(2, window.devicePixelRatio || 1) * this.zoom * .62);
+    await document.fonts.load("40px 'Uncial Antiqua'").catch(() => []);
+    for (const [name, fill] of [['pwK', '#3A2010'], ['pwR', '#C5341F'], ['pwG', '#2F6B1E'], ['pwO', '#A8660F']] as const) if (!Scene.fonts) BitmapFont.install({ name, style: { fontFamily: "'Uncial Antiqua', serif", fontSize: 44, fill, stroke: { color: '#FFFDF5', width: 11, join: 'round' } }, chars: [['0', '9'], ['a', 'z'], ['A', 'Z'], '+-−%!?,. ’éèàêçùûîïôÉÈÀ:'], resolution: 1, padding: 8 });
+    Scene.fonts = true;
+    this.map = worldOf(this.seed); this.buildGround();
+    this.world.addChild(this.ground, this.low, this.flat, this.ents, this.bars, this.shots, this.high, this.texts); this.ents.sortableChildren = true; this.app.stage.addChild(this.world);
+    for (const id of ['escargot', 'gelee', 'lapin', 'squelette', 'gobelin', 'coffre'] as MobId[]) this.mobTx(id, false);
+    for (const s of Object.keys(A.shotArt)) this.shotTx(s);
+    await ready();
+  }
+  private static fonts = false;
+  resize(): void {
+    this.app.resize(); this.w = this.host.clientWidth; this.h = this.host.clientHeight;
+    // téléphone debout : 390 unités de large comme sur les maquettes ; grand écran : 760 de haut, 1350 de large au plus
+    this.zoom = this.w < this.h ? Math.max(this.w / 400, this.h / 1000) : Math.max(this.h / 760, this.w / 1350);
+  }
+  destroy(): void { this.app.destroy({ removeView: true }, { children: true }); }
+
+  // ---------- la page
+  private buildGround(): void {
+    const s: Seeded = { rs: this.seed ^ 99 }, page = new Graphics().rect(-14, -14, SIZE + 28, SIZE + 28).fill(0x2e1808).rect(0, 0, SIZE, SIZE).fill(0xe3cb96); this.ground.addChild(page);
+    const st = new Graphics(); for (let i = 0; i < 70; i++) st.ellipse(rand(s) * SIZE, rand(s) * SIZE, 80 + rand(s) * 170, 50 + rand(s) * 120).fill({ color: 0xd3b67c, alpha: .28 }); this.ground.addChild(st);
+    for (const b of this.map.blobs) {
+      const g = new Graphics(), n = b.pts.length / 2, P = (i: number) => [b.pts[(i % n) * 2], b.pts[(i % n) * 2 + 1]], mid = (i: number) => { const a = P(i), c = P(i + 1); return [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; };
+      const m0 = mid(0); g.moveTo(m0[0], m0[1]); for (let i = 1; i <= n; i++) { const c = P(i), m = mid(i); g.quadraticCurveTo(c[0], c[1], m[0], m[1]); } g.fill(0xb9c27c);
+      let carry = 0; for (let i = 1; i <= n; i++) { const a = mid(i - 1), c = P(i), m = mid(i); let px = a[0], py = a[1]; for (let k = 1; k <= 12; k++) { const t = k / 12, u = 1 - t, x = u * u * a[0] + 2 * u * t * c[0] + t * t * m[0], y = u * u * a[1] + 2 * u * t * c[1] + t * t * m[1]; carry += Math.hypot(x - px, y - py); px = x; py = y; if (carry > 11) { g.rect(x - 1.7, y - 1.7, 3.4, 3.4).fill(0x8c9a56); carry = 0; } } }
+      this.ground.addChild(g); this.still.push({ o: g, x: b.x, y: b.y, r: b.r * 1.15 });
+    }
+    for (const p of this.map.paths) { const g = new Graphics().moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke({ color: 0xf4e6c2, width: 50, cap: 'round', join: 'round' }); this.ground.addChild(g); }
+    const band = tx('bande', () => A.band(320, 20), [0, 0, 320, 20]);
+    void ready().then(() => { for (const [x, y, w, r] of [[0, 0, SIZE, 0], [0, SIZE - 20, SIZE, 0], [20, 0, SIZE, Math.PI / 2], [SIZE, 0, SIZE, Math.PI / 2]]) { const t = new TilingSprite({ texture: band.tex, width: w, height: 20 }); t.tileScale.set(1 / band.res); t.position.set(x, y); t.rotation = r; this.ground.addChild(t); } });
+    const put = (key: string, body: () => string, x: number, y: number, k: number, to: Container, vb: [number, number, number, number] = [-52, -128, 104, 142]) => { const t = tx(key, body, vb, 1.1), sp = new Sprite(); this.bind(sp, t, k); sp.position.set(x, y); sp.zIndex = y; to.addChild(sp); this.still.push({ o: sp, x, y: y - 40 * k, r: 80 * k }); return sp; };
+    for (let i = 0; i < 520; i++) { const v = Math.floor(rand(s) * 4), x = 30 + rand(s) * (SIZE - 60), y = 40 + rand(s) * (SIZE - 70); put(`fleur${v}`, A.decor[`fleur${v}`], x, y, .7 + rand(s) * .3, this.ground, [-12, -12, 24, 28]).alpha = .75; }
+    for (const r of this.map.rocks) { const k = r.k === 'arbre' ? `arbre${r.v}` : r.k; put(k, A.decor[k], r.x, r.y, r.s * (r.k === 'arbre' ? .8 : r.k === 'colline' ? .85 : .8), this.ents); }
+    for (const p of this.map.places) {
+      if (p.k === 'camp') { put('tente', A.decor.tente, p.x, p.y, 1.1, this.ents); continue; }
+      const k = p.k === 'mimique' ? 'coffre' : p.k, sp = put(k, A.decor[k], p.x, p.y + (p.k === 'chateau' ? 16 : 0), p.k === 'chateau' ? 1.9 : p.k === 'coffre' || p.k === 'mimique' ? .72 : .95, this.ents); this.placeM.set(p.id, sp);
+    }
+    for (const k of ['coffreOuvert', 'sourceVide', 'gemme', 'gemme2', 'piece', 'dinde', 'tombe']) this.decoTx(k);
+  }
+  private decoTx = (k: string) => k === 'tombe' ? tx('tombe', () => A.border(A.decor.tombe(), 'neutre'), MB) : tx(k, A.decor[k], k.startsWith('gemme') || k === 'piece' || k === 'dinde' ? [-26, -26, 52, 52] : [-52, -128, 104, 142], 1.1);
+  private bind(sp: Sprite, t: Tx, k: number): void {
+    const set = () => { if (sp.destroyed) return; sp.texture = t.tex; sp.anchor.set(t.ax, t.ay); sp.scale.set(k / t.res); };
+    if (t.ready) set(); else { sp.visible = false; void ready().then(() => { set(); if (!sp.destroyed) sp.visible = true; }); }
+  }
+  private camp = (id: string): A.Camp => id === this.me ? 'moi' : 'allie';
+  heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), BOX); }
+  private mobTx(id: MobId, chef: boolean): Tx { const big = MOBS[id].boss; return tx(`m:${id}:${chef ? 1 : 0}`, () => { const b = A.mobBody(id) + (chef ? A.chef(id) : ''); return A.border(b, 'ennemi', big ? .6 : 1); }, id === 'dragon' ? [-142, -180, 284, 194] : MB, big ? 2 : 1); }
+  private shotTx = (k: string) => tx(`s:${k}`, () => A.border(A.shotArt[k] ? A.shotArt[k]() : '', k === 'os' ? 'ennemi' : 'neutre', .5), [-40, -32, 80, 64]);
+
+  // ---------- une image
+  frame(a: Snap, b: Snap, k: number, dt: number, off: { x: number; y: number }, cam: { x: number; y: number }): void {
+    this.tick += dt; const now = this.tick, L = (p: number, q: number) => p + (q - p) * k, t = L(a.t, b.t);
+    this.shake = Math.max(0, this.shake - dt * 3); this.cx = cam.x; this.cy = cam.y;
+    const sh = this.reduced ? 0 : this.shake * 5, z = this.zoom, fy = this.w < this.h ? .47 : .52;
+    this.world.scale.set(z); this.world.position.set(this.w / 2 - this.cx * z + (Math.random() - .5) * sh, this.h * fy - this.cy * z + (Math.random() - .5) * sh);
+    const vw = this.w / z / 2 + 40, vh = this.h / z * .55 + 40, inV = (x: number, y: number, r: number) => Math.abs(x - this.cx) < vw + r && Math.abs(y - this.cy) < vh + r;
+    for (const s of this.still) s.o.visible = inV(s.x, s.y, s.r);
+    const low = this.low.clear(), high = this.high.clear(), bars = this.bars.clear(), step = (ph: number, fast: boolean) => this.bobbing && !this.reduced ? ((now * (fast ? 1.9 : 1.1) + ph) % 1 < .5 ? 0 : -3.6) : 0;
+    const used = new Set(b.u);
+    for (const p of this.map.places) { // lieux : cercle doré quand ils servent encore
+      if (p.k === 'camp' || p.k === 'chateau' || !inV(p.x, p.y, 90)) continue; const sp = this.placeM.get(p.id)!, u = used.has(p.id);
+      if (p.k === 'mimique') { sp.visible &&= !u; if (!u && now % 3.1 < .25) sp.x = p.x + Math.sin(now * 60) * 2; else sp.x = p.x; }
+      if (p.k === 'coffre') this.bind(sp, this.decoTx(u ? 'coffreOuvert' : 'coffre'), .72); if (p.k === 'source') this.bind(sp, u ? this.decoTx('sourceVide') : tx('source', A.decor.source, [-52, -128, 104, 142], 1.1), .95);
+      if (p.k === 'autel') sp.alpha = u ? .55 : 1;
+      if (!u) { const r = 46 + Math.sin(now * 2.4) * 3; low.ellipse(p.x, p.y, r, r * .55).stroke({ color: p.k === 'source' ? 0x4f8f86 : 0xd99a1c, width: 3, alpha: .8 }); }
+    }
+    this.zones(b, low, now);
+    // ramassage
+    const pk = new Map(a.k.map((q) => [q[0], q])), live = new Set<number>();
+    for (const q of b.k) { live.add(q[0]); let sp = this.pickM.get(q[0]); const key = q[1] === 1 ? 'piece' : q[1] === 2 ? 'dinde' : q[4] >= 8 ? 'gemme2' : 'gemme'; if (!sp) { sp = new Sprite(); this.bind(sp, this.decoTx(key), q[1] === 2 ? .95 : .62); this.flat.addChild(sp); this.pickM.set(q[0], sp); } const o = pk.get(q[0]); sp.position.set(o ? L(o[2], q[2]) : q[2], (o ? L(o[3], q[3]) : q[3]) + Math.sin(now * 4 + q[0]) * 1.5); }
+    for (const [id, sp] of this.pickM) if (!live.has(id)) { sp.destroy(); this.pickM.delete(id); }
+    this.drawMobs(a, b, k, dt, step, low, bars, inV); this.drawParties(a, b, k, t, dt, step, low, bars, high, off); this.drawMinions(a, b, k, dt, step, low, bars);
+    // tirs
+    const so = new Map(a.s.map((q) => [q[0], q])), sl = new Set<number>();
+    for (const q of b.s) { sl.add(q[0]); let sp = this.shotM.get(q[0]); if (!sp) { sp = new Sprite(); this.bind(sp, this.shotTx(q[1]), (q[5] ? 1.05 : .62)); this.shots.addChild(sp); this.shotM.set(q[0], sp); } const o = so.get(q[0]); sp.position.set(o ? L(o[2], q[2]) : q[2], o ? L(o[3], q[3]) : q[3]); sp.rotation = q[1] === 'os' ? now * 9 : q[1] === 'crane' ? 0 : q[4]; if (q[5] && Math.random() < .5 && !this.reduced) this.bit('gemme', sp.x, sp.y, 0xffa040, .25, .3); }
+    for (const [id, sp] of this.shotM) if (!sl.has(id)) { sp.destroy(); this.shotM.delete(id); }
+    // effets, textes, éclats
+    this.fx = this.fx.filter((f) => { f.t += dt; if (f.t >= f.d) return false; f.f(f.low ? low : high, f.t / f.d); return true; });
+    for (const p of this.pops) if (p.busy) { p.t += dt; const u = p.t / p.d; if (u >= 1) { p.busy = false; p.o.visible = false; continue; } p.o.position.set(p.x, p.y - p.vy * (1 - (1 - u) ** 2)); p.o.alpha = u > .7 ? (1 - u) / .3 : 1; }
+    this.bits = this.bits.filter((q) => { q.t += dt; if (q.t >= q.d) { q.s.destroy(); return false; } q.vy += q.g * dt; q.s.x += q.vx * dt; q.s.y += q.vy * dt; q.s.rotation += q.r * dt; q.s.alpha = Math.min(1, (1 - q.t / q.d) * 2); return true; });
+    this.app.render();
+  }
+  private ent(m: Map<never, Ent>, id: string | number, t: Tx, key: string, k: number): Ent {
+    let e = m.get(id as never);
+    if (!e) { const root = new Container(), sp = new Sprite(); root.addChild(sp); this.ents.addChild(root); e = { root, sp, key: '', ph: Math.random(), sw: 1, sx: 0, sy: 0, x: 0, y: 0, seen: 0, face: 1, extra: [] }; m.set(id as never, e); }
+    if (e.key !== key) { e.key = key; this.bind(e.sp, t, k); } e.seen = this.tick; return e;
+  }
+  private pose(e: Ent, x: number, y: number, face: number, hop: number, dt: number, sw: boolean, ax: number, ay: number, k: number, t: Tx): void {
+    if (sw && e.sw >= 1) { e.sw = 0; e.sx = ax; e.sy = ay; } e.sw = Math.min(1, e.sw + dt * 5); const l = Math.sin(e.sw * Math.PI) * 13;
+    e.x = x; e.y = y; e.face = face; e.root.position.set(x, y); e.root.zIndex = y; e.sp.position.set(e.sx * l, e.sy * l * .8 + hop); if (t.ready) e.sp.scale.set(k / t.res * face, k / t.res);
+  }
+  private drawMobs(a: Snap, b: Snap, k: number, dt: number, step: (p: number, f: boolean) => number, low: Graphics, bars: Graphics, inV: (x: number, y: number, r: number) => boolean): void {
+    const o = new Map(a.m.map((q) => [q[0], q]));
+    for (const q of b.m) {
+      const [id, kind, , , hp, fl] = q, mk = kind as MobId, d = MOBS[mk], p = o.get(id), x = p ? p[2] + (q[2] - p[2]) * k : q[2], y = p ? p[3] + (q[3] - p[3]) * k : q[3], el = !!(fl & F.elite);
+      const S = d.taille * (el ? 1.4 : 1) * (fl & F.petit ? .68 : 1), t = this.mobTx(mk, el), e = this.ent(this.mobs as never, id, t, `${kind}${el}`, S), born = !!(fl & F.born), vis = inV(x, y, 160); e.root.visible = vis; if (!vis) continue;
+      const jump = (mk === 'lapin' || mk === 'roilapin') && !(fl & F.stun) ? -Math.abs(Math.sin((this.tick * 1.15 + e.ph) * Math.PI)) * 9 * S * 1.6 : step(e.ph, false);
+      this.pose(e, x, y, fl & F.gauche ? -1 : 1, fl & F.stun ? 0 : fl & F.arme ? Math.sin(this.tick * 50) * 1.6 : jump, dt, q[6] !== 0 || q[7] !== 0, q[6], q[7], S, t);
+      e.sp.alpha += ((born ? .25 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun ? 0x9fd0f2 : fl & F.vuln ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : 0xffffff;
+      low.ellipse(x, y + 1, d.r * (el ? 1.3 : 1) * 1.15, d.r * (el ? 1.3 : 1) * .42).fill({ color: INK, alpha: born ? .1 : .26 });
+      if (fl & F.stun) for (let i = 0; i < 3; i++) { const g = this.tick * 4 + i * 2.1; bars.star(x + Math.cos(g) * 14 * S * 2, y - 96 * S + Math.sin(g) * 4, 5, 4.5).fill(GOLD).stroke({ color: INK, width: 1.2 }); }
+      if (hp < 100 && !d.boss) { const w = el ? 38 : 26; bars.roundRect(x - w / 2, y + 5, w, 5.5, 2.5).fill(INK); bars.roundRect(x - w / 2 + 1.4, y + 6.4, (w - 2.8) * hp / 100, 2.7, 1.2).fill(0xe0533a); }
+    }
+    for (const [id, e] of this.mobs) if (e.seen !== this.tick) { e.root.destroy({ children: true }); this.mobs.delete(id); }
+  }
+  private drawParties(a: Snap, b: Snap, k: number, t: number, dt: number, step: (p: number, f: boolean) => number, low: Graphics, bars: Graphics, high: Graphics, off: { x: number; y: number }): void {
+    b.pl.forEach((p, pi) => {
+      const o = a.pl[pi], mine = p.id === this.me, camp = this.camp(p.id), col = mine ? 0x4fa62e : 0x2f6fd6, moving = Math.hypot(p.x - (o?.x ?? p.x), p.y - (o?.y ?? p.y)) > .8;
+      p.h.forEach((h, i) => {
+        const q = o?.h[i] ?? h, dash = h[4] & HF.dash, x = q[0] + (h[0] - q[0]) * k + (mine ? off.x : 0), y = q[1] + (h[1] - q[1]) * k + (mine ? off.y : 0), id = `${p.id}/${i}`;
+        if (h[3] > 0) { // tombe avec le temps restant
+          const T = this.decoTx('tombe'), e = this.ent(this.heroes as never, id, T, 'tombe', .56); e.sp.tint = 0xffffff; e.sp.alpha = 1; this.pose(e, x, y, 1, 0, dt, false, 0, 0, .56, T); this.setExtra(e, []); return;
+        }
+        const vis = p.v[i], T = this.heroTx(p.ids[i], vis, camp), e = this.ent(this.heroes as never, id, T, `${p.ids[i]}|${vis}`, HS);
+        low.ellipse(x, y + 1, 23, 9).fill({ color: col, alpha: .9 }); this.aura(vis, x, y, low);
+        this.pose(e, x, y, h[4] & HF.gauche ? -1 : 1, dash ? -22 : step(e.ph, moving), dt, !!(h[4] & HF.swing) && ['chevalier', 'berserk'].includes(p.ids[i]), h[5], h[6], HS, T);
+        e.sp.alpha = p.on ? 1 : .6; e.sp.tint = h[4] & HF.hit ? 0xff9a88 : 0xffffff; this.orbs(e, vis, t);
+        if (h[4] & HF.sh) high.ellipse(x, y - 26, 30, 38).fill({ color: BLUE, alpha: .16 }).stroke({ color: 0xffffff, width: 2.5, alpha: .8 });
+        if (h[4] & HF.bless) low.ellipse(x, y, 28, 11).stroke({ color: GOLD, width: 3.5 }); if (h[4] & HF.haste) low.ellipse(x, y, 32, 13).stroke({ color: RED, width: 2.5, alpha: .8 });
+        bars.roundRect(x - 18, y + 7, 36, 7.5, 3.5).fill(INK); bars.roundRect(x - 16, y + 9, 32 * h[2] / 100, 3.5, 1.7).fill(h[2] < 30 ? 0xe0533a : mine ? 0x8cc152 : 0x7fb2ec);
+        if (mine) { // cercle qui se referme : le bon moment, c'est quand il touche le héros
+          const sk = b.me.h[i]?.sk ?? []; let best = 0; for (const s of sk) if (s.q > best) best = s.q; const last = this.ringQ.get(id) ?? 0, q2 = best > 0 ? Math.max(best, last > best || best - last > .3 ? best : last + dt / 1.7) : 0; this.ringQ.set(id, q2);
+          if (q2 > 0) { const ok = q2 >= .68 && q2 <= .94, r = 34 + Math.max(0, .81 - q2) * 62; low.ellipse(x, y, 34, 14).stroke({ color: INK, width: 6 }).ellipse(x, y, 34, 14).stroke({ color: ok ? GOLD : CREAM, width: 3.2 }); low.ellipse(x, y, r, r * .42).stroke({ color: ok ? RED : 0xd9705a, width: ok ? 5 : 4, alpha: .55 + q2 * .45 }); }
+        }
+      });
+    });
+    for (const [id, e] of this.heroes) if (e.seen !== this.tick) { e.root.destroy({ children: true }); this.heroes.delete(id); }
+  }
+  private setExtra(e: Ent, l: Sprite[]): void { for (const s of e.extra) s.destroy(); e.extra = l; }
+  private orbs(e: Ent, vis: string, t: number): void {
+    const v = vis.split(',').map((x) => x.split(':')).find(([x]) => A.orb[x]), n = v ? orbCount(v[0], Number(v[1])) : 0;
+    if (e.extra.length !== n || (n && (e.extra[0] as Sprite & { k?: string }).k !== v![0])) { this.setExtra(e, Array.from({ length: n }, () => { const s = new Sprite() as Sprite & { k?: string }; s.k = v![0]; this.bind(s, tx(`o:${v![0]}`, () => A.border(A.orb[v![0]](), 'neutre', .8), [-60, -90, 120, 124]), v![0] === 'gobelin' ? .34 : .62); e.root.addChild(s); return s; })); }
+    e.extra.forEach((s, i) => { const o = orbPos({ x: 0, y: 0 }, v![0], i, n, t); s.position.set(o.x, o.y - (v![0] === 'gobelin' ? 2 : 22)); e.root.setChildIndex(s, o.front ? e.root.children.length - 1 : 0); });
+  }
+  private aura(vis: string, x: number, y: number, g: Graphics): void {
+    for (const p of vis.split(',')) {
+      const [id, l] = p.split(':'), n = Number(l), t = this.tick; if (!['ronces', 'braises', 'vapeur', 'brume'].includes(id)) continue;
+      const r = id === 'vapeur' ? 78 : 54 + 5 * n, c = { ronces: 0x5c8f4a, braises: 0xe98a3a, vapeur: LEAF, brume: 0x6a4fa0 }[id]!, c2 = id === 'vapeur' ? CREAM : id === 'braises' ? GOLD : c; g.ellipse(x, y, r, r * .6).fill({ color: c, alpha: .26 });
+      const u = this.reduced ? .8 : (t * .5) % 1; g.ellipse(x, y, r * (.4 + .6 * u), r * .6 * (.4 + .6 * u)).stroke({ color: c2, width: 2.5, alpha: 1 - u });
+      const m = 11; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + (id === 'ronces' ? 0 : t * .25), px = x + Math.cos(a) * r * .94, py = y + Math.sin(a) * r * .56; if (id === 'ronces') g.moveTo(px - 5, py + 3).quadraticCurveTo(px - 3, py - 8, px + 4, py - 13).quadraticCurveTo(px + 3, py - 4, px + 6, py + 3).closePath().fill(0x3f6b34).stroke({ color: INK, width: 1.8 }); else if (id === 'braises') { const h = 9 + Math.sin(t * 9 + i * 2) * 3; g.moveTo(px - 5, py).quadraticCurveTo(px - 6, py - h * .6, px, py - h * 1.5).quadraticCurveTo(px + 6, py - h * .6, px + 5, py).closePath().fill(0xd4481f).stroke({ color: INK, width: 1.6 }); } else g.circle(px, py, 2.4).fill(c2); }
+    }
+  }
+  private drawMinions(a: Snap, b: Snap, k: number, dt: number, step: (p: number, f: boolean) => number, low: Graphics, bars: Graphics): void {
+    const o = new Map(a.a.map((q) => [q[0], q]));
+    for (const q of b.a) { const mine = b.pl[q[1]]?.id === this.me, camp = mine ? 'moi' : 'allie', t = tx(`mi:${camp}`, () => A.border(A.mobBody('squelette'), camp), MB), e = this.ent(this.minis as never, q[0], t, camp, .44), p = o.get(q[0]), x = p ? p[2] + (q[2] - p[2]) * k : q[2], y = p ? p[3] + (q[3] - p[3]) * k : q[3]; this.pose(e, x, y, q[5], step(e.ph, true), dt, !!q[6], q[5], 0, .44, t); low.ellipse(x, y + 1, 16, 6).fill({ color: mine ? 0x4fa62e : 0x2f6fd6, alpha: .7 }); bars.roundRect(x - 12, y + 5, 24, 5, 2.4).fill(INK); bars.roundRect(x - 10.6, y + 6.4, 21.2 * q[4] / 100, 2.4, 1).fill(0x8cc152); }
+    for (const [id, e] of this.minis) if (e.seen !== this.tick) { e.root.destroy({ children: true }); this.minis.delete(id); }
+  }
+  private zones(b: Snap, g: Graphics, t: number): void {
+    for (const [id, k, x, y, r, a, w, u] of b.z) {
+      const s: Seeded = { rs: id * 7919 }, end = u > .85 ? (1 - u) / .15 : 1;
+      if (k === 'alerte') { g.circle(x, y, r).fill({ color: RED, alpha: .16 }).stroke({ color: RED, width: 3.5 }); g.circle(x, y, r * u).fill({ color: RED, alpha: .3 }); }
+      else if (k === 'ligne') { const c = Math.cos(a), n = Math.sin(a), P = (l: number, q: number) => [x + c * l - n * q, y + n * l + c * q]; g.poly([...P(0, -w), ...P(r, -w), ...P(r, w), ...P(0, w)]).fill({ color: RED, alpha: .16 }).stroke({ color: RED, width: 3.5 }); g.poly([...P(0, -w), ...P(r * u, -w), ...P(r * u, w), ...P(0, w)]).fill({ color: RED, alpha: .26 }); }
+      else if (k === 'cone') { for (const [q, al] of [[r, .16], [r * u, .28]]) g.moveTo(x, y).arc(x, y, q, a - w, a + w).closePath().fill({ color: RED, alpha: al }); g.moveTo(x, y).arc(x, y, r, a - w, a + w).closePath().stroke({ color: RED, width: 3.5 }); }
+      else if (k === 'pluie') { g.circle(x, y, r).fill({ color: 0x27509f, alpha: .14 * end }).stroke({ color: 0x27509f, width: 3, alpha: .7 * end }); for (let i = 0; i < 9; i++) { const f = (t * 1.9 + rand(s)) % 1, q = rand(s) * 6.283, d = Math.sqrt(rand(s)) * r * .9, px = x + Math.cos(q) * d, py = y + Math.sin(q) * d - (1 - f) * 120; g.moveTo(px, py - 24).lineTo(px, py).stroke({ color: INK, width: 5, alpha: end }).moveTo(px, py - 24).lineTo(px, py).stroke({ color: CREAM, width: 2, alpha: end }); } }
+      else if (k === 'rage') { const q = t * 15; g.circle(x, y - 6, r).fill({ color: GOLD, alpha: .12 }); for (const e of [0, Math.PI]) g.moveTo(x + Math.cos(q + e) * r * .55, y - 6 + Math.sin(q + e) * r * .55).arc(x, y - 6, r, q + e, q + e + 1.5).closePath().fill({ color: CREAM, alpha: .85 }).stroke({ color: INK, width: 2 }); }
+      else { const c = { ebouillante: 0x4f8f86, bave: 0xb9c23c, flammes: 0xe0702a }[k as 'bave'] ?? RED, foe = k !== 'ebouillante'; g.ellipse(x, y, r, r * .86).fill({ color: c, alpha: .42 * end }).stroke({ color: foe ? RED : CREAM, width: 3, alpha: .85 * end }); for (let i = 0; i < 6; i++) { const f = (t * .9 + rand(s)) % 1, q = rand(s) * 6.283, d = Math.sqrt(rand(s)) * r * .75; g.circle(x + Math.cos(q) * d, y + Math.sin(q) * d * .8 - f * 14, (k === 'flammes' ? 6 : 4) * (1 - f * .5)).fill({ color: k === 'flammes' ? GOLD : CREAM, alpha: (1 - f) * end }); } }
+    }
+  }
+  // ---------- effets
+  pop(x: number, y: number, s: string, font: string, size: number, d = .7, vy = 26): Pop | undefined {
+    if (Math.abs(x - this.cx) > this.w / this.zoom || Math.abs(y - this.cy) > this.h / this.zoom) return;
+    let p = this.pops.find((q) => !q.busy); if (!p) { if (this.pops.length >= 46) p = this.pops.reduce((m, q) => q.t / q.d > m.t / m.d ? q : m); else { const o = new BitmapText({ text: '', style: { fontFamily: 'pwK', fontSize: 20 } }); o.anchor.set(.5); this.texts.addChild(o); p = { t: 0, d: 1, o, x: 0, y: 0, vy: 0, busy: false, n: 0, c: false }; this.pops.push(p); } }
+    p.o.style.fontFamily = font; p.o.style.fontSize = size; p.o.text = s; p.o.visible = true; p.o.alpha = 1; p.o.rotation = (Math.random() - .5) * .14; Object.assign(p, { t: 0, d, x: x + (Math.random() - .5) * 14, y, vy, busy: true, n: 0, c: false });
+    return p;
+  }
+  /** Dégâts : les coups rapprochés au même endroit s'additionnent, pour garder un terrain lisible */
+  private dmg(x: number, y: number, v: number, c: boolean): void {
+    const z = (n: number, k: boolean) => k ? 27 : n > 60 ? 20 : 16, o = this.pops.find((q) => q.busy && q.n > 0 && q.t < .34 && Math.abs(q.x - x) < 38 && Math.abs(q.y - y) < 34);
+    if (o) { o.n += v; o.c ||= c; o.o.text = String(o.n); o.o.style.fontFamily = o.c ? 'pwR' : 'pwK'; o.o.style.fontSize = z(o.n, o.c); return; }
+    const p = this.pop(x, y, String(v), c ? 'pwR' : 'pwK', z(v, c)); if (p) { p.n = v; p.c = c; }
+  }
+  private bit(k: string, x: number, y: number, tint: number, size: number, d: number, vx = (Math.random() - .5) * 60, vy = -Math.random() * 50, gr = 0): void { if (this.bits.length > 90) return; const s = new Sprite(); this.bind(s, this.decoTx(k), size); s.tint = tint; s.position.set(x, y); this.shots.addChild(s); this.bits.push({ s, t: 0, d, vx, vy, g: gr, r: (Math.random() - .5) * 10 }); }
+  private ring(x: number, y: number, r: number, c: number, d = .45, w = 6): void { this.fx.push({ t: 0, d, low: true, f: (g, k) => { const e = 1 - (1 - k) ** 3; g.circle(x, y, r * (.25 + .75 * e)).fill({ color: c, alpha: .22 * (1 - k) }).stroke({ color: c, width: w * (1 - k) + 1, alpha: 1 - k * .6 }); } }); }
+  event(e: Ev, b: Snap): void {
+    switch (e.e) {
+      case 'd': this.dmg(e.x, e.y - 40, e.v, !!e.c); break;
+      case 'o': this.pop(e.x, e.y - 52, `−${e.v}`, 'pwR', 15, .6, 18); break;
+      case 'h': this.pop(e.x, e.y - 50, `+${e.v}`, 'pwG', 18, .8); break;
+      case 'k': for (let i = 0; i < (e.b ? 14 : 5); i++) this.bit('gemme', e.x, e.y - 14, 0xe8d3a0, .35, .5, (Math.random() - .5) * 170, -40 - Math.random() * 110, 300); if (e.b) { this.shake = 1; this.ring(e.x, e.y, 110, GOLD, .7, 10); } break;
+      case 'boom': this.shake = Math.max(this.shake, e.r > 60 ? .7 : .1); { const c = e.k === 'choc' ? INK : 0xd4481f, n = 11, a0 = Math.random() * 6; if (e.k === 'souffle') { this.ring(e.x, e.y, e.r, c, .5, 14); break; } this.fx.push({ t: 0, d: e.r > 50 ? .42 : .24, f: (g, k) => { const r = e.r * (.45 + .6 * (1 - (1 - k) ** 2)), pts: number[] = []; for (let i = 0; i < n * 2; i++) { const a = a0 + i / n * Math.PI, q = i % 2 ? r * .66 : r; pts.push(e.x + Math.cos(a) * q, e.y + Math.sin(a) * q); } g.poly(pts).fill({ color: e.k === 'choc' ? 0xc9a867 : 0xe8602c, alpha: .8 * (1 - k) }).stroke({ color: INK, width: 3, alpha: 1 - k }); g.circle(e.x, e.y, r * .42).fill({ color: GOLD, alpha: .9 * (1 - k) }); } }); } break;
+      case 'zap': this.shake = Math.max(this.shake, .4); { const p = e.pts, j = p.map(() => (Math.random() - .5) * 20); this.fx.push({ t: 0, d: .32, f: (g, k) => { const draw = (c: number, w: number) => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) { const mx = (p[i] + p[i - 2]) / 2 + j[i], my = (p[i + 1] + p[i - 1]) / 2 + j[i + 1]; g.lineTo(mx, my).lineTo(mx + 9, my - 7).lineTo(p[i], p[i + 1] - 14); } g.stroke({ color: c, width: w, alpha: 1 - k, join: 'miter' }); }; draw(INK, 9); draw(0xffe05c, 5); } }); } break;
+      case 'x': this.small(e); break;
+      case 's': this.skill(e, b); break;
+    }
+  }
+  private small(e: Extract<Ev, { e: 'x' }>): void {
+    const { k, x, y } = e;
+    if (k === 'epee' || k === 'hache') { const a = e.p / 100, r = k === 'hache' ? 34 : 27; this.fx.push({ t: 0, d: .16, f: (g, q) => { const s = a - 1.05 + q * .5, n = a + 1.05; g.moveTo(x + Math.cos(s) * r, y + Math.sin(s) * r).arc(x, y, r, s, n).quadraticCurveTo(x + Math.cos(a) * r * .35, y + Math.sin(a) * r * .35, x + Math.cos(s) * r, y + Math.sin(s) * r).fill({ color: CREAM, alpha: 1 - q * .5 }).stroke({ color: INK, width: 1.6, alpha: 1 - q }); } }); }
+    else if (k === 'pare') this.pop(x, y - 54, 'paré', 'pwK', 14, .5, 14); else if (k === 'vol') this.pop(x, y - 48, 'pris !', 'pwO', 16, .8);
+    else if (k === 'mort') { this.pop(x, y - 60, 'Aïe !', 'pwR', 28, 1.2, 40); this.shake = 1; } else if (k === 'retour') { this.ring(x, y, 60, LEAF, .7); this.pop(x, y - 60, 'Me revoilà !', 'pwG', 22, 1.2, 34); }
+    else if (k === 'niveau') { this.ring(x, y, 120, GOLD, .8, 9); if (this.pops.length) this.pop(x, y - 90, 'Niveau !', 'pwO', 28, 1.1, 30); } else if (k === 'coffre' || k === 'source' || k === 'autel') { this.ring(x, y, 90, k === 'source' ? 0x4f8f86 : GOLD, .8, 8); if (k === 'coffre') for (let i = 0; i < 9; i++) this.bit('piece', x, y - 20, 0xffffff, .5, .7, (Math.random() - .5) * 190, -110 - Math.random() * 120, 480); }
+    else if (k === 'dinde') this.ring(x, y, 40, LEAF, .4);
+  }
+  private skill(e: Extract<Ev, { e: 's' }>, b: Snap): void {
+    const { x, y, x2, y2, r } = e, mine = b.pl[e.p]?.id === this.me;
+    if (e.ok) { this.pop(x, y + 34, 'Parfait !', 'pwR', mine ? 28 : 18, 1, 16); if (mine) this.shake = Math.max(this.shake, .3); }
+    const say = (t: string, f = 'pwO') => this.pop(x, y - 74, t, f, 24, .9, 22);
+    switch (e.id) {
+      case 'garde': this.ring(x, y, r, BLUE); break; case 'cloche': this.ring(x, y, r, GOLD); this.ring(x, y, r * .7, GOLD, .7); say('Dong !'); break; case 'gel': this.ring(x, y, r, 0x8fd8f0, .6, 9); for (let i = 0; i < 12; i++) this.bit('gemme', x, y - 10, 0xbfe9ff, .5, .6, Math.cos(i) * 190, Math.sin(i) * 160); break;
+      case 'cri': this.ring(x, y, r, RED); this.ring(x, y, r * .6, RED, .6); say('Raaah !', 'pwR'); break; case 'the': for (const h of b.pl[e.p].h) if (!h[3]) this.ring(h[0], h[1], 34, LEAF, .7, 5); break; case 'benediction': this.ring(x, y, r + 40, GOLD, .8); say('Amen !'); break; case 'releve': this.ring(x, y + 12, r, 0x6a4fa0, .6); break; case 'malediction': this.ring(x2, y2, r, 0x6a4fa0, .8, 9); break;
+      case 'saut': this.ring(x2, y2, r, INK, .4, 9); this.shake = .8; say('Boum !', 'pwR'); break;
+      case 'charge': this.shake = .5; this.fx.push({ t: 0, d: .35, low: true, f: (g, k) => { const bx = x + (x2 - x) * k; g.moveTo(bx, y + (y2 - y) * k).lineTo(x2, y2).stroke({ color: CREAM, width: 30 * (1 - k), alpha: .8, cap: 'round' }); } }); break;
+      case 'filet': this.fx.push({ t: 0, d: 1.1, f: (g, k) => { const q = r * Math.min(1, k * 6), al = 1 - k ** 3; g.circle(x2, y2, q).stroke({ color: 0x7b4a28, width: 4, alpha: al }); for (let i = -2; i <= 2; i++) { const o = i / 2.6 * q, l = Math.sqrt(q * q - o * o); g.moveTo(x2 + o, y2 - l).lineTo(x2 + o, y2 + l).moveTo(x2 - l, y2 + o).lineTo(x2 + l, y2 + o); } g.stroke({ color: 0x7b4a28, width: 2, alpha: al }); } }); break;
+      case 'drain': this.fx.push({ t: 0, d: .45, f: (g, k) => { for (let i = 0; i < 7; i++) { const u = (i / 7 + k) % 1; g.circle(x2 + (x - x2) * u, y2 - 16 + (y - y2) * u - Math.sin(u * 3.14) * 24, 6 - 3 * u).fill({ color: 0xcb3a22, alpha: 1 - k }).stroke({ color: INK, width: 1.4, alpha: 1 - k }); } } }); break;
+    }
+  }
+}

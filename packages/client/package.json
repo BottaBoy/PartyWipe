@@ -1,0 +1,3 @@
+{ "name": "@pw/client", "private": true, "version": "1.0.0", "type": "module",
+  "scripts": { "dev": "vite --host 127.0.0.1", "build": "tsc --noEmit -p . && vite build" },
+  "dependencies": { "@pw/engine": "*", "pixi.js": "^8.23.0", "@fontsource/alegreya": "^5.2.5", "@fontsource/grenze-gotisch": "^5.2.5", "@fontsource/uncial-antiqua": "^5.2.5" } }

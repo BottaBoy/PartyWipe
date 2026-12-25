@@ -1,0 +1,14 @@
+type Opt = { w?: number; ns?: number; t?: string };
+type Pen = (d: string, f: string, o?: Opt) => string;
+type Cols = Record<string, string>;
+export const circ: (x: number, y: number, r: number, ry?: number) => string;
+export const at: (x: number, y: number, s: number, c: string, flip?: number) => string;
+export const g: (t: string, ...c: string[]) => string;
+export const gear: Record<'sword' | 'axe' | 'shield' | 'teapot' | 'flame' | 'skull', (P: Pen, c: Cols) => string>;
+export const glyph: Record<string, string>;
+export const G: (k: string, s: number, f: string, x?: string) => string;
+export const P: Pen;
+export const L: (d: string, c?: string, w?: number) => string;
+export const FIG: Record<string, () => string>;
+export const PIG: Record<string, string>;
+export const K: string, LA: string, VE: string, OR: string, VT: string, PA: string, BC: string, MA: string;

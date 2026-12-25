@@ -1,0 +1,95 @@
+// Peinture : assemble les personnages, leurs passifs visibles et le contour de couleur (vert : à moi, bleu : alliés, rouge : ennemis).
+import { FIG, PIG, P, L, G, at, circ, g, gear, glyph, K, LA, VE, OR, VT, BC, MA, PA } from './figures.js';
+import type { HeroId, MobId } from '@pw/engine';
+export { K, LA, VE, OR, VT, BC, MA, PA, glyph };
+const I = '#2B1840', C = { steel: '#DCE6F2', gold: '#FFC933', wood: '#A8643A', main: '#2F7BFF', pot: '#38C6B4', fire: '#FF6B2C', fire2: '#FFE05C', bone: '#FFF6E3', dark: I };
+const PIGM = PIG as Record<string, string>, F = FIG as Record<string, () => string>;
+export const recol = (s: string) => s.replace(/#[0-9A-Fa-f]{6}|#fff\b/g, (c) => PIGM[c] ?? c);
+export type Camp = 'moi' | 'allie' | 'ennemi' | 'neutre' | 'aucun';
+export const CAMP: Record<Exclude<Camp, 'aucun'>, string> = { moi: '#4FA62E', allie: '#2F6FD6', ennemi: '#D8301C', neutre: '#FFFBEF' };
+const flat = (s: string, c: string, w: number) => `<g stroke="${c}" stroke-width="${w}" fill="${c}" stroke-linejoin="round" stroke-linecap="round">${s.replace(/<(circle|ellipse)[^>]*>/g, '').replace(/<path d="([^"]+)"([^>]*)\/>/g, (_, d, r) => `<path d="${d}"${/fill="none"/.test(r) ? ' fill="none"' : ''}/>`)}</g>`;
+/** Liseré crème puis bord de couleur : lisible sur tous les fonds */
+export const border = (s: string, camp: Camp, k = 1) => camp === 'aucun' ? s : camp === 'neutre' ? flat(s, CAMP.neutre, 14 * k) + s : flat(s, CAMP[camp], 21 * k) + flat(s, CAMP.neutre, 10 * k) + s;
+
+const crown = (x: number, y: number, s = 1, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${P('M-15,2L-19,-17L-8,-8L0,-22L8,-8L19,-17L15,2Z', '#FFC933')}<circle cx="0" cy="-4" r="3" fill="#FF3F5E"/><circle cx="-9" cy="-3" r="2.4" fill="#2F7BFF"/><circle cx="9" cy="-3" r="2.4" fill="#2F7BFF"/></g>`;
+const TETE: Record<HeroId, [number, number]> = { chevalier: [6, -84], archere: [8, -86], mage: [-10, -108], berserk: [2, -84], pretre: [2, -78], necro: [4, -90] };
+const halo = (x: number, y: number) => { const d = `M${x - 24},${y - 18}a26,8 0 1,0 52,0a26,8 0 1,0 -52,0`; return L(d, I, 11) + L(d, '#FFC933', 5); };
+const fleche = (r: number) => g(`translate(35 -28) rotate(${r})`, L('M-6,0H28', I, 6) + L('M-6,0H26', '#FFF6E3', 2.5) + P('M24,-6L37,0L24,6Z', C.steel, { w: 3 }));
+/** Corps d'un héros avec ses passifs visibles sur la tête et dans la main */
+export function heroBody(id: HeroId, vis: string[] = []): string {
+  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = F[id]();
+  if (has('epee')) s = s.replaceAll('translate(37 -26) scale(0.92 0.92)', 'translate(39 -30) rotate(16) scale(1.62)');
+  if (has('hache')) s = s.replaceAll('translate(38 -22) scale(0.95 0.95)', 'translate(40 -24) scale(1.35 1.35)').replaceAll('#DCE6F2', '#8FD8F0');
+  if (has('baton')) s = s.replaceAll('translate(-36 -30) scale(1 1)', 'translate(-40 -34) rotate(-8) scale(1.45)');
+  if (has('cranegeant')) s = s.replaceAll('translate(-36 -28) scale(1 1)', 'translate(-40 -32) rotate(-8) scale(1.5)');
+  if (has('theiere')) s = s.replaceAll('translate(40 -32) scale(0.95 0.95)', 'translate(46 -36) scale(1.42 1.42)');
+  if (has('fleches')) s += fleche(-26) + fleche(26);
+  if (has('couronne')) s += crown(tx, ty, 1, -6);
+  if (has('chapeau')) s += at(tx - 2, ty - 6, 1.05, gear.flame(P, C));
+  if (has('aureole')) s += halo(tx, ty);
+  return recol(s);
+}
+export const mobBody = (id: MobId): string => {
+  if (id === 'roiescargot') return recol(F.escargot() + crown(-9, -62, .8, -8));
+  if (id === 'roilapin') return recol(F.lapin().replace('scale(0.66 0.66)', 'scale(1.15 1.15)') + crown(4, -62, .72, 0));
+  return recol(F[id]());
+};
+export const chef = (id: MobId) => recol(crown(id === 'escargot' ? -9 : 2, { escargot: -62, gelee: -52, lapin: -64, squelette: -92, gobelin: -72, coffre: -88, roiescargot: 0, roilapin: 0, dragon: 0 }[id], .8, -6));
+const W = (d: string, c: string, w = 4) => P(d, c, { w });
+const icons: Record<string, () => string> = {
+  ecu: () => at(0, 0, .95, gear.shield(P, C)), theiere: () => at(-5, 3, .95, gear.teapot(P, C)), epee: () => g('rotate(35)', at(0, 20, .78, gear.sword(P, C))), hache: () => g('rotate(20)', at(0, 16, .82, gear.axe(P, C))), couronne: () => crown(0, 10, 1.15), crane: () => at(0, 5, 1.35, gear.skull(P, C)), flamme: () => at(0, 5, 1.35, gear.flame(P, C)), escargot: () => at(-2, 24, .56, F.escargot()),
+  carotte: () => g('rotate(35)', W('M-10,-14C-8,8 -3,22 0,28C3,22 8,8 10,-14C4,-19 -4,-19 -10,-14Z', '#FF6B2C') + W('M-2,-16C-12,-22 -10,-30 -8,-32C-3,-28 0,-24 0,-18C1,-26 5,-32 9,-32C11,-26 8,-19 2,-16Z', '#33B86B', 3.5) + L('M-7,-4H1M-3,6H4', I, 3)),
+  chaussette: () => W('M-12,-26H8V2C8,6 22,10 22,18C22,26 8,27 -2,25C-12,22 -12,12 -12,4Z', '#2F7BFF') + W('M-14,-28H10V-18H-14Z', '#FFC933', 3.5) + L('M-10,-8H6M-10,0H6', '#FFF6E3', 4),
+  fromage: () => W('M-26,14V-2L14,-20C22,-16 26,-8 26,-2V14Z', '#FFC933') + L('M-26,-2H26', I, 3.5) + `<circle cx="-10" cy="7" r="4" fill="#FF9A3D"/><circle cx="8" cy="5" r="3" fill="#FF9A3D"/><circle cx="17" cy="9" r="2.5" fill="#FF9A3D"/>`,
+  clochette: () => W('M-18,14C-12,8 -14,-4 -11,-12C-8,-22 8,-22 11,-12C14,-4 12,8 18,14Z', '#FFC933') + W(circ(0, 19, 5), '#FF9A3D', 3.5) + L('M-5,-22C-5,-30 5,-30 5,-22', I, 4),
+  livre: () => W('M-22,-20H16C20,-20 22,-17 22,-14V20H-16C-20,20 -22,17 -22,14Z', '#E2703A') + W('M-18,12H22V20H-16C-20,20 -20,13 -18,12Z', '#fff', 3) + W('M0,-14L4,-5L13,-4L6,2L8,10L0,5L-8,10L-6,2L-13,-4L-4,-5Z', '#FFC933', 2.5),
+  dent: () => W('M-14,-20C-2,-26 6,-24 14,-20C16,0 8,20 -8,28C-4,14 -14,2 -14,-20Z', '#FFF6E3') + L('M-6,-14C-2,-16 3,-16 7,-14', '#C9B48C', 3),
+  oreiller: () => W('M-24,-14C-14,-19 14,-19 24,-14C20,-5 20,7 24,16C14,20 -14,20 -24,16C-20,7 -20,-5 -24,-14Z', '#fff') + L('M-13,-4C-8,0 -2,0 2,-3M4,6q3,-4 7,-3', '#2F7BFF', 3),
+  lunettes: () => W(circ(-13, 2, 11), '#DCE6F2') + W(circ(13, 2, 11), '#DCE6F2') + L('M-2,0Q0,-4 2,0M-24,0L-28,-8M24,0L28,-8', I, 4) + L('M-17,-2l5,-5M9,-2l5,-5', '#fff', 3),
+};
+export const itemIcon = (k: string) => recol(icons[k]?.() ?? '');
+const PASS: Record<string, () => string> = {
+  couronne: icons.couronne, chapeau: icons.flamme, aureole: () => at(-2, 74, 1, halo(0, -60)), epee: icons.epee, hache: icons.hache, fleches: () => at(-24, 26, 1, g('rotate(-20) translate(-4 -4)', fleche(-26) + fleche(0) + fleche(26))), baton: () => g('rotate(25)', W('M-3,30V-8H3V30Z', C.wood) + at(0, -16, .9, gear.flame(P, C))), theiere: icons.theiere, cranegeant: icons.crane,
+  ronces: () => [[-16, 0], [0, 6], [15, 0]].map(([x, y]) => at(x, y + 12, 1.1, W('M-9,3Q-6,-12 4,-20Q3,-8 9,3Z', '#249455', 3.5))).join(''), braises: () => [[-15, 4], [15, 4], [0, 10]].map(([x, y]) => at(x, y, .8, gear.flame(P, C))).join(''), vapeur: () => L('M-14,18C-24,6 -4,0 -14,-16M2,18C-8,6 12,0 2,-16M18,18C8,6 28,0 18,-16', '#38C6B4', 6), brume: () => L('M-24,-8H12M-14,4H26M-22,16H14', '#6A4FA0', 7),
+  gobelin: () => at(0, 26, .62, F.gobelin()), ecus: () => at(-10, -4, .7, gear.shield(P, C)) + at(12, 6, .7, gear.shield(P, C)), cranes: () => at(-12, 0, .9, gear.skull(P, C)) + at(13, 10, .9, gear.skull(P, C)), theieres: () => at(-8, -8, .6, gear.teapot(P, C)) + at(6, 14, .6, gear.teapot(P, C)),
+  os: icons.crane, biceps: () => W('M-22,18C-26,-2 -16,-20 -4,-24C4,-26 8,-18 2,-14L-6,-10C-6,-4 -4,0 0,0C10,-10 26,-2 24,12C22,24 -10,26 -22,18Z', '#FFD3A8') + L('M2,0C-2,4 -2,8 0,10', I, 3), cafe: () => W('M-16,-6H12V8C12,16 6,20 -2,20C-10,20 -16,16 -16,8Z', '#fff') + L('M12,-2C22,-4 22,12 12,10', I, 4) + L('M-8,-12q5,-5 0,-11M3,-12q5,-5 0,-11', '#8A5230', 4), oeil: () => W('M-26,0C-14,-20 14,-20 26,0C14,20 -14,20 -26,0Z', '#fff') + W(circ(0, 0, 10), '#33B86B', 3.5) + `<circle r="4.500" fill="${I}"/>`, cotte: () => W('M-22,-16L-10,-24C-6,-16 6,-16 10,-24L22,-16L16,-4L13,-7V24H-13V-7L-16,-4Z', '#AEBCD2') + L('M-8,0h3M2,0h3M-3,8h3M6,8h3M-8,16h3M2,16h3', I, 3),
+  bottes: () => W('M-8,-26H8V6C16,8 24,12 24,20H-10C-12,6 -8,-6 -8,-26Z', '#A8643A') + L('M-8,-16H8', '#FFC933', 4), aimant: () => W('M-22,-8C-24,20 24,20 22,-8Z', '#A8643A') + W('M-24,-14H24V-4H-24Z', '#8A5230', 3.5) + W(circ(0, -18, 7), '#FFC933', 3.5), reveil: () => W('M-20,16C-26,-4 -10,-8 -2,-8C-2,-20 8,-26 14,-20C20,-14 18,8 6,18Z', '#fff') + W('M6,-22C4,-32 12,-30 12,-26C16,-32 20,-26 16,-20Z', '#FF3F5E', 3) + W('M17,-16L27,-12L17,-9Z', '#FFC933', 3) + `<circle cx="11" cy="-15" r="2.500" fill="${I}"/>` + L('M-6,18V26M4,18V26', '#FF9A3D', 4),
+};
+export const passiveIcon = (k: string) => recol(PASS[k]?.() ?? '');
+export const orb = { gobelin: () => recol(at(0, 0, 1, F.gobelin())), cranes: () => recol(gear.skull(P, C)), theieres: () => recol(gear.teapot(P, C)), ecus: () => recol(gear.shield(P, C)) } as Record<string, () => string>;
+export const shotArt: Record<string, () => string> = {
+  fleche: () => recol(L('M-20,0H12', I, 7) + L('M-20,0H12', '#FFF6E3', 3) + W('M10,-6L24,0L10,6Z', C.steel, 3) + L('M-20,0l-5,-5M-20,0l-5,5M-15,0l-5,-5M-15,0l-5,5', '#FF3F5E', 3)),
+  flamme: () => recol(g('rotate(-90)', at(0, 0, .62, gear.flame(P, C)))), boule: () => recol(g('rotate(-90)', at(0, 0, 1.25, gear.flame(P, C)))),
+  os: () => recol(L('M-11,0H11', I, 13) + `<path d="${circ(-12, -5, 6) + circ(-12, 5, 6) + circ(12, -5, 6) + circ(12, 5, 6)}" fill="${I}" stroke="${I}" stroke-width="5"/>` + L('M-11,0H11', '#FFF6E3', 7) + `<path d="${circ(-12, -5, 5) + circ(-12, 5, 5) + circ(12, -5, 5) + circ(12, 5, 5)}" fill="#FFF6E3"/>`),
+  goutte: () => recol(g('rotate(90)', W('M0,-15C6,-6 9,-2 9,4C9,14 -9,14 -9,4C-9,-2 -6,-6 0,-15Z', '#38C6B4', 3.5))), crane: () => recol(at(0, 0, .8, gear.skull(P, C))),
+};
+const T = (d: string, f: string, w = 3.2) => `<path d="${d}" fill="${f}" stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`, Li = (d: string, w = 2.2, c: string = K) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const decor: Record<string, () => string> = {
+  chateau: () => T('M-46,0V-44H-30V-34H30V-44H46V0Z', '#E8DDC0') + T('M-48,-44V-54H-41V-49H-35V-54H-28V-44ZM28,-44V-54H35V-49H41V-54H48V-44Z', '#E8DDC0') + T('M-16,-34V-74H16V-34Z', '#E8DDC0') + T('M-22,-74L0,-108L22,-74Z', LA) + T('M0,-108V-124L18,-118L0,-111', VE) + T('M-10,0V-16C-10,-30 10,-30 10,0Z', VE) + T('M-4,-52V-62C-4,-67 4,-67 4,-62V-52Z', VE),
+  tente: () => T('M-34,0L0,-46L34,0Z', BC) + T('M-14,0L0,-46L12,0Z', VE) + T('M0,-46V-60L14,-55L0,-50', VE),
+  arbre0: () => lolly(VT), arbre1: () => lolly('#6E9A4C'), arbre2: () => lolly('#5C8F4A'), arbre3: () => T('M-4,0V-20H4V0Z', MA) + T('M0,-88L24,-46H14L28,-16H-28L-14,-46H-24Z', '#4C7A3D'),
+  colline: () => T('M-44,0C-40,-30 -22,-44 0,-44C22,-44 40,-30 44,0Z', '#A5B76B') + Li('M-26,-16q6,-8 11,0M-4,-26q6,-8 11,0M12,-10q6,-8 11,0'),
+  rocher: () => T('M-20,0C-26,-14 -14,-28 0,-27C16,-28 26,-12 20,0Z', '#C3BCA4') + Li('M-6,-18L2,-10L-2,-2M10,-16L12,-8'),
+  coffre: () => recol(W('M-30,0V-26H30V0Z', '#B5622E') + W('M-30,-26C-30,-48 30,-48 30,-26Z', '#B5622E') + W('M-30,-28H30V-21H-30Z', '#FFC933', 3.5) + W('M-6,-28H6V-14H-6Z', '#FFC933', 3)),
+  coffreOuvert: () => recol(W('M-30,0V-26H30V0Z', '#B5622E') + W('M-30,-30C-32,-54 32,-54 30,-30L26,-26H-26Z', '#5A1030') + W('M-30,-28H30V-21H-30Z', '#FFC933', 3.5)),
+  source: () => T('M-34,-2C-34,-14 34,-14 34,-2C34,10 -34,10 -34,-2Z', '#C3BCA4') + T('M-25,-4C-25,-11 25,-11 25,-4C25,3 -25,3 -25,-4Z', '#7DB7AE', 2.5) + T('M-5,-6V-34H5V-6Z', '#C3BCA4') + recol(at(-3, -46, .72, gear.teapot(P, C))),
+  sourceVide: () => T('M-34,-2C-34,-14 34,-14 34,-2C34,10 -34,10 -34,-2Z', '#C3BCA4') + T('M-25,-4C-25,-11 25,-11 25,-4C25,3 -25,3 -25,-4Z', '#A99C7C', 2.5) + T('M-5,-6V-34H5V-6Z', '#C3BCA4'),
+  autel: () => T('M-26,4V-10H-20V-30H20V-10H26V4Z', '#E8DDC0') + T('M-28,-30H28V-39H-28Z', '#E8DDC0') + T('M-3,-48V-62H-9V-68H-3V-76H3V-68H9V-62H3V-39H-3Z', OR, 2.6),
+  tombe: () => recol(F.tombe()),
+  fleur0: () => flower(LA), fleur1: () => flower(VE), fleur2: () => flower('#E2A48F'), fleur3: () => flower(BC),
+  gemme: () => `<path d="M0,-12L8,0L0,12L-8,0Z" fill="#39A9E0" stroke="${K}" stroke-width="3.200" stroke-linejoin="round"/><path d="M-3,-3L0,-7" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>`,
+  gemme2: () => `<path d="M0,-15L10,0L0,15L-10,0Z" fill="#7B4DB8" stroke="${K}" stroke-width="3.200" stroke-linejoin="round"/><path d="M-4,-3L0,-9" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>`,
+  piece: () => `<circle r="9.500" fill="#F2C54B" stroke="${K}" stroke-width="3.200"/><path d="M0,-4V4" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`,
+  dinde: () => recol(W('M-4,-4C-10,-20 14,-26 20,-10C24,4 8,14 -2,4L-12,12C-16,18 -24,12 -20,7C-26,4 -20,-4 -14,0Z', '#E2703A')),
+};
+const lolly = (c: string) => T('M-4,0V-34H4V0Z', MA, 2.6) + T('M0,-84C26,-84 30,-56 22,-46C30,-34 14,-24 0,-28C-14,-24 -30,-34 -22,-46C-30,-56 -26,-84 0,-84Z', c, 2.6) + [[-10, -64], [8, -68], [0, -52], [-14, -44], [13, -46]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="3.500" fill="${VE}" stroke="${K}" stroke-width="1"/>`).join('');
+const flower = (c: string) => Li('M0,14C-2,8 2,4 0,0M0,10C-6,10 -8,6 -8,4M0,8C6,8 8,4 8,2', 1.6, VT) + [0, 72, 144, 216, 288].map((a) => `<circle cx="${(5 * Math.sin(a / 57.3)).toFixed(1)}" cy="${(-5 * Math.cos(a / 57.3)).toFixed(1)}" r="3.200" fill="${c}" stroke="${K}" stroke-width=".8"/>`).join('') + `<circle r="2.400" fill="${OR}"/>`;
+// ---------- ornements des menus
+export const band = (w: number, h = 14) => { let s = `<rect width="${w}" height="${h}" fill="${LA}" stroke="${K}" stroke-width="2"/>`; const n = Math.round(w / 16), q = w / n; for (let i = 0; i < n; i++) s += `<path d="M${i * q + q / 2},2L${(i + 1) * q - 2},${h / 2}L${i * q + q / 2},${h - 2}L${i * q + 2},${h / 2}Z" fill="${i % 2 ? VE : '#F0C84F'}" stroke="${K}" stroke-width=".8"/>`; return s; };
+export const vine = (h: number) => { let d = 'M14,0', s = '', k = 1; for (let y = 0; y < h; y += 44) { d += `c${14 * k},14 ${14 * k},30 0,44`; const x = 14, cx = x + 17 * k, cy = y + 22; s += T(`M${x + 10 * k},${cy}C${cx},${cy - 14} ${cx + 16 * k},${cy - 10} ${cx + 14 * k},${cy}C${cx + 16 * k},${cy + 10} ${cx},${cy + 12} ${x + 10 * k},${cy}Z`, [LA, VE, VT][(y / 44 | 0) % 3], 1.5) + `<circle cx="${x - 7 * k}" cy="${cy}" r="4" fill="#F0C84F" stroke="${K}" stroke-width="1.200"/>`; k = -k; } return Li(d, 2.6, VT) + s; };
+export const pic = (k: string, c: string = K) => `<svg viewBox="-13 -13 26 26" aria-hidden="true">${G(k, 1, c)}</svg>`;
+export const svgWrap = (body: string, vb: string, cls = '') => `<svg viewBox="${vb}" aria-hidden="true" class="${cls}">${body}</svg>`;
+export const portrait = (id: HeroId, vis: string[] = []) => svgWrap(heroBody(id, vis), id === 'mage' ? '-46 -106 92 92' : '-38 -98 80 84', 'port');
+export const heroFull = (id: HeroId, vis: string[] = [], camp: Camp = 'neutre') => svgWrap(border(heroBody(id, vis), camp), '-84 -132 168 146', 'full');
+export const mobFull = (id: MobId, camp: Camp = 'neutre') => svgWrap(border(mobBody(id), camp), id === 'dragon' ? '-140 -175 280 185' : '-66 -120 132 130', 'full');
+export const icon = (body: string) => svgWrap(body, '-34 -34 68 68', 'ic');

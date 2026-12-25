@@ -1,0 +1,64 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from '../src/app';
+import { loadConfig } from '../src/config';
+import { makeLink } from '../src/auth';
+let app: FastifyInstance, port = 0; const H = { 'x-party-wipe': '1' };
+class Bot { cookie = ''; ws!: WebSocket; msgs: any[] = []; id = 0; constructor(public name: string) {}
+  async call(method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object) { const r = await app.inject({ method, url, headers: { ...H, cookie: this.cookie }, payload }); const c = r.cookies.find((x) => x.name === 'pw_session'); if (c?.value) this.cookie = `pw_session=${c.value}`; return { code: r.statusCode, ...r.json() } as any; }
+  async signup() { const r = await this.call('POST', '/api/register', { name: this.name, pass: 'escargot12' }); this.id = r.me.id; return this; }
+  open() { return new Promise<void>((ok, ko) => { this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { cookie: this.cookie } }); this.ws.on('open', () => ok()); this.ws.on('error', ko); this.ws.on('message', (d) => this.msgs.push(JSON.parse(String(d)))); }); }
+  send(m: object) { this.ws.send(JSON.stringify(m)); }
+  async wait(t: string, f: (m: any) => boolean = () => true, ms = 4000) { const end = Date.now() + ms; for (;;) { const i = this.msgs.findIndex((m) => m.t === t && f(m)); if (i >= 0) return this.msgs.splice(0, i + 1).at(-1); if (Date.now() > end) throw new Error(`${this.name} attend « ${t} »`); await new Promise((r) => setTimeout(r, 10)); } }
+}
+beforeAll(async () => { app = await buildApp(loadConfig({ data: ':memory:', web: null, url: 'http://x', tries: 100 })); await app.listen({ port: 0, host: '127.0.0.1' }); port = (app.server.address() as { port: number }).port; });
+afterAll(() => app.close());
+
+describe('comptes', () => {
+  it('inscription sans e-mail, connexion, mauvais mot de passe, requête d’un autre site', async () => {
+    const a = await new Bot('Alix').signup(); expect(a.cookie).toContain('pw_session'); const me = (await a.call('GET', '/api/me')).me; expect(Object.keys(me.heroes).sort()).toEqual(['archere', 'chevalier', 'mage']); expect(me.slots).toBe(2); expect(JSON.stringify(me)).not.toContain('argon');
+    expect((await new Bot('x').call('POST', '/api/register', { name: 'ALIX', pass: 'escargot12' })).code).toBe(409); expect((await new Bot('x').call('POST', '/api/login', { name: 'alix', pass: 'faux-mot-de-passe' })).code).toBe(401); expect((await new Bot('x').call('POST', '/api/login', { name: 'alix', pass: 'escargot12' })).code).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/api/logout' })).statusCode).toBe(403); expect((await new Bot('x').call('GET', '/api/me')).code).toBe(401);
+  });
+  it('compte administrateur : lien à usage unique, or sans limite, réservé', async () => {
+    const u = app.store.create('Patronne', null, 'admin'), t = makeLink(app.store.db, u.id), b = new Bot('Patronne'); expect((await b.call('POST', '/api/login', { name: 'Patronne', pass: 'nimportequoi' })).code).toBe(401);
+    expect((await b.call('POST', `/api/link/${t}`, { pass: 'court' })).code).toBe(400); const r = await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' }); expect(r.me.admin).toBe(true); expect(Object.keys(r.me.heroes)).toHaveLength(6); expect((await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' })).code).toBe(404);
+    for (let i = 0; i < 10; i++) expect((await b.call('POST', '/api/hero/mage/up', { track: 'force' })).code).toBe(200); expect((await b.call('GET', '/api/me')).me.gold).toBe(0); const n = await new Bot('Norbert').signup(); expect((await n.call('POST', '/api/admin/unlock')).code).toBe(403); expect((await n.call('GET', '/api/admin/users')).code).toBe(403);
+  });
+});
+describe('taverne et objets', () => {
+  it('acheter, récupérer tout l’or, équiper 3 objets, vendre', async () => {
+    const a = await new Bot('Brune').signup(); expect((await a.call('POST', '/api/slot')).code).toBe(400); app.store.earn(a.id, 1000); let r = await a.call('POST', '/api/slot'); expect(r.me.slots).toBe(3); expect(r.me.gold).toBe(880);
+    for (let i = 0; i < 4; i++) r = await a.call('POST', '/api/hero/mage/up', { track: 'force' }); expect(r.me.gold).toBeLessThan(880); r = await a.call('POST', '/api/hero/mage/reset'); expect(r.me.gold).toBe(880); expect((await a.call('POST', '/api/hero/necro/up', { track: 'force' })).code).toBe(400);
+    const ids = [0, 1, 2, 3].map(() => app.store.give(a.id, { tpl: 'fromage', r: 1 })); for (const i of ids.slice(0, 3)) expect((await a.call('POST', `/api/item/${i}/equip`, { hero: 'mage' })).code).toBe(200); expect((await a.call('POST', `/api/item/${ids[3]}/equip`, { hero: 'mage' })).code).toBe(400);
+    expect((await a.call('POST', `/api/item/${ids[0]}/sell`)).code).toBe(400); r = await a.call('POST', `/api/item/${ids[3]}/sell`); expect(r.me.gold).toBe(970); const b = await new Bot('Voleur').signup(); expect((await b.call('POST', `/api/item/${ids[0]}/sell`)).code).toBe(400);
+    expect(app.store.setup(a.id, ['mage']).heroes[0].items).toHaveLength(3);
+  });
+  it('échange entre deux joueurs, puis objet disparu', async () => {
+    const a = await new Bot('Clovis').signup(), b = await new Bot('Dorine').signup(); app.store.earn(b.id, 100); const i = app.store.give(a.id, { tpl: 'carotte', r: 2 }), j = app.store.give(b.id, { tpl: 'fromage', r: 0 });
+    expect((await a.call('GET', '/api/player/dorine')).items).toHaveLength(1); expect((await a.call('POST', '/api/trades', { to: 'Dorine', give: [i], want: [j], giveGold: 0, wantGold: 60 })).code).toBe(200); const t = (await b.call('GET', '/api/trades')).trades[0]; expect(t.who).toBe('Clovis'); expect((await a.call('POST', `/api/trades/${t.id}/accepter`)).code).toBe(400);
+    const r = await b.call('POST', `/api/trades/${t.id}/accepter`); expect(r.me.gold).toBe(40); expect(r.me.items.map((x: any) => x.tpl)).toEqual(['carotte']); const m = (await a.call('GET', '/api/me')).me; expect(m.gold).toBe(60); expect(m.items[0].tpl).toBe('fromage'); expect((await b.call('POST', `/api/trades/${t.id}/accepter`)).code).toBe(404);
+    await a.call('POST', '/api/trades', { to: 'Dorine', give: [j], want: [], giveGold: 0, wantGold: 0 }); await a.call('POST', `/api/item/${j}/sell`); const t2 = (await b.call('GET', '/api/trades')).trades[0]; expect((await b.call('POST', `/api/trades/${t2.id}/accepter`)).code).toBe(400);
+  });
+});
+describe('salon et parties', () => {
+  it('solo : la partie se joue sur l’appareil, le résultat ne compte qu’une fois et reste borné', async () => {
+    const a = await new Bot('Edgar').signup(); await a.open(); await a.wait('salon'); a.send({ t: 'start' }); const s = await a.wait('solo'); expect(s.setup.heroes).toHaveLength(2);
+    const res = { t: 5000, lvl: 9, gold: 999999, kills: 10, bosses: 0, chests: 1, pity: 0, fresh: ['berserk'], items: [{ tpl: 'dent', r: 2 }], team: ['mage'], best: 'mage', cause: 'un escargot. Un seul.', killer: 'escargot', hero: 'mage' };
+    const r = await a.call('POST', '/api/run', { run: s.run, r: res }); expect(r.me.gold).toBeLessThan(600); expect(r.me.heroes.berserk).toBeTruthy(); expect(r.me.items).toHaveLength(1); const d = await a.call('POST', '/api/run', { run: s.run, r: res }); expect(d.dup).toBe(true); expect(d.me.gold).toBe(r.me.gold); a.ws.close();
+  });
+  it('à deux : 3 héros chacun, prêt, partie, reconnexion, fin et or pour tous', async () => {
+    const a = await new Bot('Firmin').signup(), b = await new Bot('Gisele').signup(); await a.open(); const code = (await a.wait('salon')).room.code; await b.open(); await b.wait('salon'); b.send({ t: 'join', code }); const room = (await a.wait('salon', (m) => m.room.seats.length === 2)).room; expect(room.seats.reduce((n: number, s: any) => n + s.team.length, 0)).toBeLessThanOrEqual(6); expect(room.seats[1].team.length).toBe(3); expect(room.seats[0].host).toBe(true);
+    b.send({ t: 'start' }); expect((await b.wait('err')).m).toContain('hôte'); a.send({ t: 'start' }); expect((await a.wait('err')).m).toContain('Gisele'); b.send({ t: 'ready', v: true }); await a.wait('salon', (m) => m.room.seats[1].ready); a.send({ t: 'start' }); await b.wait('partie'); const s0 = (await b.wait('s')).s; expect(s0.pl).toHaveLength(2); expect(s0.me.h).toHaveLength(3);
+    const x0 = s0.pl[1].x; b.send({ t: 'in', x: 1, y: 0 }); const s1 = (await b.wait('s', (m) => m.s.pl[1].x > x0 + 30)).s; expect(s1.t).toBeGreaterThan(s0.t);
+    b.ws.close(); await a.wait('salon', (m) => !m.room.seats[1].on); b.msgs = []; await b.open(); await b.wait('partie'); await b.wait('s');
+    const g = app.hub.rooms.get(code)!.game!; g.players[0].gold = 50; g.players[1].gold = 70; for (const p of g.players) for (const h of p.heroes) { h.hp = .1; h.max = 1; h.m.regen = -1; } a.send({ t: 'in', x: 0, y: 0 }); a.send({ t: 'quit' }); await a.wait('salon', (m) => m.room.seats[0].where === 'salon'); b.send({ t: 'quit' }); await b.wait('profil'); expect((await b.call('GET', '/api/me')).me.gold).toBeGreaterThanOrEqual(70); expect((await a.call('GET', '/api/me')).me.runs).toBe(1); a.ws.close(); b.ws.close();
+  });
+  it('hôtes : nommer, exclure ; l’exclu ne revient que sur invitation ; 6 joueurs au plus', async () => {
+    const l = await Promise.all(['Hector', 'Irma', 'Jules', 'Katia', 'Leon', 'Marius', 'Nadege'].map((n) => new Bot(n).signup())); const [a, b, c] = l; for (const x of l) await x.open(); const code = (await a.wait('salon')).room.code; for (const x of l.slice(1)) { x.send({ t: 'join', code }); await new Promise((r) => setTimeout(r, 25)); }
+    expect((await l[6].wait('err')).m).toContain('complet'); const full = (await a.wait('salon', (m) => m.room.seats.length === 6)).room; expect(full.seats.every((s: any) => s.team.length === 1)).toBe(true);
+    b.send({ t: 'kick', id: c.id }); a.send({ t: 'host', id: b.id }); await b.wait('salon', (m) => m.room.seats[1]?.host); b.send({ t: 'kick', id: c.id }); expect((await c.wait('exclu')).by).toBe('Irma'); c.send({ t: 'join', code }); expect((await c.wait('err')).m).toContain('exclu');
+    await a.call('POST', '/api/friends', { name: 'jules' }); await c.call('POST', '/api/friends', { name: 'hector' }); expect((await a.call('GET', '/api/friends')).friends[0].ok).toBe(true); a.send({ t: 'invite', id: c.id }); expect((await c.wait('invitation')).code).toBe(code); c.send({ t: 'join', code }); await a.wait('salon', (m) => m.room.seats.some((s: any) => s.name === 'Jules')); a.ws.close(); await b.wait('salon', (m) => m.room.seats.some((s: any) => !s.on)); for (const x of l) x.ws.close();
+  });
+});

@@ -1,0 +1,30 @@
+// Petite fabrique d'éléments : h('button.go', { onclick }, 'Texte'). `html` sert aux dessins SVG du jeu, jamais aux textes des joueurs.
+type Kid = Node | string | number | null | undefined | false | Kid[];
+type Attrs = Record<string, unknown> | null;
+/** Espaces insécables du français : « mot », pourquoi ?, 12 % */
+const colle = (s: string) => s.replace(/« /g, '«\u00A0').replace(/ ([»?!:;%])/g, '\u00A0$1').replace('Nécromancien', 'Nécro\u00ADmancien');
+export function h<T extends HTMLElement = HTMLElement>(sel: string, attrs?: Attrs, ...kids: Kid[]): T {
+  const [tag, ...cls] = sel.split('.'), e = document.createElement(tag || 'div'); if (cls.length) e.className = cls.join(' ');
+  for (const [k, v] of Object.entries(attrs ?? {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'html') e.innerHTML = String(v); else if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener); else if (k === 'style') e.style.cssText = String(v); else if (k === 'class') e.className += ` ${String(v)}`; else e.setAttribute(k, v === true ? '' : String(v));
+  }
+  const add = (c: Kid): void => { if (Array.isArray(c)) c.forEach(add); else if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : colle(String(c))); };
+  kids.forEach(add); if (tag === 'button' && !e.hasAttribute('type')) e.setAttribute('type', 'button');
+  return e as T;
+}
+export const art = (svg: string, cls = '') => h(`span${cls ? `.${cls}` : ''}`, { html: svg, 'aria-hidden': 'true' });
+export const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+let box: HTMLElement | null = null;
+export function toast(msg: string, bad = false): void {
+  box ??= document.body.appendChild(h('div.toasts', { role: 'status', 'aria-live': 'polite' })); const t = h(`div.toast${bad ? '.bad' : ''}`, null, msg); box.append(t);
+  setTimeout(() => t.classList.add('out'), 3200); setTimeout(() => t.remove(), 3600);
+}
+/** Question avec deux réponses ; Échap et le fond valent « non » */
+export function ask(title: string, text: string, yes: string, no = 'Annuler', danger = false): Promise<boolean> {
+  return new Promise((ok) => {
+    const done = (v: boolean) => { removeEventListener('keydown', key, true); d.remove(); ok(v); }, key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); done(false); } };
+    const d = h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title, onclick: (e: Event) => { if (e.target === d) done(false); } }, h('div.sheet', null, h('h2', null, title), h('p', null, text), h('div.row', null, h('button.btn', { onclick: () => done(false) }, no), h(`button.btn.${danger ? 'red' : 'go'}`, { onclick: () => done(true) }, yes))));
+    document.body.append(d); addEventListener('keydown', key, true); d.querySelector<HTMLButtonElement>('button')!.focus();
+  });
+}

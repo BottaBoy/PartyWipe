@@ -1,0 +1,9 @@
+[Unit]
+Description=Party Wipe : sauvegarde chaque nuit
+
+[Timer]
+OnCalendar=*-*-* 01:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
