@@ -9,7 +9,7 @@ type Msg = { t: string; [k: string]: unknown };
 const ABC = 'BCDFGHJKLMNPQRSTVWXZ23456789', num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 
 export class Hub {
-  socks = new Map<number, WebSocket>(); rooms = new Map<string, Room>(); private at = new Map<number, string>(); private timer: NodeJS.Timeout; private sweep: NodeJS.Timeout; private load = 0; private off = false;
+  socks = new Map<number, WebSocket>(); rooms = new Map<string, Room>(); private at = new Map<number, string>(); private timer: NodeJS.Timeout; private sweep: NodeJS.Timeout; private load = 0; private off = false; /** Résultats à remettre à ceux dont l'appareil dormait à la fin */ private restes = new Map<number, { r: ReturnType<typeof results>; at: number }>();
   constructor(private store: Store, private log: (m: string) => void, private file: string | null) { this.restore(); let last = performance.now(); this.timer = setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - last) / 1000); last = n; for (const r of this.rooms.values()) if (r.game) try { this.play(r, dt); } catch (e) { this.log(`partie ${r.code} arrêtée : ${String(e)}`); r.game = null; r.seats.forEach((s) => { s.where = 'salon'; }); this.send(r, { t: 'err', m: 'La partie a planté. Le moine a fait une tache.' }); this.push(r); } this.load = this.load * .98 + (performance.now() - n) * .02; }, 33); this.sweep = setInterval(() => this.clean(), 5000); }
   stop(): void { this.off = true; clearInterval(this.timer); clearInterval(this.sweep); }
   online = (id: number) => this.socks.has(id);
@@ -26,6 +26,7 @@ export class Hub {
     const old = this.socks.get(uid); if (old && old !== ws) { try { old.send(JSON.stringify({ t: 'remplace' })); old.close(4001); } catch { /* déjà fermée */ } }
     this.socks.set(uid, ws); this.tell(uid, { t: 'salut', v: VERSION }); const x = this.seat(uid);
     if (x) { x[1].on = true; x[1].left = 0; if (x[0].game && x[1].where === 'partie') { setOnline(x[0].game, String(uid), true); this.tell(uid, { t: 'partie', seed: x[0].game.seed }); } this.push(x[0]); } else this.create(uid);
+    const fin = this.restes.get(uid); if (fin) { this.restes.delete(uid); if (Date.now() - fin.at < 20 * 60_000) this.tell(uid, { t: 'fin', r: fin.r }); }
     this.friends(uid);
     let n = 0, t0 = Date.now(); // au plus 120 messages par seconde et par joueur
     ws.on('message', (d) => { const now = Date.now(); if (now - t0 > 1000) { t0 = now; n = 0; } if (++n > 120) return; try { const m = JSON.parse(String(d)) as Msg; if (m && typeof m.t === 'string') this.on(uid, m); } catch (e) { this.log(`message refusé : ${String(e)}`); } });
@@ -83,9 +84,9 @@ export class Hub {
   }
   private finish(r: Room): void {
     const g = r.game; if (!g) return; if (!g.over) abandon(g); r.game = null; const all = results(g);
-    for (const x of all) { const u = Number(x.id); if (r.runs[x.id]) this.store.endRun(r.runs[x.id], u, x); } for (const s of r.seats) { if (s.where === 'partie') this.tell(s.uid, { t: 'fin', r: all }); else this.tell(s.uid, { t: 'profil' }); s.where = 'salon'; s.ready = false; } for (const x of all) if (!r.seats.some((s) => s.uid === Number(x.id))) this.tell(Number(x.id), { t: 'profil', note: `Partie finie : +${x.gold} or.` }); this.fit(r); this.push(r);
+    for (const x of all) { const u = Number(x.id); if (r.runs[x.id]) this.store.endRun(r.runs[x.id], u, x); } for (const s of r.seats) { if (s.where !== 'partie') this.tell(s.uid, { t: 'profil' }); else if (s.on) this.tell(s.uid, { t: 'fin', r: all }); else { this.restes.set(s.uid, { r: all, at: Date.now() }); s.left = Date.now(); } s.where = 'salon'; s.ready = false; } for (const x of all) if (!r.seats.some((s) => s.uid === Number(x.id))) this.tell(Number(x.id), { t: 'profil', note: `Partie finie : +${x.gold} or.` }); this.fit(r); this.push(r);
   }
-  private clean(): void { const now = Date.now(); for (const r of [...this.rooms.values()]) { if (r.game) { if (r.seats.every((s) => !s.on && now - s.left > 60_000)) { this.finish(r); } else continue; } for (const s of [...r.seats]) if (!s.on && now - s.left > (r.seats.length > 1 ? 45_000 : 600_000)) this.leave(s.uid, false); } }
+  private clean(): void { const now = Date.now(); for (const [k, v] of this.restes) if (now - v.at > 20 * 60_000) this.restes.delete(k); for (const r of [...this.rooms.values()]) { if (r.game) { if (r.seats.every((s) => !s.on && now - s.left > 60_000)) { this.finish(r); } else continue; } for (const s of [...r.seats]) if (!s.on && now - s.left > (r.seats.length > 1 ? 120_000 : 600_000)) this.leave(s.uid, false); } }
   /** Redémarrage du serveur : les parties en cours reprennent */
   save(): void { if (!this.file) return; fs.writeFileSync(this.file, JSON.stringify({ at: Date.now(), rooms: [...this.rooms.values()].filter((r) => r.seats.length > 1 || r.game) }), { mode: 0o600 }); }
   private restore(): void { if (!this.file || !fs.existsSync(this.file)) return; try { const d = JSON.parse(fs.readFileSync(this.file, 'utf8')) as { at: number; rooms: Room[] }; if (Date.now() - d.at < 10 * 60_000) for (const r of d.rooms) { for (const s of r.seats) { s.on = false; s.left = Date.now(); this.at.set(s.uid, r.code); } if (r.game && r.game.v !== 1) r.game = null; this.rooms.set(r.code, r); } } catch (e) { this.log(`reprise impossible : ${String(e)}`); } fs.rmSync(this.file, { force: true }); }

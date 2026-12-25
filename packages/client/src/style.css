@@ -50,7 +50,7 @@ label{display:block}
 .tabs::before{content:'';position:absolute;left:0;right:0;top:-12px;height:10px;background:var(--bande) center/40px 10px repeat-x;border-top:2px solid var(--k)}
 .tab{flex:1;min-width:0;position:relative;background:none;border:0;padding:5px 0 6px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:58px}.tab.on{background:var(--or)}.ti .ic{width:32px;height:32px}
 .bdg{position:absolute;top:3px;left:calc(50% + 9px);background:var(--vif);color:#fff;border:2px solid var(--k);border-radius:20px;min-width:23px;font-size:14px;line-height:19px;padding:0 4px}
-.dock{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:10;display:flex;flex-direction:column;align-items:center}.dock .btn{box-shadow:0 0 0 5px var(--pa)}.dock .link{background:var(--pa);border-radius:8px}
+.dock{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:10;display:flex;flex-direction:column;align-items:center}.dock.mini .btn.big{min-height:50px;font-size:19px}.dock .btn{box-shadow:0 0 0 5px var(--pa)}.dock .link{background:var(--pa);border-radius:8px}
 /* héros */
 .picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.pk{text-align:center;font-size:14px;line-height:1.15;min-width:0;overflow-wrap:break-word}
 .pick{display:block;width:100%;aspect-ratio:1;padding:0;overflow:hidden;background:#E9D6A8;border:2.5px solid var(--k);border-radius:10px;margin-bottom:3px;min-height:44px}.pick .port{width:100%;overflow:hidden}.pick.on{background:#A9C97F;box-shadow:0 0 0 3px var(--moi)}
