@@ -2,11 +2,11 @@
 import { FIG, L, P, at, circ, g, gear } from './figures.js';
 const I = '#2B1840', C = { steel: '#DCE6F2', gold: '#FFC933', wood: '#A8643A', main: '#2F7BFF', pot: '#38C6B4', fire: '#FF6B2C', fire2: '#FFE05C', bone: '#FFF6E3', dark: I };
 const F = FIG as Record<string, () => string>;
-const oeil = (x: number, y: number, r: number, o: { px?: number; py?: number; c?: string; p?: string } = {}) => P(circ(x, y, r, r * 1.12), o.c ?? '#fff', { w: 3 }) + `<circle cx="${x + (o.px ?? 2)}" cy="${y + (o.py ?? 1)}" r="${r * .46}" fill="${o.p ?? I}"/>`;
-const sourcils = (x: number, y: number, e = 10, w = 5) => L(`M${x - e * 1.9},${y - 6}L${x - e * .35},${y}M${x + e * 1.9},${y - 6}L${x + e * .35},${y}`, I, w);
-const ombre = (d: string) => `<path d="${d}" fill="${I}" opacity=".16"/>`;
-const main = (x: number, y: number, c: string, r = 7) => P(circ(x, y, r), c, { w: 3.5 });
-const pieds = (c: string, e = 14, w = 11) => P(circ(-e, -1, w, 6.5), c) + P(circ(e, -1, w, 6.5), c);
+export const oeil = (x: number, y: number, r: number, o: { px?: number; py?: number; c?: string; p?: string } = {}) => P(circ(x, y, r, r * 1.12), o.c ?? '#fff', { w: 3 }) + `<circle cx="${x + (o.px ?? 2)}" cy="${y + (o.py ?? 1)}" r="${r * .46}" fill="${o.p ?? I}"/>`;
+export const sourcils = (x: number, y: number, e = 10, w = 5) => L(`M${x - e * 1.9},${y - 6}L${x - e * .35},${y}M${x + e * 1.9},${y - 6}L${x + e * .35},${y}`, I, w);
+export const ombre = (d: string) => `<path d="${d}" fill="${I}" opacity=".16"/>`;
+export const main = (x: number, y: number, c: string, r = 7) => P(circ(x, y, r), c, { w: 3.5 });
+export const pieds = (c: string, e = 14, w = 11) => P(circ(-e, -1, w, 6.5), c) + P(circ(e, -1, w, 6.5), c);
 
 /** Chapeau de pèlerin, à bord large, avec sa coquille */
 const chapeau = (x: number, y: number, s: number, r: number) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${P('M-26,2C-14,-6 14,-6 26,2C16,8 -16,8 -26,2Z', '#8A5230', { w: 3.5 })}${P('M-13,-1C-12,-20 12,-20 13,-1C6,3 -6,3 -13,-1Z', '#A8643A', { w: 3.5 })}${P('M0,-2C-8,-4 -7,-13 0,-14C7,-13 8,-4 0,-2Z', '#FFF6E3', { w: 2.4 })}</g>`;

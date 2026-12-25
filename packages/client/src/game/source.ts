@@ -1,5 +1,5 @@
 // D'où vient la partie : calculée ici (solo) ou reçue du serveur (à plusieurs). L'affichage ne voit pas la différence.
-import { DT, EVTS, MOBS, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type Snap } from '@pw/engine';
+import { DT, EVTS, MOBS, ouvre, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type DonjonId, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type Snap } from '@pw/engine';
 export interface View { a: Snap; b: Snap; k: number; off: { x: number; y: number }; cam: { x: number; y: number } }
 export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; save(): void; close(): void; /** Solo, admin : déclenche un événement */ essai?: (k: string) => void }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -26,7 +26,7 @@ export class Local implements Source {
   choose(i: number): void { choose(this.g, this.me, i); this.refresh(); }
   reroll(): void { reroll(this.g, this.me); this.refresh(); }
   vote(id: number, v: 'b' | 'c' | 'p'): void { vote(this.g, this.me, id, v); }
-  essai = (k: string): void => { const p = this.g.players[0]; if (this.g.lieu) return; if (EVTS.includes(k as EvtId)) lance(this.g, k as EvtId); else if (k in MOBS) arene(this.g, coin(this.g, p, 60, 160, 150, 400), k as MobId); this.refresh(); };
+  essai = (k: string): void => { const p = this.g.players[0]; if (this.g.lieu) return; const [a, b] = k.split(':'); if (b !== undefined) ouvre(this.g, (b || undefined) as DonjonId | undefined, a === 'garde'); else if (EVTS.includes(k as EvtId)) lance(this.g, k as EvtId); else if (k in MOBS) arene(this.g, coin(this.g, p, 60, 160, 150, 400), k as MobId); this.refresh(); };
   quit(): void { abandon(this.g); this.finish(); }
   close(): void { this.save(); }
 }
@@ -42,7 +42,7 @@ export class Net implements Source {
   view(dt: number): View | null {
     const n = this.buf.length; if (!n) return null; const t = performance.now() / 1000 - this.lag! - .13; let i = n - 1; while (i > 0 && this.buf[i].t > t) i--;
     const a = this.buf[i], b = this.buf[Math.min(n - 1, i + 1)], k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))), z = this.buf[n - 1], pi = b.pl.findIndex((p) => p.id === this.me), A = a.pl[pi] ?? b.pl[pi], B = b.pl[pi], Z = z.pl[pi]; if (!B) return null;
-    const ex = lerp(A.x, B.x, k), ey = lerp(A.y, B.y, k), up = Z.h.some((h) => !h[3]);
+    const lieu = (s: Snap) => s.lieu?.[0] === 'donjon' ? s.lieu[1] : 0, saut = lieu(a) !== lieu(b), ex = saut ? B.x : lerp(A.x, B.x, k), ey = saut ? B.y : lerp(A.y, B.y, k), up = lieu(z) === lieu(b) && Z.h.some((h) => !h[3]); // on passe une porte : pas de glissade d'un lieu à l'autre
     // le déplacement de ma propre équipe est anticipé : pas d'attente au joystick
     if (!this.init || !up) { this.px = ex; this.py = ey; this.init = true; } else { const v = z.me.sp; this.px += this.ix * v * dt; this.py += this.iy * v * dt; const gx = Z.x + this.ix * v * .1, gy = Z.y + this.iy * v * .1, e = Math.hypot(gx - this.px, gy - this.py), c = e > 160 ? 1 : Math.min(1, dt * (e > 40 ? 7 : 3.5)); this.px += (gx - this.px) * c; this.py += (gy - this.py) * c; }
     return { a, b, k, off: { x: this.px - ex, y: this.py - ey }, cam: { x: this.px, y: this.py } };

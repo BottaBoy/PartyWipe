@@ -62,6 +62,13 @@
 ## Livré : V1.2.0 (25/12/2026), les six événements
 Poule aux œufs d'or, héros en cage, œuf de dragon, autel maudit et son arène, tombes agitées, procession d'escargots. Bandeau avec le temps restant, flèches vers le lieu, public de monstres autour de l'arène, neuf nouveaux modèles et quatre objets. Le temps passé dans l'arène ne fait pas monter la difficulté. L'admin peut déclencher chaque événement depuis la pause, en solo.
 
+## Livré : V1.3.0 (25/12/2026), les trois donjons
+Portes, gardien (Sire Aubergine), trois décors, neuf monstres, six pièges et trois boss : Dom Robusta le moine, Braséro le Ventru, Mamie Huit-Pattes. Seize nouveaux dessins de monstres et de portes, neuf obstacles. Le plan d'un donjon est tiré au hasard et se traverse toujours. Le Chevalier noir est plus sombre, pour ne pas le confondre avec le gardien. L'admin peut ouvrir chaque porte et combattre chaque boss depuis la pause, en solo.
+
+Mesuré au robot : 1 min 30 à 2 min par donjon, 40 à 65 s de boss, aucune à deux défaites sur dix à la minute 3. Un joueur devrait mettre 2 à 3 min.
+
+Corrigé au passage : en mode souris, l'équipe garde son cap quand le curseur passe sur les attaques.
+
 ## Décidé pour la suite : événements et donjons (25/12/2026)
 Deux versions : 1.2.0 pour les événements, 1.3.0 pour les donjons.
 
@@ -99,7 +106,7 @@ Deux versions : 1.2.0 pour les événements, 1.3.0 pour les donjons.
 | Le repaire des arachnides | Petites araignées en groupe, araignée sauteuse, cocon qui éclate | Toiles collantes, trappes | Une araignée : ses fils bloquent un héros 3 s, sans autre effet |
 
 ## À juger en jeu
-Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de timing, fluidité sur téléphone, parties à plusieurs.
+Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de timing, danger de Belzé Ki Buth, des gardiens et des boss de donjon, durée des donjons, fluidité sur téléphone, parties à plusieurs.
 
 ## Plus tard
 Les 5 autres héros (paladin, voleur, druide, artificier, arcaniste), nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.

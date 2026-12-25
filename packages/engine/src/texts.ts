@@ -1,7 +1,7 @@
 // Textes drôles : causes de décès selon le tueur, conseils du moine copiste.
 import type { HeroId, MobId } from './data';
 import { HEROES } from './data';
-type Killer = MobId | 'zone' | 'abandon';
+type Killer = MobId | 'zone' | 'piege' | 'abandon';
 // {h} = le dernier héros tombé
 const CAUSES: Record<Killer, string[]> = {
   escargot: ['un escargot. Un seul.', 'rattrapés par un escargot. En ligne droite.', '{h} a défié un escargot à la course. Et a perdu.', 'l’escargot avait pris de l’élan depuis mardi.', '{h} a dit « ce n’est qu’un escargot ».'],
@@ -28,6 +28,20 @@ const CAUSES: Record<Killer, string[]> = {
   feufollet: ['un mini feu follet. Le plus petit des trois. Vraiment.', '{h} a voulu souffler dessus.'],
   demonmoyen: ['un démon moyen. {h} n’avait pas la moyenne.', 'le démon moyen a eu 12 sur 20. {h}, zéro.', '{h} a dit « moyen, sans plus » un peu trop fort.'],
   belze: ['Belzé Ki Buth porte bien son nom.', '{h} a demandé « Belzé qui ? ».', '{h} a été écrasé comme une mouche. Avec la tapette.'],
+  gardien: ['Sire Aubergine garde la porte. Il garde aussi {h}.', '{h} a fait une remarque sur la couleur de l’armure.', '{h} a voulu voir la hallebarde de plus près.'],
+  livre: ['{h} a corné une page.', 'un livre a dévoré {h}. D’habitude, c’est l’inverse.', '{h} n’a pas rendu un livre à temps. Le livre est venu.'],
+  encrier: ['{h} a fini en pâté. D’encre.', 'l’encrier avait des choses à dire. Surtout à {h}.'],
+  plume: ['la plume est plus forte que l’épée. {h} confirme.', '{h} a été corrigé dans la marge.'],
+  moine: ['Dom Robusta a demandé le silence. Il l’a.', '{h} a renversé le café de Dom Robusta.', '{h} a reçu un livre. Puis toute l’étagère.'],
+  saucisse: ['{h} a voulu piquer la saucisse. Elle aussi.', 'une saucisse. En flammes. Le moine refuse de l’écrire.'],
+  braisette: ['{h} a marché sur une braise. Elle a rendu la pareille.', 'une braise a sauté sur {h}. Puis ses cousines.'],
+  gril: ['{h} est à point.', 'le gril à pattes demande : saignant ou bien cuit ?'],
+  golem: ['Braséro le Ventru a mis {h} au menu.', '{h} a refusé une merguez. On ne refuse pas une merguez.', 'le barbecue était complet. {h} a fini sur la grille.'],
+  arachnee: ['{h} n’avait pas peur des petites araignées. Avant.', 'huit pattes, puis seize, puis on a arrêté de compter.'],
+  sauteuse: ['{h} a levé les yeux. Trop tard.', 'une araignée est tombée sur {h}. Elle visait.'],
+  cocon: ['{h} a secoué le cocon pour voir.'],
+  aragne: ['Mamie Huit-Pattes a tricoté un linceul à la taille de {h}.', '{h} a dit que le pull grattait.', 'Mamie Huit-Pattes a invité l’équipe à dîner. À être le dîner.'],
+  piege: ['{h} a marché exactement là où il ne fallait pas.', 'le piège était signalé. {h} a lu l’autre panneau.', '{h} a déclenché le piège « pour prévenir les autres ».'],
   zone: ['{h} est resté dans le rond rouge pour voir.', 'le rond rouge n’était pas une décoration.', '{h} trouvait le sol très joli à cet endroit.'],
   abandon: ['l’équipe est rentrée boire un coup.', 'personne n’est mort, mais l’honneur, si.', 'retraite stratégique, en courant et en criant.'],
 };
@@ -57,6 +71,9 @@ export const CONSEILS = [
   'Rester à côté d’un autel maudit invoque un démon. Personne n’a jamais demandé pourquoi l’autel reste seul.',
   'Dans une procession d’escargots, seul le dernier porte un trésor. Les autres portent plainte.',
   'La mère d’un dragon ne se bat pas, elle se fuit. On peut aussi l’assommer, mais elle s’en souviendra.',
+  'Une porte de donjon attend tout le monde. Même celui qui fouille un coffre à l’autre bout de la carte.',
+  'Les pièges d’un donjon ne choisissent pas leur camp. Les monstres le savent. Pas toujours à temps.',
+  'Dans un donjon, restez à l’entrée pour souffler : personne ne vient pendant trente secondes.',
   'Le bord de la page est le bord du monde. Le moine n’avait plus de parchemin.',
 ];
 export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !' };

@@ -145,3 +145,6 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
 .arrow.evt{background:#54465A;color:#FFFDF5;display:flex;font-size:15px;line-height:1.15;padding:1px 7px 2px;align-self:auto}.arrow.evt i{background:#D9B0F0}.arrow[hidden]{display:none!important}
 .essais h3{margin:4px 0 6px}.egr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.egr .btn{font-size:16px;min-height:40px;padding:4px 6px}
 .deux .news{top:calc(196px + env(safe-area-inset-top))}.wide.deux .news{top:172px}
+.evt.pte{background:#8A5230}.voile{position:absolute;inset:0;z-index:20;background:#1D130C;display:grid;place-items:center;pointer-events:none;animation:voile 1.9s ease-in forwards}.voile div{display:grid;justify-items:center;gap:6px;padding:0 20px;animation:pop .35s ease-out}.voile .vp{width:min(46vw,210px);aspect-ratio:1;display:block}.voile .vp svg{width:100%;height:100%;overflow:visible}.voile b{font:400 clamp(28px,8vw,46px)/1.1 var(--u);color:#FFFDF5;text-align:center;text-wrap:balance}.v-volcan{background:#1B0D0A}.v-arachnides{background:#130E1C}.voile.sortie{animation-duration:.65s;animation-timing-function:ease-out}
+@keyframes voile{0%,62%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.voile div{animation:none}}

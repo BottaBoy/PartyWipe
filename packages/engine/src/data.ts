@@ -7,7 +7,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; histoire: string }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'] },
@@ -81,9 +81,10 @@ export const STATS: PassiveId[] = ['os', 'biceps', 'cafe', 'oeil', 'cotte'];
 export const EQUIPE: PassiveId[] = ['bottes', 'aimant', 'reveil'];
 
 export type MobId = 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon'
-  | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze';
-/** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat */
-export type Coup = 'charge' | 'laser' | 'choc' | 'crachat';
+  | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze'
+  | 'gardien' | 'livre' | 'encrier' | 'plume' | 'moine' | 'saucisse' | 'braisette' | 'gril' | 'golem' | 'arachnee' | 'sauteuse' | 'cocon' | 'aragne';
+/** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi */
+export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde';
 /** `grand` : boss d'arène ou de donjon, hors du château. `invincible` : on ne peut que le fuir ou l'assommer. */
 export interface MobDef { grand?: boolean; invincible?: boolean; id: MobId; nom: string; pv: number; degats: number; vitesse: number; portee: number; cadence: number; r: number; xp: number; or: number; depuis: number; poids: number; boss?: boolean; semi?: boolean; coup?: Coup; groupe?: number; armure?: number; shot?: ShotKind; taille: number }
 export const MOBS: Record<MobId, MobDef> = {
@@ -112,6 +113,20 @@ export const MOBS: Record<MobId, MobDef> = {
   feufollet: { id: 'feufollet', nom: 'Mini feu follet', pv: 62, degats: 6, vitesse: 88, portee: 24, cadence: 1.1, r: 14, xp: 4, or: 1, depuis: 1e9, poids: 0, taille: .56 },
   demonmoyen: { id: 'demonmoyen', nom: 'Démon moyen', pv: 1100, degats: 24, vitesse: 70, portee: 48, cadence: 1.3, r: 28, xp: 24, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, grand: true, taille: .98 },
   belze: { id: 'belze', nom: 'Belzé Ki Buth, roi des démons', pv: 1600, degats: 24, vitesse: 62, portee: 64, cadence: 1.4, r: 44, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: 1.12 },
+  // monstres des donjons
+  gardien: { id: 'gardien', nom: 'Sire Aubergine', pv: 1000, degats: 30, vitesse: 74, portee: 50, cadence: 1.3, r: 26, xp: 34, or: 1, depuis: 1e9, poids: 0, armure: 4, semi: true, coup: 'hallebarde', taille: .92 },
+  livre: { id: 'livre', nom: 'Livre qui mord', pv: 44, degats: 13, vitesse: 96, portee: 26, cadence: 1, r: 14, xp: 2, or: .22, depuis: 1e9, poids: 0, taille: .52 },
+  encrier: { id: 'encrier', nom: 'Encrier sur pattes', pv: 48, degats: 13, vitesse: 62, portee: 175, cadence: 2.2, r: 14, xp: 3, or: .28, depuis: 1e9, poids: 0, shot: 'encre', taille: .52 },
+  plume: { id: 'plume', nom: 'Plume qui pique', pv: 46, degats: 20, vitesse: 82, portee: 26, cadence: 1.2, r: 13, xp: 3, or: .28, depuis: 1e9, poids: 0, coup: 'charge', taille: .54 },
+  moine: { id: 'moine', nom: 'Dom Robusta', pv: 2150, degats: 16, vitesse: 74, portee: 48, cadence: 1.2, r: 30, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, grand: true, taille: .94 },
+  saucisse: { id: 'saucisse', nom: 'Saucisse enflammée', pv: 52, degats: 15, vitesse: 90, portee: 27, cadence: 1.05, r: 14, xp: 3, or: .24, depuis: 1e9, poids: 0, taille: .54 },
+  braisette: { id: 'braisette', nom: 'Braise sauteuse', pv: 22, degats: 9, vitesse: 118, portee: 24, cadence: .95, r: 12, xp: 1, or: .16, depuis: 1e9, poids: 0, taille: .46 },
+  gril: { id: 'gril', nom: 'Gril à pattes', pv: 120, degats: 19, vitesse: 52, portee: 34, cadence: 1.4, r: 20, xp: 6, or: .5, depuis: 1e9, poids: 0, armure: 3, coup: 'crachat', taille: .62 },
+  golem: { id: 'golem', nom: 'Braséro le Ventru', pv: 2500, degats: 32, vitesse: 64, portee: 66, cadence: 1.4, r: 46, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: .9 },
+  arachnee: { id: 'arachnee', nom: 'Petite araignée', pv: 18, degats: 7, vitesse: 124, portee: 23, cadence: .9, r: 11, xp: 1, or: .13, depuis: 1e9, poids: 0, taille: .44 },
+  sauteuse: { id: 'sauteuse', nom: 'Araignée sauteuse', pv: 64, degats: 20, vitesse: 70, portee: 28, cadence: 1.2, r: 16, xp: 4, or: .32, depuis: 1e9, poids: 0, coup: 'saut', taille: .6 },
+  cocon: { id: 'cocon', nom: 'Cocon', pv: 84, degats: 0, vitesse: 0, portee: 0, cadence: 9, r: 18, xp: 3, or: .3, depuis: 1e9, poids: 0, taille: .62 },
+  aragne: { id: 'aragne', nom: 'Mamie Huit-Pattes', pv: 2600, degats: 26, vitesse: 78, portee: 60, cadence: 1.3, r: 42, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .9 },
 };
 export const BOSSES: MobId[] = ['roiescargot', 'roilapin', 'dragon'];
 /** Plus gros et plus rares : ils arrivent seuls, un à la fois au début */
