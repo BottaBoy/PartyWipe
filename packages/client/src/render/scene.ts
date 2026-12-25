@@ -30,7 +30,7 @@ export class Scene {
     Scene.fonts = true;
     this.map = worldOf(this.seed); this.buildGround();
     this.world.addChild(this.ground, this.boite, this.low, this.flat, this.ents, this.bars, this.nums, this.shots, this.high, this.texts); this.ents.sortableChildren = true; this.app.stage.addChild(this.world);
-    for (const id of ['geolier', 'tombeau', 'pelerin', 'escargot', 'gelee', 'lapin', 'poule', 'belier', 'squelette', 'gargouille', 'gobelin', 'coffre', 'geleeroyale', 'troll', 'noir'] as MobId[]) this.mobTx(id, false);
+    for (const id of ['geolier', 'tombeau', 'pelerin', 'escargot', 'gelee', 'lapin', 'poule', 'belier', 'squelette', 'gargouille', 'gobelin', 'coffre', 'taupe', 'geleeroyale', 'troll', 'noir'] as MobId[]) this.mobTx(id, false);
     for (const s of Object.keys(A.shotArt)) this.shotTx(s);
     await ready();
   }
@@ -263,6 +263,7 @@ export class Scene {
   }
   private small(e: Extract<Ev, { e: 'x' }>): void {
     const { k, x, y } = e;
+    if (k === 'clang') { if (Math.random() < .5) this.pop(x, y - 58, 'Clang !', 'pwK', 17, .6, 16); return; }
     if (k === 'epee' || k === 'hache') { const a = e.p / 100, r = k === 'hache' ? 42 : 36; this.fx.push({ t: 0, d: .16, f: (g, q) => { const s = a - 1.05 + q * .5, n = a + 1.05; g.moveTo(x + Math.cos(s) * r, y + Math.sin(s) * r).arc(x, y, r, s, n).quadraticCurveTo(x + Math.cos(a) * r * .35, y + Math.sin(a) * r * .35, x + Math.cos(s) * r, y + Math.sin(s) * r).fill({ color: CREAM, alpha: 1 - q * .5 }).stroke({ color: INK, width: 1.6, alpha: 1 - q }); } }); }
     else if (k === 'pare') this.pop(x, y - 54, 'paré', 'pwK', 14, .5, 14); else if (k === 'vol') this.pop(x, y - 48, 'pris !', 'pwO', 16, .8);
     else if (k === 'mort') { this.pop(x, y - 60, 'Aïe !', 'pwR', 28, 1.2, 40); this.shake = 1; } else if (k === 'retour') { this.ring(x, y, 60, LEAF, .7); this.pop(x, y - 60, 'Me revoilà !', 'pwG', 22, 1.2, 34); }

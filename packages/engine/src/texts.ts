@@ -16,6 +16,7 @@ const CAUSES: Record<Killer, string[]> = {
   squelette: ['{h} a pris un os. Puis tous les autres.', 'un désaccord de fond avec un squelette. Il n’avait que la forme.', '{h} est tombé sur un os.', 'le squelette n’avait rien dans le ventre, mais beaucoup dans les mains.'],
   gobelin: ['un gobelin a vendu l’équipe au poids.', '{h} a prêté son épée à un gobelin. Il l’a rendue très vite.', 'le gobelin voulait juste vos chaussures. Et le reste.', '{h} a négocié avec un gobelin.'],
   coffre: ['{h} a ouvert le coffre. Il avait des jambes.', 'le coffre était plein. De dents.', '{h} n’a pas frappé avant d’entrer dans le coffre.', 'c’était marqué « ne pas ouvrir ». {h} ne sait pas lire.'],
+  taupe: ['{h} a frappé la taupe. Cling. Puis la taupe a frappé {h}.', 'la taupe n’avait rien vu venir. {h} non plus.', '{h} a voulu contourner le bouclier. Il y avait la taupe derrière.', 'la taupe ne recule pas. Elle ne vous a pas vus.'],
   roiescargot: ['écrasés avec majesté, à deux lieues par semaine.', '{h} n’a pas fait la révérence au Roi Escargot.', 'le Roi Escargot est passé. Lentement. Sur tout le monde.'],
   roilapin: ['{h} a proposé une carotte au rabais à Sa Majesté.', 'Sa Majesté Lapin a sauté le repas. Et l’équipe.', 'le trône était un piège, et le piège avait des oreilles.'],
   dragon: ['{h} a voulu caresser le dragon.', '{h} a demandé au dragon s’il avait du feu.', 'cuisson à point, service parfait, compliments au dragon.', '{h} a crié « je m’occupe du dragon ».'],
@@ -51,6 +52,7 @@ export function cause(killer: Killer, hero: HeroId | null, r: number): string {
   return t.replaceAll('{h}', hero ? HEROES[hero].nom : 'Quelqu’un');
 }
 export const CONSEILS = [
+  'La taupe blindée ne recule pas, ne ralentit pas et ne voit rien. Écartez-vous.',
   'Les escargots gagnent toujours, à la fin. Demandez aux marges.',
   'Un coffre qui respire n’est pas un coffre.',
   'Le chevalier se met devant. Restez derrière le chevalier.',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, HERO_IDS, SKILLS, HEROES, PASSIVES, RESPAWN, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, worldOf, SWEET, addMob, vote, abandon, xpNeed, MOBS, SEMIS, openChest, type MobId, type Game, type PlayerSetup, type HeroId } from '../src';
+import { BASE_HEROES, HERO_IDS, SKILLS, HEROES, PASSIVES, RESPAWN, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, worldOf, SWEET, addMob, vote, abandon, xpNeed, MOBS, SEMIS, openChest, orbPos, type MobId, type Game, type PlayerSetup, type HeroId } from '../src';
 
 const setup = (id: string, heroes: HeroId[] = ['chevalier', 'archere']): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s * 30 && !g.over; i++) { f?.(); step(g); } };
@@ -118,3 +118,29 @@ describe('coffres', () => {
   it('sinon, un héros neuf arrive en quatre coffres au plus', () => { for (let s = 1; s < 20; s++) { const g = newGame(s, [setup('a')]); for (let i = 0; i < 4; i++) openChest(g); expect(g.players[0].fresh.length).toBeGreaterThan(0); } });
 });
 describe('affichage', () => { it('les points de vie de tous les joueurs sont dans l’instantané', () => { const g = calme(2); g.players[1].heroes[0].hp = 41.6; const s = snapshot(g, 'a', []); expect(s.pl[1].h[0].slice(7)).toEqual([42, g.players[1].heroes[0].max]); }); });
+
+describe('retouches de la 1.4', () => {
+  const seul = (k: MobId, d = 60) => { const g = newGame(11, [setup('a')]); g.mobs = []; const h = g.players[0].heroes[0], m = addMob(g, k, h.x + d, h.y); m.born = 0; m.hp = m.max = 1e6; return { g, h, m }; };
+  it('la taupe blindée ne recule pas et ne ralentit pas ; un gobelin, si', () => {
+    for (const k of ['taupe', 'gobelin'] as MobId[]) {
+      const { g, m } = seul(k); m.kx = 400; m.slow = 3; const x = m.x; step(g); m.kx = m.kx || 0;
+      if (k === 'taupe') { expect(m.x).toBeLessThanOrEqual(x); expect(m.slow).toBe(0); } else { expect(m.x).toBeGreaterThan(x); expect(m.slow).toBeGreaterThan(0); }
+    }
+  });
+  it('le gel et le filet n’arrêtent pas la taupe', () => {
+    for (const [id, hero] of [['gel', 'mage'], ['filet', 'archere']] as const) for (const k of ['taupe', 'gobelin'] as MobId[]) {
+      const g = newGame(11, [setup('a', ['chevalier', hero])]); g.mobs = []; const h = g.players[0].heroes[1]; h.sk = [{ ...h.sk[0], id, lvl: 3, cd: 0 }];
+      const m = addMob(g, k, h.x + 70, h.y); m.born = 0; m.hp = m.max = 1e6; let fige = false; run(g, 8, () => { fige ||= m.stun > 0 || m.slow > 0; }); expect([k, id, fige]).toEqual([k, id, k !== 'taupe']);
+    }
+  });
+  it('la taupe vient seule : ni version élite, ni vague', () => {
+    const g = newGame(21, [setup('a')]); g.t = 420; g.wave = 421; let vues = 0; run(g, 200, () => { for (const h of g.players[0].heroes) h.hp = h.max; if (g.evt) g.evt.next = g.t + 99; const t = g.mobs.filter((m) => m.k === 'taupe'); vues = Math.max(vues, t.length); expect(t.some((m) => m.elite)).toBe(false); });
+    expect(vues).toBeGreaterThan(0); expect(vues).toBeLessThan(16);
+  });
+  it('les crânes tournent plus loin que les écus et repoussent mieux', () => {
+    const h = { x: 100, y: 100 }, o = orbPos(h, 'cranes', 0, 1, 0), e = orbPos(h, 'ecus', 0, 1, 0); expect(Math.hypot(o.x - h.x, 0)).toBeGreaterThan(Math.hypot(e.x - h.x, 0) * 1.3);
+  });
+  it('l’instantané donne la vie des boss en chiffres, et d’eux seuls', () => {
+    const { g, m } = seul('dragon', 200); m.hp = 1240; m.max = 2500; addMob(g, 'gobelin', m.x, m.y); const s = snapshot(g, 'a', []), d = s.m.find((q) => q[1] === 'dragon')!; expect([d[8], d[9]]).toEqual([1240, 2500]); expect(s.m.find((q) => q[1] === 'gobelin')).toHaveLength(8);
+  });
+});

@@ -108,6 +108,14 @@ Deux versions : 1.2.0 pour les événements, 1.3.0 pour les donjons.
 ## À juger en jeu
 Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de timing, danger de Belzé Ki Buth, des gardiens et des boss de donjon, durée des donjons, fluidité sur téléphone, parties à plusieurs.
 
+## Livré : V1.4.0 (25/12/2026), quatre retouches
+- La version est écrite en bas de toutes les pages, de l'écran de fin et de la pause. C'est celle que le navigateur fait tourner.
+- Crânes bavards : ils tournent à 70 au lieu de 46, et repoussent presque trois fois plus.
+- Taupe blindée, nouvel ennemi classique dès 2 min 30 : 190 points de vie, armure 3, lente. Ni recul, ni ralentissement, ni gel, ni filet. Seule la Cloche l'assomme. Elle ne vient ni en vague ni en version élite.
+- La barre de vie des boss affiche leurs points de vie en chiffres.
+
+Demandé ensuite : quatre nouveaux héros, dont un démoniste qui ne se gagne qu'en battant Belzé Ki Buth. Proposition faite, choix attendu avant de coder.
+
 ## Plus tard
 Les 5 autres héros (paladin, voleur, druide, artificier, arcaniste), nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.
 

@@ -1,4 +1,5 @@
 // Petite fabrique d'éléments : h('button.go', { onclick }, 'Texte'). `html` sert aux dessins SVG du jeu, jamais aux textes des joueurs.
+import { VERSION } from '@pw/engine';
 type Kid = Node | string | number | null | undefined | false | Kid[];
 type Attrs = Record<string, unknown> | null;
 /** Espaces insécables du français : « mot », pourquoi ?, 12 % */
@@ -14,6 +15,10 @@ export function h<T extends HTMLElement = HTMLElement>(sel: string, attrs?: Attr
   return e as T;
 }
 export const art = (svg: string, cls = '') => h(`span${cls ? `.${cls}` : ''}`, { html: svg, 'aria-hidden': 'true' });
+/** 2 500 : espace insécable entre les milliers */
+export const nb = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+/** La version que ce navigateur fait tourner */
+export const version = () => h('p.version', null, `Party Wipe, version ${VERSION}`);
 export const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 // une souris est là : l'appareil le dit, ou on l'a vue bouger
 let souris = matchMedia('(any-hover: hover) and (any-pointer: fine)').matches; const vue = (e: PointerEvent) => { if (e.pointerType === 'mouse') { souris = true; removeEventListener('pointermove', vue, true); } }; if (!souris) addEventListener('pointermove', vue, true);

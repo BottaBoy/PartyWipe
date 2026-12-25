@@ -130,11 +130,15 @@ export function hurtMob(g: Game, m: Mob, v: number, pi: number, o: { crit?: bool
   const n = Math.max(1, v * (m.vuln > 0 ? 1.3 : 1) - (d.armure ?? 0) * (o.quiet ? .3 : 1));
   m.hp -= n; m.hit = .12;
   if (m.k === 'pouledor' && m.stT <= 0) { m.stT = .32; drop(g, 'or', m.x, m.y, 1 + Math.round(age(g) / 100)); }
-  if (o.k && !d.boss && !m.st && d.vitesse) { o.k *= d.semi ? .25 : m.elite ? .5 : 1; const l = Math.hypot(o.kx ?? 0, o.ky ?? 0) || 1; m.kx += (o.kx ?? 0) / l * o.k; m.ky += (o.ky ?? 0) / l * o.k; }
+  if (d.solide && (o.k ?? 0) > 200) clang(g, m);
+  if (o.k && !d.boss && !d.solide && !m.st && d.vitesse) { o.k *= d.semi ? .25 : m.elite ? .5 : 1; const l = Math.hypot(o.kx ?? 0, o.ky ?? 0) || 1; m.kx += (o.kx ?? 0) / l * o.k; m.ky += (o.ky ?? 0) / l * o.k; }
   if (!o.quiet) g.ev.push({ e: 'd', x: Math.round(m.x), y: Math.round(m.y), v: Math.round(n), c: o.crit ? 1 : 0 });
   if (m.hp <= 0) killMob(g, m, pi, o.h);
   return n;
 }
+const clang = (g: Game, m: Mob) => g.ev.push({ e: 'x', k: 'clang', x: Math.round(m.x), y: Math.round(m.y), p: -1 });
+/** Cloue un monstre sur place, sauf s'il est trop solide */
+const fige = (g: Game, m: Mob, s: number) => { if (MOBS[m.k].solide) clang(g, m); else m.stun = Math.max(m.stun, s * (MOBS[m.k].boss ? .3 : 1)); };
 function killMob(g: Game, m: Mob, pi: number, hi?: number): void {
   const d = MOBS[m.k], min = age(g) / 60, p = g.players[pi];
   if (p) { p.kills++; if (hi !== undefined && p.heroes[hi]) p.heroes[hi].kills++; }
@@ -238,7 +242,7 @@ export function cast(g: Game, pi: number, hi: number, s: SkillState, ok: boolean
   switch (s.id) {
     case 'garde': for (const f of friends()) { f.sh = (14 + 11 * L) * K; f.shT = 4; } r = 95; for (const m of mobsIn(g, h.x, h.y, 95)) hurtMob(g, m, (8 + 5 * L) * F * K, pi, { kx: m.x - h.x, ky: m.y - h.y, k: 330, h: hi }); break;
     case 'charge': { const m = densest(g, h, 190, 60) ?? near[0], a = m ? Math.atan2(m.y - h.y, m.x - h.x) : 0, l = 180; x2 = h.x + Math.cos(a) * l; y2 = h.y + Math.sin(a) * l;
-      for (const q of g.mobs) { const t = Math.max(0, Math.min(l, (q.x - h.x) * Math.cos(a) + (q.y - h.y) * Math.sin(a))); if (Math.hypot(q.x - h.x - Math.cos(a) * t, q.y - h.y - Math.sin(a) * t) < 34 + MOBS[q.k].r) { hurtMob(g, q, (34 + 14 * L) * F * K, pi, { kx: -Math.sin(a) * (((q.y - h.y) * Math.cos(a) - (q.x - h.x) * Math.sin(a)) >= 0 ? 1 : -1) + Math.cos(a) * .6, ky: Math.cos(a) * (((q.y - h.y) * Math.cos(a) - (q.x - h.x) * Math.sin(a)) >= 0 ? 1 : -1) + Math.sin(a) * .6, k: 360, h: hi }); q.stun = Math.max(q.stun, .5); } }
+      for (const q of g.mobs) { const t = Math.max(0, Math.min(l, (q.x - h.x) * Math.cos(a) + (q.y - h.y) * Math.sin(a))); if (Math.hypot(q.x - h.x - Math.cos(a) * t, q.y - h.y - Math.sin(a) * t) < 34 + MOBS[q.k].r) { hurtMob(g, q, (34 + 14 * L) * F * K, pi, { kx: -Math.sin(a) * (((q.y - h.y) * Math.cos(a) - (q.x - h.x) * Math.sin(a)) >= 0 ? 1 : -1) + Math.cos(a) * .6, ky: Math.cos(a) * (((q.y - h.y) * Math.cos(a) - (q.x - h.x) * Math.sin(a)) >= 0 ? 1 : -1) + Math.sin(a) * .6, k: 360, h: hi }); if (!MOBS[q.k].solide) q.stun = Math.max(q.stun, .5); } }
       h.dash = .3; h.x = x2; h.y = y2; break; }
     case 'cloche': r = 105 + 6 * L; for (const m of mobsIn(g, h.x, h.y, r)) { hurtMob(g, m, (14 + 7 * L) * F * K, pi, { h: hi }); m.stun = Math.max(m.stun, (1.3 + .2 * L) * (ok ? 1.5 : 1) * (MOBS[m.k].boss ? .3 : 1)); } break;
     case 'rage': r = 84 + 5 * L; zone(g, { k: 'rage', x: h.x, y: h.y, r, dur: 1.25, every: .4, dmg: (17 + 7 * L) * F * K, p: pi, h: hi }); break;
@@ -246,9 +250,9 @@ export function cast(g: Game, pi: number, hi: number, s: SkillState, ok: boolean
     case 'cri': for (const f of friends()) f.haste = (4 + .6 * L) * (ok ? 1.5 : 1); r = 140; for (const m of mobsIn(g, h.x, h.y, 140)) { m.kx += (m.x - h.x) * 2.4; m.ky += (m.y - h.y) * 2.4; m.slow = Math.max(m.slow, 2); } break;
     case 'tir': { const m = near[0]; if (m) { const a = Math.atan2(m.y - h.y, m.x - h.x); x2 = m.x; y2 = m.y; shoot(g, pi, hi, 'fleche', a, 560, .75, (38 + 17 * L) * F * K, { pierce: 99, big: true, crit: ok }); } break; }
     case 'pluie': { const m = densest(g, h, 270, 80); if (m) { x2 = m.x; y2 = m.y; } r = 78 + 5 * L; zone(g, { k: 'pluie', x: x2, y: y2, r, dur: 2.6, every: .42, dmg: (9 + 4.5 * L) * F * K, p: pi, h: hi }); break; }
-    case 'filet': { const m = densest(g, h, 240, 85); if (m) { x2 = m.x; y2 = m.y; } r = 84 + 5 * L; for (const q of mobsIn(g, x2, y2, r)) { hurtMob(g, q, (12 + 7 * L) * F * K, pi, { h: hi }); q.stun = Math.max(q.stun, (1.8 + .25 * L) * (ok ? 1.4 : 1) * (MOBS[q.k].boss ? .3 : 1)); } break; }
+    case 'filet': { const m = densest(g, h, 240, 85); if (m) { x2 = m.x; y2 = m.y; } r = 84 + 5 * L; for (const q of mobsIn(g, x2, y2, r)) { hurtMob(g, q, (12 + 7 * L) * F * K, pi, { h: hi }); fige(g, q, (1.8 + .25 * L) * (ok ? 1.4 : 1)); } break; }
     case 'feu': { const m = densest(g, h, 270, 75); if (m) { x2 = m.x; y2 = m.y; const a = Math.atan2(m.y - h.y, m.x - h.x); shoot(g, pi, hi, 'boule', a, 330, Math.min(.95, dist(h, m) / 330 + .1), (36 + 16 * L) * F * K, { boom: 72 + 5 * L, big: true, crit: ok }); } break; }
-    case 'gel': r = 125 + 8 * L; for (const m of mobsIn(g, h.x, h.y, r)) { hurtMob(g, m, (15 + 8 * L) * F * K, pi, { h: hi }); m.stun = Math.max(m.stun, (.9 + .15 * L) * (ok ? 1.4 : 1) * (MOBS[m.k].boss ? .3 : 1)); m.slow = Math.max(m.slow, 3.2); } break;
+    case 'gel': r = 125 + 8 * L; for (const m of mobsIn(g, h.x, h.y, r)) { hurtMob(g, m, (15 + 8 * L) * F * K, pi, { h: hi }); fige(g, m, (.9 + .15 * L) * (ok ? 1.4 : 1)); m.slow = Math.max(m.slow, 3.2); } break;
     case 'foudre': { const big = mobsIn(g, h.x, h.y, 300).sort((a, b) => b.hp - a.hp)[0]; if (big) { x2 = big.x; y2 = big.y; const pts = [h.x, h.y - 60, big.x, big.y]; let v = (58 + 26 * L) * F * K, c = big; const seen = new Set([big.id]); hurtMob(g, big, v, pi, { crit: true, h: hi }); for (let i = 0; i < 1 + L; i++) { const n = mobsIn(g, c.x, c.y, 130).filter((m) => !seen.has(m.id)).sort((a, b) => d2(a, c) - d2(b, c))[0]; if (!n) break; seen.add(n.id); v *= .7; pts.push(n.x, n.y); hurtMob(g, n, v, pi, { h: hi }); c = n; } g.ev.push({ e: 'zap', pts: pts.map(Math.round) }); } break; }
     case 'the': for (const f of friends()) healHero(g, f, (20 + 10 * L) * H + f.max * .05); r = 90; break;
     case 'benediction': for (const f of friends()) f.bless = (5 + .7 * L) * (ok ? 1.5 : 1); r = 90; break;
@@ -292,7 +296,7 @@ function director(g: Game): void {
     if (near < cap * 1.15) {
       const list = unlocked(g); let r = rand(g) * list.reduce((a, d) => a + d.poids, 0), k = list[0];
       for (const d of list) { r -= d.poids; if (r <= 0) { k = d; break; } }
-      const a = ahead(g, p), el = T > 80 && k.id !== 'poule' && rand(g) < .025 + min * .005, n = el ? 1 : k.groupe ?? 1;
+      const a = ahead(g, p), el = T > 80 && k.id !== 'poule' && !k.solide && rand(g) < .025 + min * .005, n = el ? 1 : k.groupe ?? 1;
       for (let i = 0; i < n; i++) { const q = spawnPos(g, p, a + i * .09); addMob(g, k.id, q.x, q.y, el); }
     }
   }
@@ -304,7 +308,7 @@ function director(g: Game): void {
     else { const p = pick(g, act), k = pick(g, list), q = spawnPos(g, p, ahead(g, p)); addMob(g, k, q.x, q.y); g.ev.push({ e: 't', t: ANNONCES[k] ?? MOBS[k].nom, s: 'info' }); g.semi = Math.max(15, 48 - min * 2.6) / Math.sqrt(act.length); }
   }
   if (g.t >= g.wave) { // vague : une fois en cercle, une fois en mur devant l'équipe
-    g.wave = g.t + 66; const list = unlocked(g).filter((d) => !d.coup), k = pick(g, list).id, n = Math.min(24, Math.round(8 + min * 1.2)), wall = rand(g) < .5;
+    g.wave = g.t + 66; const list = unlocked(g).filter((d) => !d.coup && !d.solide), k = pick(g, list).id, n = Math.min(24, Math.round(8 + min * 1.2)), wall = rand(g) < .5;
     for (const p of act) for (let i = 0; i < n; i++) { const q = wall ? spawnPos(g, p, Math.atan2(p.dy, p.dx) + (i / (n - 1) - .5) * 2.3, 440 + (i % 2) * 40) : spawnPos(g, p, i / n * 6.283, 400); addMob(g, k, q.x, q.y); }
     g.ev.push({ e: 't', t: ANNONCES[k] ?? 'Ils sont nombreux !', s: 'info' });
   }
@@ -333,6 +337,7 @@ function moveMob(g: Game, m: Mob, w: World): void {
   const d = MOBS[m.k];
   if (m.born > 0) { m.born -= DT; return; }
   m.hit -= DT; m.swing -= DT; m.vuln -= DT; m.slow -= DT;
+  if (d.solide) m.kx = m.ky = m.slow = 0;
   if (m.dort) return; const f = Math.exp(-6 * DT); m.x += m.kx * DT; m.y += m.ky * DT; m.kx *= f; m.ky *= f;
   if (m.stun > 0) { m.stun -= DT; if (m.st && !d.boss) calm(g, m); if (!d.boss || !m.st) { bounds(m, w, d.r * .6, d.boss); return; } }
   const ia = IA[m.k]; if (ia && ia(g, m, w) !== false) return;
@@ -508,7 +513,7 @@ function heroStep(g: Game, pi: number, hi: number, h: Hero, p: Party, ux: number
   h.orb -= DT;
   if (h.orb <= 0) {
     h.orb = .22; const F = 1 + h.m.force * .5 + age(g) / 900;
-    for (const id of ['gobelin', 'cranes', 'theieres', 'ecus'] as const) { const l = h.pa[id]; if (!l) continue; const n = orbCount(id, l); for (let i = 0; i < n; i++) { const o = orbPos(h, id, i, n, g.t); for (const m of mobsIn(g, o.x, o.y, 12)) hurtMob(g, m, (id === 'gobelin' ? 7 : id === 'ecus' ? 2.5 : 4) * (1 + l * .4) * F, pi, { quiet: true, h: hi, kx: m.x - h.x, ky: m.y - h.y, k: id === 'ecus' ? 120 : 30 }); } }
+    for (const id of ['gobelin', 'cranes', 'theieres', 'ecus'] as const) { const l = h.pa[id]; if (!l) continue; const n = orbCount(id, l); for (let i = 0; i < n; i++) { const o = orbPos(h, id, i, n, g.t); for (const m of mobsIn(g, o.x, o.y, 12)) hurtMob(g, m, (id === 'gobelin' ? 7 : id === 'ecus' ? 2.5 : 4) * (1 + l * .4) * F, pi, { quiet: true, h: hi, kx: m.x - h.x, ky: m.y - h.y, k: id === 'ecus' ? 120 : id === 'cranes' ? 80 : 30 }); } }
   }
   h.sk.forEach((s) => {
     if (s.cd > 0) { s.cd -= DT; return; }
@@ -518,8 +523,8 @@ function heroStep(g: Game, pi: number, hi: number, h: Hero, p: Party, ux: number
 }
 export const orbCount = (id: string, l: number) => id === 'gobelin' ? (l >= 4 ? 2 : 1) : id === 'cranes' ? 2 + Math.floor(l / 2) : 1 + Math.ceil(l / 2);
 export function orbPos(h: { x: number; y: number }, id: string, i: number, n: number, t: number): { x: number; y: number; front: boolean } {
-  const a = t * (id === 'gobelin' ? 2.3 : 1.9) + i / n * 6.283, r = id === 'gobelin' ? 52 : 46;
-  return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * .5, front: Math.sin(a) >= 0 };
+  const a = t * (id === 'gobelin' ? 2.3 : 1.9) + i / n * 6.283, r = id === 'gobelin' ? 52 : id === 'cranes' ? 70 : 46;
+  return { x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * (id === 'cranes' ? .62 : .5), front: Math.sin(a) >= 0 };
 }
 
 // ---------- un pas de jeu
