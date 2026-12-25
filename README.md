@@ -45,3 +45,5 @@ npm run admin -- UnPseudo
 Code, dessins et textes : tous droits réservés. Le dépôt est public pour être lu, pas pour être réutilisé sans accord.
 
 Polices sous licence SIL Open Font License : Alegreya, Grenze Gotisch, Uncial Antiqua.
+
+Musiques : « Thatched Villagers », « Crunk Knight » et « Unholy Knight », de Kevin MacLeod ([incompetech.com](https://incompetech.com)), sous licence [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Volume ajusté et fichiers recompressés. La musique de combat et les bruitages sont fabriqués par le jeu.

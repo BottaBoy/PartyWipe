@@ -1,7 +1,7 @@
 // Liaison avec le serveur : requêtes et temps réel, avec reconnexion automatique.
 import type { HeroId, PlayerSetup, Result, Snap } from '@pw/engine';
 export interface OwnItem { id: number; tpl: string; r: number; hero?: HeroId | null }
-export interface Settings { side?: 'droite' | 'gauche'; mode?: 'pause' | 'dynamique'; music?: boolean; sfx?: boolean; volume?: number; calm?: boolean; team?: HeroId[]; seen?: boolean }
+export interface Settings { side?: 'droite' | 'gauche'; mode?: 'pause' | 'dynamique'; move?: 'clavier' | 'souris'; music?: boolean; sfx?: boolean; volume?: number; calm?: boolean; team?: HeroId[]; seen?: boolean }
 export interface Me { id: number; name: string; admin: boolean; gold: number; slots: number; nextSlot: number | null; settings: Settings; best: number; runs: number; kills: number; bosses: number; heroes: Partial<Record<HeroId, { pv: number; force: number; cadence: number; spent: number }>>; items: OwnItem[]; trades: number }
 export interface Seat { id: number; name: string; on: boolean; ready: boolean; team: HeroId[]; host: boolean; where: 'salon' | 'partie' }
 export interface Room { code: string; play: boolean; inside: boolean; chat: { n: string; m: string }[]; seats: Seat[] }

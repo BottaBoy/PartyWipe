@@ -15,6 +15,10 @@ export function h<T extends HTMLElement = HTMLElement>(sel: string, attrs?: Attr
 }
 export const art = (svg: string, cls = '') => h(`span${cls ? `.${cls}` : ''}`, { html: svg, 'aria-hidden': 'true' });
 export const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+// une souris est là : l'appareil le dit, ou on l'a vue bouger
+let souris = matchMedia('(any-hover: hover) and (any-pointer: fine)').matches; const vue = (e: PointerEvent) => { if (e.pointerType === 'mouse') { souris = true; removeEventListener('pointermove', vue, true); } }; if (!souris) addEventListener('pointermove', vue, true);
+/** Vrai si l'appareil a une souris : le réglage « suivre la souris » n'a de sens que là */
+export const hasMouse = () => souris;
 let box: HTMLElement | null = null;
 export function toast(msg: string, bad = false): void {
   box ??= document.body.appendChild(h('div.toasts', { role: 'status', 'aria-live': 'polite' })); const t = h(`div.toast${bad ? '.bad' : ''}`, null, msg); box.append(t);

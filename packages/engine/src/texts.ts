@@ -7,6 +7,12 @@ const CAUSES: Record<Killer, string[]> = {
   escargot: ['un escargot. Un seul.', 'rattrapés par un escargot. En ligne droite.', '{h} a défié un escargot à la course. Et a perdu.', 'l’escargot avait pris de l’élan depuis mardi.', '{h} a dit « ce n’est qu’un escargot ».'],
   gelee: ['{h} a voulu goûter la gelée. La gelée aussi.', 'une gelée au citron, servie sans prévenir.', '{h} a cherché la cuillère trop longtemps.', 'digestion en cours, prière de patienter.'],
   lapin: ['{h} a insulté un lapin.', 'un lapin. Avec une épée. Personne n’avait lu la marge.', '{h} a demandé « où est ta carotte ? ».', 'les lapins étaient plus nombreux au deuxième refrain.', '{h} a voulu caresser les oreilles.'],
+  poule: ['une poule était en retard. {h} était sur le chemin.', '{h} a traversé devant une poule.', 'renversés par une poule. Elle n’a pas laissé de mot.', '{h} a demandé l’heure à la poule. C’était maladroit.'],
+  belier: ['{h} portait du rouge devant un bélier.', 'le bélier a frappé avant d’entrer.', '{h} a compté le mouton. Le mouton comptait aussi.', 'c’était un bélier de siège. {h} était assis dessus.'],
+  gargouille: ['{h} a regardé une gargouille dans la bouche.', 'la gargouille n’avait pas dormi depuis 1163.', '{h} a cru que c’était un vitrail.', 'la gargouille crache d’habitude de l’eau. D’habitude.'],
+  geleeroyale: ['{h} a confondu gelée royale et petit déjeuner.', 'la gelée royale est très bonne pour la santé. La sienne.', '{h} a demandé des tartines à la gelée royale.'],
+  troll: ['{h} n’avait pas la monnaie pour le troll.', 'le troll de péage ne prend plus les cartes au trésor.', '{h} a voulu passer par la file réservée aux dragons.', 'le troll a rendu la monnaie. Avec le gourdin.'],
+  noir: ['le chevalier noir a dit que ce n’était qu’une égratignure. Pas {h}.', '{h} a demandé au chevalier noir s’il venait en paix. Non.', 'le chevalier noir ne recule jamais. {h} aurait dû.'],
   squelette: ['{h} a pris un os. Puis tous les autres.', 'un désaccord de fond avec un squelette. Il n’avait que la forme.', '{h} est tombé sur un os.', 'le squelette n’avait rien dans le ventre, mais beaucoup dans les mains.'],
   gobelin: ['un gobelin a vendu l’équipe au poids.', '{h} a prêté son épée à un gobelin. Il l’a rendue très vite.', 'le gobelin voulait juste vos chaussures. Et le reste.', '{h} a négocié avec un gobelin.'],
   coffre: ['{h} a ouvert le coffre. Il avait des jambes.', 'le coffre était plein. De dents.', '{h} n’a pas frappé avant d’entrer dans le coffre.', 'c’était marqué « ne pas ouvrir ». {h} ne sait pas lire.'],
@@ -32,7 +38,12 @@ export const CONSEILS = [
   'Les sources soignent toute l’équipe. Ne pas demander qui s’y est lavé.',
   'L’or mis dans un héros se reprend en entier à la taverne. Le héros fait semblant de ne pas être vexé.',
   'Un lapin seul est mignon. Il n’est jamais seul.',
+  'Un bélier prévient avant de charger. C’est la seule politesse qu’on lui connaît.',
+  'Assommer un bélier arrête sa charge. Assommer une gargouille arrête sa journée.',
+  'Fuir tout droit, c’est courir vers les suivants.',
+  'Un bagarreur trop blessé se replie derrière les autres. Il appelle ça une stratégie.',
+  'Le troll de péage accepte l’or, les bijoux et les genoux.',
   'Mortimer range ses squelettes par taille. Ne touchez à rien.',
   'Le bord de la page est le bord du monde. Le moine n’avait plus de parchemin.',
 ];
-export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !' };
+export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !' };

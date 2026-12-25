@@ -10,10 +10,10 @@ export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; 
 export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine';
 
 export const HEROES: Record<HeroId, HeroDef> = {
-  chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 44, armure: 4, attire: 2.1, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'] },
+  chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'] },
   archere: { id: 'archere', nom: 'Fléchette', classe: 'Archère', role: 'tireur', roleNom: 'Tire de loin', mot: 'Vise le genou, touche l’épaule', histoire: 'N’a jamais raté une vache dans un couloir. On lui a repris la vache.', pv: 105, force: 13, cadence: .72, portee: 235, armure: 0, attire: .9, shot: 'fleche', skills: ['tir', 'pluie', 'filet'], visibles: ['couronne', 'fleches', 'ronces', 'gobelin'] },
   mage: { id: 'mage', nom: 'Pyrus', classe: 'Mage', role: 'tireur', roleNom: 'Brûle des groupes', mot: 'A déjà brûlé trois tavernes', histoire: 'La quatrième taverne lui fait payer d’avance.', pv: 90, force: 17, cadence: 1.25, portee: 205, armure: 0, attire: .9, shot: 'flamme', skills: ['feu', 'gel', 'foudre'], visibles: ['chapeau', 'baton', 'braises', 'cranes'] },
-  berserk: { id: 'berserk', nom: 'Gudrun la Calme', classe: 'Berserk', role: 'melee', roleNom: 'Frappe fort de près', mot: 'N’est pas calme', histoire: 'A suivi un stage de méditation. Le stage est fermé.', pv: 165, force: 25, cadence: .95, portee: 50, armure: 1, attire: 1.2, skills: ['rage', 'saut', 'cri'], visibles: ['chapeau', 'hache', 'braises', 'gobelin'] },
+  berserk: { id: 'berserk', nom: 'Gudrun la Calme', classe: 'Berserk', role: 'melee', roleNom: 'Frappe fort de près', mot: 'N’est pas calme', histoire: 'A suivi un stage de méditation. Le stage est fermé.', pv: 175, force: 25, cadence: .95, portee: 70, armure: 2, attire: 1.1, skills: ['rage', 'saut', 'cri'], visibles: ['chapeau', 'hache', 'braises', 'gobelin'] },
   pretre: { id: 'pretre', nom: 'Frère Tisane', classe: 'Prêtre', role: 'soutien', roleNom: 'Soigne l’équipe', mot: 'Soigne tout à la camomille', histoire: 'Le roi avait une jambe cassée. Maintenant il a une jambe cassée et il dort bien.', pv: 120, force: 9, cadence: 1.15, portee: 180, armure: 0, attire: .8, shot: 'goutte', skills: ['the', 'benediction', 'ebouillante'], visibles: ['aureole', 'theiere', 'vapeur', 'theieres'] },
   necro: { id: 'necro', nom: 'Mortimer', classe: 'Nécromancien', role: 'soutien', roleNom: 'Lève des squelettes', mot: 'Parle surtout à des squelettes', histoire: 'Les squelettes ne répondent pas. C’est ce qu’il aime chez eux.', pv: 100, force: 12, cadence: 1.1, portee: 195, armure: 0, attire: .8, shot: 'crane', skills: ['releve', 'malediction', 'drain'], visibles: ['aureole', 'cranegeant', 'brume', 'cranes'] },
 };
@@ -80,20 +80,30 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
 export const STATS: PassiveId[] = ['os', 'biceps', 'cafe', 'oeil', 'cotte'];
 export const EQUIPE: PassiveId[] = ['bottes', 'aimant', 'reveil'];
 
-export type MobId = 'escargot' | 'gelee' | 'lapin' | 'squelette' | 'gobelin' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon';
-export interface MobDef { id: MobId; nom: string; pv: number; degats: number; vitesse: number; portee: number; cadence: number; r: number; xp: number; or: number; depuis: number; poids: number; boss?: boolean; armure?: number; shot?: ShotKind; taille: number }
+export type MobId = 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon';
+/** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat */
+export type Coup = 'charge' | 'laser' | 'choc' | 'crachat';
+export interface MobDef { id: MobId; nom: string; pv: number; degats: number; vitesse: number; portee: number; cadence: number; r: number; xp: number; or: number; depuis: number; poids: number; boss?: boolean; semi?: boolean; coup?: Coup; groupe?: number; armure?: number; shot?: ShotKind; taille: number }
 export const MOBS: Record<MobId, MobDef> = {
-  escargot: { id: 'escargot', nom: 'Escargot de combat', pv: 52, degats: 11, vitesse: 40, portee: 26, cadence: 1.3, r: 17, xp: 2, or: .32, depuis: 0, poids: 10, armure: 2, taille: .5 },
-  gelee: { id: 'gelee', nom: 'Gelée au citron', pv: 34, degats: 7, vitesse: 54, portee: 24, cadence: 1.1, r: 15, xp: 1, or: .25, depuis: 0, poids: 9, taille: .48 },
-  lapin: { id: 'lapin', nom: 'Lapin armé', pv: 28, degats: 9, vitesse: 92, portee: 26, cadence: .9, r: 13, xp: 2, or: .3, depuis: 50, poids: 11, taille: .5 },
-  squelette: { id: 'squelette', nom: 'Squelette', pv: 40, degats: 10, vitesse: 58, portee: 165, cadence: 2.3, r: 14, xp: 3, or: .35, depuis: 130, poids: 8, shot: 'os', taille: .5 },
-  gobelin: { id: 'gobelin', nom: 'Gobelin', pv: 58, degats: 13, vitesse: 76, portee: 27, cadence: 1, r: 14, xp: 3, or: .55, depuis: 210, poids: 8, taille: .5 },
-  coffre: { id: 'coffre', nom: 'Coffre à jambes', pv: 210, degats: 24, vitesse: 82, portee: 32, cadence: 1.1, r: 19, xp: 12, or: 1, depuis: 1e9, poids: 0, armure: 3, taille: .56 },
+  escargot: { id: 'escargot', nom: 'Escargot de combat', pv: 52, degats: 14, vitesse: 46, portee: 26, cadence: 1.3, r: 17, xp: 2, or: .22, depuis: 0, poids: 10, armure: 2, taille: .5 },
+  gelee: { id: 'gelee', nom: 'Gelée au citron', pv: 34, degats: 9, vitesse: 64, portee: 24, cadence: 1.1, r: 15, xp: 1, or: .17, depuis: 0, poids: 10, taille: .48 },
+  lapin: { id: 'lapin', nom: 'Lapin armé', pv: 28, degats: 11, vitesse: 98, portee: 26, cadence: .9, r: 13, xp: 2, or: .2, depuis: 40, poids: 10, groupe: 2, taille: .5 },
+  poule: { id: 'poule', nom: 'Poule en retard', pv: 11, degats: 5, vitesse: 182, portee: 22, cadence: 1, r: 11, xp: 1, or: .12, depuis: 70, poids: 5, groupe: 4, taille: .46 },
+  belier: { id: 'belier', nom: 'Bélier de siège', pv: 72, degats: 22, vitesse: 66, portee: 28, cadence: 1.3, r: 17, xp: 4, or: .35, depuis: 95, poids: 5, coup: 'charge', taille: .54 },
+  squelette: { id: 'squelette', nom: 'Squelette', pv: 40, degats: 13, vitesse: 62, portee: 165, cadence: 2.3, r: 14, xp: 3, or: .25, depuis: 130, poids: 7, shot: 'os', taille: .5 },
+  gargouille: { id: 'gargouille', nom: 'Gargouille mal lunée', pv: 60, degats: 26, vitesse: 56, portee: 230, cadence: 3.4, r: 16, xp: 5, or: .4, depuis: 160, poids: 4, coup: 'laser', taille: .54 },
+  gobelin: { id: 'gobelin', nom: 'Gobelin', pv: 58, degats: 16, vitesse: 84, portee: 27, cadence: 1, r: 14, xp: 3, or: .4, depuis: 200, poids: 8, taille: .5 },
+  geleeroyale: { id: 'geleeroyale', nom: 'Gelée royale', pv: 330, degats: 20, vitesse: 50, portee: 38, cadence: 1.2, r: 28, xp: 14, or: 1, depuis: 100, poids: 0, semi: true, coup: 'crachat', taille: .86 },
+  troll: { id: 'troll', nom: 'Troll de péage', pv: 400, degats: 34, vitesse: 54, portee: 44, cadence: 1.5, r: 27, xp: 16, or: 1, depuis: 150, poids: 0, semi: true, coup: 'choc', taille: .82 },
+  noir: { id: 'noir', nom: 'Chevalier noir', pv: 380, degats: 30, vitesse: 78, portee: 44, cadence: 1.2, r: 22, xp: 18, or: 1, depuis: 260, poids: 0, armure: 4, semi: true, coup: 'charge', taille: .76 },
+  coffre: { id: 'coffre', nom: 'Coffre à jambes', pv: 210, degats: 28, vitesse: 86, portee: 32, cadence: 1.1, r: 19, xp: 12, or: 1, depuis: 1e9, poids: 0, armure: 3, taille: .56 },
   roiescargot: { id: 'roiescargot', nom: 'Le Roi Escargot', pv: 1150, degats: 24, vitesse: 46, portee: 52, cadence: 1.4, r: 42, xp: 40, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, taille: 1.25 },
   roilapin: { id: 'roilapin', nom: 'Sa Majesté Lapin', pv: 1050, degats: 26, vitesse: 88, portee: 46, cadence: 1.1, r: 34, xp: 40, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, taille: 1.15 },
   dragon: { id: 'dragon', nom: 'Le Dragon', pv: 1500, degats: 32, vitesse: 58, portee: 70, cadence: 1.5, r: 48, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 5, boss: true, taille: 1.05 },
 };
 export const BOSSES: MobId[] = ['roiescargot', 'roilapin', 'dragon'];
+/** Plus gros et plus rares : ils arrivent seuls, un à la fois au début */
+export const SEMIS: MobId[] = ['geleeroyale', 'troll', 'noir'];
 export const BOSS_EVERY = 210;
 
 export type Rarity = 0 | 1 | 2;
@@ -143,4 +153,4 @@ export const spentOn = (lvls: Record<Track, number>) => (Object.keys(TRACKS) as 
 /** Prix de la 3e, 4e, 5e et 6e place */
 export const SLOT_COST = [0, 0, 120, 450, 1200, 2800];
 export const ITEM_SLOTS = 3, CHEST_PITY = 4;
-export const xpNeed = (lvl: number) => Math.round(6 + lvl * 4.2 + lvl * lvl * .32);
+export const xpNeed = (lvl: number) => Math.round(15 + lvl * 5.5 + lvl * lvl * .27);

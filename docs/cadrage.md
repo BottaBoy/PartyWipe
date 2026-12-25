@@ -4,12 +4,12 @@
 
 ## Décidé
 - **Nom** : Party Wipe. Il s'affiche à la place de « Game over ».
-- **Genre** : survie automatique à la Vampire Survivors, mais avec une équipe d'aventuriers et peu d'ennemis, lisibles (10 à 25 à l'écran).
+- **Genre** : survie automatique à la Vampire Survivors, mais avec une équipe d'aventuriers et des ennemis lisibles (10 au début, 25 à 45 en fin de partie).
 - **Ton** : donjon et dragons cartoon et drôle, parodie de jeu de rôle, tout public. Héros nommés, avec un défaut comique.
 - **Partie** : 10 à 20 min, 30 min pour les très bonnes. Pas de victoire : la difficulté monte jusqu'à la défaite. Les boss donnent les grosses récompenses.
 - **Carte** : ouverte, générée à chaque partie, avec des lieux à explorer et une salle de boss. Les donjons peuvent se ressembler.
 - **Équipe** : 6 héros au maximum. On commence à 2, les places s'achètent. L'équipe attaque en marchant, sans choix de cible ni esquive.
-- **Placement** : groupe élastique (tank vers la menace, mêlée qui bondit et revient, tireurs et soutiens derrière). À juger en jeu.
+- **Placement** : groupe élastique (bagarreurs devant et côte à côte, tireurs et soutiens derrière), avec assez d'écart pour voir chaque héros. Un bagarreur frappe à bout de bras, recule si le monstre approche, et se replie derrière les autres sous 32 % de vie, le temps de remonter à 60 %.
 - **Attaques actives** : 3 au plus par héros. Un panneau, une ligne par héros (symbole + un minuteur par attaque). Réussir le timing donne un bonus ; rater ne coûte rien.
 - **Passifs** : certains se voient sur le héros (aura, couronne, arme plus grande, petit compagnon qui tourne autour).
 - **Expérience** : niveau d'équipe. Améliorations aléatoires pour l'équipe ou pour un héros. Remis à zéro à chaque partie.
@@ -42,8 +42,20 @@
 - Le menu de niveau restait affiché après le choix d'une carte, et la partie continuait derrière. `npm run essai` contrôle maintenant ce parcours avec de vrais clics.
 - Boutons de l'écran de fin toujours visibles, écran de fin plus compact sur PC.
 
+## Livré : V1.1.0 (25/12/2026), retours de la première vraie partie
+- **Danger** : monstres plus nombreux et plus forts, coups moins amortis par l'armure et la Garde, héros qui repoussent moins. Rester dans la mêlée sans bouger : environ 45 s de survie, contre 2 min 30 avant.
+- **Encerclement** : les monstres arrivent surtout devant l'équipe qui avance (55 % puis 88 % des arrivées), et ceux qu'on sème reviennent par-devant.
+- **Nouveaux monstres** : Poule en retard (très rapide, fragile), Bélier de siège (charge annoncée), Gargouille mal lunée (rayon annoncé). Trois costauds rares : Gelée royale, Troll de péage, Chevalier noir. Assommer un monstre annule son coup annoncé.
+- **Expérience** : niveau 5 vers 2 min 10 pour un débutant, contre 1 min 40 avant.
+- **Boss** : à plusieurs, il change d'équipe visée après chaque coup spécial, gêne les autres en même temps, et frappe tous ceux qui sont autour de lui.
+- **Coffres** : héros neuf (4 coffres au plus tant qu'il en manque), sinon bourse, grimoire, festin, objet, ou un héros déjà connu (15 %).
+- **Affichage** : points de vie en chiffres sous mes héros et sur leurs icônes ; santé des équipes alliées en petit à côté.
+- **Souris** : réglage « Suivre la souris » sur ordinateur.
+- **Musiques** : Thatched Villagers (menus et taverne), musique de combat d'origine, Crunk Knight (boss). Unholy Knight est gardée dans `docs/musique` pour des boss spéciaux.
+- Durées au robot : 7 min débutant, 8 min à 3 héros un peu améliorés, 10 min à 4 héros, 15 min à 6 héros améliorés.
+
 ## À juger en jeu
-Placement élastique des héros, force du bonus de timing, sons et musique, fluidité sur téléphone, durée des parties.
+Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de timing, fluidité sur téléphone, parties à plusieurs.
 
 ## Plus tard
 Les 5 autres héros (paladin, voleur, druide, artificier, arcaniste), nouvelles régions et nouveaux boss, héros épiques, e-mail pour le mot de passe oublié.

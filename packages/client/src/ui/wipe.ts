@@ -4,7 +4,7 @@ import * as A from '../art/art';
 import { art, clock, h } from './dom';
 const POS = [[84, 196, -82], [268, 192, 84], [176, 214, -88], [104, 262, -93], [262, 258, 97], [182, 278, 86]];
 export function wipePage(all: Result[], me: string, best: number, o: { tavern: () => void; again: () => void; more: string }): HTMLElement {
-  const r = all.find((x) => x.id === me) ?? all[0], k = (r.killer in MOBS ? r.killer : r.killer === 'zone' ? 'dragon' : 'escargot') as MobId, big = { dragon: .92, roiescargot: 1.5, roilapin: 1.25, escargot: 1.5, gelee: 1.7, lapin: 1.3, squelette: 1.4, gobelin: 1.5, coffre: 1.25 }[k];
+  const r = all.find((x) => x.id === me) ?? all[0], k = (r.killer in MOBS ? r.killer : r.killer === 'zone' ? 'dragon' : 'escargot') as MobId, big = { dragon: .92, roiescargot: 1.5, roilapin: 1.25, escargot: 1.5, gelee: 1.7, lapin: 1.3, squelette: 1.4, gobelin: 1.5, coffre: 1.25, poule: 1.5, belier: 1.4, gargouille: 1.4, troll: 1.3, geleeroyale: 1.6, noir: 1.45 }[k];
   const heap = r.team.map((id, i) => { const [x, y, a] = POS[i]; return `<g transform="translate(${x} ${y}) rotate(${a}) scale(.66)">${A.border(A.heroBody(id), 'moi')}</g>`; }).join('');
   const hill = `<path d="M-20,170C40,142 90,154 140,142C200,130 270,152 370,138V330H-20Z" fill="#B9C27C" stroke="${A.K}" stroke-width="3.200"/>`;
   const scene = h('div.wscene', { 'aria-hidden': 'true', html: `<svg viewBox="0 0 350 300"><g>${hill}</g><g class="bob" ><g transform="translate(175 158) scale(${big})">${A.border(A.mobBody(k), 'ennemi', .8)}</g></g>${heap}</svg>` });

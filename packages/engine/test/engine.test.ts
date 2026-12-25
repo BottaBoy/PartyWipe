@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, HERO_IDS, SKILLS, HEROES, PASSIVES, RESPAWN, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, worldOf, SWEET, addMob, vote, abandon, xpNeed, type Game, type PlayerSetup, type HeroId } from '../src';
+import { BASE_HEROES, HERO_IDS, SKILLS, HEROES, PASSIVES, RESPAWN, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, worldOf, SWEET, addMob, vote, abandon, xpNeed, MOBS, SEMIS, openChest, type MobId, type Game, type PlayerSetup, type HeroId } from '../src';
 
 const setup = (id: string, heroes: HeroId[] = ['chevalier', 'archere']): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s * 30 && !g.over; i++) { f?.(); step(g); } };
@@ -61,3 +61,60 @@ describe('partie', () => {
   it('abandonner garde l’or', () => { const g = newGame(2, [setup('a')]); g.players[0].gold = 33; abandon(g); expect(results(g)[0].gold).toBe(33); });
 });
 
+
+/** Une équipe seule sur le terrain : aucun monstre n'arrive, le temps passe */
+const calme = (n = 1, heroes: HeroId[] = ['chevalier', 'archere']) => { const g = newGame(33, Array.from({ length: n }, (_, i) => setup('abcdef'[i], heroes))); g.spawn = g.wave = g.bossT = g.semi = 1e9; return g; };
+const pose = (g: Game, k: MobId, dx: number, dy = 0, pi = 0) => { const m = addMob(g, k, g.players[pi].x + dx, g.players[pi].y + dy); m.born = 0; m.stT = 0; m.hp = m.max = 1e6; return m; };
+describe('danger', () => {
+  it('rester au milieu des monstres sans bouger tue vite', () => {
+    const T = [1, 2, 3].map((s) => { const g = newGame(s, [setup('a')]), p = g.players[0]; run(g, 240, () => { if (p.cards) choose(g, 'a', 0); const m = [...g.mobs].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (m) setInput(g, 'a', (m.x - p.x) / 60, (m.y - p.y) / 60); }); return g.t; });
+    expect(T.sort((a, b) => a - b)[1]).toBeLessThan(110);
+  });
+  it('les monstres arrivent surtout devant une équipe qui avance, et on ne les sème pas', () => {
+    const g = newGame(8, [setup('a')]), p = g.players[0]; let front = 0, all = 0; const seen = new Set<number>();
+    run(g, 40, () => { for (const h of p.heroes) h.hp = h.max; if (p.cards) choose(g, 'a', 0); setInput(g, 'a', p.x > 3600 ? -1 : p.x < 700 ? 1 : p.ix || 1, 0); for (const m of g.mobs) if (!seen.has(m.id) && !m.small) { seen.add(m.id); all++; if ((m.x - p.x) * p.dx > 0) front++; } });
+    expect(all).toBeGreaterThan(15); expect(front / all).toBeGreaterThan(.6); expect(g.mobs.filter((m) => Math.hypot(m.x - p.x, m.y - p.y) < 800).length).toBeGreaterThan(3);
+    const far = addMob(g, 'escargot', p.x > 2100 ? p.x - 1500 : p.x + 1500, p.y); far.hp = 1e6; step(g); expect(Math.hypot(far.x - p.x, far.y - p.y)).toBeLessThan(700);
+  });
+  it('charge, rayon et coup au sol : annoncés, évitables, puis ils font mal', () => {
+    for (const [k, d] of [['belier', 150], ['gargouille', 200], ['troll', 50], ['noir', 180]] as [MobId, number][]) for (const fuit of [false, true]) {
+      const g = calme(1, ['mage', 'archere']), p = g.players[0]; run(g, 1); const m = pose(g, k, d); m.atk = 1e9; step(g); expect(m.st, k).toBe('arme'); expect(g.zones.filter((z) => z.foe && z.mob === m.id), k).toHaveLength(1);
+      const vie = () => p.heroes.reduce((a, h) => a + h.hp, 0), v0 = vie(); run(g, .6); expect(vie(), `${k} ne blesse pas pendant l'annonce`).toBeGreaterThanOrEqual(v0 - 1);
+      if (fuit) { for (const h of p.heroes) { h.x += k === 'troll' ? -200 : 0; h.y += k === 'troll' ? 0 : 200; } p.x += k === 'troll' ? -200 : 0; p.y += k === 'troll' ? 0 : 200; }
+      const v1 = vie(); for (let i = 0; i < 60 && (m.st === 'arme' || m.st === 'roule'); i++) step(g);
+      if (fuit) expect(vie(), `${k} évité`).toBeGreaterThanOrEqual(v1 - 1); else expect(vie(), `${k} touche`).toBeLessThan(v1 - 10);
+    }
+  });
+  it('assommer un bélier annule sa charge, et la zone rouge disparaît', () => { const g = calme(); run(g, .5); const m = pose(g, 'belier', 150); step(g); expect(m.st).toBe('arme'); m.stun = .4; step(g); expect(m.st).toBe(''); expect(g.zones.some((z) => z.mob === m.id)).toBe(false); });
+  it('la poule est rapide et fragile, les costauds sont rares et arrivent un par un', () => {
+    expect(MOBS.poule.vitesse).toBeGreaterThan(150); expect(MOBS.poule.pv).toBeLessThan(15);
+    const g = newGame(4, [setup('a')]), p = g.players[0], ids = new Set<number>(); let max = 0; run(g, 230, () => { for (const h of p.heroes) h.hp = h.max; if (p.cards) choose(g, 'a', 0); const l = g.mobs.filter((m) => SEMIS.includes(m.k)); l.forEach((m) => ids.add(m.id)); max = Math.max(max, l.length); });
+    expect(ids.size).toBeGreaterThan(0); expect(ids.size).toBeLessThan(6); expect(max).toBe(1);
+  });
+  it('à plusieurs, un boss s’en prend tour à tour à toutes les équipes', () => {
+    for (const k of ['roiescargot', 'roilapin', 'dragon'] as const) {
+      const g = calme(3), hurt = [0, 0, 0], vise = new Set<number>(); g.players.forEach((p, i) => { p.x = 2100 + [0, 260, 130][i]; p.y = 2500 + [0, 0, 220][i]; for (const h of p.heroes) { h.x = p.x; h.y = p.y; } });
+      const m = pose(g, k, 130, 90); run(g, 40, () => { if (m.st === 'arme') vise.add(m.tp!); g.mobs = g.mobs.filter((q) => q === m); g.players.forEach((p, i) => p.heroes.forEach((h) => { hurt[i] += h.max - h.hp; h.hp = h.max; })); });
+      expect(vise.size, k).toBe(3); for (const v of hurt) expect(v, k).toBeGreaterThan(40);
+    }
+  });
+});
+describe('placement', () => {
+  it('les héros ne se recouvrent pas', () => {
+    const g = calme(1, ['chevalier', 'berserk', 'archere', 'mage', 'pretre', 'necro']), p = g.players[0]; run(g, 6, () => setInput(g, 'a', .6, .2)); setInput(g, 'a', 0, 0); run(g, 2);
+    p.heroes.forEach((a, i) => p.heroes.forEach((b, j) => { if (j > i) expect(Math.hypot(a.x - b.x, (a.y - b.y) * .8), `${a.id} et ${b.id}`).toBeGreaterThan(46); }));
+  });
+  it('la berserk frappe un monstre lent sans se faire toucher', () => { const g = calme(1, ['berserk', 'mage']), h = g.players[0].heroes[0]; g.players[0].heroes[1].atk = 1e9; run(g, 1); h.sk = []; const m = pose(g, 'escargot', 160); let bas = h.hp; run(g, 12, () => { bas = Math.min(bas, h.hp); }); expect(m.hp).toBeLessThan(1e6 - 100); expect(bas).toBeGreaterThan(h.max * .85); });
+  it('un bagarreur trop blessé se replie, souffle, puis revient', () => {
+    const g = calme(1, ['berserk', 'mage']), h = g.players[0].heroes[0]; run(g, 1); pose(g, 'escargot', 240); h.hp = h.max * .2; step(g); expect(h.repli).toBe(true); run(g, 14); expect(h.repli).toBe(false); expect(h.hp).toBeGreaterThan(h.max * .5);
+    const seul = calme(1, ['berserk']); seul.players[0].heroes[0].hp = 10; step(seul); expect(seul.players[0].heroes[0].repli).toBe(false);
+  });
+});
+describe('coffres', () => {
+  it('avec tous les héros, un coffre donne le plus souvent autre chose qu’un héros', () => {
+    const g = calme(1, ['chevalier']); g.players[0].owned = [...HERO_IDS]; const n: Record<string, number> = {}; for (let i = 0; i < 400; i++) { g.ev = []; openChest(g); for (const e of g.ev) if (e.e === 'coffre') n[e.quoi] = (n[e.quoi] ?? 0) + 1; }
+    expect(n.neuf ?? 0).toBe(0); expect(n.doublon / 400).toBeLessThan(.25); for (const k of ['doublon', 'or', 'exp', 'festin', 'objet']) expect(n[k], k).toBeGreaterThan(10);
+  });
+  it('sinon, un héros neuf arrive en quatre coffres au plus', () => { for (let s = 1; s < 20; s++) { const g = newGame(s, [setup('a')]); for (let i = 0; i < 4; i++) openChest(g); expect(g.players[0].fresh.length).toBeGreaterThan(0); } });
+});
+describe('affichage', () => { it('les points de vie de tous les joueurs sont dans l’instantané', () => { const g = calme(2); g.players[1].heroes[0].hp = 41.6; const s = snapshot(g, 'a', []); expect(s.pl[1].h[0].slice(7)).toEqual([42, g.players[1].heroes[0].max]); }); });

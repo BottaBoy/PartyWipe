@@ -1,7 +1,7 @@
 // D'où vient la partie : calculée ici (solo) ou reçue du serveur (à plusieurs). L'affichage ne voit pas la différence.
 import { DT, abandon, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type Game, type PlayerSetup, type Result, type Snap } from '@pw/engine';
 export interface View { a: Snap; b: Snap; k: number; off: { x: number; y: number }; cam: { x: number; y: number } }
-export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; close(): void }
+export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; save(): void; close(): void }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export class Local implements Source {
@@ -52,5 +52,6 @@ export class Net implements Source {
   reroll(): void { this.send({ t: 'reroll' }); }
   vote(id: number, v: 'b' | 'c' | 'p'): void { this.send({ t: 'vote', id, v }); }
   quit(): void { this.send({ t: 'quit' }); }
-  close(): void { /* le serveur garde la partie */ }
+  save(): void { /* le serveur garde la partie */ }
+  close(): void { /* idem */ }
 }

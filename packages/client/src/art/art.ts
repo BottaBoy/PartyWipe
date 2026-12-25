@@ -32,9 +32,11 @@ export function heroBody(id: HeroId, vis: string[] = []): string {
 export const mobBody = (id: MobId): string => {
   if (id === 'roiescargot') return recol(F.escargot() + crown(-9, -62, .8, -8));
   if (id === 'roilapin') return recol(F.lapin().replace('scale(0.66 0.66)', 'scale(1.15 1.15)') + crown(4, -62, .72, 0));
+  if (id === 'geleeroyale') return recol(F.gelee()).replaceAll('#A9BF4E', '#E0AC34') + recol(crown(1, -50, 1.15, -5));
+  if (id === 'noir') return recol(F.chevalier().replaceAll('#AEBCD2', '#5E5466').replaceAll('#2F7BFF', '#3B3440').replaceAll('#7D8CA6', '#77707C').replaceAll('#FFC933', '#C5341F'));
   return recol(F[id]());
 };
-export const chef = (id: MobId) => recol(crown(id === 'escargot' ? -9 : 2, { escargot: -62, gelee: -52, lapin: -64, squelette: -92, gobelin: -72, coffre: -88, roiescargot: 0, roilapin: 0, dragon: 0 }[id], .8, -6));
+export const chef = (id: MobId) => recol(crown({ escargot: -9, poule: 16, belier: 13, gargouille: 0 }[id as string] ?? 2, { escargot: -62, gelee: -52, lapin: -64, squelette: -92, gobelin: -72, coffre: -88, poule: -76, belier: -84, gargouille: -66, troll: 0, geleeroyale: 0, noir: 0, roiescargot: 0, roilapin: 0, dragon: 0 }[id], .8, -6));
 const W = (d: string, c: string, w = 4) => P(d, c, { w });
 const icons: Record<string, () => string> = {
   ecu: () => at(0, 0, .95, gear.shield(P, C)), theiere: () => at(-5, 3, .95, gear.teapot(P, C)), epee: () => g('rotate(35)', at(0, 20, .78, gear.sword(P, C))), hache: () => g('rotate(20)', at(0, 16, .82, gear.axe(P, C))), couronne: () => crown(0, 10, 1.15), crane: () => at(0, 5, 1.35, gear.skull(P, C)), flamme: () => at(0, 5, 1.35, gear.flame(P, C)), escargot: () => at(-2, 24, .56, F.escargot()),

@@ -1,45 +1,57 @@
 // Une partie à l'écran : affichage, commandes (pouce, souris, clavier), panneau d'attaques, cartes de niveau.
-import { HEROES, ITEM, MOBS, PASSIVES, RARITY, SKILLS, SWEET, itemMods, modsText, worldOf, type Card, type Ev, type HeroId, type MobId, type PassiveId, type Result, type SkillId, type Snap } from '@pw/engine';
+import { HEROES, ITEM, MOBS, PASSIVES, RARITY, SKILLS, SWEET, itemMods, modsText, worldOf, type Card, type Ev, type HeroId, type MobId, type PassiveId, type Result, type PartySnap, type SkillId, type Snap } from '@pw/engine';
 import * as A from '../art/art';
 import { Scene } from '../render/scene';
-import { art, ask, clock, h } from '../ui/dom';
-import { SKILL_SOUND, music, play } from './audio';
+import { art, ask, clock, h, hasMouse } from '../ui/dom';
+import { SKILL_SOUND, music, play, prepare } from './audio';
 import type { Source, View } from './source';
-export interface PlayOpts { left: boolean; calm: boolean; settings: (back: () => void) => HTMLElement; onOver: (r: Result[]) => void; onQuit: () => void }
+export interface PlayOpts { left: boolean; calm: boolean; mouse: boolean; settings: (back: () => void) => HTMLElement; onOver: (r: Result[]) => void; onQuit: () => void }
 interface Tile { el: HTMLButtonElement; q: number; at: number }
 const TYPE = { tete: ['Passif, sur la tête', '#A8660F'], main: ['Passif, dans la main', '#27509F'], pieds: ['Passif, sous les pieds', '#8A4A2E'], autour: ['Passif, autour du héros', '#3F6B34'] } as const;
 const SLOT_BG = ['#EBC765', '#9DB8DC', '#E5B39C', '#A9C6A0'];
 
+/** Barre de vie avec ses chiffres, posée en bas d'un portrait */
+const life = (chiffres: boolean) => h(`span.vie${chiffres ? '' : '.fine'}`, null, h('i'), chiffres ? h('b') : null);
+function setLife(el: HTMLElement, hp: number, max: number): void { const k = Math.max(0, Math.min(1, hp / max)), key = `${hp}/${max}`; if (el.dataset.v === key) return; el.dataset.v = key; (el.firstElementChild as HTMLElement).style.width = `${k * 100}%`; el.classList.toggle('bas', k < .3); el.classList.toggle('moyen', k >= .3 && k < .6); const b = el.querySelector('b'); if (b) b.textContent = key; }
+
 export class Play {
-  scene: Scene; root: HTMLElement; private raf = 0; private prev = 0; private view: View | null = null; private hud!: Record<string, HTMLElement>; private rows: { el: HTMLElement; face: HTMLElement; vis: string; tiles: Tile[]; dead: number; pips: HTMLElement }[] = [];
+  scene: Scene; root: HTMLElement; private raf = 0; private prev = 0; private view: View | null = null; private hud!: Record<string, HTMLElement>; private rows: { el: HTMLElement; face: HTMLElement; vis: string; tiles: Tile[]; dead: number; pips: HTMLElement; vie: HTMLElement }[] = []; private amis = new Map<string, { el: HTMLElement; vie: HTMLElement; wait: HTMLElement; face: HTMLElement; vis: string }>(); private amisKey = '¤';
+  private mouse: { x: number; y: number; ui: '' | 'garde' | 'stop'; el: HTMLElement | null } | null = null; private dir: [number, number] = [0, 0]; private suit = false; private want = false;
   private keys = new Set<string>(); private stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null; private hudAt = 0; private cardsKey = '¤'; private open = false; private over = false; private menu: HTMLElement | null = null; private news: HTMLElement; private lootKey = ''; private ro: ResizeObserver; private wide = false; private gone = false; private notes: { t: string; c: string }[] = []; private noteBusy = false;
   constructor(host: HTMLElement, private src: Source, private o: PlayOpts) {
     this.root = h(`div.play${o.left ? '.gaucher' : ''}`); host.append(this.root); const cv = h('div.field'); this.root.append(cv);
-    this.scene = new Scene(cv, src.seed, src.me); this.scene.reduced = o.calm; this.news = h('div.news', { role: 'status', 'aria-live': 'polite' }); this.build();
+    this.scene = new Scene(cv, src.seed, src.me); this.scene.reduced = o.calm; this.news = h('div.news', { role: 'status', 'aria-live': 'polite' }); this.build(); this.setMouse(o.mouse);
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(cv);
     src.onEvents = (ev, s) => this.events(ev, s);
     src.onOver = (r) => { if (this.over) return; this.over = true; play('wipe'); music(null); setTimeout(() => { if (!this.gone) o.onOver(r); }, r[0]?.killer === 'abandon' ? 150 : 1500); };
-    addEventListener('keydown', this.down); addEventListener('keyup', this.up); addEventListener('blur', this.blur); document.addEventListener('visibilitychange', this.hide);
+    addEventListener('keydown', this.down); addEventListener('keyup', this.up); addEventListener('blur', this.blur); document.addEventListener('visibilitychange', this.hide); addEventListener('pointermove', this.move); document.documentElement.addEventListener('mouseleave', this.leave);
   }
   async start(): Promise<void> {
     await this.scene.init(); if (this.gone) { this.scene.destroy(); return; }
     this.size(); music('combat'); this.prev = performance.now(); const loop = (n: number) => { if (this.gone) return; this.raf = requestAnimationFrame(loop); const dt = Math.min(.1, (n - this.prev) / 1000); this.prev = n; this.frame(dt); }; this.raf = requestAnimationFrame(loop);
   }
-  close(): void { if (this.gone) return; this.gone = true; cancelAnimationFrame(this.raf); this.src.close(); removeEventListener('keydown', this.down); removeEventListener('keyup', this.up); removeEventListener('blur', this.blur); document.removeEventListener('visibilitychange', this.hide); this.ro.disconnect(); this.menu?.remove(); try { this.scene.destroy(); } catch { /* pas encore prêt */ } this.root.remove(); }
+  close(): void { if (this.gone) return; this.gone = true; cancelAnimationFrame(this.raf); this.src.close(); removeEventListener('keydown', this.down); removeEventListener('keyup', this.up); removeEventListener('blur', this.blur); document.removeEventListener('visibilitychange', this.hide); removeEventListener('pointermove', this.move); document.documentElement.removeEventListener('mouseleave', this.leave); this.ro.disconnect(); this.menu?.remove(); try { this.scene.destroy(); } catch { /* pas encore prêt */ } this.root.remove(); }
   private size(): void { if (this.scene.app.renderer) this.scene.resize(); this.wide = this.root.clientWidth > 760; this.root.classList.toggle('wide', this.wide); }
 
   // ---------- interface
   private build(): void {
     const e: Record<string, HTMLElement> = {}; this.hud = e;
     e.fill = h('i'); e.lvl = h('span'); e.gold = h('span', null, '0'); e.time = h('span.time', null, '0:00'); e.boss = h('span.bosst'); e.bhp = h('div.bosshp', { hidden: true }, e.bn = h('span'), h('div', null, e.bf = h('i')));
-    e.panel = h('div.panel'); e.up = h('button.upbtn', { hidden: true, onclick: () => { this.open = !this.open; this.cardsKey = '?'; this.hudAt = 0; play('clic'); } }, e.upn = h('b', null, '+1'), h('span', null, 'Améliorer')); e.cards = h('div.cards'); e.arrows = h('div.arrows'); e.loot = h('div.loots');
+    e.panel = h('div.panel', null, e.amis = h('div.amis', { 'aria-label': 'Santé des équipes alliées' }), e.rangs = h('div.rangs')); e.up = h('button.upbtn', { hidden: true, onclick: () => { this.open = !this.open; this.cardsKey = '?'; this.hudAt = 0; play('clic'); } }, e.upn = h('b', null, '+1'), h('span', null, 'Améliorer')); e.cards = h('div.cards'); e.arrows = h('div.arrows'); e.loot = h('div.loots');
     e.knob = h('i.knob', { html: '<svg viewBox="-28 -28 56 56" aria-hidden="true"><path d="M0,-20L5,-5L20,0L5,5L0,20L-5,5L-20,0L-5,-5Z" fill="#F2C54B"/></svg>' }); e.stick = h('div.stick', null, e.knob); e.pad = h('div.pad', { 'aria-hidden': 'true' }, e.stick);
     this.root.append(e.pad, h('div.top', null, h('div.xp', null, e.fill, e.lvl), h('div.bar', null, h('div.chip', { 'aria-label': 'Or' }, art('<svg viewBox="-14 -14 28 28"><circle r="11" fill="#F2C54B" stroke="#3A2010" stroke-width="3"/><path d="M0,-5V5" stroke="#3A2010" stroke-width="3" stroke-linecap="round"/></svg>', 'coin'), e.gold), h('div.mid', null, e.time, e.boss), h('button.chip.sq', { 'aria-label': 'Pause et réglages', onclick: () => this.pause() }, art('<svg viewBox="0 0 16 18"><path d="M2,1h4v16h-4ZM10,1h4v16h-4Z" fill="currentColor"/></svg>', 'pz'))), e.bhp), e.arrows, this.news, e.loot, e.up, e.panel, e.cards);
     const pad = e.pad, st = e.stick; const set = (x: number, y: number) => { const s = this.stick!, dx = x - s.x, dy = y - s.y, l = Math.hypot(dx, dy), k = l > 46 ? 46 / l : 1; s.dx = l < 7 ? 0 : dx * k / 46; s.dy = l < 7 ? 0 : dy * k / 46; if (l > 78) { s.x += dx / l * (l - 78); s.y += dy / l * (l - 78); place(); } e.knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; }, place = () => { const r = pad.getBoundingClientRect(); st.style.left = `${this.stick!.x - r.left}px`; st.style.top = `${this.stick!.y - r.top}px`; st.style.bottom = 'auto'; st.classList.add('held'); };
     const end = (v: PointerEvent) => { if (this.stick?.id !== v.pointerId) return; this.stick = null; e.knob.style.transform = ''; st.style.cssText = ''; st.classList.remove('held'); };
-    pad.addEventListener('pointerdown', (v) => { if (this.stick) return; v.preventDefault(); pad.setPointerCapture(v.pointerId); this.stick = { id: v.pointerId, x: v.clientX, y: v.clientY, dx: 0, dy: 0 }; place(); }); pad.addEventListener('pointermove', (v) => { if (this.stick?.id === v.pointerId) set(v.clientX, v.clientY); }); pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('contextmenu', (v) => v.preventDefault());
+    pad.addEventListener('pointerdown', (v) => { if (this.stick || (this.suit && v.pointerType === 'mouse')) return; v.preventDefault(); pad.setPointerCapture(v.pointerId); this.stick = { id: v.pointerId, x: v.clientX, y: v.clientY, dx: 0, dy: 0 }; place(); }); pad.addEventListener('pointermove', (v) => { if (this.stick?.id === v.pointerId) set(v.clientX, v.clientY); }); pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('contextmenu', (v) => v.preventDefault());
   }
-  private axis(): [number, number] { if (this.menu) return [0, 0]; if (this.stick) return [this.stick.dx, this.stick.dy]; const k = this.keys, x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), y = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0), l = Math.hypot(x, y) || 1; return [x / l, y / l]; }
+  private axis(): [number, number] { if (this.menu) return [0, 0]; if (this.stick) return [this.stick.dx, this.stick.dy]; if (this.suit && !this.keys.size) return this.dir = this.toMouse(); const k = this.keys, x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), y = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0), l = Math.hypot(x, y) || 1; return [x / l, y / l]; }
+  /** Suivre la souris : l'équipe marche vers le curseur, et s'arrête quand il est sur elle. Au-dessus des attaques, elle garde son cap ; au-dessus des cartes, elle attend. */
+  private toMouse(): [number, number] {
+    const m = this.mouse; if (m && m.ui === 'stop' && !m.el?.isConnected) m.ui = ''; if (!m || m.ui === 'stop') return [0, 0]; // une carte choisie disparaît sous le curseur if (m.ui === 'garde') return this.dir;
+    const r = this.root.getBoundingClientRect(), dx = m.x - r.left - this.scene.w / 2, dy = m.y - r.top - this.scene.h * this.scene.fy, l = Math.hypot(dx, dy); if (l < 24) return [0, 0]; const k = Math.min(1, (l - 14) / 60) / l; return [dx * k, dy * k];
+  }
+  setMouse(on: boolean): void { this.want = on; this.suit = on && hasMouse(); this.root.classList.toggle('souris', this.suit); }
+  private move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (this.want && !this.suit) this.setMouse(true); const t = e.target as HTMLElement | null; this.mouse = { x: e.clientX, y: e.clientY, el: t, ui: t?.closest?.('.cards,.loots,.upbtn,.modal,.top') ? 'stop' : t?.closest?.('.panel') ? 'garde' : '' }; }; private leave = () => { this.mouse = null; };
   private blur = () => this.keys.clear(); private up = (e: KeyboardEvent) => this.keys.delete(e.code);
   private hide = () => { if (document.hidden && this.src.solo && !this.over && !this.menu) this.pause(); };
   private down = (e: KeyboardEvent) => {
@@ -64,18 +76,29 @@ export class Play {
   private paint(s: Snap): void {
     const e = this.hud, m = s.me, set = (n: HTMLElement, t: string) => { if (n.textContent !== t) n.textContent = t; };
     e.fill.style.width = `${m.xp * 100}%`; set(e.lvl, `Niveau ${m.lvl}`); set(e.gold, String(m.gold)); set(e.time, clock(s.t)); const boss = s.m.filter((q) => MOBS[q[1] as MobId].boss); set(e.boss, boss.length ? 'Boss !' : `Boss dans ${clock(s.bt)}`); e.bhp.hidden = !boss.length; if (boss[0]) { set(e.bn, MOBS[boss[0][1] as MobId].nom); e.bf.style.width = `${boss[0][4]}%`; }
-    if (!this.over) music(boss.length ? 'boss' : 'combat');
+    if (!this.over) { music(boss.length ? 'boss' : 'combat'); if (s.bt < 25) prepare('boss'); }
     const pl = s.pl.find((p) => p.id === this.src.me)!;
-    if (this.rows.length !== m.h.length) { e.panel.replaceChildren(); this.rows = m.h.map((_, i) => { const face = h('span'), pips = h('span.pips'), b = h('button.face', { 'aria-label': `Fiche de ${HEROES[pl.ids[i]].nom}`, onclick: () => this.sheet(i) }, face, pips), el = h('div.hrow', null, b); e.panel.append(el); return { el, face, vis: '?', tiles: [], dead: -1, pips }; }); }
+    if (this.rows.length !== m.h.length) { e.rangs.replaceChildren(); this.rows = m.h.map((_, i) => { const face = h('span'), pips = h('span.pips'), vie = life(true), b = h('button.face', { 'aria-label': `Fiche de ${HEROES[pl.ids[i]].nom}`, onclick: () => this.sheet(i) }, face, pips, vie), el = h('div.hrow', null, b); e.rangs.append(el); return { el, face, vis: '?', tiles: [], dead: -1, pips, vie }; }); }
     m.h.forEach((q, i) => {
       const r = this.rows[i], vis = pl.v[i], dead = pl.h[i][3], id = pl.ids[i]; if (r.vis !== vis) { r.vis = vis; r.face.innerHTML = A.portrait(id, vis.split(',').map((x) => x.split(':')[0])); }
-      if (r.pips.childElementCount !== q.pa.length) r.pips.replaceChildren(...q.pa.slice(0, 5).map(() => h('i')));
+      setLife(r.vie, q.hp, q.max);
+      if (r.pips.childElementCount !== Math.min(5, q.pa.length)) r.pips.replaceChildren(...q.pa.slice(0, 5).map(() => h('i')));
       if (dead > 0) { if (r.dead <= 0) { r.el.classList.add('dead'); r.tiles.forEach((t) => t.el.remove()); r.tiles = []; r.el.append(h('span.wait')); } r.dead = dead; const w = r.el.querySelector('.wait'); if (w) set(w as HTMLElement, clock(dead)); return; }
       if (r.dead !== 0) { r.dead = 0; r.el.classList.remove('dead'); r.el.querySelector('.wait')?.remove(); }
       q.sk.forEach((k, j) => { let t = r.tiles[j]; if (!t) { const el = h<HTMLButtonElement>('button.tile', { 'aria-label': `${SKILLS[k.id as SkillId].nom}, ${HEROES[id].nom}`, html: A.pic(k.id) }); el.addEventListener('pointerdown', (v) => { v.preventDefault(); v.stopPropagation(); this.hit(i, j); }); el.addEventListener('click', (v) => { if (v.detail === 0) this.hit(i, j); }); r.el.append(el); t = r.tiles[j] = { el, q: 0, at: 0 }; }
         t.el.style.setProperty('--v', `${Math.round(k.cd * 360)}deg`); if (k.q > 0) { if (t.q <= 0 || Math.abs(this.q(t) - k.q) > .12) { t.q = k.q; t.at = performance.now(); } } else t.q = 0; t.el.classList.toggle('ring', t.q > 0); if (t.q <= 0) t.el.classList.remove('sweet'); });
     });
-    this.cards(s); this.loots(s);
+    this.allies(s.pl.filter((p) => p.id !== this.src.me)); this.cards(s); this.loots(s);
+  }
+  // ---------- santé des équipes alliées, en petit à côté de la mienne
+  private allies(l: PartySnap[]): void {
+    const key = l.map((p) => `${p.id}:${p.ids.join()}`).join('|'); if (key !== this.amisKey) {
+      this.amisKey = key; this.amis.clear(); this.hud.amis.replaceChildren(...l.map((p) => h('div.ami', null, h('span.anom', null, p.n), h('div.agr', null, ...p.ids.map((id, i) => { const face = h('span'), vie = life(false), wait = h('span.await', { hidden: true }), el = h('div.aface', { role: 'img' }, face, vie, wait); this.amis.set(`${p.id}/${i}`, { el, vie, wait, face, vis: '?' }); void id; return el; })))));
+    }
+    for (const p of l) p.h.forEach((q, i) => {
+      const a = this.amis.get(`${p.id}/${i}`); if (!a) return; const dead = q[3] > 0, nom = HEROES[p.ids[i]].nom; if (a.vis !== p.v[i]) { a.vis = p.v[i]; a.face.innerHTML = A.portrait(p.ids[i], p.v[i].split(',').map((x) => x.split(':')[0])); }
+      setLife(a.vie, q[7], q[8]); a.el.classList.toggle('dead', dead); a.wait.hidden = !dead; const t = dead ? String(q[3]) : ''; if (a.wait.textContent !== t) a.wait.textContent = t; const lab = dead ? `${nom}, à ${p.n}, au tapis` : `${nom}, à ${p.n}, ${q[7]} points de vie sur ${q[8]}`; if (a.el.getAttribute('aria-label') !== lab) a.el.setAttribute('aria-label', lab); a.el.parentElement!.parentElement!.classList.toggle('absent', !p.on);
+    });
   }
   // ---------- cartes de niveau
   private card(c: Card, i: number, big: boolean): HTMLElement {
@@ -111,9 +134,13 @@ export class Play {
     for (const e of ev) {
       if (document.hidden) continue; c.event(e, s);
       if (e.e === 'd' && near(e.x, e.y)) play(e.c ? 'crit' : 'coup'); else if (e.e === 'o' && near(e.x, e.y)) play('aie'); else if (e.e === 'k' && near(e.x, e.y)) play('plop'); else if (e.e === 'boom' && near(e.x, e.y)) play('boom'); else if (e.e === 's' && near(e.x, e.y)) { play(SKILL_SOUND[e.id]); if (e.ok && s.pl[e.p]?.id === this.src.me) play('parfait'); }
-      else if (e.e === 'x') { const mine = s.pl[e.p]?.id === this.src.me; if (['xp', 'or', 'dinde'].includes(e.k)) { if (mine) play(e.k); } else if (['mort', 'retour'].includes(e.k)) play(e.k); else if (e.k === 'niveau' && mine) play('niveau'); else if (e.k === 'coffre') play('coffre'); else if (e.k === 'source' || e.k === 'autel') play('soin'); }
+      else if (e.e === 'x') { const mine = s.pl[e.p]?.id === this.src.me; if (['xp', 'or', 'dinde'].includes(e.k)) { if (mine) play(e.k); } else if (['mort', 'retour'].includes(e.k)) play(e.k); else if (e.k === 'niveau' && mine) play('niveau'); else if (e.k === 'coffre') play('coffre'); else if (e.k === 'source' || e.k === 'autel') play('soin'); else if (e.k === 'meuh' && near(e.x, e.y)) play('belier'); else if (e.k === 'charge' && near(e.x, e.y)) play('souffle'); else if (e.k === 'leve' && near(e.x, e.y)) play('sombre'); }
+      else if (e.e === 'rayon') { if (near(e.x, e.y)) play('rayon'); }
       else if (e.e === 't') { this.note(e.t, e.s); if (e.s === 'boss') play('boss'); if (e.t.startsWith('Le coffre a')) play('leurre'); }
-      else if (e.e === 'coffre') { const hd = HEROES[e.hero as HeroId]; if (e.neuf) { this.note(`Nouveau héros : ${hd.nom} !`, 'neuf'); play('niveau'); } else this.note(`${hd.nom} était dans le coffre. Encore. +${e.or} or`, 'bien'); }
+      else if (e.e === 'coffre') {
+        const nom = e.hero ? HEROES[e.hero as HeroId].nom : ''; if (e.quoi === 'neuf') { this.note(`Nouveau héros : ${nom} !`, 'neuf'); play('niveau'); }
+        else this.note(e.quoi === 'doublon' ? `${nom} était dans le coffre. Encore. +${e.or} or` : e.quoi === 'or' ? `Une bourse bien remplie : +${e.or} or` : e.quoi === 'exp' ? 'Un grimoire presque lisible : un niveau de plus !' : e.quoi === 'festin' ? 'Un festin encore tiède : l’équipe est soignée' : `Dans le coffre : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, 'bien');
+      }
       else if (e.e === 'loot') { const n = ITEM[e.it.tpl].nom; this.note(e.qui ? e.jets ? `${e.qui} gagne : ${n}. ${e.jets}` : `Butin : ${n} (${RARITY[e.it.r].nom.toLowerCase()})` : `${n} : personne n’en a voulu.`, 'bien'); play('coffre'); }
     }
   }
@@ -122,7 +149,7 @@ export class Play {
   setDynamic(v: boolean): void { if (this.src.solo) { this.src.dynamic = v; this.cardsKey = '?'; } }
   resume(): void { this.menu?.remove(); this.menu = null; }
   pause(): void {
-    if (this.over) return; if (this.menu) { this.resume(); return; } play('clic'); const s = this.view?.b;
+    if (this.over) return; if (this.menu) { this.resume(); return; } play('clic'); this.src.save(); const s = this.view?.b;
     this.overlay(h('div.sheet', null, h('h2', null, 'Pause'), this.src.solo ? null : h('p', null, 'À plusieurs, la partie continue.'), h('div.col', null, h('button.btn.go', { onclick: () => this.resume() }, 'Reprendre'), h('button.btn', { onclick: () => this.overlay(this.o.settings(() => { this.resume(); this.pause(); })) }, 'Réglages'), s ? h('div.faces', { 'aria-label': 'Fiches des héros' }, ...(s.pl.find((p) => p.id === this.src.me)?.ids ?? []).map((id, i) => h('button.face', { 'aria-label': `Fiche de ${HEROES[id].nom}`, html: A.portrait(id), onclick: () => this.sheet(i) }))) : null,
       h('button.btn.red', { onclick: async () => { if (await ask('Abandonner ?', this.src.solo ? 'La partie s’arrête ici. Tu gardes tout l’or ramassé.' : 'Tu quittes la partie. Les autres continuent, et ton or t’attend à la fin.', 'Abandonner', 'Continuer', true)) { this.resume(); if (this.src.solo) this.src.quit(); else this.o.onQuit(); } } }, 'Abandonner'))));
   }

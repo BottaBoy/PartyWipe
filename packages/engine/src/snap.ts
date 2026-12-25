@@ -4,8 +4,8 @@ import { RING, type Card, type Ev, type Game, type Loot, type Over } from './gam
 /** id, sorte, x, y, vie en %, drapeaux, élan x, élan y */
 export type MobSnap = [number, string, number, number, number, number, number, number];
 export const F = { elite: 1, stun: 2, slow: 4, born: 8, hit: 16, vuln: 32, arme: 64, gauche: 128, petit: 256 } as const;
-/** héros : x, y, vie en %, mort (s), drapeaux, élan x, élan y */
-export type HeroSnap = [number, number, number, number, number, number, number];
+/** héros : x, y, vie en %, mort (s), drapeaux, élan x, élan y, points de vie, points de vie au maximum */
+export type HeroSnap = [number, number, number, number, number, number, number, number, number];
 export const HF = { hit: 1, sh: 2, haste: 4, bless: 8, dash: 16, gauche: 32, swing: 64 } as const;
 export interface PartySnap { id: string; n: string; x: number; y: number; on: number; h: HeroSnap[]; ids: HeroId[]; v: string[] }
 export interface HudSkill { id: string; l: number; cd: number; q: number }
@@ -22,7 +22,7 @@ export function snapshot(g: Game, id: string, ev: Ev[], view = 1300): Snap {
   const pi = Math.max(0, g.players.findIndex((p) => p.id === id)), me = g.players[pi], near = (o: { x: number; y: number }) => Math.abs(o.x - me.x) < view && Math.abs(o.y - me.y) < view;
   return {
     t: Math.round(g.t * 1000) / 1000,
-    pl: g.players.map((p) => ({ id: p.id, n: p.name, x: r1(p.x), y: r1(p.y), on: p.on ? 1 : 0, ids: p.heroes.map((h) => h.id), v: p.heroes.map((h) => visOf(h.pa)), h: p.heroes.map((h): HeroSnap => [r1(h.x), r1(h.y), R(h.hp / h.max * 100), Math.ceil(h.dead), (h.hit > 0 ? 1 : 0) | (h.sh > 0 ? 2 : 0) | (h.haste > 0 ? 4 : 0) | (h.bless > 0 ? 8 : 0) | (h.dash > 0 ? 16 : 0) | (h.face < 0 ? 32 : 0) | (h.swing > 0 ? 64 : 0), r1(h.sx), r1(h.sy)]) })),
+    pl: g.players.map((p) => ({ id: p.id, n: p.name, x: r1(p.x), y: r1(p.y), on: p.on ? 1 : 0, ids: p.heroes.map((h) => h.id), v: p.heroes.map((h) => visOf(h.pa)), h: p.heroes.map((h): HeroSnap => [r1(h.x), r1(h.y), R(h.hp / h.max * 100), Math.ceil(h.dead), (h.hit > 0 ? 1 : 0) | (h.sh > 0 ? 2 : 0) | (h.haste > 0 ? 4 : 0) | (h.bless > 0 ? 8 : 0) | (h.dash > 0 ? 16 : 0) | (h.face < 0 ? 32 : 0) | (h.swing > 0 ? 64 : 0), r1(h.sx), r1(h.sy), h.dead > 0 ? 0 : Math.max(1, R(h.hp)), h.max]) })),
     m: g.mobs.filter((m) => m.hp > 0 && (near(m) || MOBS[m.k].boss)).map((m) => [m.id, m.k, r1(m.x), r1(m.y), Math.max(1, R(m.hp / m.max * 100)), (m.elite ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.slow > 0 ? 4 : 0) | (m.born > 0 ? 8 : 0) | (m.hit > 0 ? 16 : 0) | (m.vuln > 0 ? 32 : 0) | (m.st === 'arme' || m.st === 'roule' ? 64 : 0) | (m.face < 0 ? 128 : 0) | (m.small ? 256 : 0), m.swing > 0 ? r1(m.ax) : 0, m.swing > 0 ? r1(m.ay) : 0]),
     s: g.shots.filter(near).map((s) => [s.id, s.k, R(s.x), R(s.y), R(Math.atan2(s.vy, s.vx) * 100) / 100, s.big ? 1 : 0, s.p]),
     z: g.zones.filter(near).map((z) => [z.id, z.k, R(z.x), R(z.y), R(z.r), R(z.a * 100) / 100, R(z.w * 100) / 100, R(z.t / z.dur * 100) / 100, z.foe ? -1 : z.p]),
@@ -31,7 +31,7 @@ export function snapshot(g: Game, id: string, ev: Ev[], view = 1300): Snap {
     u: Object.entries(g.used).filter(([, v]) => v === -1 || v > g.t).map(([k]) => Number(k)),
     ev: ev.filter((e) => !('to' in e) || !e.to || e.to === me.id),
     me: { lvl: me.lvl, xp: R(me.xp / xpNeed(me.lvl) * 1000) / 1000, gold: me.gold, pend: me.pend, cards: me.cards, re: 1 - me.reroll, kills: me.kills, sp: 122 * (1 + Math.min(.6, me.heroes.reduce((a, h) => Math.max(a, h.m.vitesse), 0))), team: Object.entries(me.team) as [string, number][],
-      h: me.heroes.map((h) => ({ hp: R(h.hp), max: h.max, sh: R(h.sh), sk: h.sk.map((s) => ({ id: s.id, l: s.lvl, cd: s.ring > 0 ? 1 : Math.max(0, Math.min(1, R((1 - s.cd / s.max) * 100) / 100)), q: s.ring > 0 ? R(s.ring / RING * 1000) / 1000 : 0 })), pa: Object.entries(h.pa) as [string, number][] })) },
+      h: me.heroes.map((h) => ({ hp: h.dead > 0 ? 0 : Math.max(1, R(h.hp)), max: h.max, sh: R(h.sh), sk: h.sk.map((s) => ({ id: s.id, l: s.lvl, cd: s.ring > 0 ? 1 : Math.max(0, Math.min(1, R((1 - s.cd / s.max) * 100) / 100)), q: s.ring > 0 ? R(s.ring / RING * 1000) / 1000 : 0 })), pa: Object.entries(h.pa) as [string, number][] })) },
     bt: R(g.bossT), loot: g.loot.map((l) => ({ id: l.id, it: l.it, t: R(l.t), mine: l.votes[me.id] ?? null })), over: g.over,
   };
 }
