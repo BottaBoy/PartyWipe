@@ -1,13 +1,13 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
 import { makeLink } from './auth';
 import type { HeroRow, ItemRow } from './db';
 const Hero = z.enum(HERO_IDS as [HeroId, ...HeroId[]]), Id = z.coerce.number().int().positive();
 const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), move: z.enum(['clavier', 'souris']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), calm: z.boolean(), bulles: z.boolean(), team: z.array(Hero).max(6), seen: z.boolean() }).partial();
 const Offer = z.object({ to: z.string().max(40), give: z.array(Id).max(8), want: z.array(Id).max(8), giveGold: z.number().int().min(0).max(1e6), wantGold: z.number().int().min(0).max(1e6) });
-const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => t in ITEM), r: z.union([z.literal(0), z.literal(1), z.literal(2)]) })).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable() }) });
+const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => t in ITEM), r: z.union([z.literal(0), z.literal(1), z.literal(2)]) })).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional() }) });
 
 export function apiRoutes(app: FastifyInstance): void {
   const { store, hub } = app, db = store.db, no = (r: FastifyReply, error: string, c = 400) => r.code(c).send({ error }), out = (id: number) => ({ me: store.profile(id) });
@@ -23,6 +23,11 @@ export function apiRoutes(app: FastifyInstance): void {
     const cost = trackCost(row[t]); if (!store.pay(id, cost)) return no(r, 'Pas assez d’or.'); db.prepare(`UPDATE heroes SET ${t}=${t}+1, spent=spent+? WHERE user=? AND hero=?`).run(store.user(id)!.role === 'admin' ? 0 : cost, id, h.data); return out(id);
   });
   on('POST', '/api/hero/:h/reset', (id, q, r) => { const h = Hero.safeParse(P(q).h), row = h.success && store.heroes(id).find((x) => x.hero === h.data); if (!row) return no(r, 'Héros inconnu.'); db.transaction(() => { store.earn(id, row.spent); db.prepare('UPDATE heroes SET pv=0, force=0, cadence=0, spent=0 WHERE user=? AND hero=?').run(id, row.hero); })(); return out(id); });
+
+  // ---------- contrats du tavernier
+  on('POST', '/api/contrat/:p/prime', (id, q, r) => { const g = store.prime(id, Number(P(q).p)); if (!g) return no(r, 'Ce contrat n’est pas encore rempli.'); hub.refresh(id); return { ...out(id), prime: g }; });
+  on('POST', '/api/contrat/:p/dechirer', (id, q, r) => { const e = store.dechire(id, Number(P(q).p)); return e ? no(r, e) : out(id); });
+  on('POST', '/api/hero/:h/tenue', (id, q, r) => { const h = Hero.safeParse(P(q).h); if (!h.success || !db.prepare('UPDATE heroes SET tenue=1-tenue WHERE user=? AND hero=? AND epi=1').run(id, h.data).changes) return no(r, 'Ce héros n’a pas de tenue épique.'); hub.refresh(id); return out(id); });
 
   // ---------- objets
   const mine = (id: number, i: unknown) => { const k = Id.safeParse(i); return k.success ? store.items(id).find((x) => x.id === k.data) : undefined; };
@@ -62,6 +67,7 @@ export function apiRoutes(app: FastifyInstance): void {
   // ---------- administrateur
   on('POST', '/api/admin/unlock', (id) => { for (const h of HERO_IDS) store.unlock(id, h); db.prepare('UPDATE users SET slots=6 WHERE id=?').run(id); hub.refresh(id); return out(id); }, true);
   on('POST', '/api/admin/items', (id) => { for (let i = 0; i < 6; i++) store.give(id, { tpl: ITEMS[Math.floor(Math.random() * ITEMS.length)].id, r: (i % 3) as 0 }); return out(id); }, true);
+  on('POST', '/api/admin/contrats', (id) => { for (const c of store.contrats(id)) db.prepare('UPDATE contrats SET n=? WHERE user=? AND place=?').run(contrat(c.id)!.but, id, c.place); return out(id); }, true);
   on('GET', '/api/admin/users', () => ({ users: db.prepare('SELECT id, name, role, best, runs, seen FROM users ORDER BY seen DESC LIMIT 200').all(), ...hub.stats() }), true);
   on('POST', '/api/admin/link/:u', (_id, q, r) => { const u = store.user(Number(P(q).u)); if (!u) return no(r, 'Joueur inconnu.', 404); return { link: `${app.conf.url}/lien/${makeLink(db, u.id, 48)}` }; }, true);
 }

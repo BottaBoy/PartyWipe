@@ -73,7 +73,7 @@ export class Scene {
     if (t.ready) set(); else { sp.visible = false; void ready().then(() => { set(); if (!sp.destroyed) sp.visible = true; }); }
   }
   private camp = (id: string): A.Camp => id === this.me ? 'moi' : 'allie';
-  heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), BOX); }
+  heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return x === 'epi' || s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), BOX); }
   private mobTx(id: MobId, chef: boolean, camp: A.Camp = 'ennemi'): Tx { const big = MOBS[id].boss; return tx(`m:${id}:${chef ? 1 : 0}:${camp}`, () => { const b = A.mobBody(id) + (chef ? A.chef(id) : ''); return A.border(b, camp, big ? .6 : MOBS[id].semi ? .8 : 1); }, A.CADRE[id] ?? (MOBS[id].semi || MOBS[id].coup ? MG : MB), big ? 2 : MOBS[id].semi ? 1.5 : 1); }
   private shotTx = (k: string) => tx(`s:${k}`, () => A.border(A.shotArt[k] ? A.shotArt[k]() : '', k === 'os' || k === 'flammeche' ? 'ennemi' : 'neutre', .5), [-40, -32, 80, 64]);
 

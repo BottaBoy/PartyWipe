@@ -3,6 +3,7 @@ import { ALLURE, HEROES, HEROS_COFFRES, MOBS, type HeroId, type MobId, type Shot
 import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLine, nextFoe, openChest, rollItem, speedOf, strike, worldOf, zone, type Game, type Hero, type Item, type Mob, type Party, type Pick, type Shot, type Zone } from './game';
 import { cocon, type Donjon, type DonjonId } from './donjon';
 import { SIZE, type World } from './map';
+import { compte } from './contrats';
 import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
 
@@ -196,7 +197,7 @@ export function areneStep(g: Game): void {
     const min = age(g) / 60; L.ph = 2; L.t = 0; for (const m of g.mobs) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0);
     if (L.demon === 'feufollet') { pluie(g, L.x, L.y, 8, 3 + Math.round(min * .8), 0); say(g, 'C’était donc ça, le démon.', 'bien'); }
     else if (L.demon === 'demonmoyen') { pluie(g, L.x, L.y, 8, 3 + Math.round(min), 4 + Math.round(min)); say(g, 'Le démon moyen repasse au rattrapage.', 'bien'); openChest(g); }
-    else { for (const p of g.players) p.bosses++; pluie(g, L.x, L.y, 18, 4 + Math.round(min * 1.2), 5 + Math.round(min)); say(g, 'Belzé Ki Buth a été buté. Deux niveaux de plus !', 'bien'); offre(g, () => ({ ...rollItem(g, 0), r: rand(g) < .4 ? 2 : 1 })); for (const p of g.players) givesLevels(g, p, 2); }
+    else { for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); } pluie(g, L.x, L.y, 18, 4 + Math.round(min * 1.2), 5 + Math.round(min)); say(g, 'Belzé Ki Buth a été buté. Deux niveaux de plus !', 'bien'); offre(g, () => ({ ...rollItem(g, 0), r: rand(g) < .4 ? 2 : 1 })); for (const p of g.players) givesLevels(g, p, 2); }
   } else if (L.ph === 2 && L.t > 2.2) {
     // le public se disperse avant de se souvenir qu'il est fâché
     const back = g.dehors?.mobs ?? []; for (const m of back) { if (MOBS[m.k].boss) continue; m.stun = Math.max(m.stun, 1.6); for (const p of up(g)) { const l = dist(m, p) || 1; if (l < 300) { m.x = p.x + (m.x - p.x) / l * 300; m.y = p.y + (m.y - p.y) / l * 300; } } }

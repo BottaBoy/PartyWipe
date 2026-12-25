@@ -2,6 +2,7 @@
 import { DONJONS, DONJON_IDS, EVTS, EVT_NOM, F, HEROES, ITEM, MALEDICTIONS, MOBS, PASSIVES, RARITY, SKILLS, SWEET, gainMal, itemMods, modsText, planDonjon, worldOf, type Card, type Ev, type HeroId, type MalId, type MobId, type PassiveId, type Result, type PartySnap, type SkillId, type Snap } from '@pw/engine';
 import * as A from '../art/art';
 import { Scene } from '../render/scene';
+import { ligne } from '../ui/contrats';
 import { art, ask, clock, h, hasMouse, nb, version } from '../ui/dom';
 import { SKILL_SOUND, music, play, prepare } from './audio';
 import type { Source, View } from './source';
@@ -211,6 +212,7 @@ export class Play {
     if (this.over) return; if (this.menu) { this.resume(); return; } play('clic'); this.src.save(); const s = this.view?.b;
     this.overlay(h('div.sheet', null, h('h2', null, 'Pause'), this.src.solo ? null : h('p', null, 'À plusieurs, la partie continue.'), this.mal ? h('p.malp', null, art(A.icon(A.malIcon(this.mal)), 'mi'), h('span', null, h('b', null, MALEDICTIONS[this.mal as MalId].nom), ` : ${MALEDICTIONS[this.mal as MalId].effet} ${gainMal(MALEDICTIONS[this.mal as MalId])}.`)) : null, h('div.col', null, h('button.btn.go', { onclick: () => this.resume() }, 'Reprendre'), h('button.btn', { onclick: () => this.overlay(this.o.settings(() => { this.resume(); this.pause(); })) }, 'Réglages'), s ? h('div.faces', { 'aria-label': 'Fiches des héros' }, ...(s.pl.find((p) => p.id === this.src.me)?.ids ?? []).map((id, i) => h('button.face', { 'aria-label': `Fiche de ${HEROES[id].nom}`, html: A.portrait(id), onclick: () => this.sheet(i) }))) : null,
       h('button.btn.red', { onclick: async () => { if (await ask('Abandonner ?', this.src.solo ? 'La partie s’arrête ici. Tu gardes tout l’or ramassé.' : 'Tu quittes la partie. Les autres continuent, et ton or t’attend à la fin.', 'Abandonner', 'Continuer', true)) { this.resume(); if (this.src.solo) this.src.quit(); else this.o.onQuit(); } } }, 'Abandonner')), version(),
+      s?.me.ct?.length ? h('div.pct', null, h('h3', null, 'Contrats du tavernier'), ...s.me.ct.map(([id, n]) => ligne({ id, n }))) : null,
       this.o.admin && this.src.essai ? h('div.essais', null, h('h3', null, 'Essais (admin)'), h('div.egr', null, ...[...EVTS.filter((k) => k !== 'autel').map((k) => [k, EVT_NOM[k]]), ['autel', 'Autel (au hasard)'], ['feufollet', 'Feu follet'], ['demonmoyen', 'Démon moyen'], ['belze', 'Belzé Ki Buth'], ...DONJON_IDS.map((k) => [`porte:${k}`, `Porte : ${{ biblio: 'bibliothèque', volcan: 'volcan', arachnides: 'arachnides' }[k]}`]), ['garde:', 'Porte gardée'], ['pose:lion', 'Lion pédant'], ['pose:dragonneau', 'Dragonneau'], ['pose:pigeon', 'Pigeon déterminé'], ['moine', 'Dom Robusta'], ['golem', 'Braséro'], ['aragne', 'Mamie Huit-Pattes']].map(([k, n]) => h('button.btn', { onclick: () => { this.src.essai!(k); this.resume(); } }, n)))) : null));
   }
   sheet(i: number): void {

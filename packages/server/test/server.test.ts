@@ -55,6 +55,28 @@ describe('taverne et objets', () => {
     await a.call('POST', '/api/trades', { to: 'Dorine', give: [j], want: [], giveGold: 0, wantGold: 0 }); await a.call('POST', `/api/item/${j}/sell`); const t2 = (await b.call('GET', '/api/trades')).trades[0]; expect((await b.call('POST', `/api/trades/${t2.id}/accepter`)).code).toBe(400);
   });
 });
+describe('contrats du tavernier', () => {
+  const fin = { t: 90, lvl: 3, gold: 5, kills: 40, bosses: 0, chests: 0, pity: 0, fresh: [], items: [], team: ['mage'], best: 'mage', cause: 'x', killer: 'escargot', hero: 'mage' };
+  it('trois contrats dès le départ, avancés par une partie, prime touchée une seule fois, puis un nouveau', async () => {
+    const a = await new Bot('Lucette').signup(), me = (await a.call('GET', '/api/me')).me; expect(me.contrats).toHaveLength(3); expect(me.contrats[2].id).toMatch(/^epique:/); await a.open(); await a.wait('salon');
+    app.store.db.prepare("UPDATE contrats SET id='menage', n=290 WHERE user=? AND place=0").run(a.id); a.send({ t: 'start' }); const s = await a.wait('solo'); expect(s.setup.contrats[0]).toEqual({ id: 'menage', n: 290 }); expect((await a.call('POST', '/api/contrat/0/prime')).code).toBe(400);
+    const r = await a.call('POST', '/api/run', { run: s.run, r: { ...fin, contrats: [{ id: 'menage', n: 9999 }, { id: 'inconnu', n: 5 }] } }); expect(r.me.contrats[0]).toEqual({ id: 'menage', n: 300 });
+    const p = await a.call('POST', '/api/contrat/0/prime'); expect(p.prime.or).toBe(70); expect(p.me.gold).toBe(r.me.gold + 70); expect(p.me.contrats[0].id).not.toBe('menage'); expect(p.me.contrats[0].n).toBe(0); expect((await a.call('POST', '/api/contrat/0/prime')).code).toBe(400); expect((await a.call('POST', '/api/contrat/7/prime')).code).toBe(400); a.ws.close();
+  });
+  it('le grand contrat donne un héros épique : bonus, tenue à mettre ou retirer', async () => {
+    const a = await new Bot('Huguette').signup(); await a.call('GET', '/api/me'); app.store.db.prepare("UPDATE contrats SET id='epique:mage', n=1800 WHERE user=? AND place=2").run(a.id); expect((await a.call('POST', '/api/hero/mage/tenue')).code).toBe(400);
+    const p = await a.call('POST', '/api/contrat/2/prime'); expect(p.prime.hero).toBe('mage'); expect(p.me.heroes.mage).toMatchObject({ epi: true, tenue: true }); expect(p.me.contrats[2].id).not.toBe('epique:mage'); expect(app.store.setup(a.id, ['mage']).heroes[0]).toMatchObject({ epi: true, tenue: true });
+    expect((await a.call('POST', '/api/hero/mage/tenue')).me.heroes.mage).toMatchObject({ epi: true, tenue: false });
+  });
+  it('déchirer coûte de l’or, et un contrat retiré du jeu est remplacé tout seul', async () => {
+    const a = await new Bot('Paulette').signup(), v = (await a.call('GET', '/api/me')).me.contrats[1].id; expect((await a.call('POST', '/api/contrat/1/dechirer')).code).toBe(400); app.store.earn(a.id, 50); const r = await a.call('POST', '/api/contrat/1/dechirer'); expect(r.me.gold).toBe(10); expect(r.me.contrats[1].id).not.toBe(v);
+    app.store.db.prepare("UPDATE contrats SET id='vieux:truc' WHERE user=? AND place=1").run(a.id); const m = (await a.call('GET', '/api/me')).me.contrats; expect(m).toHaveLength(3); expect(m[1].id).not.toBe('vieux:truc');
+  });
+  it('une base d’avant les contrats se met à jour sans rien perdre', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig-')); let db = openDb(d); db.exec('DROP TABLE contrats; ALTER TABLE heroes DROP COLUMN epi; ALTER TABLE heroes DROP COLUMN tenue; PRAGMA user_version = 1'); db.prepare("INSERT INTO users(name,key,created,seen,gold) VALUES('Vieux','vieux',1,1,42)").run(); db.prepare("INSERT INTO heroes(user,hero,pv) VALUES(1,'mage',4)").run(); db.close();
+    db = openDb(d); const s = new Store(db); expect(s.profile(1)).toMatchObject({ gold: 42, heroes: { mage: { pv: 4, epi: false } } }); expect(s.contrats(1)).toHaveLength(3); db.close(); fs.rmSync(d, { recursive: true, force: true });
+  });
+});
 describe('salon et parties', () => {
   it('solo : la partie se joue sur l’appareil, le résultat ne compte qu’une fois et reste borné', async () => {
     const a = await new Bot('Edgar').signup(); await a.open(); await a.wait('salon'); a.send({ t: 'start' }); const s = await a.wait('solo'); expect(s.setup.heroes).toHaveLength(2);

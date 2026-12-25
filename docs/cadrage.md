@@ -144,14 +144,21 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - **Répliques** : 12 héros, 11 moments, en bulles. Réglage « Répliques des héros ». Le hasard des répliques est à part de celui du combat.
 - **Malédictions** : une au hasard à chaque partie, sauf la toute première en solo. Nuit noire (or +60 %, 1 objet), Haricots magiques (or +50 %, 1 objet), Boss en avance (or +50 %, 1 objet), Grande famille (or +40 %, 1 objet), Tisane froide (or +80 %, 2 objets). Les objets de plus demandent 4 minutes de survie. L'admin peut choisir la sienne au salon.
 
+## Livré : V1.7.0 (26/12/2026), contrats du tavernier
+- **Trois contrats** à la taverne : un petit (70 à 90 or), un sérieux (or et objet rare), un grand (300 or et un héros épique ; or et objet épique quand tous les héros le sont). Un contrat rempli se touche à la taverne, puis un autre prend sa place. En déchirer un coûte 20, 40 ou 80 or.
+- Les parties les font avancer, seul ou à plusieurs. Certains se cumulent (« Éliminer 60 escargots »), d'autres se jouent en une seule partie (« Tenir 8 minutes »). La taille des buts suit le record du joueur. Avancement visible dans la pause et à la fin.
+- **Héros épiques** : 12 tenues et 12 noms, vie et dégâts +6 %. La tenue se met et se retire sur la fiche du héros. Une épreuve par héros, à faire avec lui dans l'équipe.
+- Admin : « Remplir mes contrats » dans les réglages.
+- Code : `packages/engine/src/contrats.ts`, tenues dans `packages/client/src/art/epiques.ts`, essai `tools/contrats.mts`.
+- Corrigé : « Wipe » était minuscule dans le logo depuis la 1.5.2.
+
 ## Décidé pour la suite (26/12/2026)
-1. 1.7.0 : contrats du tavernier.
-2. 1.8.0 : montagne enneigée, tempêtes qui gênent les joueurs, donjon de la mine façon Moria.
+1. 1.8.0 : montagne enneigée, tempêtes qui gênent les joueurs, donjon de la mine façon Moria.
 
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
 ## Plus tard
-L'arcaniste, d'autres régions et boss, héros épiques, e-mail pour le mot de passe oublié.
+L'arcaniste, d'autres régions et boss, e-mail pour le mot de passe oublié.
 
 ## Technique
 - Solo calculé sur l'appareil. À plusieurs, le serveur fait foi et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.

@@ -1,9 +1,9 @@
 // Liaison avec le serveur : requêtes et temps réel, avec reconnexion automatique.
-import type { HeroId, MalId, PlayerSetup, Result, Snap } from '@pw/engine';
+import type { EtatContrat, HeroId, MalId, PlayerSetup, Result, Snap } from '@pw/engine';
 export interface OwnItem { id: number; tpl: string; r: number; hero?: HeroId | null }
 export interface Settings { side?: 'droite' | 'gauche'; mode?: 'pause' | 'dynamique'; move?: 'clavier' | 'souris'; music?: boolean; sfx?: boolean; volume?: number; calm?: boolean; bulles?: boolean; team?: HeroId[]; seen?: boolean }
-export interface Me { id: number; name: string; admin: boolean; gold: number; slots: number; nextSlot: number | null; settings: Settings; best: number; runs: number; kills: number; bosses: number; heroes: Partial<Record<HeroId, { pv: number; force: number; cadence: number; spent: number }>>; items: OwnItem[]; trades: number }
-export interface Seat { id: number; name: string; on: boolean; ready: boolean; team: HeroId[]; host: boolean; where: 'salon' | 'partie' }
+export interface Me { id: number; name: string; admin: boolean; gold: number; slots: number; nextSlot: number | null; settings: Settings; best: number; runs: number; kills: number; bosses: number; heroes: Partial<Record<HeroId, { pv: number; force: number; cadence: number; spent: number; /** Héros épique, et sa tenue si elle est portée */ epi?: boolean; tenue?: boolean }>>; items: OwnItem[]; trades: number; contrats?: EtatContrat[] }
+export interface Seat { id: number; name: string; on: boolean; ready: boolean; team: HeroId[]; /** Ceux qui portent leur tenue épique */ epi?: HeroId[]; host: boolean; where: 'salon' | 'partie' }
 export interface Room { code: string; play: boolean; inside: boolean; chat: { n: string; m: string }[]; seats: Seat[] }
 export type In = { t: 'salon'; room: Room } | { t: 'solo'; seed: number; run: string; setup: PlayerSetup; at: number; mal?: MalId | null } | { t: 'partie'; seed: number } | { t: 's'; s: Snap } | { t: 'fin'; r: Result[] } | { t: 'err'; m: string } | { t: 'amis' } | { t: 'profil'; note?: string } | { t: 'echange'; from: string } | { t: 'invitation'; from: string; code: string } | { t: 'exclu'; by: string } | { t: 'remplace' } | { t: 'salut'; v: string };
 export class Fail extends Error { constructor(m: string, public code: number) { super(m); } }

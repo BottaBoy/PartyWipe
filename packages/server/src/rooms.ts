@@ -18,7 +18,7 @@ export class Hub {
   tell(id: number, m: Msg): void { const s = this.socks.get(id); if (s && s.readyState === 1) s.send(JSON.stringify(m)); }
   private send(r: Room, m: Msg): void { for (const s of r.seats) this.tell(s.uid, m); }
   private seat = (id: number): [Room, Seat] | null => { const r = this.rooms.get(this.at.get(id) ?? ''), s = r?.seats.find((x) => x.uid === id); return r && s ? [r, s] : null; };
-  private push(r: Room): void { for (const s of r.seats) this.tell(s.uid, { t: 'salon', room: { code: r.code, play: !!r.game, inside: !!r.game?.players.some((p) => p.id === String(s.uid)), chat: r.chat, seats: r.seats.map((q) => ({ id: q.uid, name: q.name, on: q.on, ready: q.ready, team: q.team, host: q.host, where: q.where })) } }); }
+  private push(r: Room): void { for (const s of r.seats) this.tell(s.uid, { t: 'salon', room: { code: r.code, play: !!r.game, inside: !!r.game?.players.some((p) => p.id === String(s.uid)), chat: r.chat, seats: r.seats.map((q) => ({ id: q.uid, name: q.name, on: q.on, ready: q.ready, team: q.team, epi: this.store.heroes(q.uid).filter((h) => h.epi && h.tenue && q.team.includes(h.hero)).map((h) => h.hero), host: q.host, where: q.where })) } }); }
   /** Le compte a changé ailleurs (taverne) : le salon suit */
   refresh(id: number): void { const x = this.seat(id); if (x) { this.fit(x[0]); this.push(x[0]); } }
 

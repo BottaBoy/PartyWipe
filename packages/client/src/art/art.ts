@@ -3,6 +3,7 @@ import { FIG, PIG, P, L, G, at, circ, g, gear, glyph, K, LA, VE, OR, VT, BC, MA,
 import type { HeroId, MobId } from '@pw/engine';
 import { CADRE_D, MONSTRES_D, PIEGES, TIRS_D, obstacle, porte } from './donjons';
 import { COSTAUDS, MALS, TIRS_C } from './costauds';
+import { habille, tavernier } from './epiques';
 import { COIFFE, HEROS, TIRS_H, TOURNE, arme } from './heros';
 import { CHOSES, MONSTRES } from './monstres';
 export { K, LA, VE, OR, VT, BC, MA, PA, glyph };
@@ -23,7 +24,7 @@ const halo = (x: number, y: number) => { const d = `M${x - 24},${y - 18}a26,8 0 
 const fleche = (r: number) => g(`translate(35 -28) rotate(${r})`, L('M-6,0H28', I, 6) + L('M-6,0H26', '#FFF6E3', 2.5) + P('M24,-6L37,0L24,6Z', C.steel, { w: 3 }));
 /** Corps d'un héros avec ses passifs visibles sur la tête et dans la main */
 export function heroBody(id: HeroId, vis: string[] = []): string {
-  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = (F[id] ?? HEROS[id])();
+  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = (F[id] ?? HEROS[id])(); if (has('epi')) s = habille(id, s);
   for (const v of vis) if (GROS[v]) s = s.replaceAll(...GROS[v]); if (has('gland')) s += at(-33, -72, 1, arme.gland());
   if (has('epee')) s = s.replaceAll('translate(37 -26) scale(0.92 0.92)', 'translate(39 -30) rotate(16) scale(1.62)');
   if (has('hache')) s = s.replaceAll('translate(38 -22) scale(0.95 0.95)', 'translate(40 -24) scale(1.35 1.35)').replaceAll('#DCE6F2', '#8FD8F0');
@@ -112,6 +113,7 @@ export const pic = (k: string, c: string = K) => `<svg viewBox="-13 -13 26 26" a
 export const svgWrap = (body: string, vb: string, cls = '') => `<svg viewBox="${vb}" aria-hidden="true" class="${cls}">${body}</svg>`;
 export const portrait = (id: HeroId, vis: string[] = []) => svgWrap(heroBody(id, vis), id === 'mage' ? '-46 -106 92 92' : id === 'druide' || id === 'paladine' ? '-42 -104 90 92' : '-38 -98 80 84', 'port');
 export const heroFull = (id: HeroId, vis: string[] = [], camp: Camp = 'neutre') => svgWrap(border(heroBody(id, vis), camp), '-84 -132 168 146', 'full');
+export const tavernierFull = () => svgWrap(border(recol(tavernier()), 'neutre', .7), '-54 -118 146 130', 'full');
 export const mobFull = (id: MobId, camp: Camp = 'neutre') => svgWrap(border(mobBody(id), camp), CADRE[id]?.join(' ') ?? '-66 -120 132 130', 'full');
 export const choseBody = (k: string, hero = '') => recol(CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
 /** Donjons : porte, obstacle, piège */

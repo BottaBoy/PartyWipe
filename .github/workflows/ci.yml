@@ -50,6 +50,7 @@ jobs:
           - { nom: rejouer 1, outil: rejouer, morceau: "1" }
           - { nom: rejouer 2, outil: rejouer, morceau: "2" }
           - { nom: héros, outil: duo-heros, morceau: "" }
+          - { nom: contrats, outil: contrats, morceau: "" }
     env: { MORCEAU: "${{ matrix.essai.morceau }}" }
     steps:
       - uses: actions/checkout@v4
