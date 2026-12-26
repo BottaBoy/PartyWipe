@@ -2,10 +2,11 @@
 import { ALLURE, HEROES, MOBS, type HeroDef, type HeroId, type SkillId } from './data';
 import { DT, d2, densest, dist, eclat, fige, healHero, hurtMob, mobsIn, refresh, shoot, zone, type Game, type Hero, type Minion, type Mob, type Party, type SkillState } from './game';
 import { age } from './events';
+import { TROUPE } from './troupe';
 import type { World } from './map';
 
 /** L : niveau, K : timing et bonus d'attaque, F : dégâts, H : soins, D : durée quand le timing est bon */
-export interface Lancer { g: Game; pi: number; hi: number; h: Hero; p: Party; s: SkillState; ok: boolean; L: number; K: number; F: number; H: number; D: number; amis: Hero[]; pres: Mob[] }
+export interface Lancer { g: Game; pi: number; hi: number; h: Hero; p: Party; s: Pick<SkillState, 'id' | 'lvl'>; ok: boolean; L: number; K: number; F: number; H: number; D: number; amis: Hero[]; pres: Mob[] }
 interface Ou { x: number; y: number; r: number }
 const vieillit = (g: Game) => 1 + age(g) / 400;
 /** Pose un allié temporaire */
@@ -38,6 +39,7 @@ export const TALENTS: Partial<Record<SkillId, (c: Lancer) => Ou>> = {
   ritournelle: (c) => { const t = (4.5 + .5 * c.L) * c.D * (1 + .1 * (c.h.pa.plumet ?? 0)); for (const f of c.amis) f.haste = Math.max(f.haste, t); for (const q of c.g.players) if (q === c.p || q.heroes.some((h) => c.amis.includes(h))) q.elan = Math.max(q.elan ?? 0, t); return { x: c.h.x, y: c.h.y, r: 150 }; },
   bis: (c) => { const v = (2.2 + .6 * c.L) * c.D; for (const f of c.amis) for (const s of f.sk) if (s.id !== 'bis' && s.ring <= 0) s.cd = Math.max(0, s.cd - v); return { x: c.h.x, y: c.h.y, r: 130 }; },
   berceuse: (c) => { const { g, h, L } = c, r = 122 + 8 * L, t = (1.5 + .2 * L) * c.D * (1 + .1 * (h.pa.plumet ?? 0)); for (const q of mobsIn(g, h.x, h.y, r)) { fige(g, q, t); if (!MOBS[q.k].solide) q.vuln = Math.max(q.vuln, t + 1); } return { x: h.x, y: h.y, r }; },
+  ...TROUPE,
 };
 
 // ---------- le druide en ours

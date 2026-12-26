@@ -12,7 +12,7 @@ describe('bonus adaptés aux classes', () => {
     const l = [...HEROES.archere.visibles, ...HEROES.archere.stats]; expect(l).toContain('rebond'); expect(l).toContain('biceps'); expect(l).toContain('cafe'); for (const id of l) { const m = PASSIVES[id].mods ?? {}; expect(m.armure ?? 0).toBe(0); expect(m.pv ?? 0).toBe(0); expect(m.esquive ?? 0).toBe(0); }
   });
   it('un bonus de soin ne va qu’à ceux qui soignent, l’armure qu’aux encaisseurs', () => {
-    const soigne: HeroId[] = ['pretre', 'paladine', 'druide']; for (const id of HERO_IDS) for (const p of [...HEROES[id].visibles, ...HEROES[id].stats]) { const m = PASSIVES[p].mods ?? {}; if (m.soin) expect([id, soigne.includes(id)]).toEqual([id, true]); if (m.armure) expect([id, HEROES[id].role]).toEqual([id, 'tank']); }
+    const soigne: HeroId[] = ['pretre', 'paladine', 'druide', 'cuisiniere']; for (const id of HERO_IDS) for (const p of [...HEROES[id].visibles, ...HEROES[id].stats]) { const m = PASSIVES[p].mods ?? {}; if (m.soin) expect([id, soigne.includes(id)]).toEqual([id, true]); if (m.armure) expect([id, HEROES[id].role]).toEqual([id, 'tank']); }
   });
   it('les cartes proposées restent dans la liste du héros', () => {
     for (const id of HERO_IDS) { const g = newGame(7, [setup('a', [id])]), p = g.players[0]; p.pend = 40; const vus = new Set<string>(); for (let i = 0; i < 80; i++) { p.cards = null; p.pend = 0; givesLevels(g, p, 1); (p.cards as Card[] | null)?.filter((c) => c.h && c.k === 'p').forEach((c) => vus.add(c.id)); } for (const v of vus) expect([...HEROES[id].visibles, ...HEROES[id].stats]).toContain(v as PassiveId); expect(vus.size).toBeGreaterThan(3); }
@@ -41,7 +41,7 @@ describe('ordre de départ des attaques', () => {
 });
 describe('démoniste', () => {
   it('ne sort jamais d’un coffre : il faut battre Belzé, et tous les joueurs le gagnent', () => {
-    expect(HEROS_COFFRES).not.toContain('demoniste'); const g = newGame(3, [setup('a', ['chevalier']), setup('b', ['mage'])]); for (let i = 0; i < 300; i++) openChest(g); expect(g.players.every((p) => !p.owned.includes('demoniste') && p.owned.length === HERO_IDS.length - 1)).toBe(true);
+    expect(HEROS_COFFRES).not.toContain('demoniste'); const g = newGame(3, [setup('a', ['chevalier']), setup('b', ['mage'])]); for (let i = 0; i < 300; i++) openChest(g); expect(g.players.every((p) => !p.owned.includes('demoniste') && p.owned.length === HEROS_COFFRES.length)).toBe(true);
     const h = g.players[0].heroes[0], b = addMob(g, 'belze', h.x + 40, h.y); b.born = 0; b.hp = 1; g.players[0].heroes[0].atk = 0; run(g, 2); expect(b.hp).toBeLessThanOrEqual(0); expect(g.players.every((p) => p.fresh.includes('demoniste'))).toBe(true);
   });
   it('chaque attaque lui coûte de la vie, sans jamais le tuer ; vaincre un ennemi lui en rend', () => {

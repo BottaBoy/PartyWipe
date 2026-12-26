@@ -42,6 +42,12 @@ const EPREUVES: Record<HeroId, [string, string, string, Fait, number, boolean?, 
   druide: ['L’ours au régime', 'Éliminer 40 monstres costauds', 'Il ne mange que du gros. C’est écrit sur l’ordonnance.', 'gros', 40],
   barde: ['Le cinquième royaume', 'Atteindre le niveau 22 en une seule partie', 'Il veut finir la chanson. Elle a vingt-deux couplets.', 'niveau', 22, true],
   demoniste: ['L’article treize', 'Tenir 9 minutes sous une malédiction', 'Tout est prévu dans l’article treize. Il manque la page.', 'maudit', 540, true],
+  canin: ['Thèse sur les os', 'Sieur Canin élimine 700 ennemis', 'Sept cents pages. Une par ennemi. Il compte tout relire.', 'par', 700],
+  cuisiniere: ['Le banquet des trois armées', 'Ramasser 20 dindes', 'Elles viennent toutes les trois. Et elles ont faim.', 'dinde', 20],
+  automate: ['Certificat d’époque', 'Battre 8 boss', 'Le notaire veut huit témoins. Il n’a pas dit vivants.', 'boss', 8],
+  bibliothecaire: ['Tout lire, dans l’ordre', 'Atteindre le niveau 25 en une seule partie', 'Il y a vingt-cinq tomes. Le premier est emprunté.', 'niveau', 25, true],
+  duelliste: ['Le centième duel', 'Éliminer 50 monstres costauds', 'Les petits ne comptent pas. Il a vérifié le règlement.', 'gros', 50],
+  mime: ['Le numéro à deux', 'Tenir 6 minutes à deux joueurs', '(montre deux doigts. Puis vous. Puis lui.)', 'duo', 360, true],
 };
 /** Noms de scène des héros épiques */
 export const EPIQUES: Record<HeroId, [string, string]> = {
@@ -57,6 +63,12 @@ export const EPIQUES: Record<HeroId, [string, string]> = {
   druide: ['Père Racine d’Automne', 'Perd ses feuilles à chaque combat. Merci de ratisser.'],
   barde: ['Fanfaron Bémol en tournée', 'Trois dates. Deux villes ont déjà fermé leurs portes.'],
   demoniste: ['Maître Clause, associé', 'Il a enfin sa part du cabinet. Elle brûle un peu.'],
+  canin: ['Sieur Canin de la Haute-Niche', 'Trois particules, deux laquais, un seul os.'],
+  cuisiniere: ['Tallina, trois louches d’or', 'La quatrième louche est encore dans quelqu’un.'],
+  automate: ['Robertron d’apparat', 'Doré à la feuille. Garanti sans pile. Ne cherchez pas la trappe.'],
+  bibliothecaire: ['Heurmione, gardienne des réserves', 'Elle a la clé des livres interdits. ET ELLE LES A LUS.'],
+  duelliste: ['Gontran d’Estoc et de Taille', 'Son salut dure maintenant vingt-deux minutes.'],
+  mime: ['Firmin Lemur en couleurs', '(très fier. Montre ses manches. Il y en a deux.)'],
 };
 const deja = new Map<string, Contrat | null>();
 /** Un contrat à partir de son code : « gelee », « temps:8 », « epique:mage » */

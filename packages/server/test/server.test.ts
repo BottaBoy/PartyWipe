@@ -28,14 +28,14 @@ describe('comptes', () => {
   });
   it('compte administrateur : lien à usage unique, or sans limite, réservé', async () => {
     const u = app.store.create('Patronne', null, 'admin'), t = makeLink(app.store.db, u.id), b = new Bot('Patronne'); expect((await b.call('POST', '/api/login', { name: 'Patronne', pass: 'nimportequoi' })).code).toBe(401);
-    expect((await b.call('POST', `/api/link/${t}`, { pass: 'court' })).code).toBe(400); const r = await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' }); expect(r.me.admin).toBe(true); expect(Object.keys(r.me.heroes)).toHaveLength(12); expect((await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' })).code).toBe(404);
+    expect((await b.call('POST', `/api/link/${t}`, { pass: 'court' })).code).toBe(400); const r = await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' }); expect(r.me.admin).toBe(true); expect(Object.keys(r.me.heroes)).toHaveLength(HERO_IDS.length); expect((await b.call('POST', `/api/link/${t}`, { pass: 'motdepasse-a-elle' })).code).toBe(404);
     for (let i = 0; i < 10; i++) expect((await b.call('POST', '/api/hero/mage/up', { track: 'force' })).code).toBe(200); expect((await b.call('GET', '/api/me')).me.gold).toBe(0); const n = await new Bot('Norbert').signup(); expect((await n.call('POST', '/api/admin/unlock')).code).toBe(403); expect((await n.call('GET', '/api/admin/users')).code).toBe(403);
   });
 });
 describe('héros de l’administrateur', () => {
   it('au démarrage, il reçoit les héros qui lui manquent, sans perdre ses améliorations ; les joueurs ne changent pas', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-')), s = new Store(openDb(dir)), a = s.create('Patronne', null, 'admin').id, j = s.create('Norbert', null).id;
-    s.db.prepare("DELETE FROM heroes WHERE user=? AND hero IN ('druide','barde','demoniste')").run(a); s.db.prepare("UPDATE heroes SET force=4 WHERE user=? AND hero='mage'").run(a); expect(s.heroes(a)).toHaveLength(9); s.db.close();
+    s.db.prepare("DELETE FROM heroes WHERE user=? AND hero IN ('druide','barde','demoniste')").run(a); s.db.prepare("UPDATE heroes SET force=4 WHERE user=? AND hero='mage'").run(a); expect(s.heroes(a)).toHaveLength(HERO_IDS.length - 3); s.db.close();
     const b = await buildApp(loadConfig({ data: dir, web: null, url: 'http://x' }));
     try { expect(b.store.heroes(a).map((h) => h.hero).sort()).toEqual([...HERO_IDS].sort()); expect(b.store.heroes(a).find((h) => h.hero === 'mage')!.force).toBe(4); expect(b.store.heroes(j)).toHaveLength(3); } finally { await b.close(); fs.rmSync(dir, { recursive: true }); }
   });

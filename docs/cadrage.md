@@ -175,6 +175,22 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - **Démon du démoniste** : 40 % de vie en moins. **Boss d'essai** : l'arène annonce le bon boss, plus Belzé à la place du mammouth.
 - Code : `art/signes.ts` (dessins des missions, gobelin), `ui/sac.ts` (piles), essai des menus `ECRAN=pc|tel npx tsx tools/taverne.mts`, mesure du butin `tools/butin.mts`.
 
+## Livré : V1.10.0 (26/12/2026), six héros de plus
+- **Sieur Canin** (chien de cour, mêlée, dans un coffre) : Correction (le plus gros perd son armure), Rapporte ! (ramène or et expérience au loin), **Citation Canine Latine** (les petits fuient, morts d'ennui).
+- **Tallina Damuga** (cuisinière, encaisse et soigne, en battant Braséro) : Marmite (le surplus de soin devient un bouclier), Coup de poêle (renvoie les tirs), Plat du jour (un bonus au hasard, deux au bon moment).
+- **Robertron** (automate, distance, en battant le Balourd) : un rayon qui chauffe tant qu'il garde la même cible, puis surchauffe. Grand rayon, Miroirs, Purge de vapeur. Il n'est pas anachronique.
+- **Heurmione Rangée** (bibliothécaire, soutien, en battant le Moine) : +10 % d'expérience pour toutes les équipes tant qu'elle est là. **Bibliothèque Ikoa** (une étagère tombe sur les ennemis, comme dans le donjon), Salle de lecture, Retard de prêt. L'expérience en plus s'affiche en jaune, dans la police des dégâts et des soins.
+- **Gontran d'Estoc** (duelliste, mêlée, dans un coffre) : Duel (chaque victoire donne +3 % de force jusqu'à la fin de la partie, 20 fois au plus), Botte secrète, Riposte.
+- **Firmin Lemur** (mime, encaisse en esquivant, en battant la Mère Aragne) : Mur invisible (bloque monstres et tirs, assomme ceux qui chargent, un boss le casse), Imitation (refait la dernière attaque de l'équipe), Fait le mort (fonce sur les monstres, les attire, puis les repousse). Il ne parle qu'en gestes.
+- Chacun a ses 4 bonus visibles, ses 12 moments de réplique, son grand contrat et sa tenue épique.
+- Robot, duo avec un héros de départ : de 4:26 à 5:43 selon le nouveau héros, contre 4:52 à 5:14 pour les anciens. Le chien et le mime ont été renforcés après une première mesure.
+- Code : `troupe.ts` (règles), `art/troupe.ts` (dessins), `render/troupe.ts` (effets), essai `tools/duo-troupe.mts`, captures `tools/attaques.mts`.
+
+## Fin de partie longue : décidé (26/12/2026)
+- **Maître du Donjon** : boss roux, derrière un paravent violet ornementé, comme celui de Sire Aubergine. Le battre débloque des crans de difficulté.
+- **Objets légendaires** : un par héros, dans les crans élevés. **Forme ultime** : une par héros, seulement jusqu'à la fin de la partie.
+- **Tombes des amis**, **taverne à rebâtir**, **bestiaire**.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

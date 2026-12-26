@@ -50,8 +50,8 @@ describe('partie', () => {
     expect(g.players[1].items).toHaveLength(1); expect(g.players[0].items).toHaveLength(0);
     setOnline(g, 'b', false); run(g, 12, () => { for (const p of g.players) for (const h of p.heroes) h.hp = h.max; setInput(g, 'a', 1, 0); }); expect(Math.abs(g.players[0].x - g.players[1].x)).toBeLessThan(420);
   });
-  it('chaque attaque active se lance sans erreur, à tous les niveaux', () => {
-    for (const id of HERO_IDS) for (const sk of HEROES[id].skills) for (let l = 1; l <= 5; l++) {
+  it.each(HERO_IDS)('chaque attaque active se lance sans erreur, à tous les niveaux : %s', (id) => {
+    for (const sk of HEROES[id].skills) for (let l = 1; l <= 5; l++) {
       const g = newGame(l, [setup('a', [id, id === 'mage' ? 'archere' : 'mage'])]); for (const h of g.players[0].heroes) h.hp = h.max * .5;
       for (let i = 0; i < 6; i++) { const m = addMob(g, 'gelee', g.players[0].x + 40 + i * 6, g.players[0].y + i * 5); m.born = 0; }
       g.players[0].heroes[0].sk = [{ id: sk, lvl: l, cd: 0, max: 5, ring: .1 }]; tap(g, 'a', 0, 0, .8); run(g, 4); expect(JSON.stringify(g)).not.toContain('null,"y"'); for (const m of g.mobs) expect(Number.isFinite(m.x + m.hp)).toBe(true);

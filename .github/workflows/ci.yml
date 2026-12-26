@@ -50,6 +50,7 @@ jobs:
           - { nom: rejouer 1, outil: rejouer, morceau: "1" }
           - { nom: rejouer 2, outil: rejouer, morceau: "2" }
           - { nom: héros, outil: duo-heros, morceau: "" }
+          - { nom: nouveaux héros, outil: duo-troupe, morceau: "" }
           - { nom: contrats, outil: contrats, morceau: "" }
           - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
           - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }

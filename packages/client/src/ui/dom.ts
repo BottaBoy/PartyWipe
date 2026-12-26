@@ -3,7 +3,7 @@ import { VERSION } from '@pw/engine';
 type Kid = Node | string | number | null | undefined | false | Kid[];
 type Attrs = Record<string, unknown> | null;
 /** Espaces insécables du français : « mot », pourquoi ?, 12 % */
-const colle = (s: string) => s.replace(/« /g, '«\u00A0').replace(/ ([»?!:;%])/g, '\u00A0$1').replace('Nécromancien', 'Nécro\u00ADmancien');
+const colle = (s: string) => s.replace(/« /g, '«\u00A0').replace(/ ([»?!:;%])/g, '\u00A0$1').replace('Nécromancien', 'Nécro\u00ADmancien').replace('Bibliothécaire', 'Bibliothé\u00ADcaire');
 export function h<T extends HTMLElement = HTMLElement>(sel: string, attrs?: Attrs, ...kids: Kid[]): T {
   const [tag, ...cls] = sel.split('.'), e = document.createElement(tag || 'div'); if (cls.length) e.className = cls.join(' ');
   for (const [k, v] of Object.entries(attrs ?? {})) {
