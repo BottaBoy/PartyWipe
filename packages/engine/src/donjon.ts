@@ -1,6 +1,7 @@
 // Donjons : une porte s'ouvre un moment, parfois gardée. Derrière, un tunnel, trois salles, des pièges, puis un boss dans son arène.
 import { coupsA } from './courbe';
 import { compte } from './contrats';
+import { retient } from './acces';
 import { disent } from './repliques';
 import { ITEMS, MOBS, type MobId } from './data';
 import { annonce, coin, move, offre, pluie, say, fx, up, nearest, chose, find } from './events';
@@ -149,7 +150,7 @@ export function donjonStep(g: Game): void {
   } else if (L.ph === 2) {
     if (g.mobs.some((m) => m.id === L.mob && m.hp > 0)) return; const min = (g.t - g.hors!) / 60, r = P.rects[8], x = r.x + r.w / 2, y = r.y + r.h / 2;
     L.ph = 3; L.att = 0; for (const m of g.mobs) if (m.hp > 0) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); fx(g, 'gagne', x, y); say(g, D.fin, 'bien'); disent(g, 'victoire');
-    for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); compte(g, p, 'donjon'); } pluie(g, x, y, 20, 5 + Math.round(min * 1.3), 4 + Math.round(min), 120); offre(g, () => butin(g)); for (const p of g.players) givesLevels(g, p, 1);
+    for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); compte(g, p, 'donjon'); } retient(g, L.d); pluie(g, x, y, 20, 5 + Math.round(min * 1.3), 4 + Math.round(min), 120); offre(g, () => butin(g)); for (const p of g.players) givesLevels(g, p, 1);
   } else { L.att += DT; if (L.att > 5) sors(g); }
 }
 /** Force des pièges : elle suit la difficulté, figée pendant le donjon */

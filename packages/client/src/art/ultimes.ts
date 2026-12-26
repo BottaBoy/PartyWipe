@@ -2,6 +2,7 @@
 import type { HeroId } from '@pw/engine';
 import { L, P, at, circ, g } from './figures.js';
 import { arme } from './heros';
+import { LEG_R, ULT_R } from './renfort';
 import { arme as armeT } from './troupe';
 const I = '#2B1840', OR = '#FFC933', ACIER = '#DCE6F2', PAGE = '#FFF6E3', ROUGE = '#C5341F', BRUN = '#8A5230', SOMBRE = '#2A2026', FEU = '#FF6B2C', FEU2 = '#FFE05C', VERT = '#4C7A3D', BLEU = '#2F5AAE';
 const pt = (x: number, y: number, r: number, c: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
@@ -17,6 +18,7 @@ const livre = (c: string) => P('M-13,-17H13V17H-13Z', c, { w: 3.2 }) + P('M-10,1
 const cor = (c = OR) => P('M-4,0V-46L-16,-66H16L4,-46V0Z', c, { w: 3.6 }) + L('M-12,-62H12', '#8A5A14', 2.6);
 
 export const ULT: Record<HeroId, { /** Couleur de ses rayons */ c: number; dos: () => string; tete: (x: number, y: number) => string }> = {
+  ...ULT_R,
   chevalier: { c: 0xf2c54b, dos: () => eventail(7, 78, (i) => P('M-3,0V-70H3V0Z', BRUN, { w: 3 }) + P('M0,-96L9,-70H-9Z', ACIER, { w: 3.2 }) + (i % 2 ? '' : P('M4,-66H26L19,-57L26,-48H4Z', ROUGE, { w: 3 }))),
     tete: (x, y) => P(`M${x - 4},${y + 6}C${x - 16},${y - 34} ${x - 52},${y - 40} ${x - 66},${y - 14}C${x - 50},${y - 18} ${x - 40},${y - 8} ${x - 34},${y + 6}C${x - 26},${y - 2} ${x - 14},${y + 2} ${x - 4},${y + 6}Z`, ROUGE) + P(`M-34,-44C-52,-50 -58,-34 -50,-22L-26,-30ZM40,-44C58,-50 64,-34 56,-22L32,-30Z`, OR) },
   archere: { c: 0x8cc152, dos: () => eventail(9, 84, (i) => L('M0,0V-88', I, 7) + L('M0,0V-88', PAGE, 3) + P(`M-10,-98C-14,-84 -8,-74 0,-70C8,-74 14,-84 10,-98C6,-104 -6,-104 -10,-98Z`, i % 2 ? VERT : '#8FBF5A', { w: 3 }) + pt(0, -86, 4.5, OR) + pt(0, -86, 2, I)),
@@ -58,6 +60,7 @@ const W = (d: string, c: string, w = 4) => P(d, c, { w });
 const papier = (c = PAGE) => W('M-22,-27H15L23,-18V27H-22Z', c) + W('M15,-27V-18H23Z', '#D9C79A', 3);
 const sceau = (x: number, y: number, r = 8, c = ROUGE) => W(circ(x, y, r), c, 3) + pt(x - r * .3, y - r * .3, r * .28, '#fff');
 export const LEG_ICONES: Record<string, () => string> = {
+  ...LEG_R,
   lettre: () => W('M-28,-18H28V20H-28Z', PAGE) + L('M-27,-17L0,6L27,-17', I, 4) + at(0, 8, .62, W('M-14,-14C-14,-34 14,-34 14,-14V10H6V-13C6,-22 -6,-22 -6,-13V10H-14Z', ACIER)),
   vache: () => at(-3, 5, .54, vache()),
   allumette: () => g('rotate(32)', W('M-4,30V-8H4V30Z', '#E8C890') + at(0, -4, .86, flamme(1))) + etoile(-17, 14, 9),

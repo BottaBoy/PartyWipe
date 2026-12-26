@@ -1,12 +1,26 @@
 // Ce qui s'ouvre en jouant : les régions, ce que le jeu retient d'une partie à l'autre, et le prix à payer quand on est pressé.
 import type { Game, Party } from './game';
-import type { MobId } from './data';
+import { HEROES, SECRETS, type HeroId, type MobId } from './data';
+import { dit } from './repliques';
 import { REGION_IDS, regionDe, type RegionId } from './regions';
 
-/** Compteurs gardés d'une partie à l'autre : ici, les monstres dont on se souvient */
+/** Compteurs gardés d'une partie à l'autre : les monstres dont on se souvient, et ce qu'il faut pour les héros secrets */
 export const SUIVIS: MobId[] = ['balourd', 'lichen'];
-export const FAITS: string[] = [...SUIVIS];
+export const FAITS: string[] = [...new Set([...SUIVIS, ...SECRETS.flatMap((h) => HEROES[h].faut!.map(([k]) => k))])];
 export type Faits = Record<string, number>;
+/** Un indice par héros qui ne se trouve pas dans les coffres. Jamais la réponse. */
+export const INDICES: Partial<Record<HeroId, string>> = {
+  demoniste: 'Il travaille pour un démon qui attire les mouches. Un très mauvais patron.', cuisiniere: 'Quelqu’un tient un barbecue sous un volcan. Elle attend qu’il ferme.', automate: 'Il attend au fond d’une mine, derrière un très gros maladroit.', bibliothecaire: 'Elle range des livres sous terre. Un moine boit son café juste à côté. Bruyamment.', mime: '(il mime une toile. Puis une très grosse mamie.)',
+  vampire: 'Son cabinet ouvre quand les tavernes ferment.', touriste: 'Là-haut, quelqu’un adore les dessins dans les champs.', mouton: 'Dans la meute, il y en a un qui bêle.', aventurier: 'Il visite tous les vieux couloirs. Il a perdu un chapeau dans chacun.', barbare: 'Il prend des cours chez un garde violet.', ecchymose: 'Ses collègues tombent. Lui prend des notes.', faucheuse: 'Elle aime les équipes qui se relèvent. Surtout quand elles retombent.', prince: 'Une mère n’oublie pas qui a ramené son petit.',
+};
+/** Ce qu'il faut pour ce héros est fait ? */
+export const merite = (h: HeroId, f: Faits = {}): boolean => !!HEROES[h].faut?.every(([k, n]) => (f[k] ?? 0) >= n);
+/** Tard la nuit, à l'heure de Paris : de 23 h à 1 h. Temps à jouer pendant ces heures-là, en secondes. */
+export const TARD = 180, tard = (min: number): boolean => { const m = ((min % 1440) + 1440) % 1440; return m >= 1380 || m < 60; };
+/** Minutes depuis minuit à Paris. Le moteur ne lit pas l'heure : c'est l'appelant qui la donne au départ. */
+export const minuteParis = (d: Date): number => { const [h, m] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).filter((x) => x.type === 'hour' || x.type === 'minute').map((x) => Number(x.value)); return h * 60 + m; };
+/** Tours à faire dans le même sens, sans s'éloigner, pour dessiner un beau rond ; chutes de héros à atteindre dans une partie */
+export const TOURS = 6, CHUTES = 15;
 /** Temps à tenir, en secondes, pour que la montagne s'ouvre */
 export const TENIR = 600;
 /** Vie, dégâts et soins en moins, pour tout le monde, quand un joueur n'a pas ouvert la région */
@@ -32,9 +46,23 @@ export function presses(g: Game, setups: { name: string; zones?: RegionId[] }[])
   g.presse = l; for (const p of g.players) p.malus = 1 - MALUS;
 }
 function ouvre(g: Game, p: Party): void {
+  for (const h of SECRETS) if (!p.owned.includes(h) && merite(h, p.fa)) { p.owned.push(h); p.fresh.push(h); g.ev.push({ e: 'coffre', to: p.id, quoi: 'neuf', hero: h, or: 0 }); dit(g, 'coffre', g.players.indexOf(p)); }
   if (!p.zo) return; for (const k of ouvertes(Math.floor(g.t), p.fa)) if (!p.zo.includes(k)) { p.zo.push(k); (p.zn ??= []).push(k); g.ev.push({ e: 't', t: 'Tu peux y partir dès la prochaine partie.', s: 'evt', k: `zone:${k}`, to: p.id }); }
 }
 /** Un fait à retenir vient d'arriver : il compte pour toutes les équipes présentes */
 export function retient(g: Game, k: string, n = 1): void { if (FAITS.includes(k)) for (const p of g.players) { (p.fa ??= {})[k] = (p.fa[k] ?? 0) + n; ouvre(g, p); } }
-/** Une fois par seconde : le temps tenu ouvre peut-être une région */
-export function acces(g: Game): void { if (Math.floor(g.t) !== Math.floor(g.t - 1 / 30)) for (const p of g.players) ouvre(g, p); }
+/** Il tourne en rond dans l'herbe, toujours dans le même sens. Vu de très haut, c'est un dessin. */
+function ronde(g: Game, p: Party): void {
+  if (g.lieu || regionDe(g.seed) !== 'plaine' || p.owned.includes('touriste')) return; const r = p.ron, l = Math.hypot(p.ix, p.iy);
+  if (l < .3) { if (r && (r.t += 1 / 30) > 2) delete p.ron; return; } const a = Math.atan2(p.iy, p.ix);
+  if (!r || Math.hypot(p.x - r.x, p.y - r.y) > 440) { p.ron = { a, s: 0, v: 0, t: 0, x: p.x, y: p.y }; return; }
+  r.t = 0; const d = Math.atan2(Math.sin(a - r.a), Math.cos(a - r.a)); r.a = a; if (!d) return; if (d * r.s < 0) { r.v -= Math.abs(d); if (r.v < -1.2) { delete p.ron; return; } } else r.v = Math.min(0, r.v + Math.abs(d));
+  r.s += d; if (Math.abs(r.s) >= TOURS * 6.283) { delete p.ron; retient(g, 'cercle'); }
+}
+/** À chaque pas : les ronds dans l'herbe. Une fois par seconde : le temps tenu, l'heure qu'il est, et les héros tombés. */
+export function acces(g: Game): void {
+  for (const p of g.players) ronde(g, p); if (Math.floor(g.t) === Math.floor(g.t - 1 / 30)) return;
+  if (g.mn !== undefined && tard(g.mn + g.t / 60)) { g.nuit = (g.nuit ?? 0) + 1; if (g.nuit === TARD) retient(g, 'nuit'); }
+  if ((g.chutes ?? 0) >= CHUTES && !g.players.every((p) => p.fa?.carnet)) retient(g, 'carnet');
+  for (const p of g.players) ouvre(g, p);
+}

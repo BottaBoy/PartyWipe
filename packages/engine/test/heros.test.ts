@@ -12,7 +12,7 @@ describe('bonus adaptés aux classes', () => {
     const l = [...HEROES.archere.visibles, ...HEROES.archere.stats]; expect(l).toContain('rebond'); expect(l).toContain('biceps'); expect(l).toContain('cafe'); for (const id of l) { const m = PASSIVES[id].mods ?? {}; expect(m.armure ?? 0).toBe(0); expect(m.pv ?? 0).toBe(0); expect(m.esquive ?? 0).toBe(0); }
   });
   it('un bonus de soin ne va qu’à ceux qui soignent, l’armure qu’aux encaisseurs', () => {
-    const soigne: HeroId[] = ['pretre', 'paladine', 'druide', 'cuisiniere']; for (const id of HERO_IDS) for (const p of [...HEROES[id].visibles, ...HEROES[id].stats]) { const m = PASSIVES[p].mods ?? {}; if (m.soin) expect([id, soigne.includes(id)]).toEqual([id, true]); if (m.armure) expect([id, HEROES[id].role]).toEqual([id, 'tank']); }
+    const soigne: HeroId[] = ['pretre', 'paladine', 'druide', 'cuisiniere', 'vampire']; for (const id of HERO_IDS) for (const p of [...HEROES[id].visibles, ...HEROES[id].stats]) { const m = PASSIVES[p].mods ?? {}; if (m.soin) expect([id, soigne.includes(id)]).toEqual([id, true]); if (m.armure) expect([id, HEROES[id].role]).toEqual([id, 'tank']); }
   });
   it('les cartes proposées restent dans la liste du héros', () => {
     for (const id of HERO_IDS) { const g = newGame(7, [setup('a', [id])]), p = g.players[0]; p.pend = 40; const vus = new Set<string>(); for (let i = 0; i < 80; i++) { p.cards = null; p.pend = 0; givesLevels(g, p, 1); (p.cards as Card[] | null)?.filter((c) => c.h && c.k === 'p').forEach((c) => vus.add(c.id)); } for (const v of vus) expect([...HEROES[id].visibles, ...HEROES[id].stats]).toContain(v as PassiveId); expect(vus.size).toBeGreaterThan(3); }

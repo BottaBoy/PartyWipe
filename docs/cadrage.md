@@ -230,6 +230,27 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Bestiaire : six fiches et une page de plus. Un contrat de chasse aux goules. Un contrat ne tombe plus sur une zone que le joueur n'a pas ouverte.
 - Code : `trone.ts` (règles), `art/trone.ts` (dessins), `render/trone.ts` (effets), essais `PARTIE=trone npm run essai`, mesures `npx tsx tools/roi.mts` et `REGION=trone npx tsx tools/robot.mts`.
 
+## Livré : V1.16.0 (26/12/2026), huit héros secrets
+Aucun ne se trouve dans un coffre. À la taverne et au salon, une silhouette et un indice, jamais la réponse. L'administrateur les a tous.
+
+| Héros | Son don | Attaques (départ, puis en carte) |
+| --- | --- | --- |
+| Comte Globule, vampire de garde | Sa poche de sang se remplit en mordant ; pleine, il la boit au lieu de tomber | Prise de sang (mord), Transfusion (soigne), Nuée (intouchable) |
+| Rose Ouelle, touriste venue de loin | Chaque espèce vaincue : dégâts +1,5 % | Enlèvement (soucoupe), Rond dans l'herbe (attaques plus rapides dedans), Retour à l'envoyeur (une vache) |
+| Le Grand Mêêêchant Loup, mouton déguisé | Les loups l'attaquent en dernier | Le troupeau (traverse tout), Hurlement (immobilise), Bas les masques (mord sans costume) |
+| Indigo Jaune, aventurier | Son fouet touche tout devant lui ; pièges de donjon : moitié moins mal | Grand claquement (ramène les monstres), Le gros rocher (roule tout droit), Sa place est au musée (relique piégée) |
+| Orcan Izé, barbare organisé | Rien ne l'interrompt quand il prépare un coup | Haches à la volée (reviennent), Coup planifié (énorme, annoncé), Réunion de chantier (saute) |
+| Sire Ecchymose, chevalier noir | Plus il est blessé, plus il frappe fort ; à zéro, il se bat encore 4 s | Garde noire (rend les coups), Charge noire (traînée de feu noir et violet), Glas (fait fuir) |
+| Blasphemouser Mockery, mort rouge | Chaque héros tombé : dégâts +3 %, douze fois au plus | Moisson (faux qui tournent), Visite à domicile, C'est l'heure (achève les blessés) |
+| Dragobert, prince dragon | L'or ramassé le fait grandir | Souffle (cône de feu), Envol, Coup de queue |
+
+- **Comment les gagner (à ne pas écrire dans le jeu)** : vampire, jouer 3 minutes entre 23 h et 1 h, heure de Paris ; touriste, tourner en rond 6 fois dans la plaine ; mouton, 60 loups ; aventurier, finir la Bibliothèque, le volcan et les arachnides ; barbare, battre Sire Aubergine 5 fois ; chevalier noir, 10 chevaliers noirs ; mort rouge, 15 chutes de héros dans une partie ; prince, rendre 3 œufs. Les compteurs se gardent d'une partie à l'autre. À plusieurs, tout le monde y gagne.
+- **Les anciens indices** (démoniste, cuisinière, automate, bibliothécaire, mime) s'affichent maintenant au même endroit.
+- Chacun a sa tenue épique, son contrat, sa forme ultime, son objet légendaire, ses répliques et ses bruits. Une petite jauge sous le héros montre la poche de sang, la taille ou le carnet.
+- **Équilibre** mesuré au robot, chevalier + mage + le héros testé, entraînement 3, huit parties chacun : de 6:39 à 10:38 pour les nouveaux, de 6:57 à 9:57 pour cinq anciens. Rien à corriger.
+- Base : migration n° 6, qui compte ce que chacun avait déjà fait (donjons finis, loups, chevaliers noirs, Sire Aubergine).
+- Code : `renfort.ts` (règles), `acces.ts` (indices et conditions), `art/renfort.ts` (dessins), `render/renfort.ts` (effets).
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

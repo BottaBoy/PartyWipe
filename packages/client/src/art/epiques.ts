@@ -1,6 +1,7 @@
 // Tenues des héros épiques : d'autres couleurs, une pièce dans le dos, un détail devant. Le reste du dessin ne change pas, les passifs visibles s'ajoutent par-dessus.
 import type { HeroId } from '@pw/engine';
 import { L, P, circ, g } from './figures.js';
+import { EPI_R } from './renfort';
 import { EPI_T } from './troupe';
 const I = '#2B1840', OR = '#FFC933', PAGE = '#FFF6E3', BRUN = '#8A5230';
 const pt = (x: number, y: number, r: number, c: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
@@ -11,7 +12,7 @@ const feuille = (x: number, y: number, r: number, s: number, c: string) => g(`tr
 const cape = (c: string, bord: string) => P('M-26,-60C-54,-44 -64,-14 -58,2C-40,10 42,10 60,2C66,-14 56,-44 32,-60Z', c) + `<path d="M-57,-7C-40,2 42,2 59,-7L60,2C42,10 -40,10 -58,2Z" fill="${bord}"/>` + P('M-26,-60C-54,-44 -64,-14 -58,2C-40,10 42,10 60,2C66,-14 56,-44 32,-60Z', 'none');
 const grelot = (x: number, y: number, r = 5.5) => P(circ(x, y, r), OR, { w: 2.6 }) + L(`M${x - r * .7},${y + 1}H${x + r * .7}`, I, 1.8);
 export const EPI: Record<HeroId, { c: Record<string, string>; dos: () => string; face: () => string }> = {
-  ...EPI_T,
+  ...EPI_T, ...EPI_R,
   chevalier: { c: { '#AEBCD2': '#F2C54B', '#7D8CA6': '#C8922A', '#2F7BFF': '#A3202E', '#FF3F5E': '#FFFBEF' },
     dos: () => cape('#A3202E', '#FFFBEF') + [-46, -28, 30, 48].map((x) => pt(x, 1, 2.6, I)).join(''),
     face: () => P('M-30,-40C-40,-40 -42,-28 -34,-24L-22,-32ZM32,-40C42,-40 44,-28 36,-24L24,-32Z', '#C8922A', { w: 3.5 }) + eclat(-16, -66, 9) + eclat(24, -34, 6) },

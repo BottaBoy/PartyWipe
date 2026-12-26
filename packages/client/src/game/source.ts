@@ -1,5 +1,5 @@
 // D'où vient la partie : calculée ici (solo) ou reçue du serveur (à plusieurs). L'affichage ne voit pas la différence.
-import { DT, essaiTombe, type Tombe, ultime, appelleMaitre, appelleRoi, tempete, EVTS, addMob, spawnPos, type MalId, MOBS, ouvre, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type DonjonId, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type Snap } from '@pw/engine';
+import { DT, minuteParis, essaiTombe, type Tombe, ultime, appelleMaitre, appelleRoi, tempete, EVTS, addMob, spawnPos, type MalId, MOBS, ouvre, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type DonjonId, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type Snap } from '@pw/engine';
 export interface View { a: Snap; b: Snap; k: number; off: { x: number; y: number }; cam: { x: number; y: number } }
 export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; save(): void; close(): void; /** Solo, admin : déclenche un événement */ essai?: (k: string) => void }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -7,7 +7,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export class Local implements Source {
   solo = true; paused = false; onEvents: Source['onEvents'] = () => {}; onOver: Source['onOver'] = () => {};
   g: Game; seed: number; private a: Snap; private b: Snap; private acc = 0; private done = false; private saved = 0;
-  constructor(public me: string, seed: number, setup: PlayerSetup, public dynamic: boolean, private key: string, private run: string, from?: Game, startAt = 0, mal: MalId | null = null, cran = 0, amis: Tombe[] = []) { this.g = from ?? newGame(seed, [setup], startAt, mal, cran, amis); this.seed = this.g.seed; this.b = this.a = snapshot(this.g, me, []); }
+  constructor(public me: string, seed: number, setup: PlayerSetup, public dynamic: boolean, private key: string, private run: string, from?: Game, startAt = 0, mal: MalId | null = null, cran = 0, amis: Tombe[] = []) { this.g = from ?? newGame(seed, [setup], startAt, mal, cran, amis); this.g.mn = minuteParis(new Date()) - this.g.t / 60; this.seed = this.g.seed; this.b = this.a = snapshot(this.g, me, []); }
   view(dt: number): View {
     const wait = this.paused || (!this.dynamic && !!this.g.players[0].cards);
     if (!wait && !this.done) {

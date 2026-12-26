@@ -25,6 +25,14 @@ export const LEGENDES: Record<HeroId, L> = {
   bibliothecaire: { nom: 'Carte de membre à vie', icone: 'carte', effet: 'Bibliothèque Ikoa : elles tombent par trois, en dominos.', blague: 'À sa vie à elle. Pas à la tienne.', mods: { exp: .08, sorts: .12 } },
   duelliste: { nom: 'L’autre gant', icone: 'gant', effet: 'Un duel gagné compte double, et le suivant est déjà prêt.', blague: 'Il cherchait la paire depuis onze ans.', mods: { cadence: .1, pv: .08 } },
   mime: { nom: 'La boîte', icone: 'boite', effet: 'Son Mur invisible devient une boîte, fermée autour de l’équipe.', blague: '(il a trouvé la porte. Elle est fermée.)', mods: { esquive: .06, pv: .1 } },
+  vampire: { nom: 'Carte du groupe universel', icone: 'cartesang', effet: 'Sa poche se remplit deux fois plus vite, et la Transfusion n’en vide que la moitié.', blague: 'Compatible avec tout le monde. Surtout à table.', mods: { pv: .1, soin: .15 } },
+  touriste: { nom: 'Boule à neige de Brest', icone: 'bouleneige', effet: 'Enlèvement : trois soucoupes au lieu d’une.', blague: 'Quand on la secoue, il y a des gens dedans.', mods: { force: .12, portee: .08 } },
+  mouton: { nom: 'Sonnette du berger', icone: 'sonnette', effet: 'Le troupeau : il passe, puis repasse dans l’autre sens.', blague: 'Elle sonne, ils viennent. Le berger, lui, a déménagé.', mods: { force: .1, pv: .12 } },
+  aventurier: { nom: 'Le treizième chapeau', icone: 'chapeau13', effet: 'Son fouet claque tout autour de lui.', blague: 'Il n’en avait que douze. Celui-là est venu tout seul.', mods: { force: .12, esquive: .04 } },
+  barbare: { nom: 'Planning validé', icone: 'planning', effet: 'Coup planifié : il le donne deux fois.', blague: 'Signé par le gobelin. Juste avant.', mods: { force: .12, armure: 1 } },
+  ecchymose: { nom: 'Certificat de bonne santé', icone: 'certifsante', effet: 'À zéro, il se bat 8 s, et chaque ennemi vaincu lui rend de la vie.', blague: 'Le médecin a signé de loin. De très loin.', mods: { pv: .15 } },
+  faucheuse: { nom: 'Le carnet plein', icone: 'carnet', effet: 'C’est l’heure : chaque ennemi achevé recharge ses autres attaques.', blague: 'Toutes les pages sont prises. La tienne est cornée.', mods: { sorts: .15 } },
+  prince: { nom: 'Cassette du royaume', icone: 'cassette', effet: 'Chaque pièce ramassée le soigne.', blague: 'Il l’a cachée. Il ne sait plus où. Il est assis dessus.', mods: { pv: .12, or: .1 } },
 };
 
 /** Forme ultime : elle vient quand une attaque atteint le niveau 5, et reste jusqu'à la fin de la partie */
@@ -47,4 +55,12 @@ export const ULTIMES: Record<HeroId, { nom: string; effet: string; cri: string }
   bibliothecaire: { nom: 'Heurmione, grande archiviste', effet: 'Un dictionnaire tombe sur un groupe toutes les 4 s.', cri: 'J’AI DIT : SILENCE !' },
   duelliste: { nom: 'Gontran, fine lame', effet: 'Un coup sur trois transperce toute une ligne.', cri: 'Cette fois, j’ai répété.' },
   mime: { nom: 'Firmin, le Grand Muet', effet: 'Il refait les attaques de l’équipe, en plus petit.', cri: '(ouvre la bouche. Tout le monde attend. Il la referme.)' },
+  vampire: { nom: 'Comte Globule, chef de service', effet: 'Toutes les 5 s, mord trois ennemis à distance et soigne l’équipe.', cri: 'Au suivant. Au suivant. AU SUIVANT !' },
+  touriste: { nom: 'Rose Ouelle, sans déguisement', effet: 'Une vache tombe du ciel toutes les 5 s.', cri: 'Je viens en paix. Enfin, je venais.' },
+  mouton: { nom: 'Le Très Grand Mêêêchant Loup', effet: 'Toutes les 5 s, cinq moutons chargent.', cri: 'WOUF ! Cette fois, sans accent !' },
+  aventurier: { nom: 'Indigo Jaune, le retour', effet: 'Un gros rocher roule toutes les 6 s.', cri: 'J’ai déjà vécu cette scène. COUREZ !' },
+  barbare: { nom: 'Orcan Izé, chef de chantier', effet: 'Toutes les 5 s, un coup au sol assomme autour.', cri: 'On est dans les temps. ON EST DANS LES TEMPS !' },
+  ecchymose: { nom: 'Sire Ecchymose, comme neuf', effet: 'Toutes les 4 s, une onde de feu noir autour de lui.', cri: 'Je ne sens rien. Littéralement plus rien.' },
+  faucheuse: { nom: 'Blasphemouser, heures sup’', effet: 'Toutes les 4 s, une faux tombe sur le plus blessé.', cri: 'J’ai pris de l’avance. Vous aussi.' },
+  prince: { nom: 'Dragobert, grand pour de vrai', effet: 'Toutes les 5 s, un cercle de feu autour de lui.', cri: 'JE SUIS GRAND ! Qui a dit « presque » ?' },
 };

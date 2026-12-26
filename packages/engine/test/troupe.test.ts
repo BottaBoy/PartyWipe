@@ -13,7 +13,7 @@ const vus = (g: Game, e: Ev['e'], k?: string) => g.ev.filter((x) => x.e === e &&
 
 describe('les six nouveaux', () => {
   it('chacun a trois attaques, quatre bonus visibles et de quoi monter de niveau', () => {
-    expect(HERO_IDS).toHaveLength(18); for (const id of NEUFS) { const d = HEROES[id]; expect(d.skills).toHaveLength(3); for (const s of d.skills) expect(SKILLS[s].hero).toBe(id); expect(d.visibles.map((v) => PASSIVES[v].slot).sort()).toEqual(['autour', 'main', 'pieds', 'tete']); expect(givesLevels).toBeTypeOf('function'); }
+    expect(HERO_IDS.slice(12, 18)).toEqual(NEUFS); for (const id of NEUFS) { const d = HEROES[id]; expect(d.skills).toHaveLength(3); for (const s of d.skills) expect(SKILLS[s].hero).toBe(id); expect(d.visibles.map((v) => PASSIVES[v].slot).sort()).toEqual(['autour', 'main', 'pieds', 'tete']); expect(givesLevels).toBeTypeOf('function'); }
   });
   it('quatre attendent derrière un boss de donjon, deux dans les coffres', () => {
     expect(HEROS_COFFRES).toEqual(expect.arrayContaining(['canin', 'duelliste'])); for (const [k, id] of [['golem', 'cuisiniere'], ['balourd', 'automate'], ['moine', 'bibliothecaire'], ['aragne', 'mime']] as [MobId, HeroId][]) {

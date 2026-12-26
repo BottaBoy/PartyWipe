@@ -35,6 +35,9 @@ ALTER TABLE runs ADD COLUMN region TEXT NOT NULL DEFAULT 'plaine';
 CREATE TABLE betes(user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, mob TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, pris INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user, mob)) WITHOUT ROWID;
 CREATE TABLE tombes(id INTEGER PRIMARY KEY, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, partie TEXT NOT NULL, region TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, t INTEGER NOT NULL, par TEXT NOT NULL, team TEXT NOT NULL, at INTEGER NOT NULL, vengeur TEXT, le INTEGER, vu INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX tombes_user ON tombes(user, vengeur);
+`, `
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user, CASE hero WHEN 'bibliothecaire' THEN 'biblio' WHEN 'cuisiniere' THEN 'volcan' ELSE 'arachnides' END, 1 FROM heroes WHERE hero IN ('bibliothecaire','cuisiniere','mime');
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('noir','gardien','loup');
 `];
 export type Db = Database.Database;
 export function openDb(dir: string): Db {

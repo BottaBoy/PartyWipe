@@ -52,6 +52,14 @@ const EPREUVES: Record<HeroId, [string, string, string, Fait, number, boolean?, 
   bibliothecaire: ['Tout lire, dans l’ordre', 'Atteindre le niveau 25 en une seule partie', 'Il y a vingt-cinq tomes. Le premier est emprunté.', 'niveau', 25, true],
   duelliste: ['Le centième duel', 'Éliminer 50 monstres costauds', 'Les petits ne comptent pas. Il a vérifié le règlement.', 'gros', 50],
   mime: ['Le numéro à deux', 'Tenir 6 minutes à deux joueurs', '(montre deux doigts. Puis vous. Puis lui.)', 'duo', 360, true],
+  vampire: ['La grande collecte', 'Comte Globule élimine 900 ennemis', 'Un jus d’orange sera offert après. Aux survivants.', 'par', 900],
+  touriste: ['Séjour organisé', 'Finir 4 donjons', 'Elle veut des photos de l’intérieur. Avec les habitants.', 'donjon', 4],
+  mouton: ['Dîner de meute', 'Éliminer 90 loups en doudoune', 'Pour l’intégration, c’est mal parti.', 'tue', 90, false, 'loup'],
+  aventurier: ['Rendre au musée', 'Ouvrir 35 coffres', 'Le musée veut tout. Sauf le coffre qui a des jambes.', 'coffre', 35],
+  barbare: ['Fin de chantier', 'Éliminer 60 monstres costauds', 'Cochés un par un. Au stylo vert.', 'gros', 60],
+  ecchymose: ['Visite médicale', 'Tenir 14 minutes en une seule partie', 'Le médecin a dit « repos ». Il a compris « assaut ».', 'temps', 840, true],
+  faucheuse: ['Le quota du mois', 'Blasphemouser élimine 1 100 ennemis', 'Elle est en retard. Eux aussi, d’après le carnet.', 'par', 1100],
+  prince: ['Remplir la cassette', 'Ramasser 2 500 pièces d’or', 'Il les compte en dormant dessus.', 'or', 2500],
 };
 /** Noms de scène des héros épiques */
 export const EPIQUES: Record<HeroId, [string, string]> = {
@@ -73,6 +81,14 @@ export const EPIQUES: Record<HeroId, [string, string]> = {
   bibliothecaire: ['Heurmione, gardienne des réserves', 'Elle a la clé des livres interdits. ET ELLE LES A LUS.'],
   duelliste: ['Gontran d’Estoc et de Taille', 'Son salut dure maintenant vingt-deux minutes.'],
   mime: ['Firmin Lemur en couleurs', '(très fier. Montre ses manches. Il y en a deux.)'],
+  vampire: ['Comte Globule, donneur d’honneur', 'Il a une médaille. On ne sait pas ce qu’il a donné.'],
+  touriste: ['Rose Ouelle, carte platine', 'Elle voyage en première. La soucoupe n’avait qu’une classe.'],
+  mouton: ['Le Mêêêchant Loup d’argent', 'Même la fermeture éclair brille.'],
+  aventurier: ['Indigo Jaune et la Veste d’Or', 'La suite est moins bien. Tout le monde le dit.'],
+  barbare: ['Orcan Izé, certifié', 'Trois tampons, un cadre, et un gobelin témoin.'],
+  ecchymose: ['Sire Ecchymose, remis à neuf', 'Presque toutes les pièces sont d’origine. Presque.'],
+  faucheuse: ['Blasphemouser en grand deuil', 'Le même rouge. En beaucoup plus cher.'],
+  prince: ['Dragobert le Presque Grand', 'L’armure est en or. Toujours à l’envers.'],
 };
 const deja = new Map<string, Contrat | null>();
 /** Un contrat à partir de son code : « gelee », « temps:8 », « epique:mage » */

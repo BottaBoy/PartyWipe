@@ -2,6 +2,7 @@
 import { MOBS, type HeroId, type SkillId } from './data';
 import { DT, d2, densest, dist, drop, effet, fige, healHero, hurtMob, inLine, mobsIn, refresh, zone, type Game, type Hero, type Minion, type Mob, type Party, type SkillState, type Zone } from './game';
 import { age } from './events';
+import { PAS_LUI_R, POULS_R } from './renfort';
 import { rand } from './rng';
 
 const fx = (g: Game, k: string, x: number, y: number, p = -1) => g.ev.push({ e: 'x', k, x: Math.round(x), y: Math.round(y), p });
@@ -37,7 +38,7 @@ const POULS: Partial<Record<HeroId, [number, (c: C) => boolean]>> = {
 /** Une étape d'une forme ultime, et de ce que portent ceux qui ont leur objet légendaire */
 export function pouls(g: Game, pi: number, hi: number, h: Hero, p: Party): void {
   if (h.leg && h.id === 'barde' && h.refrain) { for (const o of p.heroes) if (o.dead <= 0) o.haste = Math.max(o.haste, .5); p.elan = Math.max(p.elan ?? 0, .5); }
-  if (!h.ult) return; h.ultT = (h.ultT ?? 0) - DT; if (h.ultT > 0) return; const q = POULS[h.id]; if (!q) { h.ultT = 9; return; }
+  if (!h.ult) return; h.ultT = (h.ultT ?? 0) - DT; if (h.ultT > 0) return; const q = POULS[h.id] ?? POULS_R[h.id]; if (!q) { h.ultT = 9; return; }
   const pres = mobsIn(g, h.x, h.y, 320); h.ultT = pres.length && q[1]({ g, pi, hi, h, p, v: F(h) * vieillit(g), pres }) ? q[0] : .4;
 }
 /** Le mime ne refait pas ce qui le déplacerait, ni ce qui prendrait la place d'un allié posé */
@@ -45,7 +46,7 @@ const PAS_LUI: SkillId[] = ['ours', 'duel', 'riposte', 'faitlemort', 'dos', 'rel
 /** Après une attaque active : la voleuse recommence, le mime imite */
 export function apres(g: Game, pi: number, h: Hero, s: SkillState, tues: number): void {
   if (h.leg && s.id === 'dos' && h.kills > tues) s.cd = .4; if (h.leg && s.id === 'ritournelle') h.refrain = true;
-  const p = g.players[pi], j = p.heroes.findIndex((o) => o.id === 'mime' && o.ult && o.dead <= 0 && o !== h); if (j >= 0 && !PAS_LUI.includes(s.id)) { effet(g, pi, j, { id: s.id, lvl: Math.max(1, s.lvl - 2) }, false, .4); fx(g, 'u-mime', p.heroes[j].x, p.heroes[j].y, pi); }
+  const p = g.players[pi], j = p.heroes.findIndex((o) => o.id === 'mime' && o.ult && o.dead <= 0 && o !== h); if (j >= 0 && !PAS_LUI.includes(s.id) && !PAS_LUI_R.includes(s.id)) { effet(g, pi, j, { id: s.id, lvl: Math.max(1, s.lvl - 2) }, false, .4); fx(g, 'u-mime', p.heroes[j].x, p.heroes[j].y, pi); }
 }
 
 // ---------- objets légendaires

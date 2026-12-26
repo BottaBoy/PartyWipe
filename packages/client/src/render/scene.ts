@@ -10,11 +10,12 @@ import { petitTombe } from './tombes';
 import { areneGel, boumGel, petitTrone, zoneGel } from './trone';
 import { estoc, petitUltime, rayonsSol, transforme } from './ultimes';
 import { coupTroupe, etagere, etatMonstre, etatTroupe, petitTroupe, rayon, zoneTroupe } from './troupe';
+import { LISSE, auraR, coupR, etatR, jaugeR, petitR, posesR, zoneR } from './renfort';
 import { ready, setRes, tx, type Tx } from './tex';
 
 const HS = .58, BOX: [number, number, number, number] = [-92, -142, 184, 158], BU: [number, number, number, number] = [-124, -182, 250, 202], BV: [number, number, number, number] = [-68, -60, 144, 106], MB: [number, number, number, number] = [-70, -124, 140, 138], MG: [number, number, number, number] = [-84, -136, 178, 152];
 const INK = 0x3a2010, CREAM = 0xfffbef, RED = 0xc5341f, GOLD = 0xf2c54b, LEAF = 0x9ccb5a, BLUE = 0x5f9be0;
-interface Ent { /** Hauteur de la bulle, si ce n'est pas la tête : le Maître parle derrière son paravent */ haut?: number; root: Container; sp: Sprite; key: string; ph: number; sw: number; sx: number; sy: number; x: number; y: number; seen: number; face: number; extra: Sprite[]; pv?: BitmapText }
+interface Ent { /** Hauteur au-dessus du sol : il vole, ou une soucoupe le soulève */ vol?: number; /** Hauteur de la bulle, si ce n'est pas la tête : le Maître parle derrière son paravent */ haut?: number; root: Container; sp: Sprite; key: string; ph: number; sw: number; sx: number; sy: number; x: number; y: number; seen: number; face: number; extra: Sprite[]; pv?: BitmapText }
 interface Fx { t: number; d: number; f: (g: Graphics, k: number) => void; low?: boolean }
 interface Pop { t: number; d: number; o: BitmapText; x: number; y: number; vy: number; busy: boolean; n: number; /** Expérience affichée */ j?: number; c: boolean }
 interface Bit { /** Reste visible jusqu'au bout */ plein?: boolean; s: Sprite; t: number; d: number; vx: number; vy: number; g: number; r: number }
@@ -31,7 +32,7 @@ export class Scene {
     this.app.ticker.stop(); this.host.append(this.app.canvas); this.app.canvas.setAttribute('aria-hidden', 'true');
     this.resize(); setRes(Math.min(2, window.devicePixelRatio || 1) * this.zoom * .62);
     await document.fonts.load("40px 'Uncial Antiqua'").catch(() => []);
-    for (const [name, fill] of [['pwK', '#3A2010'], ['pwR', '#C5341F'], ['pwG', '#2F6B1E'], ['pwO', '#A8660F'], ['pwJ', '#FFD21F']] as const) if (!Scene.fonts) BitmapFont.install({ name, style: { fontFamily: "'Uncial Antiqua', serif", fontSize: 44, fill, stroke: { color: name === 'pwJ' ? '#3A2010' : '#FFFDF5', width: 11, join: 'round' } }, chars: [['0', '9'], ['a', 'z'], ['A', 'Z'], '+-−%!?,. ’éèàêçùûîïôÉÈÀ:…'], resolution: 1, padding: 8 });
+    for (const [name, fill] of [['pwK', '#3A2010'], ['pwR', '#C5341F'], ['pwG', '#2F6B1E'], ['pwO', '#A8660F'], ['pwJ', '#FFD21F']] as const) if (!Scene.fonts) BitmapFont.install({ name, style: { fontFamily: "'Uncial Antiqua', serif", fontSize: 44, fill, stroke: { color: name === 'pwJ' ? '#3A2010' : '#FFFDF5', width: 11, join: 'round' } }, chars: [['0', '9'], ['a', 'z'], ['A', 'Z'], '+-−%!?,. ’éèàêçùûîïôÉÈÀÊ:…'], resolution: 1, padding: 8 });
     await document.fonts.load("800 30px 'Grenze Gotisch'").catch(() => []);
     if (!Scene.fonts) BitmapFont.install({ name: 'pwN', style: { fontFamily: "'Grenze Gotisch', serif", fontWeight: '800', fontSize: 34, fill: '#FFFDF5', stroke: { color: '#3A2010', width: 9, join: 'round' } }, chars: [['0', '9'], '/'], resolution: 1, padding: 6 });
     Scene.fonts = true;
@@ -84,7 +85,7 @@ export class Scene {
     if (t.ready) set(); else { sp.visible = false; void ready().then(() => { set(); if (!sp.destroyed) sp.visible = true; }); }
   }
   private camp = (id: string): A.Camp => id === this.me ? 'moi' : 'allie';
-  heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return x === 'epi' || x === 'ult' || s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), v.includes('ult') ? BU : BOX, v.includes('ult') ? 1.15 : 1); }
+  heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return x === 'epi' || x === 'ult' || x === 'nu' || s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), v.includes('ult') ? BU : A.large(id) ? A.cadreHero(id) : BOX, v.includes('ult') ? 1.15 : 1); }
   private mobTx(id: MobId, chef: boolean, camp: A.Camp = 'ennemi'): Tx { const big = MOBS[id].boss; return tx(`m:${id}:${chef ? 1 : 0}:${camp}`, () => { if (id === 'bloc') return A.blocBody('ennemi'); const b = A.mobBody(id) + (chef ? A.chef(id) : ''); return A.border(b, camp, big ? .6 : MOBS[id].semi ? .8 : 1); }, A.CADRE[id] ?? (MOBS[id].semi || MOBS[id].coup ? MG : MB), big ? 2 : MOBS[id].semi ? 1.5 : 1); }
   private fantomeTx = (h: HeroId): Tx => tx(`m:fantome:${h}`, () => A.border(A.fantomeBody(h), 'ennemi', 1), BOX, 1.2);
   private shotTx = (k: string) => tx(`s:${k}`, () => A.border(A.shotArt[k] ? A.shotArt[k]() : '', k === 'os' || k === 'flammeche' || k === 'cri' ? 'ennemi' : 'neutre', .5), k === 'vache' ? BV : [-40, -32, 80, 64]);
@@ -219,6 +220,7 @@ export class Scene {
       if (fl & F.dort && Math.random() < dt * .5) this.pop(x + 14, y - 108 * S, 'z z z', 'pwK', 15, 1.5, 26);
       if (mk === 'manchot') { const c = fl & F.glisse ? (fl & F.gauche ? -1.25 : 1.25) : 0; e.sp.rotation += (c - e.sp.rotation) * Math.min(1, dt * 14); } else if (mk === 'tete') e.sp.rotation = this.reduced ? 0 : Math.sin(this.tick * 9 + e.ph * 6) * .5;
       this.pose(e, x, y, roi === 'assis' ? 1 : roi === 'toupie' && !this.reduced ? Math.sin(this.tick * 17) > 0 ? 1 : -1 : fl & F.gauche && mk !== 'nain' ? -1 : 1, roi && roi !== 'toupie' ? 0 : fl & (F.stun | F.dort) || !d.vitesse ? 0 : fl & F.arme ? Math.sin(this.tick * 50) * 1.6 : jump, dt, q[6] !== 0 || q[7] !== 0, q[6], q[7], S, t);
+      if (fl & F.air || (e.vol ?? 0) > .5) { const la = !!(fl & F.air); e.vol = Math.max(0, (e.vol ?? 0) + ((la ? 74 : 0) - (e.vol ?? 0)) * Math.min(1, dt * (la ? 4 : 18))); e.sp.position.y -= e.vol; e.sp.rotation = la && !this.reduced ? Math.sin(this.tick * 5 + e.ph * 6) * .5 : 0; } // soulevé par la soucoupe
       // un gros devant l'équipe devient transparent : on voit toujours ses héros
       const cache = (d.boss || mk === 'dragonne') && !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < 78 * S && h[1] < y - 4 && h[1] > y - 175 * S);
       e.sp.alpha += ((born ? .25 : calme && !pieux ? .72 : cache ? .55 : mk === 'fantome' ? .86 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun && !tombe ? 0x9fd0f2 : fl & F.vuln && !(fl & F.fier) ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : calme && !pieux ? 0xb9a9b4 : 0xffffff;
@@ -242,11 +244,12 @@ export class Scene {
         if (h[3] > 0) { // tombe avec le temps restant
           const T = this.decoTx('tombe'), e = this.ent(this.heroes as never, id, T, 'tombe', .56); e.sp.tint = 0xffffff; e.sp.alpha = 1; this.pose(e, x, y, 1, 0, dt, false, 0, 0, .56, T); this.setExtra(e, []); if (e.pv) e.pv.visible = false; return;
         }
-        const ours = !!(h[4] & HF.ours), vis = p.v[i], ult = vis.includes('ult:'), taille = (ours ? HS * 1.22 : HS) * (ult ? 1.14 : 1), T = ours ? this.autreTx('ours', camp) : this.heroTx(p.ids[i], vis, camp), e = this.ent(this.heroes as never, id, T, ours ? 'ours' : `${p.ids[i]}|${vis}`, taille);
-        if (ult) rayonsSol(low, x, y, A.rayonsUlt(p.ids[i]), this.tick, this.reduced); low.ellipse(x, y + 1, 23, 9).fill({ color: col, alpha: .9 }); this.aura(vis, x, y, low);
+        const ours = !!(h[4] & HF.ours), nu = p.ids[i] === 'mouton' && !!(h[4] & HF.masque), vis = p.v[i] + (nu ? ',nu:1' : ''), ult = vis.includes('ult:'), taille = (ours ? HS * 1.22 : HS) * (ult ? 1.14 : 1) * (p.ids[i] === 'prince' ? 1 + .025 * (h[9] ?? 0) : 1), T = ours ? this.autreTx('ours', camp) : this.heroTx(p.ids[i], vis, camp), e = this.ent(this.heroes as never, id, T, ours ? 'ours' : `${p.ids[i]}|${vis}`, taille);
+        if (ult) rayonsSol(low, x, y, A.rayonsUlt(p.ids[i]), this.tick, this.reduced); low.ellipse(x, y + 1, 23, 9).fill({ color: col, alpha: .9 }); this.aura(vis, x, y, low, high);
         this.pose(e, x, y, h[4] & HF.gauche ? -1 : 1, dash ? -22 : step(e.ph, moving), dt, !!(h[4] & HF.swing) && (ours || !HEROES[p.ids[i]].shot), h[5], h[6], taille, T); if (h[4] & (HF.fumee | HF.armure | HF.seve)) etatTalent(low, high, x, y, h[4], this.tick);
         const couche = h[4] & HF.feint; if (h[4] >= HF.feint) etatTroupe(low, high, x, y, h[4], this.tick); if (p.ids[i] === 'mime') { e.sp.rotation = couche ? (h[4] & HF.gauche ? 1.5 : -1.5) : 0; if (couche) e.sp.y -= 12; }
-        e.sp.alpha = !p.on ? .6 : h[4] & HF.fumee ? .62 : 1; e.sp.tint = h[4] & HF.hit ? 0xff9a88 : h[4] & HF.surch ? 0xffa080 : mine && (b.met?.[4] ?? 0) >= 100 ? 0xa9d3f0 : 0xffffff; this.orbs(e, vis, t);
+        e.vol = (e.vol ?? 0) + ((h[4] & HF.vol ? 78 : 0) - (e.vol ?? 0)) * Math.min(1, dt * (h[4] & HF.vol ? 6 : 16)); if (e.vol > .5) { e.sp.position.y -= e.vol; if (h[4] & HF.vol) e.sp.rotation = (h[4] & HF.gauche ? -1 : 1) * .24; } if (p.ids[i] === 'prince' && !(h[4] & HF.vol)) e.sp.rotation = 0; if (h[4] >= HF.nuee) etatR(low, high, x, y, h[4], this.tick, this.reduced); if (h[9] !== undefined && mine) jaugeR(bars, p.ids[i], h[9], x, y + 7, this.tick);
+        e.sp.alpha = h[4] & HF.nuee ? 0 : !p.on ? .6 : h[4] & HF.fumee ? .62 : 1; e.sp.tint = h[4] & HF.hit ? 0xff9a88 : h[4] & HF.surch ? 0xffa080 : mine && (b.met?.[4] ?? 0) >= 100 ? 0xa9d3f0 : 0xffffff; this.orbs(e, vis, t);
         if (h[4] & HF.toile && !(this.map.trone && !this.dj)) { for (let u = 0; u < 4; u++) high.moveTo(x - 22, y - 4 - u * 13).quadraticCurveTo(x, y + 4 - u * 13, x + 22, y - 9 - u * 13); high.moveTo(x - 20, y - 46).lineTo(x + 18, y - 2).moveTo(x + 20, y - 46).lineTo(x - 18, y - 2); high.stroke({ color: INK, width: 7, cap: 'round' }); for (let u = 0; u < 4; u++) high.moveTo(x - 22, y - 4 - u * 13).quadraticCurveTo(x, y + 4 - u * 13, x + 22, y - 9 - u * 13); high.moveTo(x - 20, y - 46).lineTo(x + 18, y - 2).moveTo(x + 20, y - 46).lineTo(x - 18, y - 2); high.stroke({ color: 0xf0eef4, width: 3.6, cap: 'round' }); }
         if (h[4] & HF.sh) high.ellipse(x, y - 26, 30, 38).fill({ color: BLUE, alpha: .16 }).stroke({ color: 0xffffff, width: 2.5, alpha: .8 });
         if (h[4] & HF.bless) low.ellipse(x, y, 28, 11).stroke({ color: GOLD, width: 3.5 }); if (h[4] & HF.haste) low.ellipse(x, y, 32, 13).stroke({ color: RED, width: 2.5, alpha: .8 });
@@ -268,9 +271,9 @@ export class Scene {
     if (e.extra.length !== n || (n && (e.extra[0] as Sprite & { k?: string }).k !== v![0])) { this.setExtra(e, Array.from({ length: n }, () => { const s = new Sprite() as Sprite & { k?: string }; s.k = v![0]; this.bind(s, tx(`o:${v![0]}`, () => A.border(A.orb[v![0]](), 'neutre', .8), [-60, -90, 120, 124]), v![0] === 'gobelin' ? .34 : .62); e.root.addChild(s); return s; })); }
     e.extra.forEach((s, i) => { const o = orbPos({ x: 0, y: 0 }, v![0], i, n, t); s.position.set(o.x, o.y - (v![0] === 'gobelin' ? 2 : 22)); e.root.setChildIndex(s, o.front ? e.root.children.length - 1 : 0); });
   }
-  private aura(vis: string, x: number, y: number, g: Graphics): void {
+  private aura(vis: string, x: number, y: number, g: Graphics, haut: Graphics): void {
     for (const p of vis.split(',')) {
-      const [id, l] = p.split(':'), n = Number(l), t = this.tick; if (!['ronces', 'braises', 'vapeur', 'brume', 'clous', 'lumiere', 'tempo', 'fumet', 'tapis', 'semelles'].includes(id)) continue;
+      const [id, l] = p.split(':'), n = Number(l), t = this.tick; if (auraR(g, haut, id, n, x, y, t, this.reduced)) continue; if (!['ronces', 'braises', 'vapeur', 'brume', 'clous', 'lumiere', 'tempo', 'fumet', 'tapis', 'semelles'].includes(id)) continue;
       const r = id === 'vapeur' || id === 'fumet' ? 78 : 54 + 5 * n, c = { ronces: 0x5c8f4a, braises: 0xe98a3a, vapeur: LEAF, brume: 0x6a4fa0, clous: 0x8e938f, lumiere: GOLD, tempo: 0x2f5aae, fumet: 0xd9922b, tapis: 0x8e2418, semelles: 0x4a4256 }[id]!, c2 = id === 'vapeur' || id === 'lumiere' || id === 'fumet' || id === 'semelles' ? CREAM : id === 'tapis' ? GOLD : id === 'braises' ? GOLD : c; g.ellipse(x, y, r, r * .6).fill({ color: c, alpha: .26 });
       const u = this.reduced ? .8 : (t * .5) % 1; g.ellipse(x, y, r * (.4 + .6 * u), r * .6 * (.4 + .6 * u)).stroke({ color: c2, width: 2.5, alpha: 1 - u });
       const m = 11; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + (id === 'ronces' ? 0 : t * .25), px = x + Math.cos(a) * r * .94, py = y + Math.sin(a) * r * .56; if (id === 'ronces') g.moveTo(px - 5, py + 3).quadraticCurveTo(px - 3, py - 8, px + 4, py - 13).quadraticCurveTo(px + 3, py - 4, px + 6, py + 3).closePath().fill(0x3f6b34).stroke({ color: INK, width: 1.8 }); else if (id === 'braises') { const h = 9 + Math.sin(t * 9 + i * 2) * 3; g.moveTo(px - 5, py).quadraticCurveTo(px - 6, py - h * .6, px, py - h * 1.5).quadraticCurveTo(px + 6, py - h * .6, px + 5, py).closePath().fill(0xd4481f).stroke({ color: INK, width: 1.6 }); } else if (id === 'clous') g.moveTo(px - 4, py + 2).lineTo(px, py - 9).lineTo(px + 4, py + 2).closePath().fill(0xdce6f2).stroke({ color: INK, width: 1.6 }); else if (id === 'lumiere') g.moveTo(px, py - 7).lineTo(px + 2.4, py - 1).lineTo(px + 6, py).lineTo(px + 2.4, py + 1).lineTo(px, py + 7).lineTo(px - 2.4, py + 1).lineTo(px - 6, py).lineTo(px - 2.4, py - 1).closePath().fill(0xfff3bf).stroke({ color: 0xd99a1c, width: 1.4 }); else g.circle(px, py, 2.4).fill(c2); }
@@ -295,8 +298,10 @@ export class Scene {
   private zones(b: Snap, g: Graphics, haut: Graphics, t: number, a0: Snap, k0: number): void {
     for (let z of b.z) {
       if (z[1] === 'cheval' || z[1] === 'sainte') { const o = a0.z.find((q) => q[0] === z[0]); if (o) { z = [...z]; for (const i of [2, 3, 5]) z[i as 2] = o[i as 2] + (z[i as 2] - o[i as 2]) * k0; } }
+      if (LISSE.has(z[1])) { const o = a0.z.find((q) => q[0] === z[0]); if (o) { z = [...z]; for (const i of [2, 3, 4, 5, 7]) z[i as 2] = o[i as 2] + (z[i as 2] - o[i as 2]) * k0; } }
+      posesR(z, t, this.reduced).forEach((o, i) => { const id = z[0] * 8 + i + .5; let e = this.meubles.get(id); if (e && e.k !== o.k) { e.sp.destroy(); e = undefined; } if (!e) { e = { k: o.k, sp: new Sprite(), vu: 0 }; this.meubles.set(id, e); this.ents.addChild(e.sp); } this.bind(e.sp, tx(`r:${o.k}`, () => A.border(A.autreBody(o.k), 'neutre', .7), [-96, -106, 192, 166], 1.1), o.z); if (o.face === -1) e.sp.scale.x *= -1; e.sp.position.set(o.x, o.y + o.dy); e.sp.rotation = o.rot; e.sp.alpha = o.al; e.sp.zIndex = o.y; e.vu = this.tick; });
       if (z[1] === 'cheval') { this.cheval(z, g, t); continue; }
-      if (z[1] === 'ikoa' || z[1] === 'marmite') this.meuble(z, t); if (zoneTalent(g, haut, z, t, this.reduced) || zoneTroupe(g, haut, z, t, this.reduced) || zoneGel(g, haut, z, t, this.reduced)) continue; const [id, k, x, y, r, a, w, u] = z;
+      if (z[1] === 'ikoa' || z[1] === 'marmite') this.meuble(z, t); if (zoneTalent(g, haut, z, t, this.reduced) || zoneTroupe(g, haut, z, t, this.reduced) || zoneGel(g, haut, z, t, this.reduced) || zoneR(g, haut, z, t, this.reduced)) continue; const [id, k, x, y, r, a, w, u] = z;
       const s: Seeded = { rs: id * 7919 }, end = u > .85 ? (1 - u) / .15 : 1;
       if (k === 'alerte') { g.circle(x, y, r).fill({ color: RED, alpha: .16 }).stroke({ color: RED, width: 3.5 }); g.circle(x, y, r * u).fill({ color: RED, alpha: .3 }); }
       else if (k === 'ligne') { const c = Math.cos(a), n = Math.sin(a), P = (l: number, q: number) => [x + c * l - n * q, y + n * l + c * q]; g.poly([...P(0, -w), ...P(r, -w), ...P(r, w), ...P(0, w)]).fill({ color: RED, alpha: .16 }).stroke({ color: RED, width: 3.5 }); g.poly([...P(0, -w), ...P(r * u, -w), ...P(r * u, w), ...P(0, w)]).fill({ color: RED, alpha: .26 }); }
@@ -356,7 +361,7 @@ export class Scene {
       case 'j': this.plusXp(e.x, e.y - 58, e.v); break;
       case 'ult': { const p = b.pl[e.p]; if (p) transforme(this.outils, e.x, e.y, A.rayonsUlt(p.ids[e.h]), p.id === this.me); break; }
       case 'l': { if (e.c < 0) { estoc(this.outils, e.x, e.y, e.x2, e.y2); break; } const w = 3 + e.c * .07; this.fx.push({ t: 0, d: .13, f: (g, k) => { rayon(g, e.x, e.y, e.x2, e.y2, w * (1 - k * .5), 1 - k * .6); if (e.c > 60) g.star(e.x2, e.y2, 6, 7 + e.c * .08, 4, k * 3).fill({ color: CREAM, alpha: 1 - k }).stroke({ color: RED, width: 2, alpha: 1 - k }); } }); break; }
-      case 'x': if (!petitTombe(this.outils, e.k, e.x, e.y) && !petitUltime(this.outils, e.k, e.x, e.y, e.p) && !petitMaitre(this.outils, e.k, e.x, e.y, e.p) && !petitTroupe(this.outils, e.k, e.x, e.y, e.p) && !petitTrone(this.outils, e.k, e.x, e.y, e.p)) this.small(e); break;
+      case 'x': if (!petitTombe(this.outils, e.k, e.x, e.y) && !petitUltime(this.outils, e.k, e.x, e.y, e.p) && !petitMaitre(this.outils, e.k, e.x, e.y, e.p) && !petitTroupe(this.outils, e.k, e.x, e.y, e.p) && !petitTrone(this.outils, e.k, e.x, e.y, e.p) && !petitR(this.outils, e.k, e.x, e.y, e.p)) this.small(e); break;
       case 's': this.skill(e, b); break;
     }
   }
@@ -387,7 +392,7 @@ export class Scene {
   private skill(e: Extract<Ev, { e: 's' }>, b: Snap): void {
     const { x, y, x2, y2, r } = e, mine = b.pl[e.p]?.id === this.me;
     if (e.ok) { this.pop(x, y + 34, 'Parfait !', 'pwR', mine ? 28 : 18, 1, 16); if (mine) this.shake = Math.max(this.shake, .3); }
-    if (coupTalent(this.outils, e, b) || coupTroupe(this.outils, e, b)) return;
+    if (coupTalent(this.outils, e, b) || coupTroupe(this.outils, e, b) || coupR(this.outils, e)) return;
     const say = (t: string, f = 'pwO') => this.pop(x, y - 74, t, f, 24, .9, 22);
     switch (e.id) {
       case 'garde': this.ring(x, y, r, BLUE); break; case 'cloche': this.ring(x, y, r, GOLD); this.ring(x, y, r * .7, GOLD, .7); say('Dong !'); break; case 'gel': this.ring(x, y, r, 0x8fd8f0, .6, 9); for (let i = 0; i < 12; i++) this.bit('gemme', x, y - 10, 0xbfe9ff, .5, .6, Math.cos(i) * 190, Math.sin(i) * 160); break;

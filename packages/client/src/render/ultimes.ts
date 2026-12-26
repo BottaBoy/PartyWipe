@@ -16,7 +16,7 @@ export function transforme(o: Outils, x: number, y: number, c: number, mien: boo
   for (let i = 0; i < 16; i++) o.bit('gemme', x, y - 34, i % 2 ? c : CREAM, .55, .9, Math.cos(i * .393) * 230, Math.sin(i * .393) * 170 - 70, 220);
 }
 /** Quelque chose tombe du ciel en .62 s : l'ombre grandit, puis ça écrase. `de` : d'où ça vient, en travers */
-function chute(o: Outils, k: string, x: number, y: number, r: number, de: number, z: number): void {
+export function chute(o: Outils, k: string, x: number, y: number, r: number, de: number, z: number): void {
   o.tombe(k, x, y, .62, de, z); o.fx(.62, (g, q) => { g.ellipse(x, y, r, r * .6).fill({ color: INK, alpha: .06 + .22 * q }).stroke({ color: CREAM, width: 3, alpha: .75 }); g.ellipse(x, y, r * q, r * .6 * q).stroke({ color: GOLD, width: 3, alpha: .9 }); }, true);
 }
 export function petitUltime(o: Outils, k: string, x: number, y: number, p: number): boolean {

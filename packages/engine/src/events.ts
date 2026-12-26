@@ -4,6 +4,7 @@ import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLin
 import { cocon, type Donjon, type DonjonId } from './donjon';
 import { SIZE, type World } from './map';
 import { compte } from './contrats';
+import { retient } from './acces';
 import { fantome } from './tombes';
 import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
@@ -117,7 +118,7 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
       } else if (m && m.born <= 0 && d2(m, o) < 44 * 44) return fin(g, 'La mère a repris son œuf. Elle sait où tu habites.');
     } else { const p = g.players[e.par]; p.lent = .9; o.x = Math.round(p.x); o.y = Math.round(p.y); }
     o.st = e.par + 1;
-    if (e.par >= 0 && d2(o, n) < 62 * 62) { fx(g, 'gagne', n.x, n.y); fin(g, 'L’œuf est au nid. La mère remercie, de loin.', 'bien'); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); }
+    if (e.par >= 0 && d2(o, n) < 62 * 62) { fx(g, 'gagne', n.x, n.y); fin(g, 'L’œuf est au nid. La mère remercie, de loin.', 'bien'); retient(g, 'oeuf'); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); }
   },
   autel(g, e) {
     const c = find(g, 'autelm'); if (!c) return fin(g); const n = up(g).filter((p) => d2(p, c) < 88 * 88).length;

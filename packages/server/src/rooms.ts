@@ -1,7 +1,7 @@
 // Salons et parties à plusieurs. Le serveur calcule la partie et envoie 15 instantanés par seconde.
 import fs from 'node:fs';
 import type { WebSocket } from 'ws';
-import { CLES, DT, MAX_CRAN, HERO_IDS, MAL_IDS, REGION_IDS, graineDe, regionDe, type RegionId, type MalId, MAX_HEROES, MAX_PLAYERS, VERSION, abandon, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, vote, type Ev, type Game, type HeroId } from '@pw/engine';
+import { minuteParis, CLES, DT, MAX_CRAN, HERO_IDS, MAL_IDS, REGION_IDS, graineDe, regionDe, type RegionId, type MalId, MAX_HEROES, MAX_PLAYERS, VERSION, abandon, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, vote, type Ev, type Game, type HeroId } from '@pw/engine';
 import type { Store } from './db';
 interface Seat { uid: number; name: string; on: boolean; ready: boolean; team: HeroId[]; host: boolean; where: 'salon' | 'partie'; left: number }
 interface Room { code: string; seats: Seat[]; chat: { n: string; m: string }[]; game: Game | null; runs: Record<string, string>; banned: number[]; clock: number; due: number; ev: Record<string, Ev[]>; born: number; /** Région choisie par l'hôte ; sans choix, la plaine */ region?: RegionId; /** L'hôte a coché la malédiction */ maudit?: boolean; /** Cran de difficulté choisi */ cran?: number }
@@ -84,7 +84,7 @@ export class Hub {
     const forcee = this.store.user(s.uid)?.role === 'admin' ? MAL_IDS.find((k) => k === mal) : undefined, sort: MalId | null = !r.maudit ? null : forcee ?? MAL_IDS[Math.floor(Math.random() * MAL_IDS.length)];
     const { cran } = this.crans(r); if (r.seats.length === 1) { this.tell(s.uid, { t: 'solo', mal: sort, cran, seed, run: this.store.startRun(s.uid, true, cran, region), setup: this.store.setup(s.uid, s.team), at: from, tombes: this.store.tombes([s.uid], region) }); return; }
     const wait = r.seats.find((q) => q !== s && (!q.ready || !q.on)); if (wait) return err(`${wait.name} n’est pas prêt.`);
-    r.game = newGame(seed, r.seats.map((q) => this.store.setup(q.uid, q.team)), from, sort, cran, this.store.tombes(r.seats.map((q) => q.uid), region)); r.clock = 0; r.ev = {}; r.runs = {}; for (const q of r.seats) { q.where = 'partie'; q.ready = false; r.runs[q.uid] = this.store.startRun(q.uid, false, cran, region); this.tell(q.uid, { t: 'partie', seed }); } this.push(r);
+    r.game = newGame(seed, r.seats.map((q) => this.store.setup(q.uid, q.team)), from, sort, cran, this.store.tombes(r.seats.map((q) => q.uid), region)); r.game.mn = minuteParis(new Date()); r.clock = 0; r.ev = {}; r.runs = {}; for (const q of r.seats) { q.where = 'partie'; q.ready = false; r.runs[q.uid] = this.store.startRun(q.uid, false, cran, region); this.tell(q.uid, { t: 'partie', seed }); } this.push(r);
   }
   private play(r: Room, dt: number): void {
     const g = r.game!; r.clock = Math.min(.3, r.clock + dt); let n = 0; while (r.clock >= DT && !g.over) { r.clock -= DT; step(g); n++; } if (!n) return;
