@@ -1,7 +1,7 @@
 // Textes drôles : causes de décès selon le tueur, conseils du moine copiste.
 import type { HeroId, MobId } from './data';
 import { HEROES } from './data';
-type Killer = MobId | 'zone' | 'piege' | 'abandon';
+type Killer = MobId | 'zone' | 'pic' | 'piege' | 'abandon';
 // {h} = le dernier héros tombé
 const CAUSES: Record<Killer, string[]> = {
   escargot: ['un escargot. Un seul.', 'rattrapés par un escargot. En ligne droite.', '{h} a défié un escargot à la course. Et a perdu.', 'l’escargot avait pris de l’élan depuis mardi.', '{h} a dit « ce n’est qu’un escargot ».'],
@@ -60,6 +60,13 @@ const CAUSES: Record<Killer, string[]> = {
   wagonnet: ['{h} n’a pas entendu la clochette du wagonnet.', 'le wagonnet n’a pas de frein. {h} non plus.', '{h} attendait le train. Il est passé.'],
   balourd: ['le Balourd a trébuché. Sur {h}.', '{h} a crié « vous ne passerez pas ! ». Le Balourd est passé.', 'fuyez, pauvres… ah. Trop tard.', '{h} avait oublié son casque de chantier.'],
   maitre: ['{h} a contesté une règle. Le Maître a relu la règle.', 'le Maître du Donjon a fait 20. Personne n’a vu le dé.', '{h} a regardé derrière le paravent.', '{h} a demandé « c’est encore long ? ».', 'le Maître avait prévenu, à la page 212.'],
+  goule: ['{h} a marché sur la pantoufle d’une goule.', 'les goules étaient en pantoufles. Personne ne les a entendues venir.', '{h} a dit à la goule qu’elle avait une petite mine.'],
+  banshee: ['la banshee a perdu sa voix. {h} l’a retrouvée, en pleine tête.', '{h} a proposé une pastille à la banshee.', 'elle voulait hurler. C’est sorti autrement. Sur {h}.'],
+  recousu: ['le Recousu a ramené {h} à lui. Il manquait un morceau.', '{h} a tiré sur le fil qui dépassait.', 'il restait une place, entre l’épaule et la hanche. {h} a la bonne taille.'],
+  ossidraga: ['{h} a demandé à Dame Ossidraga son âge. Puis son poids.', 'Dame Ossidraga n’a plus que la peau sur les os. Sans la peau.', '{h} a lancé un os à la dragonne. C’était le sien.'],
+  bloc: ['{h} a été servi avec un glaçon. Dedans.', '{h} restera très bien conservé.', 'à consommer de préférence avant {h}.'],
+  lichen: ['le Roi Lichen s’est levé. {h} aurait dû se coucher.', '{h} a posé un pied sur le lichen du roi.', '{h} a demandé au roi si ce trône était libre.', 'Arthrose a mal partout. Maintenant, {h} aussi.', '{h} a ri quand le genou a craqué. Le genou s’est débloqué.'],
+  pic: ['{h} a regardé en l’air pour voir. Il a vu.', 'un pic de glace. La météo l’avait dit.', '{h} cherchait un peu de fraîcheur.'],
   piege: ['{h} a marché exactement là où il ne fallait pas.', 'le piège était signalé. {h} a lu l’autre panneau.', '{h} a déclenché le piège « pour prévenir les autres ».'],
   zone: ['{h} est resté dans le rond rouge pour voir.', 'le rond rouge n’était pas une décoration.', '{h} trouvait le sol très joli à cet endroit.'],
   abandon: ['l’équipe est rentrée boire un coup.', 'personne n’est mort, mais l’honneur, si.', 'retraite stratégique, en courant et en criant.'],
@@ -111,10 +118,14 @@ export const CONSEILS = [
   'Un fantôme connaît les attaques du héros qu’il était. Les mauvaises habitudes aussi.',
   'La taverne a brûlé. Pyrus dit que c’était comme ça quand il est arrivé.',
   'Plus vous battez un monstre, plus j’en écris long sur lui. Il ne m’a jamais remercié.',
+  'Au trône givré, les pics fondent au-dessus des feux. Le roi le sait. Il n’a jamais fait de feu.',
+  'Le Roi Lichen se lève tout seul à dix minutes. Avant, il faut insister trois secondes.',
+  'Quand le genou du roi se bloque, frappez. Il vous dira « pouce ». Il ment.',
+  'Un ami pris dans la glace ne sort pas tout seul. Cassez le bloc. Pas l’ami.',
   'Le Maître du Donjon passe vers la douzième minute. Il dit que c’est lui qui a inventé la minute.',
   'Quand le Maître fait 1, son paravent tombe. Frappez, il ne regarde pas les règles à ce moment-là.',
   'Battre le Maître ouvre le cran suivant. Il faut du cran pour y retourner.',
   'Le bord de la page est le bord du monde. Le moine n’avait plus de parchemin.',
 ];
 export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !', lion: 'Un lion pédant ! Surtout, ne l’applaudissez pas.', dragonneau: 'Un dragonneau ! Il fait ses flammes.', pigeon: 'Un pigeon déterminé ! Il a une lettre pour vous.',
-  bonhomme: 'Des bonshommes de neige ! Ils veulent leur carotte.', manchot: 'Un gala de manchots ! Ils sont en retard.', loup: 'Des loups ! En doudoune.', glacon: 'Un service de glaçons, sans le verre.', sapin: 'La forêt avance. Littéralement.', yeti: 'Un yéti frileux ! Il cherche une écharpe. La vôtre.' };
+  bonhomme: 'Des bonshommes de neige ! Ils veulent leur carotte.', manchot: 'Un gala de manchots ! Ils sont en retard.', loup: 'Des loups ! En doudoune.', glacon: 'Un service de glaçons, sans le verre.', sapin: 'La forêt avance. Littéralement.', yeti: 'Un yéti frileux ! Il cherche une écharpe. La vôtre.', goule: 'Des goules ! En pantoufles, pour ne pas réveiller le roi.', banshee: 'Une banshee ! Elle a perdu sa voix. Bouchez-vous quand même les oreilles.', recousu: 'Le Recousu ! Il lui manque un bouton. Et une hanche.' };

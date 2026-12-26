@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      matrix: { ecran: [pc, tel], partie: [jeu, donjon, montagne] }
+      matrix: { ecran: [pc, tel], partie: [jeu, donjon, montagne, trone] }
     env: { ECRAN: "${{ matrix.ecran }}", PARTIE: "${{ matrix.partie }}" }
     steps:
       - uses: actions/checkout@v4

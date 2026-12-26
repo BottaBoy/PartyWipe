@@ -1,15 +1,19 @@
-// Régions : où l'équipe part à l'aventure. La région voyage dans la graine de la carte (la moitié haute est en montagne) : aucun message ne change.
+// Régions : où l'équipe part à l'aventure. La région voyage dans la graine de la carte (deux milliards de cartes chacune) : aucun message ne change.
 import { MOBS, type MobId } from './data';
-export type RegionId = 'plaine' | 'montagne';
-const MOITIE = 2 ** 31;
-export const regionDe = (seed: number): RegionId => seed >= MOITIE ? 'montagne' : 'plaine';
-export const graineDe = (r: RegionId, n: number): number => Math.floor(n) % MOITIE + (r === 'montagne' ? MOITIE : 0);
-export interface Region { id: RegionId; nom: string; effet: string; blague: string; /** Or en plus, en proportion */ or: number; bosses: MobId[]; semis: MobId[]; /** Poids au tirage ; sans cette liste, ceux des monstres eux-mêmes */ mobs?: Partial<Record<MobId, number>> }
+export type RegionId = 'plaine' | 'montagne' | 'trone';
+const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone'];
+export const regionDe = (seed: number): RegionId => ORDRE[Math.max(0, Math.min(ORDRE.length - 1, Math.floor(seed / TAILLE)))];
+export const graineDe = (r: RegionId, n: number): number => Math.floor(n) % TAILLE + ORDRE.indexOf(r) * TAILLE;
+export interface Region { id: RegionId; nom: string; effet: string; blague: string; /** Or en plus, en proportion */ or: number; /** Vie et dégâts des monstres, en multiple */ vie?: number; coups?: number; /** D'où sortent ses boss */ sortie: string; bosses: MobId[]; semis: MobId[]; /** Poids au tirage ; sans cette liste, ceux des monstres eux-mêmes */ mobs?: Partial<Record<MobId, number>> }
 export const REGIONS: Record<RegionId, Region> = {
-  plaine: { id: 'plaine', nom: 'La plaine du château', effet: 'Des prés, des sources, des escargots.', blague: 'Le moine la dessine très bien. Il ne sait dessiner que ça.', or: 0, bosses: ['roiescargot', 'roilapin', 'dragon'], semis: ['geleeroyale', 'troll', 'noir'] },
+  plaine: { id: 'plaine', nom: 'La plaine du château', effet: 'Des prés, des sources, des escargots.', blague: 'Le moine la dessine très bien. Il ne sait dessiner que ça.', or: 0, sortie: 'sort du château', bosses: ['roiescargot', 'roilapin', 'dragon'], semis: ['geleeroyale', 'troll', 'noir'] },
   montagne: {
-    id: 'montagne', nom: 'Les cimes frisquettes', effet: 'Des tempêtes, de la glace, et une mine. Or +20 %.', blague: 'Prévoir une petite laine. Et une grande.', or: .2, bosses: ['mammouth', 'roilapin', 'enrhume'], semis: ['yeti', 'troll', 'noir'],
+    id: 'montagne', nom: 'Les cimes frisquettes', effet: 'Des tempêtes, de la glace, et une mine. Or +20 %.', blague: 'Prévoir une petite laine. Et une grande.', or: .2, sortie: 'sort du château', bosses: ['mammouth', 'roilapin', 'enrhume'], semis: ['yeti', 'troll', 'noir'],
     mobs: { bonhomme: 10, manchot: 9, loup: 9, glacon: 7, belier: 5, sapin: 7, taupe: 3, gargouille: 4, squelette: 3, gobelin: 7, pigeon: 6, dragonneau: 5, lion: 4 },
+  },
+  trone: {
+    id: 'trone', nom: 'Le trône givré', effet: 'Des pics qui tombent, des goules, et un roi assis. Or +40 %.', blague: 'Le roi reçoit sans rendez-vous. Il a du mal à se lever.', or: .4, vie: 1.3, coups: 1.15, sortie: 'sort de derrière le trône', bosses: ['ossidraga', 'mammouth', 'enrhume'], semis: ['recousu', 'yeti', 'noir'],
+    mobs: { goule: 12, squelette: 7, banshee: 6, glacon: 6, manchot: 4, loup: 5, gargouille: 5, taupe: 3, belier: 3, gobelin: 4, pigeon: 5, dragonneau: 5, lion: 4 },
   },
 };
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];

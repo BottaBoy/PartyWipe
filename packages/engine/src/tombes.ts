@@ -16,11 +16,12 @@ const PRES_TOMBE = 105, LAISSE = 400;
 /** Or pour chacun, et autant pour l'ami */
 export const orTombe = (t: number): number => 40 + 8 * Math.min(15, Math.floor(t / 60));
 
-const PAR: Record<MobId | 'zone' | 'piege', string> = {
+const PAR: Record<MobId | 'zone' | 'piege' | 'pic', string> = {
   escargot: 'un escargot', gelee: 'une gelée au citron', lapin: 'un lapin', poule: 'une poule', belier: 'un bélier', squelette: 'un squelette', gargouille: 'une gargouille', gobelin: 'un gobelin', taupe: 'une taupe', pigeon: 'un pigeon', dragonneau: 'un bébé dragon', lion: 'un lion qui posait', geleeroyale: 'une gelée royale', troll: 'un troll de péage', noir: 'le chevalier noir', coffre: 'un coffre', roiescargot: 'le Roi Escargot', roilapin: 'Sa Majesté Lapin', dragon: 'le dragon',
   bonhomme: 'un bonhomme de neige', tete: 'une boule de neige', manchot: 'un manchot', loup: 'un loup en doudoune', glacon: 'un glaçon', sapin: 'un sapin', yeti: 'le yéti', mammouth: 'Maurice le Mammouth', enrhume: 'un dragon enrhumé',
+  goule: 'une goule en pantoufles', banshee: 'une banshee enrouée', recousu: 'le Recousu', ossidraga: 'Dame Ossidraga', bloc: 'un glaçon trop grand', lichen: 'le Roi Lichen',
   gardien: 'Sire Aubergine', livre: 'un livre', encrier: 'un encrier', plume: 'une plume', moine: 'Dom Robusta', saucisse: 'une saucisse', braisette: 'une braise', gril: 'un barbecue', golem: 'Braséro le Ventru', arachnee: 'une petite araignée', sauteuse: 'une araignée sauteuse', cocon: 'un cocon', aragne: 'Mamie Huit-Pattes', nain: 'un nain en grève', chauvesouris: 'une chauve-souris', wagonnet: 'un wagonnet', balourd: 'le Balourd',
-  pouledor: 'une poule en or', geolier: 'un geôlier', tombeau: 'une tombe', pelerin: 'un pèlerin', tresorier: 'un trésorier', dragonne: 'une mère inquiète', feufollet: 'un feu follet', demonmoyen: 'un démon moyen', belze: 'Belzé Ki Buth', maitre: 'le Maître du Donjon', fantome: 'un autre fantôme', zone: 'un rond rouge', piege: 'un piège signalé',
+  pouledor: 'une poule en or', geolier: 'un geôlier', tombeau: 'une tombe', pelerin: 'un pèlerin', tresorier: 'un trésorier', dragonne: 'une mère inquiète', feufollet: 'un feu follet', demonmoyen: 'un démon moyen', belze: 'Belzé Ki Buth', maitre: 'le Maître du Donjon', fantome: 'un autre fantôme', zone: 'un rond rouge', piege: 'un piège signalé', pic: 'un pic de glace',
 };
 /** « une poule », « Mamie Huit-Pattes » : à mettre après « par » */
 export const parQui = (k: string): string => Object.hasOwn(PAR, k) ? PAR[k as MobId] : 'quelque chose';

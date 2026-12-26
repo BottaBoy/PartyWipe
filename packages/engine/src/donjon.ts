@@ -21,8 +21,8 @@ export const DONJONS: Record<DonjonId, Def> = {
   mine: { nom: 'La Mine de Rien', boss: 'balourd', mobs: [['nain', 6, 2], ['chauvesouris', 5, 3], ['wagonnet', 3, 1]], piege: 'eboulis', couloir: 'wagon', flaque: 'grisou', entree: '« Parle, ami, et entre. » C’était ouvert.', reveil: 'Les nains ont creusé trop profond. Le Balourd aussi, mais sans faire exprès.', fin: 'Le Balourd est tombé. Tout seul, d’après lui.' },
 };
 export const DONJON_IDS = Object.keys(DONJONS) as DonjonId[];
-/** La mine s'ouvre en montagne, souvent. Les trois autres donjons, partout. */
-export const tireDonjon = (g: Game, sauf: DonjonId | ''): DonjonId => regionDe(g.seed) === 'montagne' && rand(g) < (sauf === 'mine' ? .4 : .85) ? 'mine' : pick(g, DONJON_IDS.filter((x) => x !== sauf && x !== 'mine'));
+/** La mine s'ouvre en montagne, souvent, et au trône comme les autres. Les trois autres donjons, partout. */
+export const tireDonjon = (g: Game, sauf: DonjonId | ''): DonjonId => regionDe(g.seed) === 'montagne' && rand(g) < (sauf === 'mine' ? .4 : .85) ? 'mine' : pick(g, DONJON_IDS.filter((x) => x !== sauf && (x !== 'mine' || regionDe(g.seed) === 'trone')));
 /** Pièges qui roulent sur un trajet */
 export const ROULE: PiegeKind[] = ['boule', 'wagon'];
 const VITE: Partial<Record<PiegeKind, number>> = { boule: 330, wagon: 440 };

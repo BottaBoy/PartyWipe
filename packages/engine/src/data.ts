@@ -8,7 +8,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
@@ -191,9 +191,10 @@ export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'l
   | 'fantome' | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze'
   | 'taupe' | 'gardien' | 'livre' | 'encrier' | 'plume' | 'moine' | 'saucisse' | 'braisette' | 'gril' | 'golem' | 'arachnee' | 'sauteuse' | 'cocon' | 'aragne'
   | 'bonhomme' | 'tete' | 'manchot' | 'loup' | 'glacon' | 'sapin' | 'yeti' | 'mammouth' | 'enrhume' | 'nain' | 'chauvesouris' | 'wagonnet' | 'balourd'
+  | 'goule' | 'banshee' | 'recousu' | 'ossidraga' | 'bloc' | 'lichen'
   | 'maitre';
-/** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi */
-export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce';
+/** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi, crochet qui ramène */
+export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce' | 'crochet';
 /** `grand` : boss d'arène ou de donjon, hors du château. `invincible` : on ne peut que le fuir ou l'assommer. */
 /** `solide` : ni repoussé, ni ralenti, ni immobilisé par les héros ; seul un coup de cloche l'assomme. */
 export interface MobDef { solide?: boolean; grand?: boolean; invincible?: boolean; id: MobId; nom: string; pv: number; degats: number; vitesse: number; portee: number; cadence: number; r: number; xp: number; or: number; depuis: number; poids: number; boss?: boolean; semi?: boolean; coup?: Coup; groupe?: number; armure?: number; shot?: ShotKind; taille: number }
@@ -258,6 +259,13 @@ export const MOBS: Record<MobId, MobDef> = {
   chauvesouris: { id: 'chauvesouris', nom: 'Chauve-souris de l’équipe de nuit', pv: 19, degats: 8, vitesse: 126, portee: 23, cadence: .95, r: 12, xp: 1, or: .15, depuis: 1e9, poids: 0, taille: .5 },
   wagonnet: { id: 'wagonnet', nom: 'Wagonnet fou', pv: 112, degats: 21, vitesse: 46, portee: 32, cadence: 1.4, r: 20, xp: 6, or: .55, depuis: 1e9, poids: 0, armure: 3, coup: 'charge', taille: .64 },
   balourd: { id: 'balourd', nom: 'Le Balourd', pv: 2650, degats: 29, vitesse: 62, portee: 66, cadence: 1.4, r: 46, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: .92 },
+  // le trône givré : ses règles sont dans trone.ts
+  goule: { id: 'goule', nom: 'Goule en pantoufles', pv: 40, degats: 12, vitesse: 90, portee: 26, cadence: 1, r: 14, xp: 2, or: .2, depuis: 0, poids: 0, groupe: 3, taille: .54 },
+  banshee: { id: 'banshee', nom: 'Banshee enrouée', pv: 46, degats: 14, vitesse: 66, portee: 185, cadence: 2.5, r: 14, xp: 4, or: .3, depuis: 90, poids: 0, shot: 'cri', taille: .58 },
+  recousu: { id: 'recousu', nom: 'Le Recousu', pv: 430, degats: 30, vitesse: 52, portee: 46, cadence: 1.4, r: 29, xp: 18, or: 1, depuis: 100, poids: 0, semi: true, coup: 'crochet', taille: .88 },
+  ossidraga: { id: 'ossidraga', nom: 'Dame Ossidraga', pv: 1450, degats: 29, vitesse: 62, portee: 68, cadence: 1.4, r: 48, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, taille: 1.04 },
+  bloc: { id: 'bloc', nom: 'Bloc de glace', pv: 62, degats: 10, vitesse: 0, portee: 0, cadence: 9, r: 24, xp: 0, or: 0, depuis: 1e9, poids: 0, solide: true, taille: .8 },
+  lichen: { id: 'lichen', nom: 'Arthrose, le Roi Lichen', pv: 2150, degats: 23, vitesse: 62, portee: 66, cadence: 1.5, r: 44, xp: 120, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: .94 },
   // la fin de partie longue : ses règles sont dans maitre.ts
   maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },
 };

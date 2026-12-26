@@ -221,11 +221,20 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Base : colonnes `users.taverne` et `runs.region`, tables `betes` et `tombes`.
 - Code : `tombes.ts`, `bestiaire.ts`, `taverne.ts` dans le moteur ; mêmes noms dans `ui/` et `art/`. Essai : `tools/duo-tombes.mts`. Un nouveau monstre a besoin d'une fiche (`FICHES` et `PAGES`) et d'un nom de tueur (`PAR`) : les tests le rappellent.
 
+## Livré : V1.15.0 (26/12/2026), le trône givré
+- **Troisième zone**, ouverte en battant le Balourd au fond de la Mine de Rien. Ceux qui l'ont déjà battu l'ont tout de suite. Mêmes règles que la montagne pour emmener des amis (−20 % pour tous). Or +40 %.
+- **Ennemis** : goule en pantoufles, banshee enrouée, le Recousu (son crochet ramène un héros à lui), Dame Ossidraga (boss du parcours), et quelques habitués de la montagne. Météo : la chute de pics de glace, signalée au sol ; près d'un feu, rien ne tombe.
+- **Arthrose, le Roi Lichen**, dort sur son trône au centre de la carte. On le réveille en restant 3 secondes près de lui, sinon il se lève seul à 10 minutes. Trois phases (seuils à 70 % et 36 %), arène fermée qui rétrécit à la dernière. Pics, rangées, anneaux, glissade, taille, goules, bloc de glace qui enferme un héros (les autres le cassent), toupie. Entre deux phases il se rassoit, intouchable. Quand son genou se bloque, il prend plus de dégâts.
+- **Récompense** : deux objets épiques par joueur, et trois niveaux. La partie continue ensuite.
+- Difficulté mesurée au robot, combat seul : environ 2 minutes. Quatre héros de niveau 19 : 0 victoire sur 10. Six héros bien équipés de niveau 22 : 3 sur 10. Le robot joue moins bien qu'un joueur attentif.
+- Bestiaire : six fiches et une page de plus. Un contrat de chasse aux goules. Un contrat ne tombe plus sur une zone que le joueur n'a pas ouverte.
+- Code : `trone.ts` (règles), `art/trone.ts` (dessins), `render/trone.ts` (effets), essais `PARTIE=trone npm run essai`, mesures `npx tsx tools/roi.mts` et `REGION=trone npx tsx tools/robot.mts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
 ## Plus tard
-L'arcaniste, une troisième région, d'autres boss, e-mail pour le mot de passe oublié.
+L'arcaniste, d'autres boss, e-mail pour le mot de passe oublié.
 
 ## Technique
 - Solo calculé sur l'appareil. À plusieurs, le serveur fait foi et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.

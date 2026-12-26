@@ -2,6 +2,7 @@
 // Les parties les font avancer, le serveur les garde.
 import { HEROES, HERO_IDS, MOBS, type HeroId, type MobId, type Rarity } from './data';
 import type { Game, Party } from './game';
+import { poidsDe, type RegionId } from './regions';
 
 export type Fait = 'tue' | 'par' | 'gros' | 'boss' | 'donjon' | 'coffre' | 'or' | 'dinde' | 'niveau' | 'temps' | 'maudit' | 'intact' | 'duo';
 /** Avancement d'un contrat pendant la partie */
@@ -24,10 +25,13 @@ const CHASSES: Partial<Record<MobId, [string, string, number, string]>> = {
   belier: ['La porte n’a rien fait', 'béliers de siège', 22, 'La porte était ouverte, en plus.'],
   bonhomme: ['Rendez la carotte', 'bonshommes de neige', 45, 'Le cuisinier a compté. Il en manque quarante-cinq.'],
   manchot: ['Gala interrompu', 'manchots', 60, 'Ils ont réservé pour deux. Ils sont venus à soixante.'],
+  goule: ['Pantoufles à rendre', 'goules en pantoufles', 60, 'Le cordonnier les veut par paires. Les goules, elles, sont impaires.'],
   loup: ['Doudounes à recoudre', 'loups en doudoune', 55, 'Le tailleur veut ses plumes. Toutes.'],
 };
 /** Où trouver ces monstres-là, quand ils ne vivent que d'un côté */
-const PAYS: Partial<Record<MobId, string>> = { escargot: 'dans la plaine', gelee: 'dans la plaine', lapin: 'dans la plaine', poule: 'dans la plaine', bonhomme: 'en montagne', manchot: 'en montagne', loup: 'en montagne' };
+const PAYS: Partial<Record<MobId, string>> = { escargot: 'dans la plaine', gelee: 'dans la plaine', lapin: 'dans la plaine', poule: 'dans la plaine', bonhomme: 'en montagne', manchot: 'en montagne', loup: 'en montagne', goule: 'au trône givré' };
+/** Un contrat de chasse que ce joueur ne peut pas remplir : il n'a pas encore ouvert la région où vit ce monstre */
+export const horsZone = (code: string, zones?: RegionId[]): boolean => !!zones && Object.hasOwn(CHASSES, code) && !zones.some((z) => poidsDe(z, code as MobId) > 0);
 /** Le grand contrat de chaque héros */
 const EPREUVES: Record<HeroId, [string, string, string, Fait, number, boolean?, string?]> = {
   chevalier: ['Tournoi de rattrapage', 'Battre 6 boss', 'Le jury accepte de tout revoir. Sauf la fois du poney.', 'boss', 6],
@@ -102,11 +106,11 @@ function ecrit(code: string): Contrat | null {
   }
 }
 /** Ce que le tavernier sait du joueur au moment d'écrire un contrat */
-export interface Client { /** Héros déjà à la taverne */ heros: HeroId[]; epiques: HeroId[]; /** Record, en secondes */ record: number; /** Codes à éviter : déjà affichés, ou tout juste finis */ sauf: string[] }
+export interface Client { /** Héros déjà à la taverne */ heros: HeroId[]; epiques: HeroId[]; /** Record, en secondes */ record: number; /** Codes à éviter : déjà affichés, ou tout juste finis */ sauf: string[]; /** Régions ouvertes */ zones?: RegionId[] }
 /** Écrit un nouveau contrat de cette taille */
 export function nouveau(taille: 0 | 1 | 2, c: Client, hasard: () => number = Math.random): string {
   const min = c.record / 60, borne = (n: number, a: number, b: number) => Math.max(a, Math.min(b, Math.round(n)));
-  const L: string[] = taille === 0 ? [...Object.keys(CHASSES).filter((k) => k === 'gobelin' ? min >= 6.5 : k === 'squelette' || k === 'belier' ? min >= 5 : true), 'menage', 'coffres', 'dindes', 'caisse', `grade:${borne(min * 1.8, 7, 22)}`]
+  const L: string[] = taille === 0 ? [...Object.keys(CHASSES).filter((k) => !horsZone(k, c.zones)).filter((k) => k === 'gobelin' ? min >= 6.5 : k === 'squelette' || k === 'belier' ? min >= 5 : true), 'menage', 'coffres', 'dindes', 'caisse', `grade:${borne(min * 1.8, 7, 22)}`]
     : taille === 1 ? [`boss:${borne((min - 3) * .6, 1, 8)}`, `gros:${borne(min * 2.2, 8, 30)}`, `razzia:${borne(min * 1.6, 6, 30)}`, 'intact', 'duo', `temps:${borne(min * .9, 4, 14)}`, `maudit:${borne(min * .8, 3, 12)}`, ...(min >= 7 ? ['donjon'] : []), ...(min >= 9 ? ['lions'] : [])]
       : c.heros.filter((h) => !c.epiques.includes(h)).map((h) => `epique:${h}`);
   if (!L.length) L.push('couronnes', 'caves', `legende:${borne(min * 1.05 + 1, 8, 25)}`);

@@ -3,7 +3,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { ETAGES_MAX, HEROES, SIZE, TOMBE_MIN, TRAVAUX, duMoine, estBete, orTombe, parQui, sceaux, travail, type BeteId, type Tombe, BASE_HEROES, FAITS, REGION_IDS, ouvertes, type Faits, type RegionId, MAX_CRAN, DECHIRER, HERO_IDS, ITEM, ITEMS, SLOT_COST, contrat, nouveau, type EtatContrat, type HeroId, type Item, type PlayerSetup, type Result, type Track } from '@pw/engine';
+import { ETAGES_MAX, HEROES, SIZE, TOMBE_MIN, TRAVAUX, duMoine, estBete, orTombe, parQui, sceaux, travail, type BeteId, type Tombe, BASE_HEROES, FAITS, horsZone, REGION_IDS, ouvertes, type Faits, type RegionId, MAX_CRAN, DECHIRER, HERO_IDS, ITEM, ITEMS, SLOT_COST, contrat, nouveau, type EtatContrat, type HeroId, type Item, type PlayerSetup, type Result, type Track } from '@pw/engine';
 const MIGRATIONS = [`
 CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL UNIQUE, pass TEXT, role TEXT NOT NULL DEFAULT 'joueur', gold INTEGER NOT NULL DEFAULT 0, slots INTEGER NOT NULL DEFAULT 2, pity INTEGER NOT NULL DEFAULT 0, settings TEXT NOT NULL DEFAULT '{}', best INTEGER NOT NULL DEFAULT 0, runs INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0, bosses INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL);
 CREATE TABLE sessions(hash TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -93,12 +93,12 @@ export class Store {
   }
   /** Les trois contrats du tavernier : un facile, un moyen, un dur. Ceux qui manquent, ou qu'une version a retirés, sont écrits ici. */
   contrats(id: number): ContratRow[] {
-    const lire = () => this.db.prepare('SELECT place,id,n,prec FROM contrats WHERE user=? ORDER BY place').all(id) as ContratRow[]; const l = lire().filter((c) => contrat(c.id)); if (l.length === 3) return l;
+    const zones = this.zones(id), lire = () => this.db.prepare('SELECT place,id,n,prec FROM contrats WHERE user=? ORDER BY place').all(id) as ContratRow[]; const l = lire().filter((c) => contrat(c.id) && !horsZone(c.id, zones)); if (l.length === 3) return l;
     for (const p of [0, 1, 2] as const) if (!l.some((c) => c.place === p)) this.ecris(id, p); return lire();
   }
   private ecris(id: number, place: 0 | 1 | 2, prec = ''): void {
     const u = this.user(id)!, h = this.heroes(id), vus = (this.db.prepare('SELECT id FROM contrats WHERE user=?').all(id) as { id: string }[]).map((c) => c.id);
-    const code = nouveau(place, { heros: h.map((x) => x.hero), epiques: h.filter((x) => x.epi).map((x) => x.hero), record: u.best, sauf: [...vus, prec] });
+    const code = nouveau(place, { heros: h.map((x) => x.hero), epiques: h.filter((x) => x.epi).map((x) => x.hero), record: u.best, sauf: [...vus, prec], zones: this.zones(id) });
     this.db.prepare('INSERT INTO contrats(user,place,id,n,prec) VALUES(?,?,?,0,?) ON CONFLICT(user,place) DO UPDATE SET id=excluded.id, n=0, prec=excluded.prec').run(id, place, code, prec);
   }
   /** Touche la prime d'un contrat rempli, puis en écrit un autre */

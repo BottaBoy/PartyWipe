@@ -8,12 +8,12 @@ export type RockKind = 'arbre' | 'colline' | 'rocher' | 'puits';
 export interface Rock { k: RockKind; x: number; y: number; s: number; r: number; v: number }
 export interface Blob { x: number; y: number; r: number; pts: number[] }
 export interface Rect { x: number; y: number; w: number; h: number }
-/** `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). `glace` : les prés sont des lacs gelés. */
-export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean }
+/** `trone` : la nuit du trône givré, cristaux et colonnes à la place des sapins. `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). `glace` : les prés sont des lacs gelés. */
+export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean }
 const far = (a: { x: number; y: number }[], x: number, y: number, d: number) => a.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > d * d);
 
 export function makeWorld(seed: number): World {
-  const s: Seeded = { rs: seed | 0 }, mont = regionDe(seed) === 'montagne', c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [];
+  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed), mont = region !== 'plaine', c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [];
   const add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); };
   add('camp', c, c);
   const a0 = rand(s) * Math.PI * 2;
@@ -45,7 +45,7 @@ export function makeWorld(seed: number): World {
     for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, q = r * between(s, .74, 1.12); pts.push(Math.round(x + Math.cos(a) * q), Math.round(y + Math.sin(a) * q * .82)); }
     blobs.push({ x, y, r, pts }); i++;
   }
-  if (mont) return decorM(s, { places, rocks, blobs, paths, glace: true });
+  if (mont) return decorM(s, { places, rocks, blobs, paths, glace: true, ...(region === 'trone' ? { trone: true } : {}) });
   const onPath = (x: number, y: number, d: number) => paths.some((p) => { for (let i = 0; i < p.length; i += 2) if ((p[i] - x) ** 2 + (p[i + 1] - y) ** 2 < d * d) return true; return false; });
   const put = (k: RockKind, n: number, r: number, gap: number, d: number) => {
     for (let i = 0, t = 0; i < n && t < n * 14; t++) {

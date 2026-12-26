@@ -4,7 +4,7 @@ import type { MobId } from './data';
 import { REGION_IDS, regionDe, type RegionId } from './regions';
 
 /** Compteurs gardés d'une partie à l'autre : ici, les monstres dont on se souvient */
-export const SUIVIS: MobId[] = ['balourd'];
+export const SUIVIS: MobId[] = ['balourd', 'lichen'];
 export const FAITS: string[] = [...SUIVIS];
 export type Faits = Record<string, number>;
 /** Temps à tenir, en secondes, pour que la montagne s'ouvre */
@@ -15,6 +15,7 @@ export interface Cle { texte: string; blague: string; ok: (record: number, f: Fa
 /** Ce qu'il faut avoir fait pour partir dans une région */
 export const CLES: Partial<Record<RegionId, Cle>> = {
   montagne: { texte: 'Tiens 10 minutes dans une partie pour l’ouvrir.', blague: 'Le guide de montagne ne prend que les gens qui reviennent.', ok: (r) => r >= TENIR },
+  trone: { texte: 'Bats le Balourd, au fond de la Mine de Rien, pour l’ouvrir.', blague: 'La clé du trône est dans sa poche. Il l’a oublié.', ok: (_r, f) => (f.balourd ?? 0) >= 1 },
 };
 export const ouvertes = (record: number, f: Faits = {}): RegionId[] => REGION_IDS.filter((k) => CLES[k]?.ok(record, f) ?? true);
 

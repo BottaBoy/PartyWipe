@@ -19,7 +19,8 @@ export const pilote = (g: Game, id: string, skill: number, bain = false) => {
       else {
         for (const m of g.mobs) { if (m.k === 'pouledor' || m.k === 'tombeau') continue; const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; if (d < 190) { x -= (m.x - p.x) / d * (190 - d) / 190; y -= (m.y - p.y) / d * (190 - d) / 190; } }
         for (const z of g.zones) if (z.foe) {
-          if (z.k === 'ligne') { const c = Math.cos(z.a), s = Math.sin(z.a), dx = p.x - z.x, dy = p.y - z.y, l = dx * c + dy * s, q = dy * c - dx * s; if (l > -30 && l < z.r + 30 && Math.abs(q) < z.w + 45) { const k = q >= 0 ? 1.4 : -1.4; x -= s * k; y += c * k; } continue; }
+          if (z.k === 'anneau') { const d = Math.hypot(p.x - z.x, p.y - z.y) || 1, e = d - z.r; if (Math.abs(e) < z.w + 42) { const k = e >= 0 ? 1.5 : -1.5; x += (p.x - z.x) / d * k; y += (p.y - z.y) / d * k; } continue; } // anneaux du roi : le bord le plus proche
+          if (z.k === 'ligne' || z.k === 'rang') { const c = Math.cos(z.a), s = Math.sin(z.a), dx = p.x - z.x, dy = p.y - z.y, l = dx * c + dy * s, q = dy * c - dx * s; if (l > -30 && l < z.r + 30 && Math.abs(q) < z.w + 45) { const k = q >= 0 ? 1.4 : -1.4; x -= s * k; y += c * k; } continue; }
           const d = Math.hypot(z.x - p.x, z.y - p.y) || 1; if (d < z.r + 110) { x -= (z.x - p.x) / d; y -= (z.y - p.y) / d; }
         }
         const D = estDonjon(g.lieu) ? g.lieu : null;

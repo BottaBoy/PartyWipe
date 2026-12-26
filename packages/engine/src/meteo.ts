@@ -3,6 +3,7 @@ import { annonce, fx, say } from './events';
 import { DT, d2, dist, worldOf, type Game } from './game';
 import { surGlace, type Place, type World } from './map';
 import { regionDe } from './regions';
+import { pluiePics } from './trone';
 import { disent } from './repliques';
 import { between, pick, rand } from './rng';
 
@@ -12,23 +13,24 @@ export interface Meteo { ph: 0 | 1 | 2; t: number; d: number; a: number; n: numb
 export const ABRI = 150, PREAVIS = 6, VENT = 34, GEL = 7;
 const ARRIVE = ['Une tempête arrive ! Serrez-vous autour d’un feu.', 'Le ciel tousse. Vite, un feu de camp !', 'Tempête en vue. Le moine rentre son encrier.', 'Ça va souffler ! Un feu, et des amis autour.'];
 const PASSE = ['La tempête est passée. Comptez vos orteils.', 'Le vent se calme. Il manque deux chapeaux.', 'Fin de la tempête. Le bonhomme de neige, lui, va très bien.'];
+const PICS = ['Le ciel craque. Sous un feu, les pics fondent.', 'Il va pleuvoir pointu. Un feu, vite !', 'Attention au-dessus. Le chauffage est au sol.'], PICS_FIN = ['Les pics sont tombés. Le ciel est vide.', 'Fin des chutes. On peut relever la tête.'];
 export const newMeteo = (t: number): Meteo => ({ ph: 0, t, d: t, a: 0, n: 0 });
 export const feux = (w: World): Place[] => w.places.filter((p) => p.k === 'feu' || p.k === 'camp');
 export const abrite = (w: World, p: { x: number; y: number }): boolean => feux(w).some((f) => d2(f, p) < ABRI * ABRI);
 /** Déclenche une tempête tout de suite (essais) */
-export function tempete(g: Game, preavis = PREAVIS): boolean { if (regionDe(g.seed) !== 'montagne' || g.over) return false; const m = (g.meteo ??= newMeteo(0)); Object.assign(m, { ph: 1, t: preavis, d: preavis, a: rand(g) * 6.283 }); annonce(g, 'tempete', pick(g, ARRIVE)); return true; }
+export function tempete(g: Game, preavis = PREAVIS): boolean { const r = regionDe(g.seed); if (r === 'plaine' || g.over) return false; const m = (g.meteo ??= newMeteo(0)); Object.assign(m, { ph: 1, t: preavis, d: preavis, a: rand(g) * 6.283 }); annonce(g, r === 'trone' ? 'pics' : 'tempete', pick(g, r === 'trone' ? PICS : ARRIVE)); return true; }
 export function meteo(g: Game): void {
-  if (regionDe(g.seed) !== 'montagne') return;
+  const region = regionDe(g.seed), T = region === 'trone'; if (region === 'plaine') return;
   const m = (g.meteo ??= newMeteo(Math.max(20, 75 - g.t)));
   // sous terre ou dans une arène, le temps qu'il fait attend
   if (g.lieu) { for (const p of g.players) { delete p.vent; p.froid = 0; } return; }
   m.t -= DT;
   if (m.t <= 0) {
     if (m.ph === 0) { if (g.mobs.some((q) => q.hp > 0 && q.tp !== undefined)) { m.t = 6; } else tempete(g); } // jamais en plein combat de boss
-    else if (m.ph === 1) { m.ph = 2; m.t = m.d = 18 + Math.min(10, g.t / 60); fx(g, 'tempete', g.players[0].x, g.players[0].y); disent(g, 'froid'); }
-    else { m.ph = 0; m.t = m.d = between(g, 100, 140); m.n++; say(g, pick(g, PASSE), 'bien'); }
+    else if (m.ph === 1) { m.ph = 2; m.t = m.d = (T ? 9 : 18) + Math.min(10, g.t / 60); fx(g, T ? 'craque' : 'tempete', g.players[0].x, g.players[0].y); disent(g, 'froid'); }
+    else { m.ph = 0; m.t = m.d = T ? between(g, 52, 80) : between(g, 100, 140); m.n++; say(g, pick(g, T ? PICS_FIN : PASSE), 'bien'); }
   }
-  const w = worldOf(g.seed);
+  const w = worldOf(g.seed); if (T) { if (m.ph === 2) pluiePics(g, (p) => abrite(w, p)); return; }
   for (const p of g.players) {
     const abri = m.ph === 2 && abrite(w, p), dehors = m.ph === 2 && !abri, f0 = p.froid ?? 0; if (dehors) p.vent = true; else delete p.vent;
     p.froid = Math.max(0, Math.min(1, f0 + (dehors ? DT / GEL : abri ? -DT / 1.5 : -DT / 4)));
