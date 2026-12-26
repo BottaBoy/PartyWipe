@@ -8,7 +8,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
@@ -188,7 +188,7 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
 export const EQUIPE: PassiveId[] = ['bottes', 'aimant', 'reveil'];
 
 export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon'
-  | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze'
+  | 'fantome' | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze'
   | 'taupe' | 'gardien' | 'livre' | 'encrier' | 'plume' | 'moine' | 'saucisse' | 'braisette' | 'gril' | 'golem' | 'arachnee' | 'sauteuse' | 'cocon' | 'aragne'
   | 'bonhomme' | 'tete' | 'manchot' | 'loup' | 'glacon' | 'sapin' | 'yeti' | 'mammouth' | 'enrhume' | 'nain' | 'chauvesouris' | 'wagonnet' | 'balourd'
   | 'maitre';
@@ -225,6 +225,8 @@ export const MOBS: Record<MobId, MobDef> = {
   pelerin: { id: 'pelerin', nom: 'Escargot pèlerin', pv: 74, degats: 17, vitesse: 74, portee: 26, cadence: 1.2, r: 17, xp: 4, or: .4, depuis: 1e9, poids: 0, armure: 2, taille: .54 },
   tresorier: { id: 'tresorier', nom: 'Escargot trésorier', pv: 260, degats: 22, vitesse: 62, portee: 30, cadence: 1.3, r: 21, xp: 12, or: 1, depuis: 1e9, poids: 0, armure: 4, semi: true, taille: .66 },
   dragonne: { id: 'dragonne', nom: 'Maman Dragon', pv: 9999, degats: 24, vitesse: 120, portee: 56, cadence: 1.1, r: 38, xp: 0, or: 0, depuis: 1e9, poids: 0, invincible: true, taille: .8 },
+  /** Sort de la tombe d'un ami : il a la tête d'un de ses héros */
+  fantome: { id: 'fantome', nom: 'Fantôme d’équipe', pv: 78, degats: 12, vitesse: 66, portee: 28, cadence: 1.3, r: 16, xp: 6, or: 0, depuis: 1e9, poids: 0, taille: .56 },
   feufollet: { id: 'feufollet', nom: 'Mini feu follet', pv: 62, degats: 6, vitesse: 88, portee: 24, cadence: 1.1, r: 14, xp: 4, or: 1, depuis: 1e9, poids: 0, taille: .56 },
   demonmoyen: { id: 'demonmoyen', nom: 'Démon moyen', pv: 1100, degats: 24, vitesse: 70, portee: 48, cadence: 1.3, r: 28, xp: 24, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, grand: true, taille: .98 },
   belze: { id: 'belze', nom: 'Belzé Ki Buth, roi des démons', pv: 1600, degats: 24, vitesse: 62, portee: 64, cadence: 1.4, r: 44, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: 1.12 },

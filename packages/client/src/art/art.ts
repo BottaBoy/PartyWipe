@@ -8,6 +8,7 @@ import { CADRE_MAITRE, MAITRE_ART, de20 } from './maitre';
 import { DICO, LEG_ICONES, MARTEAU, METEORE, ULT, cheval, pattes, vache } from './ultimes';
 import { CADRE_M, DECOR_M, MONSTRES_M, TIRS_M } from './montagne';
 import { COIFFE, HEROS, TIRS_H, TOURNE, arme } from './heros';
+import { ame, spectre, stele, traine } from './tombes';
 import { CHOSES, MONSTRES } from './monstres';
 import { COIFFE_T, GLYPHES, GROS_T, HEROS_T, PASS_T, TETE_T, TIRS_T, TOURNE_T, arme as armeT } from './troupe';
 export { K, LA, VE, OR, VT, BC, MA, PA, glyph };
@@ -52,7 +53,10 @@ export const autreBody = (k: string) => recol(k === 'gerard' ? F.squelette() + a
 export const rayonsUlt = (id: HeroId): number => ULT[id].c;
 /** Cadre des modèles plus grands que la normale */
 export const CADRE: Partial<Record<MobId, [number, number, number, number]>> = { dragon: [-142, -180, 284, 194], dragonne: [-142, -186, 284, 200], belze: [-136, -206, 276, 226], demonmoyen: [-84, -128, 168, 146], geolier: [-76, -128, 152, 142], tresorier: [-70, -116, 146, 130], pelerin: [-66, -106, 142, 118], lion: [-76, -124, 154, 140], dragonneau: [-76, -118, 162, 134], pigeon: [-76, -106, 148, 122], maitre: CADRE_MAITRE, ...CADRE_D, ...CADRE_M };
+/** Le fantôme d'un héros : ses couleurs passées, ses jambes en moins */
+export const fantomeBody = (h: HeroId) => spectre(heroBody(h)) + traine(), steleBody = (st: number) => stele(st);
 export const mobBody = (id: MobId): string => {
+  if (id === 'fantome') return fantomeBody('chevalier');
   const f = MONSTRES[id] ?? MONSTRES_D[id] ?? COSTAUDS[id] ?? MONSTRES_M[id] ?? MAITRE_ART[id]; if (f) return recol(f());
   if (id === 'roiescargot') return recol(F.escargot() + crown(-9, -62, .8, -8));
   if (id === 'roilapin') return recol(F.lapin().replace('scale(0.66 0.66)', 'scale(1.15 1.15)') + crown(4, -62, .72, 0));
@@ -133,7 +137,7 @@ export const maitreChute = () => recol(MAITRE_ART.maitrechute()), de = (r: numbe
 export const choseBody = (k: string, hero = '') => recol(k === 'paravent' ? MAITRE_ART.paravent() : CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
 /** Donjons : porte, obstacle, piège */
 export const porteBody = (d: string, ouverte: boolean) => recol(porte(d, ouverte)), obstBody = (d: string, v: number) => recol(obstacle(d, v)), piegeBody = (k: string) => recol(PIEGES[k]());
-for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_T, vache })) shotArt[k] = () => recol(f());
+for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_T, vache, ame })) shotArt[k] = () => recol(f());
 export const malIcon = (k: string) => recol(MALS[k]?.() ?? '');
 /** Petit paysage d'une région, pour la choisir au salon */
 export const paysage = (r: string) => {

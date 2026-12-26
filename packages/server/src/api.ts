@@ -1,13 +1,13 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
 import { makeLink } from './auth';
 import type { HeroRow, ItemRow } from './db';
 const Hero = z.enum(HERO_IDS as [HeroId, ...HeroId[]]), Id = z.coerce.number().int().positive();
 const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), move: z.enum(['clavier', 'souris']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), calm: z.boolean(), bulles: z.boolean(), team: z.array(Hero).max(6), seen: z.boolean() }).partial();
 const Offer = z.object({ to: z.string().max(40), give: z.array(Id).max(8), want: z.array(Id).max(8), giveGold: z.number().int().min(0).max(1e6), wantGold: z.number().int().min(0).max(1e6) });
-const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => Object.hasOwn(ITEM, t)), r: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }).refine((i) => (i.r === 3) === !!ITEM[i.tpl]?.pour)).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional(), maitre: z.number().int().min(0).max(20).optional(), faits: z.record(z.string().max(20), z.number().int().min(0).max(1e6)).optional() }) });
+const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => Object.hasOwn(ITEM, t)), r: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }).refine((i) => (i.r === 3) === !!ITEM[i.tpl]?.pour)).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional(), maitre: z.number().int().min(0).max(20).optional(), betes: z.record(z.string().max(20), z.number().int().min(0).max(1e6)).optional(), venges: z.array(z.number().int().positive()).max(3).optional().catch(undefined), ou: z.tuple([z.number(), z.number()]).optional(), faits: z.record(z.string().max(20), z.number().int().min(0).max(1e6)).optional() }) });
 
 export function apiRoutes(app: FastifyInstance): void {
   const { store, hub } = app, db = store.db, no = (r: FastifyReply, error: string, c = 400) => r.code(c).send({ error }), out = (id: number) => ({ me: store.profile(id) });
@@ -23,6 +23,11 @@ export function apiRoutes(app: FastifyInstance): void {
     const cost = trackCost(row[t]); if (!store.pay(id, cost)) return no(r, 'Pas assez d’or.'); db.prepare(`UPDATE heroes SET ${t}=${t}+1, spent=spent+? WHERE user=? AND hero=?`).run(store.user(id)!.role === 'admin' ? 0 : cost, id, h.data); return out(id);
   });
   on('POST', '/api/hero/:h/reset', (id, q, r) => { const h = Hero.safeParse(P(q).h), row = h.success && store.heroes(id).find((x) => x.hero === h.data); if (!row) return no(r, 'Héros inconnu.'); db.transaction(() => { store.earn(id, row.spent); db.prepare('UPDATE heroes SET pv=0, force=0, cadence=0, spent=0 WHERE user=? AND hero=?').run(id, row.hero); })(); return out(id); });
+
+  // ---------- taverne à rebâtir, bestiaire du moine, tombes vengées
+  on('POST', '/api/taverne/batir', (id, _q, r) => { const e = store.batir(id); if (e) return no(r, e); hub.refresh(id); return out(id); });
+  on('POST', '/api/bestiaire/encaisser', (id, _q, r) => { const or = store.encaisse(id); return or ? { ...out(id), or } : no(r, 'Le moine ne te doit rien. Il a vérifié deux fois.'); });
+  on('POST', '/api/vengeances/vues', (id) => { db.prepare('UPDATE tombes SET vu=1 WHERE user=? AND vengeur IS NOT NULL').run(id); return out(id); });
 
   // ---------- contrats du tavernier
   on('POST', '/api/contrat/:p/prime', (id, q, r) => { const g = store.prime(id, Number(P(q).p)); if (!g) return no(r, 'Ce contrat n’est pas encore rempli.'); hub.refresh(id); return { ...out(id), prime: g }; });
@@ -41,15 +46,17 @@ export function apiRoutes(app: FastifyInstance): void {
 
   // ---------- fin d'une partie solo : calculée sur l'appareil, bornée ici
   on('POST', '/api/run', (id, q, r) => {
-    const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done, cran FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null; cran: number } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
-    const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, Math.round((300 + t * 6) * (1 + OR_CRAN * row.cran))), items: [], maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
+    const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done, cran, region FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null; cran: number; region: string } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
+    const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)), venges = store.venge(x.venges ?? [], [id], store.user(id)!.name, t); for (const v of venges) hub.tell(v.user, { t: 'profil' });
+    // le bestiaire ne compte pas plus de monstres que la partie
+    let reste = x.kills; const betes = Object.fromEntries(Object.entries(x.betes ?? {}).filter(([k]) => estBete(k)).map(([k, n]) => { const v = Math.min(n, reste); reste -= v; return [k, v]; })); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, Math.round((300 + t * 6) * (1 + OR_CRAN * row.cran)) + venges.reduce((a, v) => a + v.or, 0)), items: [], betes, maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
     // un objet légendaire au plus par Maître battu, et seulement dans les crans élevés
     res.items = [...x.items.filter((i) => i.r === 3).slice(0, row.cran >= CRAN_LEGENDE ? res.maitre : 0), ...x.items.filter((i) => i.r < 3).slice(0, 5 + Math.floor(t / 120) + objetsCran(row.cran))] as Item[];
-    store.endRun(b.data.run, id, res); return out(id);
+    store.endRun(b.data.run, id, res); if (x.killer !== 'abandon') store.enterre(id, b.data.run, row.region, res); return out(id);
   });
 
   // ---------- amis
-  on('GET', '/api/friends', (id) => ({ friends: (db.prepare('SELECT u.id, u.name, u.best, f.ok, f.a FROM friends f JOIN users u ON u.id = CASE WHEN f.a=? THEN f.b ELSE f.a END WHERE f.a=? OR f.b=? ORDER BY f.ok, u.name').all(id, id, id) as { id: number; name: string; best: number; ok: number; a: number }[]).map((f) => ({ id: f.id, name: f.name, best: f.best, ok: !!f.ok, asked: f.a === id, on: hub.online(f.id), room: f.ok ? hub.where(f.id) : null })) }));
+  on('GET', '/api/friends', (id) => ({ friends: (db.prepare('SELECT u.id, u.name, u.best, u.taverne, f.ok, f.a FROM friends f JOIN users u ON u.id = CASE WHEN f.a=? THEN f.b ELSE f.a END WHERE f.a=? OR f.b=? ORDER BY f.ok, u.name').all(id, id, id) as { id: number; name: string; best: number; taverne: number; ok: number; a: number }[]).map((f) => ({ id: f.id, name: f.name, best: f.best, taverne: f.ok ? f.taverne : 0, ok: !!f.ok, asked: f.a === id, on: hub.online(f.id), room: f.ok ? hub.where(f.id) : null })) }));
   on('POST', '/api/friends', (id, q, r) => { const u = store.byName(String(B(q).name ?? '')); if (!u) return no(r, 'Aucun joueur avec ce pseudo.', 404); if (u.id === id) return no(r, 'C’est toi. Mais bien essayé.'); const inv = db.prepare('UPDATE friends SET ok=1 WHERE a=? AND b=?').run(u.id, id).changes; if (!inv && !db.prepare('SELECT 1 FROM friends WHERE a=? AND b=?').get(id, u.id)) db.prepare('INSERT INTO friends(a,b) VALUES(?,?)').run(id, u.id); hub.tell(u.id, { t: 'amis' }); return { ok: true }; });
   on('DELETE', '/api/friends/:f', (id, q) => { const f = Number(P(q).f); db.prepare('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)').run(id, f, f, id); hub.tell(f, { t: 'amis' }); return { ok: true }; });
 
@@ -76,6 +83,7 @@ export function apiRoutes(app: FastifyInstance): void {
   on('POST', '/api/admin/items', (id) => { for (let i = 0; i < 6; i++) store.give(id, { tpl: ITEMS[Math.floor(Math.random() * ITEMS.length)].id, r: (i % 3) as 0 }); return out(id); }, true);
   on('POST', '/api/admin/legendes', (id) => { const a = new Set(store.items(id).map((i) => i.tpl)); for (const l of LEGENDAIRES) if (!a.has(l.id)) store.give(id, { tpl: l.id, r: 3 }); return out(id); }, true);
   on('POST', '/api/admin/contrats', (id) => { for (const c of store.contrats(id)) db.prepare('UPDATE contrats SET n=? WHERE user=? AND place=?').run(contrat(c.id)!.but, id, c.place); return out(id); }, true);
+  on('POST', '/api/admin/bestiaire', (id) => { for (const k of Object.keys(FICHES) as BeteId[]) db.prepare('INSERT INTO betes(user,mob,n) VALUES(?,?,?) ON CONFLICT(user,mob) DO UPDATE SET n=max(n,excluded.n)').run(id, k, sceauxDe(k)[Math.floor(Math.random() * 3)]); return out(id); }, true);
   on('GET', '/api/admin/users', () => ({ users: store.comptes().map((u) => { const w = hub.where(u.id); return { ...u, ouvert: !!u.ouvert, on: hub.online(u.id), play: hub.online(u.id) && !!w?.play, avec: w && w.n > 1 ? w.n - 1 : 0 }; }), jour: store.venus(0), semaine: store.venus(6), mois: store.venus(29), ...hub.stats() }), true);
   on('POST', '/api/admin/link/:u', (_id, q, r) => { const u = store.user(Number(P(q).u)); if (!u) return no(r, 'Joueur inconnu.', 404); return { link: `${app.conf.url}/lien/${makeLink(db, u.id, 48)}` }; }, true);
 }

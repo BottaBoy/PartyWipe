@@ -55,6 +55,8 @@ jobs:
           - { nom: Maître du Donjon 2, outil: duo-maitre, morceau: "2" }
           - { nom: formes ultimes 1, outil: duo-ultimes, morceau: "1" }
           - { nom: formes ultimes 2, outil: duo-ultimes, morceau: "2" }
+          - { nom: taverne et bestiaire, outil: duo-tombes, morceau: "1" }
+          - { nom: tombes des amis, outil: duo-tombes, morceau: "2" }
           - { nom: contrats, outil: contrats, morceau: "" }
           - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
           - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }

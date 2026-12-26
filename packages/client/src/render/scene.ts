@@ -1,10 +1,11 @@
 // Affichage du combat (PixiJS) : la page de parchemin, les personnages, les effets.
 import { Application, BitmapFont, BitmapText, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
-import { ABRI, DONJONS, F, HEROES, HF, MOBS, PASSIVES, PRES, SAUTE, SIZE, orbCount, orbPos, rand, worldOf, type DonjonId, type Ev, type HeroId, type MobId, type Seeded, type Snap, type World } from '@pw/engine';
+import { HERO_IDS, ABRI, DONJONS, F, HEROES, HF, MOBS, PASSIVES, PRES, SAUTE, SIZE, orbCount, orbPos, rand, worldOf, type DonjonId, type Ev, type HeroId, type MobId, type Seeded, type Snap, type World } from '@pw/engine';
 import * as A from '../art/art';
 import { DonjonVue } from './donjon';
 import { coupTalent, etatTalent, zoneTalent, type Outils } from './talents';
 import { petitMaitre } from './maitre';
+import { petitTombe } from './tombes';
 import { estoc, petitUltime, rayonsSol, transforme } from './ultimes';
 import { coupTroupe, etagere, etatMonstre, etatTroupe, petitTroupe, rayon, zoneTroupe } from './troupe';
 import { ready, setRes, tx, type Tx } from './tex';
@@ -82,6 +83,7 @@ export class Scene {
   private camp = (id: string): A.Camp => id === this.me ? 'moi' : 'allie';
   heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return x === 'epi' || x === 'ult' || s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), v.includes('ult') ? BU : BOX, v.includes('ult') ? 1.15 : 1); }
   private mobTx(id: MobId, chef: boolean, camp: A.Camp = 'ennemi'): Tx { const big = MOBS[id].boss; return tx(`m:${id}:${chef ? 1 : 0}:${camp}`, () => { const b = A.mobBody(id) + (chef ? A.chef(id) : ''); return A.border(b, camp, big ? .6 : MOBS[id].semi ? .8 : 1); }, A.CADRE[id] ?? (MOBS[id].semi || MOBS[id].coup ? MG : MB), big ? 2 : MOBS[id].semi ? 1.5 : 1); }
+  private fantomeTx = (h: HeroId): Tx => tx(`m:fantome:${h}`, () => A.border(A.fantomeBody(h), 'ennemi', 1), BOX, 1.2);
   private shotTx = (k: string) => tx(`s:${k}`, () => A.border(A.shotArt[k] ? A.shotArt[k]() : '', k === 'os' || k === 'flammeche' ? 'ennemi' : 'neutre', .5), k === 'vache' ? BV : [-40, -32, 80, 64]);
 
   /** Ours, démon, tourelle, diablotin, baril */
@@ -171,7 +173,7 @@ export class Scene {
   private choses(a: Snap, b: Snap, k: number, dt: number, low: Graphics, high: Graphics, off: { x: number; y: number }, inV: (x: number, y: number, r: number) => boolean): void {
     const now = this.tick;
     for (const [id, kind, cx, cy, st, pr, hero] of b.c) {
-      const pte = kind === 'porte', S = { cage: .74, oeuf: .8, nid: 1, autelm: .95, porte: 1.12 }[kind] ?? 1, t = pte ? tx(`c:porte:${hero}:${st}`, () => A.border(A.porteBody(hero, !!st), 'neutre', .8), [-96, -176, 192, 194], 1.3) : tx(`c:${kind}:${hero}`, () => A.border(A.choseBody(kind, hero), 'neutre', .8), kind === 'paravent' ? [-98, -152, 196, 180] : [-84, -146, 168, 166], 1.1), e = this.ent(this.choseM as never, id, t, kind + hero + (pte ? st : ''), S); let x = cx, y = cy, haut = 0;
+      const pte = kind === 'porte', S = { stele: .74, cage: .74, oeuf: .8, nid: 1, autelm: .95, porte: 1.12 }[kind] ?? 1, t = kind === 'stele' ? tx(`c:stele:${st}`, () => A.border(A.steleBody(st), 'neutre', .8), [-84, -146, 168, 166], 1.1) : pte ? tx(`c:porte:${hero}:${st}`, () => A.border(A.porteBody(hero, !!st), 'neutre', .8), [-96, -176, 192, 194], 1.3) : tx(`c:${kind}:${hero}`, () => A.border(A.choseBody(kind, hero), 'neutre', .8), kind === 'paravent' ? [-98, -152, 196, 180] : [-84, -146, 168, 166], 1.1), e = this.ent(this.choseM as never, id, t, kind + hero + (pte || kind === 'stele' ? st : ''), S); let x = cx, y = cy, haut = 0;
       if (kind === 'oeuf' && st > 0) { const p = b.pl[st - 1], o = a.pl[st - 1] ?? p, mine = p?.id === this.me; if (p) { x = o.x + (p.x - o.x) * k + (mine ? off.x : 0); y = o.y + (p.y - o.y) * k + (mine ? off.y : 0) + 40; haut = -128 + Math.sin(now * 9) * 3; } }
       e.root.visible = inV(x, y, pte ? 230 : 150); if (e.pv) e.pv.visible = e.root.visible; if (!e.root.visible) continue; this.pose(e, x, y, 1, haut, dt, false, 0, 0, S, t); if (!haut) low.ellipse(x, y + 1, kind === 'nid' ? 50 : 34, kind === 'nid' ? 16 : 12).fill({ color: INK, alpha: .25 });
       const R = kind === 'autelm' ? 88 : kind === 'nid' ? 62 : 0;
@@ -184,6 +186,7 @@ export class Scene {
         const moi = b.pl.find((p) => p.id === this.me), der = !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < 84 && h[1] < y + 2 && h[1] > y - 180); e.sp.alpha += ((der ? .5 : 1) - e.sp.alpha) * Math.min(1, dt * 8); // on voit toujours ses héros
         low.ellipse(x, y + 4, 86, 20).fill({ color: INK, alpha: .25 });
       }
+      if (kind === 'stele' && !st) { const q = 105 + Math.sin(now * 2.6) * 3; low.circle(x, y, q).fill({ color: 0x7fb4d8, alpha: .16 }).stroke({ color: 0x4f86ad, width: 4, alpha: .9 }); } // en approchant, on les réveille
       if (kind === 'oeuf' && !st) { const q = 32 + Math.sin(now * 3) * 3; low.ellipse(x, y, q, q * .55).stroke({ color: GOLD, width: 3.5 }); }
       if (kind === 'cage' && Math.random() < dt * .35) this.pop(x, y - 104, ['Au secours !', 'Par ici !', 'C’est humide !', 'J’ai un avocat !'][Math.floor(Math.random() * 4)], 'pwK', 19, 1.6, 22);
     }
@@ -202,14 +205,14 @@ export class Scene {
     const o = new Map(a.m.map((q) => [q[0], q])), moi = b.pl.find((p) => p.id === this.me);
     for (const q of b.m) {
       const [id, kind, , , hp, fl] = q, mk = kind as MobId, d = MOBS[mk], p = o.get(id), x = p ? p[2] + (q[2] - p[2]) * k : q[2], y = p ? p[3] + (q[3] - p[3]) * k : q[3], el = !!(fl & F.elite);
-      const S = d.taille * (el ? 1.4 : 1) * (fl & F.petit ? .68 : 1), calme = !!(fl & F.calme), pieux = calme && (mk === 'pelerin' || mk === 'tresorier'), tombe = !!(fl & F.chute), t = tombe ? tx('m:maitrechute', () => A.border(A.maitreChute(), 'ennemi', .6), A.CADRE.maitre!, 2) : this.mobTx(mk, el, pieux ? 'neutre' : 'ennemi'), e = this.ent(this.mobs as never, id, t, `${kind}${el}${pieux}${tombe}`, S), born = !!(fl & F.born), vis = inV(x, y, 160); e.root.visible = vis; if (mk === 'maitre') e.haut = 26; if (!vis) continue;
-      const jump = SAUTE.includes(mk) && !(fl & F.stun) ? -Math.abs(Math.sin((this.tick * 1.15 + e.ph) * Math.PI)) * 9 * S * 1.6 : mk === 'chauvesouris' ? -20 - Math.sin(this.tick * 9 + e.ph * 6) * 5 : fl & F.glisse ? -9 : mk === 'wagonnet' ? Math.sin(this.tick * 22 + e.ph * 6) * 1.2 : step(e.ph, mk === 'poule' || mk === 'loup');
+      const S = d.taille * (el ? 1.4 : 1) * (fl & F.petit ? .68 : 1), calme = !!(fl & F.calme), pieux = calme && (mk === 'pelerin' || mk === 'tresorier'), tombe = !!(fl & F.chute), t = tombe ? tx('m:maitrechute', () => A.border(A.maitreChute(), 'ennemi', .6), A.CADRE.maitre!, 2) : mk === 'fantome' ? this.fantomeTx(HERO_IDS[q[8] ?? 0]) : this.mobTx(mk, el, pieux ? 'neutre' : 'ennemi'), e = this.ent(this.mobs as never, id, t, `${kind}${el}${pieux}${tombe}`, S), born = !!(fl & F.born), vis = inV(x, y, 160); e.root.visible = vis; if (mk === 'maitre') e.haut = 26; if (!vis) continue;
+      const jump = SAUTE.includes(mk) && !(fl & F.stun) ? -Math.abs(Math.sin((this.tick * 1.15 + e.ph) * Math.PI)) * 9 * S * 1.6 : mk === 'fantome' ? -9 - Math.sin(this.tick * 3 + e.ph * 6) * 5 : mk === 'chauvesouris' ? -20 - Math.sin(this.tick * 9 + e.ph * 6) * 5 : fl & F.glisse ? -9 : mk === 'wagonnet' ? Math.sin(this.tick * 22 + e.ph * 6) * 1.2 : step(e.ph, mk === 'poule' || mk === 'loup');
       if (fl & F.dort && Math.random() < dt * .5) this.pop(x + 14, y - 108 * S, 'z z z', 'pwK', 15, 1.5, 26);
       if (mk === 'manchot') { const c = fl & F.glisse ? (fl & F.gauche ? -1.25 : 1.25) : 0; e.sp.rotation += (c - e.sp.rotation) * Math.min(1, dt * 14); } else if (mk === 'tete') e.sp.rotation = this.reduced ? 0 : Math.sin(this.tick * 9 + e.ph * 6) * .5;
       this.pose(e, x, y, fl & F.gauche && mk !== 'nain' ? -1 : 1, fl & (F.stun | F.dort) || !d.vitesse ? 0 : fl & F.arme ? Math.sin(this.tick * 50) * 1.6 : jump, dt, q[6] !== 0 || q[7] !== 0, q[6], q[7], S, t);
       // un gros devant l'équipe devient transparent : on voit toujours ses héros
       const cache = (d.boss || mk === 'dragonne') && !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < 78 * S && h[1] < y - 4 && h[1] > y - 175 * S);
-      e.sp.alpha += ((born ? .25 : calme && !pieux ? .72 : cache ? .55 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun && !tombe ? 0x9fd0f2 : fl & F.vuln && !(fl & F.fier) ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : calme && !pieux ? 0xb9a9b4 : 0xffffff;
+      e.sp.alpha += ((born ? .25 : calme && !pieux ? .72 : cache ? .55 : mk === 'fantome' ? .86 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun && !tombe ? 0x9fd0f2 : fl & F.vuln && !(fl & F.fier) ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : calme && !pieux ? 0xb9a9b4 : 0xffffff;
       low.ellipse(x, y + 1, d.r * (el ? 1.3 : 1) * 1.15, d.r * (el ? 1.3 : 1) * .42).fill({ color: INK, alpha: born ? .1 : .26 });
       if (fl & F.stun) for (let i = 0; i < 3; i++) { const g = this.tick * 4 + i * 2.1; bars.star(x + Math.cos(g) * 14 * S * 2, y - 96 * S + Math.sin(g) * 4, 5, 4.5).fill(GOLD).stroke({ color: INK, width: 1.2 }); }
       if (fl & F.fier) { // le lion : des étoiles quand il pose, un cercle doré quand il est en forme
@@ -344,7 +347,7 @@ export class Scene {
       case 'j': this.plusXp(e.x, e.y - 58, e.v); break;
       case 'ult': { const p = b.pl[e.p]; if (p) transforme(this.outils, e.x, e.y, A.rayonsUlt(p.ids[e.h]), p.id === this.me); break; }
       case 'l': { if (e.c < 0) { estoc(this.outils, e.x, e.y, e.x2, e.y2); break; } const w = 3 + e.c * .07; this.fx.push({ t: 0, d: .13, f: (g, k) => { rayon(g, e.x, e.y, e.x2, e.y2, w * (1 - k * .5), 1 - k * .6); if (e.c > 60) g.star(e.x2, e.y2, 6, 7 + e.c * .08, 4, k * 3).fill({ color: CREAM, alpha: 1 - k }).stroke({ color: RED, width: 2, alpha: 1 - k }); } }); break; }
-      case 'x': if (!petitUltime(this.outils, e.k, e.x, e.y, e.p) && !petitMaitre(this.outils, e.k, e.x, e.y, e.p) && !petitTroupe(this.outils, e.k, e.x, e.y, e.p)) this.small(e); break;
+      case 'x': if (!petitTombe(this.outils, e.k, e.x, e.y) && !petitUltime(this.outils, e.k, e.x, e.y, e.p) && !petitMaitre(this.outils, e.k, e.x, e.y, e.p) && !petitTroupe(this.outils, e.k, e.x, e.y, e.p)) this.small(e); break;
       case 's': this.skill(e, b); break;
     }
   }

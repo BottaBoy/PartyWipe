@@ -1,7 +1,7 @@
 // Salons et parties à plusieurs. Le serveur calcule la partie et envoie 15 instantanés par seconde.
 import fs from 'node:fs';
 import type { WebSocket } from 'ws';
-import { CLES, DT, MAX_CRAN, HERO_IDS, MAL_IDS, REGION_IDS, graineDe, type RegionId, type MalId, MAX_HEROES, MAX_PLAYERS, VERSION, abandon, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, vote, type Ev, type Game, type HeroId } from '@pw/engine';
+import { CLES, DT, MAX_CRAN, HERO_IDS, MAL_IDS, REGION_IDS, graineDe, regionDe, type RegionId, type MalId, MAX_HEROES, MAX_PLAYERS, VERSION, abandon, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, vote, type Ev, type Game, type HeroId } from '@pw/engine';
 import type { Store } from './db';
 interface Seat { uid: number; name: string; on: boolean; ready: boolean; team: HeroId[]; host: boolean; where: 'salon' | 'partie'; left: number }
 interface Room { code: string; seats: Seat[]; chat: { n: string; m: string }[]; game: Game | null; runs: Record<string, string>; banned: number[]; clock: number; due: number; ev: Record<string, Ev[]>; born: number; /** Région choisie par l'hôte ; sans choix, la plaine */ region?: RegionId; /** L'hôte a coché la malédiction */ maudit?: boolean; /** Cran de difficulté choisi */ cran?: number }
@@ -22,7 +22,7 @@ export class Hub {
   private crans = (r: Room): { cran: number; cranMax: number } => { const cranMax = Math.max(0, ...r.seats.map((s) => this.store.cran(this.store.user(s.uid)))); return { cran: Math.min(r.cran ?? 0, cranMax), cranMax }; };
   /** Régions ouvertes par un des hôtes : lui seul peut y emmener le salon. Et ceux qui n'y ont pas encore droit. */
   private acces = (r: Room): { region: RegionId; zones: RegionId[]; presse: string[] } => { const zs = new Map(r.seats.map((s) => [s.uid, this.store.zones(s.uid)])), zones = REGION_IDS.filter((k) => r.seats.some((s) => s.host && zs.get(s.uid)!.includes(k))), region = r.region && zones.includes(r.region) ? r.region : 'plaine'; return { region, zones, presse: r.seats.filter((s) => !zs.get(s.uid)!.includes(region)).map((s) => s.name) }; };
-  private push(r: Room): void { const C = { ...this.crans(r), ...this.acces(r) }; for (const s of r.seats) this.tell(s.uid, { t: 'salon', room: { code: r.code, play: !!r.game, maudit: !!r.maudit, ...C, inside: !!r.game?.players.some((p) => p.id === String(s.uid)), chat: r.chat, seats: r.seats.map((q) => ({ id: q.uid, name: q.name, on: q.on, ready: q.ready, team: q.team, epi: this.store.heroes(q.uid).filter((h) => h.epi && h.tenue && q.team.includes(h.hero)).map((h) => h.hero), host: q.host, where: q.where })) } }); }
+  private push(r: Room): void { const C = { ...this.crans(r), ...this.acces(r) }; for (const s of r.seats) this.tell(s.uid, { t: 'salon', room: { code: r.code, play: !!r.game, maudit: !!r.maudit, ...C, inside: !!r.game?.players.some((p) => p.id === String(s.uid)), chat: r.chat, seats: r.seats.map((q) => ({ id: q.uid, name: q.name, on: q.on, ready: q.ready, team: q.team, epi: this.store.heroes(q.uid).filter((h) => h.epi && h.tenue && q.team.includes(h.hero)).map((h) => h.hero), host: q.host, where: q.where, taverne: this.store.user(q.uid)?.taverne ?? 0 })) } }); }
   /** Le compte a changé ailleurs (taverne) : le salon suit */
   refresh(id: number): void { const x = this.seat(id); if (x) { this.fit(x[0]); this.push(x[0]); } }
 
@@ -79,12 +79,12 @@ export class Hub {
   }
   private start(r: Room, s: Seat, at: number, mal = ''): void {
     const err = (m: string) => this.tell(s.uid, { t: 'err', m }); if (!s.host) return err('Seul un hôte peut lancer la partie.'); if (r.game) return err('Une partie est déjà en cours.');
-    const seed = graineDe(this.acces(r).region, Math.random() * 2 ** 31), from = this.store.user(s.uid)?.role === 'admin' ? Math.max(0, Math.min(1500, at)) : 0;
+    const region = this.acces(r).region, seed = graineDe(region, Math.random() * 2 ** 31), from = this.store.user(s.uid)?.role === 'admin' ? Math.max(0, Math.min(1500, at)) : 0;
     // une malédiction au hasard si l'hôte l'a demandée ; l'administrateur peut choisir laquelle
     const forcee = this.store.user(s.uid)?.role === 'admin' ? MAL_IDS.find((k) => k === mal) : undefined, sort: MalId | null = !r.maudit ? null : forcee ?? MAL_IDS[Math.floor(Math.random() * MAL_IDS.length)];
-    const { cran } = this.crans(r); if (r.seats.length === 1) { this.tell(s.uid, { t: 'solo', mal: sort, cran, seed, run: this.store.startRun(s.uid, true, cran), setup: this.store.setup(s.uid, s.team), at: from }); return; }
+    const { cran } = this.crans(r); if (r.seats.length === 1) { this.tell(s.uid, { t: 'solo', mal: sort, cran, seed, run: this.store.startRun(s.uid, true, cran, region), setup: this.store.setup(s.uid, s.team), at: from, tombes: this.store.tombes([s.uid], region) }); return; }
     const wait = r.seats.find((q) => q !== s && (!q.ready || !q.on)); if (wait) return err(`${wait.name} n’est pas prêt.`);
-    r.game = newGame(seed, r.seats.map((q) => this.store.setup(q.uid, q.team)), from, sort, cran); r.clock = 0; r.ev = {}; r.runs = {}; for (const q of r.seats) { q.where = 'partie'; q.ready = false; r.runs[q.uid] = this.store.startRun(q.uid, false, cran); this.tell(q.uid, { t: 'partie', seed }); } this.push(r);
+    r.game = newGame(seed, r.seats.map((q) => this.store.setup(q.uid, q.team)), from, sort, cran, this.store.tombes(r.seats.map((q) => q.uid), region)); r.clock = 0; r.ev = {}; r.runs = {}; for (const q of r.seats) { q.where = 'partie'; q.ready = false; r.runs[q.uid] = this.store.startRun(q.uid, false, cran, region); this.tell(q.uid, { t: 'partie', seed }); } this.push(r);
   }
   private play(r: Room, dt: number): void {
     const g = r.game!; r.clock = Math.min(.3, r.clock + dt); let n = 0; while (r.clock >= DT && !g.over) { r.clock -= DT; step(g); n++; } if (!n) return;
@@ -93,8 +93,8 @@ export class Hub {
     if (g.over) this.finish(r);
   }
   private finish(r: Room): void {
-    const g = r.game; if (!g) return; if (!g.over) abandon(g); r.game = null; const all = results(g);
-    for (const x of all) { const u = Number(x.id); if (r.runs[x.id]) this.store.endRun(r.runs[x.id], u, x); } for (const s of r.seats) { if (s.where !== 'partie') this.tell(s.uid, { t: 'profil' }); else if (s.on) this.tell(s.uid, { t: 'fin', r: all }); else { this.restes.set(s.uid, { r: all, at: Date.now() }); s.left = Date.now(); } s.where = 'salon'; s.ready = false; } for (const x of all) if (!r.seats.some((s) => s.uid === Number(x.id))) this.tell(Number(x.id), { t: 'profil', note: `Partie finie : +${x.gold} or.` }); this.fit(r); this.push(r);
+    const g = r.game; if (!g) return; if (!g.over) abandon(g); r.game = null; const all = results(g), qui = all.map((x) => Number(x.id)), partie = r.runs[all[0]?.id] ?? '', venges = g.venges?.length ? this.store.venge(g.venges, qui, all.map((x) => x.name).join(', ').replace(/, ([^,]*)$/, ' et $1'), g.t) : [];
+    for (const x of all) { const u = Number(x.id); if (!r.runs[x.id]) continue; this.store.endRun(r.runs[x.id], u, x); this.store.enterre(u, partie, regionDe(g.seed), x); } for (const v of venges) this.tell(v.user, { t: 'profil' }); for (const s of r.seats) { if (s.where !== 'partie') this.tell(s.uid, { t: 'profil' }); else if (s.on) this.tell(s.uid, { t: 'fin', r: all }); else { this.restes.set(s.uid, { r: all, at: Date.now() }); s.left = Date.now(); } s.where = 'salon'; s.ready = false; } for (const x of all) if (!r.seats.some((s) => s.uid === Number(x.id))) this.tell(Number(x.id), { t: 'profil', note: `Partie finie : +${x.gold} or.` }); this.fit(r); this.push(r);
   }
   private clean(): void { const now = Date.now(); for (const [k, v] of this.restes) if (now - v.at > 20 * 60_000) this.restes.delete(k); for (const r of [...this.rooms.values()]) { if (r.game) { if (r.seats.every((s) => !s.on && now - s.left > 60_000)) { this.finish(r); } else continue; } for (const s of [...r.seats]) if (!s.on && now - s.left > (r.seats.length > 1 ? 120_000 : 600_000)) this.leave(s.uid, false); } }
   /** Redémarrage du serveur : les parties en cours reprennent */

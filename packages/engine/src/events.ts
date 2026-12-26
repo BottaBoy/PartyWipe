@@ -4,6 +4,7 @@ import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLin
 import { cocon, type Donjon, type DonjonId } from './donjon';
 import { SIZE, type World } from './map';
 import { compte } from './contrats';
+import { fantome } from './tombes';
 import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
 
@@ -21,10 +22,10 @@ const RATE: Record<EvtId, string> = {
   autel: 'L’autel s’est lassé d’attendre.', tombes: 'Les tombes se sont rendormies.', procession: 'La procession est passée. Elle arrivera jeudi.',
 };
 /** Objets posés sur le terrain. `pr` : progression de 0 à 1. `st` : état. */
-export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent';
+export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele';
 /** Posés là pour une autre raison qu'un événement : la fin d'un événement ne les enlève pas */
-const A_PART: ChoseKind[] = ['porte', 'paravent'];
-export interface Chose { id: number; k: ChoseKind; x: number; y: number; st: number; pr: number; hero?: HeroId; d?: DonjonId }
+const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele'];
+export interface Chose { id: number; k: ChoseKind; x: number; y: number; st: number; pr: number; hero?: HeroId; d?: DonjonId; /** Stèle : l'ami */ nom?: string }
 /** Compte à rebours du prochain, événement en cours, temps qui lui reste, équipe qui porte l'œuf, avancée de la procession */
 export interface Evt { next: number; k: EvtId | ''; last: EvtId | ''; t: number; par: number; s: number; px: number; py: number; a: number }
 export interface Arene { k: 'arene'; x: number; y: number; r: number; t: number; ph: number; mob: number; demon: MobId | '' }
@@ -89,7 +90,7 @@ export function lance(g: Game, id?: EvtId): boolean {
 function fin(g: Game, t = '', s: 'info' | 'bien' = 'info'): void {
   const e = g.evt!; e.k = ''; e.t = 0; for (const p of g.players) delete p.lent; if (t) say(g, t, s);
   for (const c of g.choses ?? []) if (!A_PART.includes(c.k) && (c.k !== 'nid' || !t)) fx(g, 'pouf', c.x, c.y);
-  g.choses = (g.choses ?? []).filter((c) => A_PART.includes(c.k)); g.neutres = []; g.mobs = g.mobs.filter((m) => { if (m.k === 'dragonne' || (m.k === 'tresorier' && m.fixe)) { if (m.k === 'dragonne') fx(g, 'pouf', m.x, m.y); return false; } if (m.fixe && m.k !== 'gardien') { m.fixe = m.dort = false; } return true; });
+  g.choses = (g.choses ?? []).filter((c) => A_PART.includes(c.k)); g.neutres = []; g.mobs = g.mobs.filter((m) => { if (m.k === 'dragonne' || (m.k === 'tresorier' && m.fixe)) { if (m.k === 'dragonne') fx(g, 'pouf', m.x, m.y); return false; } if (m.fixe && m.k !== 'gardien' && m.k !== 'fantome') { m.fixe = m.dort = false; } return true; });
 }
 const SUITE_N = 9, ECART = 54, LONG = 1120;
 /** À cette distance de l'équipe, le trésorier devient une cible. Plus loin, on le laisse passer. */
@@ -147,7 +148,7 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
 
 // ---------- comportements à part
 export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | void>> = {
-  cocon: (g, m) => cocon(g, m),
+  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m),
   /** En procession, il marche au pas et ne se bat pas */
   tresorier: (g, m) => !!m.fixe,
   /** Le gardien ne s'éloigne pas de sa porte : il y retourne, et se repose */

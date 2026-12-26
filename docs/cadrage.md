@@ -213,8 +213,13 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Base : tables `faits` (compteurs gardés d'une partie à l'autre) et `visites` (un compte, un jour). Les anciennes parties servent à remplir les visites passées.
 - Code : `acces.ts` (zones, compteurs, malus), `ui/presse.ts` (affichage), `ui/joueurs.ts` (page de l'administrateur).
 
-## Fin de partie longue : décidé (26/12/2026)
-- **Tombes des amis**, **taverne à rebâtir**, **bestiaire**.
+## Livré : V1.14.0 (26/12/2026), tombes des amis, bestiaire et taverne à rebâtir
+- **Tombes des amis** : là où l'équipe d'un ami a perdu (même zone, même minute), sa tombe sort de terre. « Ci-gît l'équipe de Paul, vaincue par une poule. » On s'approche, ses héros reviennent en fantômes avec leurs manières de se battre. Fantômes battus : 40 or, plus 8 par minute tenue (160 au plus), pour chaque joueur de la partie et pour l'ami. L'ami l'apprend en revenant au jeu : fenêtre « On t'a vengé ! ».
+- Règles : il faut avoir tenu une minute pour laisser une tombe ; cinq tombes au plus par joueur, gardées 7 jours ; trois au plus par partie, une seule par ami ; une tombe ne se venge qu'une fois ; jamais celle d'un joueur présent dans la partie.
+- **Bestiaire du moine** (dans la taverne) : 55 monstres, trois sceaux chacun. Le premier donne la fiche, le deuxième une note dans la marge, le troisième ce que le moine avait raturé. Chaque sceau vaut de l'or, à prendre dans le livre. Un monstre jamais vaincu n'est qu'une silhouette. Les compteurs partent de zéro pour tout le monde.
+- **Taverne à rebâtir** : Pyrus l'a brûlée. Douze travaux (80 à 2 000 or), puis des étages sans fin (2 200 or, et 200 de plus à chaque étage). Elle ne rend pas plus fort. Les amis la voient au salon et dans la liste d'amis, et peuvent la visiter.
+- Base : colonnes `users.taverne` et `runs.region`, tables `betes` et `tombes`.
+- Code : `tombes.ts`, `bestiaire.ts`, `taverne.ts` dans le moteur ; mêmes noms dans `ui/` et `art/`. Essai : `tools/duo-tombes.mts`. Un nouveau monstre a besoin d'une fiche (`FICHES` et `PAGES`) et d'un nom de tueur (`PAR`) : les tests le rappellent.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.

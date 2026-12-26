@@ -1,0 +1,85 @@
+// Le bestiaire du moine : une fiche par monstre vaincu, écrite par Dom Robusta. Une note en marge vient au deuxième sceau, une rature au troisième.
+import { MOBS, type MobId } from './data';
+
+/** Fiche : ce qu'il observe, ce qu'il ajoute dans la marge, ce qu'il a raturé */
+type Fiche = [string, string, string];
+/** Jamais vaincue : elle est chez elle partout. Elle n'a donc pas de fiche. */
+export const SANS_FICHE = ['dragonne'] as const satisfies readonly MobId[];
+export type BeteId = Exclude<MobId, (typeof SANS_FICHE)[number]>;
+export const FICHES: Record<BeteId, Fiche> = {
+  // ---------- la plaine
+  escargot: ['Lent. Très lent. Il arrive quand même. Personne n’a su m’expliquer.', 'Mon confrère en a dessiné un en 1294. L’escargot a gagné.', 'Il laisse une trace. C’est sa signature. Il est très fier.'],
+  gelee: ['Tremble en permanence. Ce n’est pas de la peur. C’est du citron.', 'Goûtée par erreur. Trop sucrée. Elle a dit la même chose de moi.', 'Se sert fraîche. Se défend aussi.'],
+  lapin: ['Petit, doux, armé. Deux de ces mots sont un piège.', 'Il ne tient pas son épée par la lame. Il a essayé. Une fois.', 'Quatre-vingt-dix-huit cousins. Tous témoins.'],
+  poule: ['En retard. On ignore à quoi. Elle aussi.', 'J’ai couru à côté d’elle pour l’interroger. J’ai perdu une sandale.', 'Elle est arrivée. C’était hier.'],
+  belier: ['Frappe avant d’entrer. Ne s’essuie pas les pieds.', 'Compté pour m’endormir. Au troisième, j’étais assommé.', 'Il vise les portes. Vous étiez devant.'],
+  squelette: ['Rien dans la tête, rien dans le ventre. Beaucoup dans les bras.', 'Il a rendu son manteau. Il n’avait plus où l’accrocher.', 'Sourit tout le temps. Il n’a pas vraiment le choix.'],
+  gargouille: ['Devrait cracher de l’eau. Crache autre chose. Le plombier est mort.', 'Assise sur le même coin de toit depuis trois cents ans. Forcément.', 'Elle préfère qu’on dise « statue de caractère ».'],
+  gobelin: ['Prend tout. Même ce qu’on ne lui propose pas. Surtout ça.', 'Il m’a volé une page. La voici. Il me l’a revendue.', 'Son cousin rachète les objets à la taverne. Ne lui dites rien.'],
+  taupe: ['Ne voit rien. Ne s’excuse pas non plus.', 'L’armure, c’était une cloche. Le clocher la cherche encore.', 'Elle creuse vers le bas. Elle finit toujours en haut.'],
+  pigeon: ['A décidé quelque chose. Quoi, c’est secret. Mais c’est décidé.', 'Trois cartes à la patte. Aucune n’est pour vous.', 'Il s’est posé sur mon encrier. Il y est encore.'],
+  dragonneau: ['Trop petit pour voler loin. Assez grand pour brûler ce livre.', 'Sa mère m’a demandé une copie de la fiche. J’ai dit oui très vite.', 'Dort avec un doudou. C’est un bouclier.'],
+  lion: ['Pose de profil. Toujours. Il appelle ça « héraldique ».', 'J’ai dessiné sa crinière trop courte. Il a refusé de signer.', 'De face, il louche. Je n’ai rien écrit.'],
+  geleeroyale: ['Une gelée avec une couronne. Le reste est du protocole.', 'Son règne tremble. Elle aussi. C’est assorti.', 'Prière de ne pas utiliser de cuillère devant elle.'],
+  troll: ['Fait payer le passage. Il n’y a pas de pont. Il fait payer aussi l’absence de pont.', 'J’ai demandé un reçu. Il me l’a donné. Dans l’épaule.', 'Il rend la monnaie. En cailloux. Le compte y est.'],
+  noir: ['Personne ne sait qui il est. Lui, il aimerait bien qu’on demande.', 'Son armure est bleue, au soleil. N’en parlez pas.', 'Il a un prénom. C’est Bertrand.'],
+  coffre: ['Contient des dents. L’inventaire s’arrête là.', 'Je l’ai pris pour un banc. Il a attendu que je m’asseye.', 'Les vrais coffres le trouvent vulgaire.'],
+  roiescargot: ['Le même, avec une couronne. Le trajet jusqu’au trône a pris onze ans.', 'Il a levé une armée. Elle arrive. Bientôt. Un jour.', 'Son carrosse avance moins vite que lui.'],
+  roilapin: ['On dit « Sa Majesté ». On le dit vite.', 'Elle a deux cents héritiers. Depuis mardi.', 'Le trône est un clapier. Un très beau clapier.'],
+  dragon: ['Dort sur l’or des autres. Il dit que c’est pour son dos.', 'Cette page est la troisième. Les deux autres ont brûlé.', 'Il ronfle en do. C’est assez juste.'],
+  // ---------- la montagne
+  bonhomme: ['Rancunier. Quelqu’un lui a pris sa carotte. Il n’a pas vu qui. Donc tout le monde.', 'En été, il écrit des lettres. Elles arrivent mouillées.', 'Il a eu trois boutons. Il en parle encore.'],
+  tete: ['Une partie de l’autre. La partie qui parle.', 'Elle roule. Le reste cherche. C’est assez triste.', 'Elle a gardé l’écharpe. Elle n’a pas de cou.'],
+  manchot: ['En tenue de gala. Le gala est fini depuis longtemps.', 'Il glisse sur le ventre pour ne pas froisser le dos.', 'Son carton d’invitation dit « ou accompagné ». Il fait semblant de ne pas l’avoir lu.'],
+  loup: ['Porte une doudoune par-dessus sa fourrure. Il dit que c’est la mode.', 'Il hurle à la lune parce que la fermeture est coincée.', 'La grand-mère va bien. Elle a tricoté la doublure.'],
+  glacon: ['Un glaçon. Avec des jambes. Vers un verre qui n’existe pas.', 'Mis près du feu pour l’étudier. L’étude a été courte.', 'Il a laissé une flaque. Je la garde. On ne sait jamais.'],
+  sapin: ['Se venge de décembre. De tous les décembres.', 'Il porte encore une étoile. Il refuse d’en parler.', 'Perd ses aiguilles. Volontairement. Sur votre passage.'],
+  yeti: ['Personne ne le croit quand il dit qu’il a froid.', 'Ses empreintes sont immenses. Ce sont ses chaussons.', 'Il existe. Il est au courant. Ça l’angoisse.'],
+  mammouth: ['S’appelle Maurice. N’a jamais oublié personne. Surtout vous.', 'Il a demandé si les autres mammouths étaient en voyage. J’ai dit oui.', 'Il sent le tapis mouillé. C’est ce que répond le tapis.'],
+  enrhume: ['Un dragon qui éternue. Couvrez-vous. Couvrez aussi le village.', 'Frère Tisane lui a apporté une infusion. Il n’a plus de sourcils.', 'Le mouchoir était un drapeau. Celui d’un pays.'],
+  // ---------- les donjons
+  gardien: ['Garde une porte, derrière un paravent. La vue est mauvaise. Il insiste.', 'On l’appelle Sire Aubergine à cause de la couleur. Il croit que c’est pour la noblesse.', 'Il a demandé un tabouret en 1187. Le dossier avance.'],
+  livre: ['Mord au chapitre deux. Lisez vite.', 'Rendu en retard une fois. Une seule.', 'La fin est décevante. Il le sait. C’est pour ça.'],
+  encrier: ['Laisse des taches partout. J’ai longtemps été accusé à sa place.', 'Il est vide depuis midi. Il vous en veut quand même.', 'Cette tache-là, c’est lui.'],
+  plume: ['Pique. Au sens propre, puis au sens de la phrase.', 'Elle corrige mes fautes. Je n’en fais pas. Je n’en fessais pas.', 'Elle vient d’une oie. L’oie est au courant.'],
+  moine: ['C’est moi. Je ne commente pas. J’étais très en forme.', 'Encore moi. Vous pourriez prévenir. Je mangeais.', 'Je retire cette page. On me la remet. Je la retire.'],
+  saucisse: ['Cuite. Très cuite. Elle le prend mal.', 'La moutarde n’a rien arrangé.', 'Son rêve est un pain. Un grand pain. Loin d’ici.'],
+  braisette: ['Saute partout. Aucune éducation. Une braise élevée au soufflet.', 'Elle a sauté sur ma manche. Voici ma manche.', 'S’éteint si on l’ignore. Personne n’y arrive.'],
+  gril: ['Quatre pattes, douze barreaux, un seul sujet de conversation.', 'Il vous regarde comme un légume. C’est un compliment.', 'On le nettoie une fois par siècle. C’était le siècle dernier.'],
+  golem: ['Un four avec des opinions. Il mange d’abord, il brûle après.', 'Son ventre est à deux cent vingt degrés. Chaleur tournante.', 'Il s’excuse pour la soupe de 1204. Personne n’a oublié la soupe.'],
+  arachnee: ['Petite. C’est la seule bonne nouvelle. Il y en a cent.', 'Huit yeux, et elle ne regarde jamais où elle marche.', 'Elle a une grand-mère. Vous allez la rencontrer.'],
+  sauteuse: ['Comme l’autre, mais elle arrive par au-dessus.', 'Je l’ai mise sous un verre. Elle est partie avec le verre.', 'Elle compte jusqu’à trois. Elle saute à deux.'],
+  cocon: ['Quelqu’un dedans. Ou quelque chose. Ça ronfle.', 'J’ai frappé. On m’a répondu « occupé ».', 'Une très bonne literie. D’après les bruits.'],
+  aragne: ['Tricote. Huit aiguilles, zéro patience.', 'Elle m’a fait une écharpe. Je ne peux plus en sortir.', 'Ses petits ne l’appellent jamais. Elle le dit à chaque fois.'],
+  nain: ['En grève. Les revendications tiennent sur une hache.', 'Il a barré le mot « petit » partout dans ce livre. Partout.', 'La pause dure depuis 1160. Elle est méritée.'],
+  chauvesouris: ['Équipe de nuit. Ne pas déranger le jour. Ni la nuit.', 'Elle dort la tête en bas. C’est nous qui sommes à l’envers. D’après elle.', 'Elle a demandé une prime de panier. Elle voulait le panier.'],
+  wagonnet: ['Pas de frein. Pas de conducteur. Beaucoup d’avis.', 'Il fait « ding ding » par politesse. Après.', 'Son terminus est un mur. Il y retourne chaque jour.'],
+  balourd: ['Tombe sur les gens. Il appelle ça « saluer ».', 'Le casque est obligatoire. Il le porte sur le genou.', 'Il a demandé si j’étais blessé. Longtemps. Assis sur moi.'],
+  // ---------- les missions, et les grandes occasions
+  pouledor: ['Pond de l’or. Court pour ne pas le déclarer.', 'La Poule en retard est sa sœur. Elles ne se parlent plus. Question d’argent.', 'Une omelette coûte trois châteaux.'],
+  geolier: ['Garde les gens. Perd les clés. Toujours dans cet ordre.', 'Il compte ses prisonniers chaque soir. Il en a parfois un de trop.', 'Les clés étaient dans l’autre poche.'],
+  tombeau: ['Une tombe agitée. À l’intérieur, on a des choses à dire.', 'Gravé dessus : « Je vous l’avais bien dit. » Daté de demain.', 'On a frappé de l’intérieur. J’ai répondu « plus tard ».'],
+  pelerin: ['Va quelque part de très loin. À cette vitesse, tout est très loin.', 'Il s’est arrêté pour prier. Ou pour marcher. On ne voit pas la différence.', 'Il est parti jeune.'],
+  tresorier: ['Porte le trésor sur le dos. Le comptable a trouvé ça moderne.', 'Il connaît le chiffre exact. Il ne le dira pas. Il est très lent à ne pas le dire.', 'Son coffre a une petite fenêtre. Pour aérer l’or.'],
+  feufollet: ['Un tout petit feu, sans adresse fixe.', 'Éteint deux fois. Rallumé trois. Mes comptes ne sont pas bons.', 'Il se croit grand. On ne l’a pas détrompé.'],
+  demonmoyen: ['Démon. Moyen. Tout est dans le nom, et il en souffre.', 'Il a redoublé les flammes. Deux fois.', 'Sa mère le trouve très démoniaque.'],
+  belze: ['Roi des démons. Les vaches, elles, sont restées neutres.', 'Il signe tout en rouge. L’encre, dit-il. Le rapport dit autre chose.', 'Il craint les courants d’air. Fermez derrière vous.'],
+  maitre: ['Lance un dé pour savoir s’il va vous frapper. Il lance deux fois.', 'Il dit que ce jet ne comptait pas. Je l’ai noté. Il a fait une tache dessus.', 'Dessous, il est en pyjama. Je n’ai rien vu. Il y avait des petits dragons.'],
+  fantome: ['Un héros, en plus clair. Il traverse les murs et les conversations.', 'Il ne vous en veut pas. Il répète juste ce qu’on lui a dit.', 'Il a demandé si son équipe avait gagné. J’ai regardé ailleurs.'],
+};
+/** Les pages du livre */
+export const PAGES: { titre: string; intro: string; l: BeteId[] }[] = [
+  { titre: 'La plaine', intro: 'Observés depuis un buisson. Le buisson a peu apprécié.', l: ['escargot', 'gelee', 'lapin', 'poule', 'belier', 'squelette', 'gargouille', 'gobelin', 'taupe', 'coffre', 'pigeon', 'dragonneau', 'lion', 'geleeroyale', 'troll', 'noir', 'roiescargot', 'roilapin', 'dragon'] },
+  { titre: 'La montagne', intro: 'Page écrite avec des moufles. Pardon pour les g.', l: ['bonhomme', 'tete', 'manchot', 'loup', 'glacon', 'sapin', 'yeti', 'mammouth', 'enrhume'] },
+  { titre: 'Les donjons', intro: 'J’y suis entré par conscience. J’en suis sorti par la fenêtre.', l: ['gardien', 'livre', 'encrier', 'plume', 'moine', 'saucisse', 'braisette', 'gril', 'golem', 'arachnee', 'sauteuse', 'cocon', 'aragne', 'nain', 'chauvesouris', 'wagonnet', 'balourd'] },
+  { titre: 'Les occasions', intro: 'Ceux qui ne viennent pas tous les jours. Remercions-les.', l: ['pouledor', 'geolier', 'tombeau', 'pelerin', 'tresorier', 'feufollet', 'demonmoyen', 'belze', 'fantome', 'maitre'] },
+];
+/** Combien en vaincre pour chaque sceau */
+export const sceauxDe = (k: BeteId): [number, number, number] => MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon'].includes(k) ? [1, 10, 40] : [1, 50, 300];
+/** Ce que le moine paie pour chaque sceau */
+export const OR_SCEAU = [20, 80, 250] as const;
+/** Sceaux gagnés, de 0 à 3 */
+export const sceaux = (k: BeteId, n: number): number => sceauxDe(k).filter((s) => n >= s).length;
+/** Or dû pour passer de `deja` sceaux payés à ceux que `n` donne */
+export const duMoine = (k: BeteId, n: number, deja: number): number => OR_SCEAU.slice(deja, sceaux(k, n)).reduce((a, b) => a + b, 0);
+export const estBete = (k: string): k is BeteId => Object.hasOwn(FICHES, k);
