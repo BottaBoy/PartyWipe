@@ -186,8 +186,16 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Robot, duo avec un héros de départ : de 4:26 à 5:43 selon le nouveau héros, contre 4:52 à 5:14 pour les anciens. Le chien et le mime ont été renforcés après une première mesure.
 - Code : `troupe.ts` (règles), `art/troupe.ts` (dessins), `render/troupe.ts` (effets), essai `tools/duo-troupe.mts`, captures `tools/attaques.mts`.
 
+## Livré : V1.11.0 (26/12/2026), le Maître du Donjon et dix crans de difficulté
+- **Le Maître du Donjon** : roux, derrière un paravent violet orné de fleurs de lys, comme celui de Sire Aubergine. Le paravent se pose 14 secondes avant lui, il arrive à 12:00 au chrono, donjons et arènes compris.
+- **Il joue ses attaques au dé**, posé devant lui : 2 pluie de dés, 6 table des rencontres, 9 couloir piégé, 13 coup de règlement, 17 boule de feu, 20 réussite critique. **Sur un 1, il trébuche** : le paravent tombe, il est en pyjama et prend beaucoup plus de dégâts. Derrière son paravent, il en prend 40 % de moins.
+- Tant qu'il est là, les autres monstres se font rares : ni vague, ni costaud, ni boss du château.
+- **Battu**, « ce jet ne comptait pas » : deux niveaux, un coffre, un objet pour chacun, puis la partie continue avec des monstres plus solides (+24 % de vie, +16 % de dégâts). Il revient 8 minutes plus tard.
+- **Dix crans**, choisis au salon sous « Où partir ? ». Le battre ouvre le cran suivant pour toute l'équipe. Chaque cran ajoute une règle aux précédentes, 12 % d'or et jusqu'à 3 objets de plus. À plusieurs, l'hôte choisit, jusqu'au plus haut cran ouvert dans le salon.
+- Robot, équipes améliorées au niveau 10 : battu 9 fois sur 15 au cran 0, 3 fois sur 5 au cran 4, en 1 à 2 minutes le plus souvent. Première version trop dure : 0 fois sur 17.
+- Code : `maitre.ts` (règles et crans), `art/maitre.ts` (dessins), `render/maitre.ts` (effets), `ui/crans.ts` (choix), essai `MORCEAU=1|2 npx tsx tools/duo-maitre.mts`, mesure `CRAN=n npx tsx tools/robot.mts`.
+
 ## Fin de partie longue : décidé (26/12/2026)
-- **Maître du Donjon** : boss roux, derrière un paravent violet ornementé, comme celui de Sire Aubergine. Le battre débloque des crans de difficulté.
 - **Objets légendaires** : un par héros, dans les crans élevés. **Forme ultime** : une par héros, seulement jusqu'à la fin de la partie.
 - **Tombes des amis**, **taverne à rebâtir**, **bestiaire**.
 

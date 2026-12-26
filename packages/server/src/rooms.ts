@@ -1,10 +1,10 @@
 // Salons et parties à plusieurs. Le serveur calcule la partie et envoie 15 instantanés par seconde.
 import fs from 'node:fs';
 import type { WebSocket } from 'ws';
-import { DT, HERO_IDS, MAL_IDS, REGION_IDS, graineDe, type RegionId, type MalId, MAX_HEROES, MAX_PLAYERS, VERSION, abandon, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, vote, type Ev, type Game, type HeroId } from '@pw/engine';
+import { DT, MAX_CRAN, HERO_IDS, MAL_IDS, REGION_IDS, graineDe, type RegionId, type MalId, MAX_HEROES, MAX_PLAYERS, VERSION, abandon, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, vote, type Ev, type Game, type HeroId } from '@pw/engine';
 import type { Store } from './db';
 interface Seat { uid: number; name: string; on: boolean; ready: boolean; team: HeroId[]; host: boolean; where: 'salon' | 'partie'; left: number }
-interface Room { code: string; seats: Seat[]; chat: { n: string; m: string }[]; game: Game | null; runs: Record<string, string>; banned: number[]; clock: number; due: number; ev: Record<string, Ev[]>; born: number; /** Région choisie par l'hôte ; sans choix, la plaine */ region?: RegionId; /** L'hôte a coché la malédiction */ maudit?: boolean }
+interface Room { code: string; seats: Seat[]; chat: { n: string; m: string }[]; game: Game | null; runs: Record<string, string>; banned: number[]; clock: number; due: number; ev: Record<string, Ev[]>; born: number; /** Région choisie par l'hôte ; sans choix, la plaine */ region?: RegionId; /** L'hôte a coché la malédiction */ maudit?: boolean; /** Cran de difficulté choisi */ cran?: number }
 type Msg = { t: string; [k: string]: unknown };
 const ABC = 'BCDFGHJKLMNPQRSTVWXZ23456789', num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 
@@ -18,7 +18,9 @@ export class Hub {
   tell(id: number, m: Msg): void { const s = this.socks.get(id); if (s && s.readyState === 1) s.send(JSON.stringify(m)); }
   private send(r: Room, m: Msg): void { for (const s of r.seats) this.tell(s.uid, m); }
   private seat = (id: number): [Room, Seat] | null => { const r = this.rooms.get(this.at.get(id) ?? ''), s = r?.seats.find((x) => x.uid === id); return r && s ? [r, s] : null; };
-  private push(r: Room): void { for (const s of r.seats) this.tell(s.uid, { t: 'salon', room: { code: r.code, play: !!r.game, region: r.region ?? 'plaine', maudit: !!r.maudit, inside: !!r.game?.players.some((p) => p.id === String(s.uid)), chat: r.chat, seats: r.seats.map((q) => ({ id: q.uid, name: q.name, on: q.on, ready: q.ready, team: q.team, epi: this.store.heroes(q.uid).filter((h) => h.epi && h.tenue && q.team.includes(h.hero)).map((h) => h.hero), host: q.host, where: q.where })) } }); }
+  /** On joue au cran choisi, si quelqu'un du salon l'a ouvert : un ami peut emmener les autres */
+  private crans = (r: Room): { cran: number; cranMax: number } => { const cranMax = Math.max(0, ...r.seats.map((s) => this.store.cran(this.store.user(s.uid)))); return { cran: Math.min(r.cran ?? 0, cranMax), cranMax }; };
+  private push(r: Room): void { const C = this.crans(r); for (const s of r.seats) this.tell(s.uid, { t: 'salon', room: { code: r.code, play: !!r.game, region: r.region ?? 'plaine', maudit: !!r.maudit, ...C, inside: !!r.game?.players.some((p) => p.id === String(s.uid)), chat: r.chat, seats: r.seats.map((q) => ({ id: q.uid, name: q.name, on: q.on, ready: q.ready, team: q.team, epi: this.store.heroes(q.uid).filter((h) => h.epi && h.tenue && q.team.includes(h.hero)).map((h) => h.hero), host: q.host, where: q.where })) } }); }
   /** Le compte a changé ailleurs (taverne) : le salon suit */
   refresh(id: number): void { const x = this.seat(id); if (x) { this.fit(x[0]); this.push(x[0]); } }
 
@@ -36,7 +38,7 @@ export class Hub {
   private create(uid: number): Room { let code = ''; do code = Array.from({ length: 5 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join(''); while (this.rooms.has(code)); const r: Room = { code, seats: [], chat: [], game: null, runs: {}, banned: [], clock: 0, due: 0, ev: {}, born: Date.now() }; this.rooms.set(code, r); this.enter(r, uid); return r; }
   private enter(r: Room, uid: number): void {
     const u = this.store.user(uid)!, own = this.store.heroes(uid).map((h) => h.hero), want = (this.store.profile(uid).settings.team as HeroId[] | undefined ?? []).filter((h) => own.includes(h)), team = [...new Set([...want, ...HERO_IDS.filter((h) => own.includes(h))])].slice(0, Math.max(1, Math.min(want.length || 2, 6)));
-    if (!r.seats.length) { const s = this.store.profile(uid).settings; r.region = REGION_IDS.find((k) => k === s.region); r.maudit = s.maudit === true; } // le premier arrivé retrouve ses derniers choix
+    if (!r.seats.length) { const s = this.store.profile(uid).settings; r.region = REGION_IDS.find((k) => k === s.region); r.maudit = s.maudit === true; r.cran = Math.max(0, Math.min(MAX_CRAN, Math.floor(num(s.cran)))); } // le premier arrivé retrouve ses derniers choix
     r.seats.push({ uid, name: u.name, on: this.online(uid), ready: false, team, host: r.seats.length === 0, where: 'salon', left: 0 }); this.at.set(uid, r.code); this.fit(r, uid); this.push(r); this.friends(uid);
   }
   /** Six héros au plus en tout. Seul : les places achetées. À plusieurs : les places sont offertes. */
@@ -63,6 +65,7 @@ export class Hub {
       case 'team': { const own = this.store.heroes(uid).map((h) => h.hero), t = [...new Set(Array.isArray(m.team) ? m.team as HeroId[] : [])].filter((h) => own.includes(h)), others = r.seats.reduce((a, q) => a + (q === s ? 0 : q.team.length), 0), max = r.seats.length === 1 ? this.store.user(uid)!.slots : MAX_HEROES - others; if (!t.length || t.length > max) { this.tell(uid, { t: 'err', m: r.seats.length === 1 ? 'Toutes tes places sont prises. Retire un héros, ou ouvre une place à la taverne.' : 'Six héros au plus pour tout le salon.' }); this.push(r); return; } s.team = t; const st = { ...this.store.profile(uid).settings, team: t }; this.store.db.prepare('UPDATE users SET settings=? WHERE id=?').run(JSON.stringify(st), uid); break; }
       case 'region': { const k = REGION_IDS.find((q) => q === m.r); if (!s.host || !k || g) return; r.region = k; const st = { ...this.store.profile(uid).settings, region: k }; this.store.db.prepare('UPDATE users SET settings=? WHERE id=?').run(JSON.stringify(st), uid); break; }
       case 'maudit': { if (!s.host || g) return; r.maudit = m.v === true; const st = { ...this.store.profile(uid).settings, maudit: r.maudit }; this.store.db.prepare('UPDATE users SET settings=? WHERE id=?').run(JSON.stringify(st), uid); break; }
+      case 'cran': { const v = Math.floor(num(m.v)); if (!s.host || g || v < 0 || v > this.crans(r).cranMax) return; r.cran = v; const st = { ...this.store.profile(uid).settings, cran: v }; this.store.db.prepare('UPDATE users SET settings=? WHERE id=?').run(JSON.stringify(st), uid); break; }
       case 'kick': { const q = r.seats.find((y) => y.uid === num(m.id)); if (!s.host || !q || q === s) return; r.banned.push(q.uid); this.leave(q.uid, false); this.create(q.uid); this.tell(q.uid, { t: 'exclu', by: s.name }); return; }
       case 'host': { const q = r.seats.find((y) => y.uid === num(m.id)); if (!s.host || !q) return; q.host = !q.host || q === s; break; }
       case 'chat': { const t = String(m.m ?? '').trim().slice(0, 200); if (!t) return; r.chat.push({ n: s.name, m: t }); if (r.chat.length > 40) r.chat.shift(); break; }
@@ -77,9 +80,9 @@ export class Hub {
     const seed = graineDe(r.region ?? 'plaine', Math.random() * 2 ** 31), from = this.store.user(s.uid)?.role === 'admin' ? Math.max(0, Math.min(1500, at)) : 0;
     // une malédiction au hasard si l'hôte l'a demandée ; l'administrateur peut choisir laquelle
     const forcee = this.store.user(s.uid)?.role === 'admin' ? MAL_IDS.find((k) => k === mal) : undefined, sort: MalId | null = !r.maudit ? null : forcee ?? MAL_IDS[Math.floor(Math.random() * MAL_IDS.length)];
-    if (r.seats.length === 1) { this.tell(s.uid, { t: 'solo', mal: sort, seed, run: this.store.startRun(s.uid, true), setup: this.store.setup(s.uid, s.team), at: from }); return; }
+    const { cran } = this.crans(r); if (r.seats.length === 1) { this.tell(s.uid, { t: 'solo', mal: sort, cran, seed, run: this.store.startRun(s.uid, true, cran), setup: this.store.setup(s.uid, s.team), at: from }); return; }
     const wait = r.seats.find((q) => q !== s && (!q.ready || !q.on)); if (wait) return err(`${wait.name} n’est pas prêt.`);
-    r.game = newGame(seed, r.seats.map((q) => this.store.setup(q.uid, q.team)), from, sort); r.clock = 0; r.ev = {}; r.runs = {}; for (const q of r.seats) { q.where = 'partie'; q.ready = false; r.runs[q.uid] = this.store.startRun(q.uid, false); this.tell(q.uid, { t: 'partie', seed }); } this.push(r);
+    r.game = newGame(seed, r.seats.map((q) => this.store.setup(q.uid, q.team)), from, sort, cran); r.clock = 0; r.ev = {}; r.runs = {}; for (const q of r.seats) { q.where = 'partie'; q.ready = false; r.runs[q.uid] = this.store.startRun(q.uid, false, cran); this.tell(q.uid, { t: 'partie', seed }); } this.push(r);
   }
   private play(r: Room, dt: number): void {
     const g = r.game!; r.clock = Math.min(.3, r.clock + dt); let n = 0; while (r.clock >= DT && !g.over) { r.clock -= DT; step(g); n++; } if (!n) return;

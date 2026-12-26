@@ -7,6 +7,7 @@ const mob = (id: MobId) => () => A.mobFull(id), dessins: Record<string, () => st
   poule: mob('pouledor'), tombes: mob('tombeau'), procession: mob('tresorier'), tresor: mob('tresorier'),
   cage: () => C(A.choseBody('cage', 'archere'), '-62 -128 124 152'), oeuf: () => C(A.choseBody('oeuf'), '-36 -62 72 78'), nid: () => C(A.choseBody('nid'), '-76 -58 152 92'), autel: () => C(A.choseBody('autelm'), '-60 -104 120 124'),
   coffre: () => C(A.decor.coffre(), '-40 -58 80 68'), source: () => C(A.decor.source(), '-44 -84 88 98'), feu: () => C(A.decor.feu() + A.decor.flamme(), '-42 -64 84 86'),
+  maitre: mob('maitre'), paravent: () => C(A.choseBody('paravent'), '-98 -152 196 180'), battu: () => C(A.maitreChute(), '-116 -230 232 264'), cran: () => C(A.de(26), '-36 -36 72 72', .6),
   boss: () => C(A.recol(A.orb.cranes()), '-24 -24 48 48', .4),
   tempete: () => C(T('M-34,4C-52,2 -52,-24 -32,-25C-32,-46 -2,-52 6,-34C24,-44 42,-28 34,-14C50,-10 46,6 32,4Z', '#C9DCE6') + `<g fill="none" stroke="${A.K}" stroke-width="7.600" stroke-linecap="round"><path d="M-30,18H14C26,18 26,34 14,33M-18,32H-2"/></g><g fill="none" stroke="#5F9CC4" stroke-width="3.600" stroke-linecap="round"><path d="M-30,18H14C26,18 26,34 14,33M-18,32H-2"/></g>`, '-60 -60 120 108'),
 };

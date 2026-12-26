@@ -1,13 +1,13 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
 import { makeLink } from './auth';
 import type { HeroRow, ItemRow } from './db';
 const Hero = z.enum(HERO_IDS as [HeroId, ...HeroId[]]), Id = z.coerce.number().int().positive();
 const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), move: z.enum(['clavier', 'souris']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), calm: z.boolean(), bulles: z.boolean(), team: z.array(Hero).max(6), seen: z.boolean() }).partial();
 const Offer = z.object({ to: z.string().max(40), give: z.array(Id).max(8), want: z.array(Id).max(8), giveGold: z.number().int().min(0).max(1e6), wantGold: z.number().int().min(0).max(1e6) });
-const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => t in ITEM), r: z.union([z.literal(0), z.literal(1), z.literal(2)]) })).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional() }) });
+const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => t in ITEM), r: z.union([z.literal(0), z.literal(1), z.literal(2)]) })).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional(), maitre: z.number().int().min(0).max(20).optional() }) });
 
 export function apiRoutes(app: FastifyInstance): void {
   const { store, hub } = app, db = store.db, no = (r: FastifyReply, error: string, c = 400) => r.code(c).send({ error }), out = (id: number) => ({ me: store.profile(id) });
@@ -41,8 +41,8 @@ export function apiRoutes(app: FastifyInstance): void {
 
   // ---------- fin d'une partie solo : calculée sur l'appareil, bornée ici
   on('POST', '/api/run', (id, q, r) => {
-    const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
-    const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, Math.round(300 + t * 6)), items: x.items.slice(0, 5 + Math.floor(t / 120)) as Item[] };
+    const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done, cran FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null; cran: number } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
+    const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, Math.round((300 + t * 6) * (1 + OR_CRAN * row.cran))), items: x.items.slice(0, 5 + Math.floor(t / 120) + objetsCran(row.cran)) as Item[], maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
     store.endRun(b.data.run, id, res); return out(id);
   });
 

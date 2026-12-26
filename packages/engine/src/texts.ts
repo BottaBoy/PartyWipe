@@ -58,6 +58,7 @@ const CAUSES: Record<Killer, string[]> = {
   chauvesouris: ['{h} a éteint la lumière de l’équipe de nuit.', 'elles étaient petites. Et toutes au courant de l’adresse de {h}.'],
   wagonnet: ['{h} n’a pas entendu la clochette du wagonnet.', 'le wagonnet n’a pas de frein. {h} non plus.', '{h} attendait le train. Il est passé.'],
   balourd: ['le Balourd a trébuché. Sur {h}.', '{h} a crié « vous ne passerez pas ! ». Le Balourd est passé.', 'fuyez, pauvres… ah. Trop tard.', '{h} avait oublié son casque de chantier.'],
+  maitre: ['{h} a contesté une règle. Le Maître a relu la règle.', 'le Maître du Donjon a fait 20. Personne n’a vu le dé.', '{h} a regardé derrière le paravent.', '{h} a demandé « c’est encore long ? ».', 'le Maître avait prévenu, à la page 212.'],
   piege: ['{h} a marché exactement là où il ne fallait pas.', 'le piège était signalé. {h} a lu l’autre panneau.', '{h} a déclenché le piège « pour prévenir les autres ».'],
   zone: ['{h} est resté dans le rond rouge pour voir.', 'le rond rouge n’était pas une décoration.', '{h} trouvait le sol très joli à cet endroit.'],
   abandon: ['l’équipe est rentrée boire un coup.', 'personne n’est mort, mais l’honneur, si.', 'retraite stratégique, en courant et en criant.'],
@@ -102,6 +103,9 @@ export const CONSEILS = [
   'Un bonhomme de neige battu garde la tête froide. Et elle roule.',
   'Le Balourd trébuche toujours sur son fouet. Frappez à ce moment-là, il fera semblant de rien.',
   'Dans la mine, l’odeur d’œuf pourri n’est pas le repas.',
+  'Le Maître du Donjon passe vers la douzième minute. Il dit que c’est lui qui a inventé la minute.',
+  'Quand le Maître fait 1, son paravent tombe. Frappez, il ne regarde pas les règles à ce moment-là.',
+  'Battre le Maître ouvre le cran suivant. Il faut du cran pour y retourner.',
   'Le bord de la page est le bord du monde. Le moine n’avait plus de parchemin.',
 ];
 export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !', lion: 'Un lion pédant ! Surtout, ne l’applaudissez pas.', dragonneau: 'Un dragonneau ! Il fait ses flammes.', pigeon: 'Un pigeon déterminé ! Il a une lettre pour vous.',

@@ -7,6 +7,7 @@ import type { Play } from '../game/play';
 import { art, ask, clock, h, nb, toast, hasMouse, version } from './dom';
 import { Fail, Live, api, type In, type Me, type OwnItem, type Room, type Settings } from './net';
 import { PIECE as OR, carte, montrePrime, rempli, type Prime } from './contrats';
+import { ligneCran } from './crans';
 import { cartePile, gobelin, phrase, piles } from './sac';
 import { wipePage } from './wipe';
 interface Friend { id: number; name: string; best: number; ok: boolean; asked: boolean; on: boolean; room: { code: string; n: number; play: boolean } | null }
@@ -39,7 +40,7 @@ export class App {
     switch (m.t) {
       case 's': this.net?.push(m.s); return;
       case 'salon': { const was = this.room?.seats.length ?? 0; this.room = m.room; if (m.room.seats.length > was && was) play('bon'); if (!this.game && !this.lastWipe) this.draw(); else if (this.game && this.net && !m.room.inside) { const n = this.net; setTimeout(() => { if (this.net === n && !this.room?.inside) { this.endGame(); toast('La partie s’est finie sans toi.'); this.go(''); } }, 2500); } return; }
-      case 'solo': void this.solo(m.seed, m.run, m.setup, m.at, undefined, m.mal ?? null); return; case 'partie': void this.online(m.seed); return;
+      case 'solo': void this.solo(m.seed, m.run, m.setup, m.at, undefined, m.mal ?? null, m.cran ?? 0); return; case 'partie': void this.online(m.seed); return;
       case 'fin': if (this.game && this.net) this.net.onOver(m.r); else void this.refresh(); return;
       case 'err': toast(m.m, true); return; case 'profil': if (m.note) toast(m.note); void this.refresh(); return; case 'amis': if (location.pathname.startsWith('/amis') && !this.game) void this.loadFriends(); else void this.refresh(); return;
       case 'echange': toast(`${m.from} te propose un échange. Voir « Amis ».`); void this.refresh(); return; case 'exclu': toast(`${m.by} t’a exclu du salon.`, true); return;
@@ -52,8 +53,8 @@ export class App {
   // ---------- lancer et finir une partie
   private get saveKey() { return `pw.partie.${this.me!.id}`; }
   private saved(): { run: string; g: Game; at: number } | null { try { const s = JSON.parse(localStorage.getItem(this.saveKey) ?? 'null'); return s?.g?.v === 1 && Date.now() - s.at < 7 * 864e5 ? s : null; } catch { return null; } }
-  private async solo(seed: number, run: string, setup: import('@pw/engine').PlayerSetup | null, at: number, from?: Game, mal: MalId | null = null): Promise<void> {
-    if (this.game) return; const { Local } = await import('../game/source'), src = new Local(String(this.me!.id), seed, setup!, this.me!.settings.mode === 'dynamique', this.saveKey, run, from, at, mal); this.net = null;
+  private async solo(seed: number, run: string, setup: import('@pw/engine').PlayerSetup | null, at: number, from?: Game, mal: MalId | null = null, cran = 0): Promise<void> {
+    if (this.game) return; const { Local } = await import('../game/source'), src = new Local(String(this.me!.id), seed, setup!, this.me!.settings.mode === 'dynamique', this.saveKey, run, from, at, mal, cran); this.net = null;
     await this.launch(src, (r) => { const best = this.me!.best; void this.report(run, r[0]).then(() => this.wipe(r, best)); });
   }
   private async online(seed: number): Promise<void> { if (this.game) this.game.close(); this.game = null; const { Net } = await import('../game/source'), n = this.net = new Net(String(this.me!.id), seed, this.live!.send); await this.launch(n, (r) => { const best = this.me!.best; void this.refresh(); this.wipe(r, best); }); }
@@ -114,7 +115,7 @@ export class App {
   }
   /** La destination : l'hôte choisit, les autres voient */
   private regions(choix: boolean): HTMLElement {
-    const la = this.room?.region ?? 'plaine'; return h('section.sheet', null, h('h2', null, 'Où partir ?'), h('div.regs', { role: 'group', 'aria-label': 'Choisir la région' }, ...REGION_IDS.map((k) => { const r = REGIONS[k], on = k === la; return h(`button.reg${on ? '.on' : ''}`, { disabled: !choix && !on, 'aria-pressed': String(on), onclick: () => { if (!choix || on) return; play('clic'); this.live!.send({ t: 'region', r: k }); } }, h('span.rpay', { html: A.paysage(k) }), h('b', null, r.nom), h('span', null, r.effet)); })), h('p.hint', null, choix ? REGIONS[la].blague : 'L’hôte choisit la destination.'), this.maudire(choix));
+    const la = this.room?.region ?? 'plaine'; return h('section.sheet', null, h('h2', null, 'Où partir ?'), h('div.regs', { role: 'group', 'aria-label': 'Choisir la région' }, ...REGION_IDS.map((k) => { const r = REGIONS[k], on = k === la; return h(`button.reg${on ? '.on' : ''}`, { disabled: !choix && !on, 'aria-pressed': String(on), onclick: () => { if (!choix || on) return; play('clic'); this.live!.send({ t: 'region', r: k }); } }, h('span.rpay', { html: A.paysage(k) }), h('b', null, r.nom), h('span', null, r.effet)); })), h('p.hint', null, choix ? REGIONS[la].blague : 'L’hôte choisit la destination.'), ligneCran(this.room?.cran ?? 0, this.room?.cranMax ?? 0, choix, (v) => { play(v ? 'sombre' : 'clic'); this.live!.send({ t: 'cran', v }); }), this.maudire(choix));
   }
   /** Partie maudite ou non : l'hôte coche, les autres voient */
   private maudire(choix: boolean): HTMLElement {

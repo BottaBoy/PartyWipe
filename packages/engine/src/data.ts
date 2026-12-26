@@ -189,7 +189,8 @@ export const EQUIPE: PassiveId[] = ['bottes', 'aimant', 'reveil'];
 export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'lapin' | 'poule' | 'belier' | 'squelette' | 'gargouille' | 'gobelin' | 'troll' | 'geleeroyale' | 'noir' | 'coffre' | 'roiescargot' | 'roilapin' | 'dragon'
   | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze'
   | 'taupe' | 'gardien' | 'livre' | 'encrier' | 'plume' | 'moine' | 'saucisse' | 'braisette' | 'gril' | 'golem' | 'arachnee' | 'sauteuse' | 'cocon' | 'aragne'
-  | 'bonhomme' | 'tete' | 'manchot' | 'loup' | 'glacon' | 'sapin' | 'yeti' | 'mammouth' | 'enrhume' | 'nain' | 'chauvesouris' | 'wagonnet' | 'balourd';
+  | 'bonhomme' | 'tete' | 'manchot' | 'loup' | 'glacon' | 'sapin' | 'yeti' | 'mammouth' | 'enrhume' | 'nain' | 'chauvesouris' | 'wagonnet' | 'balourd'
+  | 'maitre';
 /** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi */
 export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce';
 /** `grand` : boss d'arène ou de donjon, hors du château. `invincible` : on ne peut que le fuir ou l'assommer. */
@@ -254,6 +255,8 @@ export const MOBS: Record<MobId, MobDef> = {
   chauvesouris: { id: 'chauvesouris', nom: 'Chauve-souris de l’équipe de nuit', pv: 19, degats: 8, vitesse: 126, portee: 23, cadence: .95, r: 12, xp: 1, or: .15, depuis: 1e9, poids: 0, taille: .5 },
   wagonnet: { id: 'wagonnet', nom: 'Wagonnet fou', pv: 112, degats: 21, vitesse: 46, portee: 32, cadence: 1.4, r: 20, xp: 6, or: .55, depuis: 1e9, poids: 0, armure: 3, coup: 'charge', taille: .64 },
   balourd: { id: 'balourd', nom: 'Le Balourd', pv: 2650, degats: 29, vitesse: 62, portee: 66, cadence: 1.4, r: 46, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: .92 },
+  // la fin de partie longue : ses règles sont dans maitre.ts
+  maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },
 };
 export const BOSS_EVERY = 210;
 /** Vitesse générale des déplacements : héros, monstres, charges et projectiles ennemis */

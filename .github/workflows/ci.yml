@@ -51,6 +51,8 @@ jobs:
           - { nom: rejouer 2, outil: rejouer, morceau: "2" }
           - { nom: héros, outil: duo-heros, morceau: "" }
           - { nom: nouveaux héros, outil: duo-troupe, morceau: "" }
+          - { nom: Maître du Donjon 1, outil: duo-maitre, morceau: "1" }
+          - { nom: Maître du Donjon 2, outil: duo-maitre, morceau: "2" }
           - { nom: contrats, outil: contrats, morceau: "" }
           - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
           - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }

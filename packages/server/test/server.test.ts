@@ -73,8 +73,16 @@ describe('contrats du tavernier', () => {
     app.store.db.prepare("UPDATE contrats SET id='vieux:truc' WHERE user=? AND place=1").run(a.id); const m = (await a.call('GET', '/api/me')).me.contrats; expect(m).toHaveLength(3); expect(m[1].id).not.toBe('vieux:truc');
   });
   it('une base d’avant les contrats se met à jour sans rien perdre', () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig-')); let db = openDb(d); db.exec('DROP TABLE contrats; ALTER TABLE heroes DROP COLUMN epi; ALTER TABLE heroes DROP COLUMN tenue; PRAGMA user_version = 1'); db.prepare("INSERT INTO users(name,key,created,seen,gold) VALUES('Vieux','vieux',1,1,42)").run(); db.prepare("INSERT INTO heroes(user,hero,pv) VALUES(1,'mage',4)").run(); db.close();
-    db = openDb(d); const s = new Store(db); expect(s.profile(1)).toMatchObject({ gold: 42, heroes: { mage: { pv: 4, epi: false } } }); expect(s.contrats(1)).toHaveLength(3); db.close(); fs.rmSync(d, { recursive: true, force: true });
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig-')); let db = openDb(d); db.exec('DROP TABLE contrats; ALTER TABLE users DROP COLUMN cran; ALTER TABLE users DROP COLUMN maitres; ALTER TABLE runs DROP COLUMN cran; ALTER TABLE heroes DROP COLUMN epi; ALTER TABLE heroes DROP COLUMN tenue; PRAGMA user_version = 1'); db.prepare("INSERT INTO users(name,key,created,seen,gold) VALUES('Vieux','vieux',1,1,42)").run(); db.prepare("INSERT INTO heroes(user,hero,pv) VALUES(1,'mage',4)").run(); db.close();
+    db = openDb(d); const s = new Store(db); expect(s.profile(1)).toMatchObject({ gold: 42, cran: 0, maitres: 0, heroes: { mage: { pv: 4, epi: false } } }); expect(s.contrats(1)).toHaveLength(3); db.close(); fs.rmSync(d, { recursive: true, force: true });
+  });
+});
+describe('crans de difficulté', () => {
+  const fin = (t: number, maitre: number) => ({ t, lvl: 9, gold: 1e6, kills: 9, bosses: 1, chests: 0, pity: 0, fresh: [], items: [], team: ['chevalier'], best: null, cause: 'x', killer: 'maitre', hero: null, maitre });
+  it('battre le Maître ouvre le cran suivant, une seule marche à la fois, et pas en deux minutes', async () => {
+    const a = await new Bot('Rolande').signup(), cran = async () => (await a.call('GET', '/api/me')).me.cran as number, joue = async (c: number, il: number, t: number, m: number) => { const run = app.store.startRun(a.id, true, c); app.store.db.prepare('UPDATE runs SET start=? WHERE id=?').run(Date.now() - il * 1000, run); return a.call('POST', '/api/run', { run, r: fin(t, m) }); };
+    expect(await cran()).toBe(0); await joue(0, 100, 800, 1); expect(await cran()).toBe(0); await joue(0, 800, 800, 0); expect(await cran()).toBe(0); const or = (await a.call('GET', '/api/me')).me.gold; await joue(0, 800, 800, 1); expect(await cran()).toBe(1); const g0 = (await a.call('GET', '/api/me')).me.gold - or;
+    await joue(1, 800, 800, 20); expect(await cran()).toBe(2); const me = (await a.call('GET', '/api/me')).me; expect(me.gold - or - g0).toBe(Math.round(g0 * 1.12)); expect(me.maitres).toBe(2); await joue(0, 800, 800, 1); expect(await cran()).toBe(2);
   });
 });
 describe('vente en gros', () => {

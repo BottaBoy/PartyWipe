@@ -4,6 +4,7 @@ import type { HeroId, MobId } from '@pw/engine';
 import { CADRE_D, MONSTRES_D, PIEGES, TIRS_D, obstacle, porte } from './donjons';
 import { COSTAUDS, MALS, TIRS_C } from './costauds';
 import { habille, tavernier } from './epiques';
+import { CADRE_MAITRE, MAITRE_ART, de20 } from './maitre';
 import { CADRE_M, DECOR_M, MONSTRES_M, TIRS_M } from './montagne';
 import { COIFFE, HEROS, TIRS_H, TOURNE, arme } from './heros';
 import { CHOSES, MONSTRES } from './monstres';
@@ -44,9 +45,9 @@ export function heroBody(id: HeroId, vis: string[] = []): string {
 /** L'ours, et ce que les héros posent sur le terrain */
 export const autreBody = (k: string) => recol(HEROS[k]());
 /** Cadre des modèles plus grands que la normale */
-export const CADRE: Partial<Record<MobId, [number, number, number, number]>> = { dragon: [-142, -180, 284, 194], dragonne: [-142, -186, 284, 200], belze: [-136, -206, 276, 226], demonmoyen: [-84, -128, 168, 146], geolier: [-76, -128, 152, 142], tresorier: [-70, -116, 146, 130], pelerin: [-66, -106, 142, 118], lion: [-76, -124, 154, 140], dragonneau: [-76, -118, 162, 134], pigeon: [-76, -106, 148, 122], ...CADRE_D, ...CADRE_M };
+export const CADRE: Partial<Record<MobId, [number, number, number, number]>> = { dragon: [-142, -180, 284, 194], dragonne: [-142, -186, 284, 200], belze: [-136, -206, 276, 226], demonmoyen: [-84, -128, 168, 146], geolier: [-76, -128, 152, 142], tresorier: [-70, -116, 146, 130], pelerin: [-66, -106, 142, 118], lion: [-76, -124, 154, 140], dragonneau: [-76, -118, 162, 134], pigeon: [-76, -106, 148, 122], maitre: CADRE_MAITRE, ...CADRE_D, ...CADRE_M };
 export const mobBody = (id: MobId): string => {
-  const f = MONSTRES[id] ?? MONSTRES_D[id] ?? COSTAUDS[id] ?? MONSTRES_M[id]; if (f) return recol(f());
+  const f = MONSTRES[id] ?? MONSTRES_D[id] ?? COSTAUDS[id] ?? MONSTRES_M[id] ?? MAITRE_ART[id]; if (f) return recol(f());
   if (id === 'roiescargot') return recol(F.escargot() + crown(-9, -62, .8, -8));
   if (id === 'roilapin') return recol(F.lapin().replace('scale(0.66 0.66)', 'scale(1.15 1.15)') + crown(4, -62, .72, 0));
   if (id === 'geleeroyale') return recol(F.gelee()).replaceAll('#A9BF4E', '#E0AC34') + recol(crown(1, -50, 1.15, -5));
@@ -120,7 +121,9 @@ export const portrait = (id: HeroId, vis: string[] = []) => svgWrap(heroBody(id,
 export const heroFull = (id: HeroId, vis: string[] = [], camp: Camp = 'neutre') => svgWrap(border(heroBody(id, vis), camp), '-84 -132 168 146', 'full');
 export const tavernierFull = () => svgWrap(border(recol(tavernier()), 'neutre', .7), '-54 -118 146 130', 'full');
 export const mobFull = (id: MobId, camp: Camp = 'neutre') => svgWrap(border(mobBody(id), camp), CADRE[id]?.join(' ') ?? '-66 -120 132 130', 'full');
-export const choseBody = (k: string, hero = '') => recol(CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
+/** Le Maître du Donjon quand son paravent est tombé, et son dé */
+export const maitreChute = () => recol(MAITRE_ART.maitrechute()), de = (r: number, c?: string, c2?: string) => recol(de20(r, c, c2));
+export const choseBody = (k: string, hero = '') => recol(k === 'paravent' ? MAITRE_ART.paravent() : CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
 /** Donjons : porte, obstacle, piège */
 export const porteBody = (d: string, ouverte: boolean) => recol(porte(d, ouverte)), obstBody = (d: string, v: number) => recol(obstacle(d, v)), piegeBody = (k: string) => recol(PIEGES[k]());
 for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_T })) shotArt[k] = () => recol(f());

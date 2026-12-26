@@ -12,6 +12,7 @@ export * from './events';
 export * from './donjon';
 export * from './regions';
 export * from './meteo';
+export * from './maitre';
 export * from './snap';
 export * from './rng';
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
