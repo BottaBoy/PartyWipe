@@ -194,3 +194,15 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
 /* répliques */
 .bulles{position:absolute;inset:0;pointer-events:none;overflow:hidden}.bulle{position:absolute;left:0;top:0;width:max-content;max-width:196px;background:#FFFDF5;border:2.5px solid var(--moi);border-radius:12px;padding:3px 9px 5px;font-size:15.5px;line-height:1.15;text-align:center;text-wrap:balance;transition:opacity .2s}.bulle::after{content:'';position:absolute;left:calc(50% + var(--q,0px));bottom:-8px;width:12px;height:12px;margin-left:-6px;background:#FFFDF5;border:solid var(--moi);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .bulle.lui{border-color:var(--ami)}.bulle.lui::after{border-color:var(--ami)}.bulle.vil{border-color:var(--foe)}.bulle.vil::after{border-color:var(--foe)}.bulle.part{opacity:0}
+/* zones à ouvrir, équipe pressée, page des joueurs */
+.reg{position:relative}.reg.close{opacity:1;background:#DCD3B6}.reg.close .rpay svg{filter:grayscale(1) brightness(.72)}.rcad{position:absolute;top:26px;left:50%;width:52px;height:52px;transform:translateX(-50%)}.rcad svg{width:100%;height:100%;display:block}
+.presse{display:flex;gap:11px;align-items:center;margin-top:12px;background:#FBE3D2;border:3px solid var(--rouge);border-radius:11px;padding:9px 12px;line-height:1.22}.presse b{display:block;font-size:19px;color:#8E2010;text-wrap:balance}.presse .pri{flex:none;width:58px;height:50px}.pri svg{width:100%;height:100%}
+.chip.presb{background:#FBE3D2;border-color:var(--rouge);color:#8E2010;font-weight:700;font-size:19px;min-width:0;height:46px;padding:0 9px}
+.wzo{background:#DCE8EE}.wpay{flex:none;display:block;width:92px;height:62px;border:2.5px solid var(--k);border-radius:8px;overflow:hidden}.wpay svg{width:100%;height:100%;display:block}
+.jstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px}.jstats>div{background:#FFFBEF;border:2.5px solid var(--k);border-radius:10px;padding:7px 6px 8px;text-align:center;line-height:1.15;font-size:16px}.jstats b{display:block;font:800 32px/1 var(--g);color:var(--rouge)}
+.jtri{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}.jtri .on{background:var(--or)}
+.joueurs{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}.joueurs li{border:2.5px solid var(--k);border-left:9px solid #B9A77C;border-radius:10px;padding:9px 11px;background:#FFFBEF;display:flex;flex-direction:column;gap:5px;font-size:17px;line-height:1.25}.joueurs li.on{border-left-color:var(--moi)}.joueurs p{margin:0}.joueurs .btn{align-self:flex-start;margin-top:3px}.jn{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.jn>b{font-size:21px;line-height:1.1;overflow-wrap:anywhere}.jo{margin-left:auto;color:#2F5E22;font-weight:700}
+/* l'avis « bien pressés » : sous les joueurs au téléphone, à côté de la carte choisie sur ordinateur */
+@media(max-width:899px){.regs+.presse{display:none}}
+@media(min-width:900px){.seats+.presse{display:none}}
+.atxt .gain.moins{color:#A3241A}

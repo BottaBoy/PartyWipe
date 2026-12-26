@@ -1,5 +1,5 @@
 // Petits dessins des missions : dans l'annonce, dans le bandeau sous le chrono et sur les étiquettes du bord de l'écran.
-import type { MobId } from '@pw/engine';
+import type { MobId, RegionId } from '@pw/engine';
 import * as A from './art';
 import { P, circ, feet, bean, shade } from './figures';
 const C = (body: string, vb: string, k = .7) => A.svgWrap(A.border(body, 'neutre', k), vb), T = (d: string, f: string, w = 3.6) => `<path d="${d}" fill="${f}" stroke="${A.K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -9,12 +9,13 @@ const mob = (id: MobId) => () => A.mobFull(id), dessins: Record<string, () => st
   coffre: () => C(A.decor.coffre(), '-40 -58 80 68'), source: () => C(A.decor.source(), '-44 -84 88 98'), feu: () => C(A.decor.feu() + A.decor.flamme(), '-42 -64 84 86'),
   maitre: mob('maitre'), paravent: () => C(A.choseBody('paravent'), '-98 -152 196 180'), battu: () => C(A.maitreChute(), '-116 -230 232 264'), cran: () => C(A.de(26), '-36 -36 72 72', .6),
   boss: () => C(A.recol(A.orb.cranes()), '-24 -24 48 48', .4),
+  presse: () => C(T('M-26,-44H26V-34H-26ZM-26,34H26V44H-26Z', '#8A4A2E') + T('M-20,-34H20C20,-12 6,-6 4,0C6,6 20,12 20,34H-20C-20,12 -6,6 -4,0C-6,-6 -20,-12 -20,-34Z', '#DCEAF0') + T('M-13,-20H13C10,-10 3,-6 0,-3C-3,-6 -10,-10 -13,-20Z', '#F2C54B', 2.4) + T('M-15,31C-12,16 -3,12 0,8C3,12 12,16 15,31Z', '#C5341F', 2.4) + `<g fill="none" stroke="${A.K}" stroke-width="4.200" stroke-linecap="round"><path d="M36,-22H54M34,0H60M36,22H52M-36,-22H-54M-34,0H-60M-36,22H-52"/></g>`, '-66 -54 132 108', .6),
   tempete: () => C(T('M-34,4C-52,2 -52,-24 -32,-25C-32,-46 -2,-52 6,-34C24,-44 42,-28 34,-14C50,-10 46,6 32,4Z', '#C9DCE6') + `<g fill="none" stroke="${A.K}" stroke-width="7.600" stroke-linecap="round"><path d="M-30,18H14C26,18 26,34 14,33M-18,32H-2"/></g><g fill="none" stroke="#5F9CC4" stroke-width="3.600" stroke-linecap="round"><path d="M-30,18H14C26,18 26,34 14,33M-18,32H-2"/></g>`, '-60 -60 120 108'),
 };
 const vus = new Map<string, string>();
 /** Dessin d'une mission (`poule`, `porte:mine`, `garde:mine`…), vide s'il n'existe pas */
 export function signe(k: string): string {
-  let s = vus.get(k); if (s !== undefined) return s; const [a, b] = k.split(':'); s = a === 'porte' && b ? C(A.porteBody(b, true), '-96 -176 192 194', .8) : a === 'garde' ? A.mobFull('gardien') : a === 'mal' && b ? A.icon(A.malIcon(b)) : dessins[a]?.() ?? ''; vus.set(k, s); return s;
+  let s = vus.get(k); if (s !== undefined) return s; const [a, b] = k.split(':'); s = a === 'porte' && b ? C(A.porteBody(b, true), '-96 -176 192 194', .8) : a === 'garde' ? A.mobFull('gardien') : a === 'zone' && b ? A.paysage(b as RegionId) : a === 'mal' && b ? A.icon(A.malIcon(b)) : dessins[a]?.() ?? ''; vus.set(k, s); return s;
 }
 /** Le gobelin qui rachète les objets : bourse pleine, dents dehors. `ravi` : il vient de faire affaire */
 export const marchand = (ravi = false): string => A.svgWrap(A.border(A.recol(gobelin(ravi)), 'neutre', .7), '-78 -128 156 142', 'full');

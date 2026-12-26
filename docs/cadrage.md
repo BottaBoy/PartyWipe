@@ -205,6 +205,14 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Ajouter un héros : une ligne dans `legendes.ts` (textes et bonus), une dans `art/ultimes.ts` (décor, coiffure, icône), et son effet dans `ultimes.ts`. Les tests parcourent tous les héros.
 - Code : `legendes.ts` (textes), `ultimes.ts` (règles), `art/ultimes.ts` (dessins), `render/ultimes.ts` (effets), `ui/legendes.ts` (fiches), essai `MORCEAU=1|2 npx tsx tools/duo-ultimes.mts`.
 
+## Livré : V1.13.0 (26/12/2026), zones à ouvrir et page des joueurs
+- **La montagne s'ouvre en tenant 10 minutes** dans une partie, n'importe où. L'annonce tombe en pleine partie, et l'écran de fin la rappelle. Un record déjà fait compte. L'administrateur va partout.
+- **Emmener des amis** : un hôte qui a ouvert la zone peut y emmener tout le salon. S'il y a plusieurs hôtes, il suffit que l'un d'eux l'ait ouverte.
+- **Équipe pressée** : dès qu'un joueur n'a pas ouvert la zone, tout le monde a −20 % de vie, de dégâts et de soins pendant toute la partie. « Sieur Untel n'a pas encore débloqué cette zone. Vous êtes bien pressés. » Affiché au salon, sur le bouton Lancer, au départ, en jeu (puce « −20 % ») et à la fin.
+- **Page « Joueurs »** pour l'administrateur (Réglages) : tous les comptes, dernière visite, jours de visite, parties, temps de jeu, record, date de création, qui est en ligne ou en partie. Tri et recherche.
+- Base : tables `faits` (compteurs gardés d'une partie à l'autre) et `visites` (un compte, un jour). Les anciennes parties servent à remplir les visites passées.
+- Code : `acces.ts` (zones, compteurs, malus), `ui/presse.ts` (affichage), `ui/joueurs.ts` (page de l'administrateur).
+
 ## Fin de partie longue : décidé (26/12/2026)
 - **Tombes des amis**, **taverne à rebâtir**, **bestiaire**.
 
