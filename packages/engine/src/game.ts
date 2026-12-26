@@ -20,7 +20,7 @@ export const RING = 1.7, SWEET = [.68, .94] as const, CONTACT = .81;
 export interface HeroSetup { id: HeroId; up: Record<Track, number>; items: { tpl: string; r: number }[]; /** Héros épique : un petit bonus, et sa tenue s'il la porte */ epi?: boolean; tenue?: boolean }
 export interface PlayerSetup { id: string; name: string; heroes: HeroSetup[]; owned: HeroId[]; pity: number; /** Contrats du tavernier en cours */ contrats?: EtatContrat[] }
 export interface SkillState { id: SkillId; lvl: number; cd: number; max: number; ring: number }
-export interface Hero { id: HeroId; x: number; y: number; hp: number; max: number; dead: number; atk: number; tgt: number; face: number; sk: SkillState[]; pa: Partial<Record<PassiveId, number>>; base: Mods; m: Mods; sh: number; shT: number; haste: number; bless: number; hit: number; swing: number; sx: number; sy: number; dash: number; aura: number; orb: number; kills: number; repli?: boolean; /** Tenue de héros épique */ epi?: boolean; /** Pris dans un fil d'araignée, en secondes */ toile?: number; /** Fumigène : il esquive, en secondes */ fum?: number; /** Hardi : points d'armure, et secondes restantes */ arm?: number; armT?: number; /** Sève : soin par seconde, secondes restantes, prochain soin */ hot?: number; hotT?: number; hotN?: number; /** Forme d'ours : secondes restantes, niveau */ ours?: number; oursL?: number }
+export interface Hero { id: HeroId; x: number; y: number; hp: number; max: number; dead: number; atk: number; tgt: number; face: number; sk: SkillState[]; pa: Partial<Record<PassiveId, number>>; base: Mods; m: Mods; sh: number; shT: number; haste: number; bless: number; hit: number; swing: number; sx: number; sy: number; dash: number; aura: number; orb: number; kills: number; repli?: boolean; /** Tenue de héros épique */ epi?: boolean; /** Pris dans un fil d'araignée, en secondes */ toile?: number; /** Fumigène : il esquive, en secondes */ fum?: number; /** Hardi : points d'armure, et secondes restantes */ arm?: number; armT?: number; /** Sève : soin par seconde, secondes restantes, prochain soin */ hot?: number; hotT?: number; hotN?: number; /** Forme d'ours : secondes restantes, niveau */ ours?: number; oursL?: number; /** Bilan de la partie : dégâts faits, soins rendus, attaques parfaites */ deg?: number; soi?: number; parf?: number; /** Qui a posé la Sève en cours : équipe, rang */ hotP?: [number, number] }
 export interface Card { h: HeroId | null; k: 's' | 'p'; id: SkillId | PassiveId; lvl: number }
 export interface Item { tpl: string; r: Rarity }
 export interface Party { id: string; name: string; x: number; y: number; ix: number; iy: number; dx: number; dy: number; tx: number; ty: number; heroes: Hero[]; team: Partial<Record<PassiveId, number>>; lvl: number; xp: number; gold: number; pend: number; cards: Card[] | null; reroll: number; kills: number; bosses: number; owned: HeroId[]; fresh: HeroId[]; pity: number; chests: number; items: Item[]; on: boolean; lent?: number; /** Ritournelle : l'équipe marche plus vite, en secondes */ elan?: number; /** Contrats du tavernier */ ct?: EtatContrat[]; /** Un héros est déjà tombé */ chute?: boolean; /** Montagne : pris dans la tempête, froid de 0 à 1, prochain coup de froid */ vent?: boolean; froid?: number; gelT?: number; /** Gelé par un monstre : marche au ralenti, en secondes */ gel?: number; /** Vitesse sur la glace */ gx?: number; gy?: number }
@@ -30,7 +30,7 @@ export interface Zone { id: number; k: 'pluie' | 'ebouillante' | 'rage' | 'bave'
 export interface Pick { id: number; k: 'xp' | 'or' | 'dinde'; x: number; y: number; v: number; to: number }
 export interface Minion { id: number; p: number; x: number; y: number; hp: number; max: number; ttl: number; atk: number; dmg: number; face: number; swing: number; hero?: HeroId; /** Posé par une attaque */ k?: 'demon' | 'tourelle' | 'diablotin' | 'baril'; h?: number; boom?: number; cible?: number }
 export interface Loot { id: number; it: Item; t: number; votes: Record<string, 'b' | 'c' | 'p'> }
-export type Ev = { e: 'd' | 'o' | 'h'; x: number; y: number; v: number; c?: number } | { e: 'k'; k: MobId; x: number; y: number; b?: number } | { e: 's'; id: SkillId; x: number; y: number; x2: number; y2: number; ok: number; r: number; p: number } | { e: 'boom'; k: string; x: number; y: number; r: number } | { e: 'zap'; pts: number[] } | { e: 'x'; k: string; x: number; y: number; p: number } | { e: 't'; t: string; s: 'info' | 'boss' | 'bien' | 'evt'; to?: string } | { e: 'rayon'; x: number; y: number; x2: number; y2: number } | { e: 'coffre'; to: string; quoi: ChestKind; hero: HeroId | null; or: number; it?: Item } | { e: 'loot'; it: Item; qui: string; jets: string } | /** Une réplique : d'un héros (équipe, rang), ou d'un monstre */ { e: 'dit'; t: string; p?: number; h?: number; m?: number };
+export type Ev = { e: 'd' | 'o' | 'h'; x: number; y: number; v: number; c?: number } | { e: 'k'; k: MobId; x: number; y: number; b?: number } | { e: 's'; id: SkillId; x: number; y: number; x2: number; y2: number; ok: number; r: number; p: number } | { e: 'boom'; k: string; x: number; y: number; r: number } | { e: 'zap'; pts: number[] } | { e: 'x'; k: string; x: number; y: number; p: number } | { e: 't'; t: string; s: 'info' | 'boss' | 'bien' | 'evt'; to?: string; /** Mission secondaire : de quoi dessiner son annonce */ k?: string } | { e: 'rayon'; x: number; y: number; x2: number; y2: number } | { e: 'coffre'; to: string; quoi: ChestKind; hero: HeroId | null; or: number; it?: Item } | { e: 'loot'; it: Item; qui: string; jets: string } | /** Une réplique : d'un héros (équipe, rang), ou d'un monstre */ { e: 'dit'; t: string; p?: number; h?: number; m?: number };
 /** Ce qu'un coffre contient : héros neuf, héros déjà connu, bourse, grimoire, festin ou objet. « butin » : objet gagné sans coffre. */
 export type ChestKind = 'neuf' | 'doublon' | 'or' | 'exp' | 'festin' | 'objet' | 'butin';
 export interface Over { killer: string; hero: HeroId | null; cause: string; t: number }
@@ -140,6 +140,7 @@ function deal(g: Game, p: Party, avoid = new Set<string>()): void {
 export function hurtMob(g: Game, m: Mob, v: number, pi: number, o: { crit?: boolean; kx?: number; ky?: number; k?: number; quiet?: boolean; h?: number } = {}): number {
   const d = MOBS[m.k]; if (m.hp <= 0 || m.born > 0 || d.invincible) return 0;
   const n = Math.max(1, v * (m.vuln > 0 ? 1.3 : 1) - (d.armure ?? 0) * (o.quiet ? .3 : 1));
+  const par = o.h !== undefined ? g.players[pi]?.heroes[o.h] : undefined; if (par) par.deg = (par.deg ?? 0) + Math.min(n, m.hp);
   m.hp -= n; m.hit = .12;
   if (m.k === 'pouledor' && m.stT <= 0) { m.stT = .32; drop(g, 'or', m.x, m.y, 1 + Math.round(age(g) / 100)); }
   if (d.solide && (o.k ?? 0) > 200) clang(g, m);
@@ -153,7 +154,7 @@ const clang = (g: Game, m: Mob) => g.ev.push({ e: 'x', k: 'clang', x: Math.round
 export const fige = (g: Game, m: Mob, s: number) => { if (MOBS[m.k].solide) clang(g, m); else m.stun = Math.max(m.stun, s * (MOBS[m.k].boss ? .3 : 1)); };
 function killMob(g: Game, m: Mob, pi: number, hi?: number): void {
   const d = MOBS[m.k], min = age(g) / 60, p = g.players[pi];
-  if (p) { p.kills++; compte(g, p, 'tue', 1, m.k); if (d.semi || m.elite) compte(g, p, 'gros'); const h = hi !== undefined ? p.heroes[hi] : undefined; if (h) { h.kills++; compte(g, p, 'par', 1, h.id); if (h.id === 'demoniste') healHero(g, h, h.max * (d.boss ? .3 : d.semi || m.elite ? .12 : .03) * (1 + .35 * (h.pa.clause ?? 0)), true); } }
+  if (p) { p.kills++; compte(g, p, 'tue', 1, m.k); if (d.semi || m.elite) compte(g, p, 'gros'); const h = hi !== undefined ? p.heroes[hi] : undefined; if (h) { h.kills++; compte(g, p, 'par', 1, h.id); if (h.id === 'demoniste') healHero(g, h, h.max * (d.boss ? .3 : d.semi || m.elite ? .12 : .03) * (1 + .35 * (h.pa.clause ?? 0)), true, h); } }
   if (m.k === 'belze') for (const q of g.players) if (!q.owned.includes('demoniste')) { q.owned.push('demoniste'); q.fresh.push('demoniste'); g.ev.push({ e: 'coffre', to: q.id, quoi: 'neuf', hero: 'demoniste', or: 0 }); } // il connaissait bien Belzé
   g.ev.push({ e: 'k', k: m.k, x: m.x, y: m.y, b: d.boss || d.semi || m.elite ? 1 : 0 });
   const xp = m.small ? 1 : Math.round(d.xp * (m.elite ? 4 : 1) * (1 + min * .05));
@@ -229,16 +230,19 @@ export function hurtHero(g: Game, pi: number, h: Hero, v: number, killer: string
   dit(g, 'tombe', pi, g.players[pi].heroes.indexOf(h)); dit(g, 'ami', pi);
   if (g.players.every((p) => !alive(p))) end(g, killer, h.id);
 }
-export function healHero(g: Game, h: Hero, v: number, quiet = false): void {
+/** Soigne. `par` : le héros à qui revient ce soin, pour le bilan de la partie */
+export function healHero(g: Game, h: Hero, v: number, quiet = false, par?: Hero): void {
   if (h.dead > 0 || h.hp >= h.max) return;
-  const n = Math.min(v * (g.mal === 'tisane' ? .5 : 1), h.max - h.hp); h.hp += n; if (!quiet && n >= 1) g.ev.push({ e: 'h', x: h.x, y: h.y, v: Math.round(n) });
+  const n = Math.min(v * (g.mal === 'tisane' ? .5 : 1), h.max - h.hp); h.hp += n; if (par) par.soi = (par.soi ?? 0) + n; if (!quiet && n >= 1) g.ev.push({ e: 'h', x: h.x, y: h.y, v: Math.round(n) });
 }
+/** Un objet de fin de partie à partir de 3 minutes, un deuxième à 12, un troisième à 20 */
+export const OBJETS_FIN = [180, 720, 1200];
 function end(g: Game, killer: string, h: HeroId | null): void {
   g.over = { killer, hero: h, cause: cause(killer as MobId, h, rand(g)), t: g.t };
-  // butin de fin de partie : un objet toutes les 4 minutes, plus un pour deux boss
+  // butin de fin de partie : le reste se gagne sur le terrain (coffres, boss, missions)
   for (const l of g.loot) settle(g, l);
   g.loot = [];
-  for (const p of g.players) { const n = g.t < 100 ? 0 : Math.min(6, 1 + Math.floor(g.t / 240) + Math.floor(p.bosses / 2)); for (let i = 0; i < n + (g.mal && g.t >= MAL_TEMPS ? MALEDICTIONS[g.mal].objets : 0); i++) p.items.push(rollItem(g, Math.min(1.5, g.t / 900))); }
+  for (const p of g.players) { const n = OBJETS_FIN.filter((s) => g.t >= s).length; for (let i = 0; i < n + (g.mal && g.t >= MAL_TEMPS ? MALEDICTIONS[g.mal].objets : 0); i++) p.items.push(rollItem(g, Math.min(1.5, g.t / 900))); }
 }
 
 // ---------- attaques actives
@@ -253,6 +257,7 @@ type Pick2 = { k: Zone['k']; x: number; y: number; r: number; dur: number };
 export function cast(g: Game, pi: number, hi: number, s: SkillState, ok: boolean): void {
   const p = g.players[pi], h = p.heroes[hi], L = s.lvl, d = SKILLS[s.id], K = (ok ? 1.6 : 1) * (1 + h.m.sorts), F = (1 + h.m.force * .7) * (h.bless > 0 ? 1.25 : 1), H = (1 + h.m.soin) * K;
   const x0 = h.x, y0 = h.y;
+  if (ok) h.parf = (h.parf ?? 0) + 1;
   s.ring = 0; s.max = d.cd * (1 - .05 * (L - 1)) * (1 - Math.min(.4, h.m.recharge ?? 0)); s.cd = s.max;
   if (h.id === 'demoniste' && h.hp > h.max * .12) { const v = Math.min(h.max * .06, h.hp - h.max * .1); h.hp -= v; g.ev.push({ e: 'o', x: h.x, y: h.y, v: Math.round(v) }); } // tout se paie
   let x2 = h.x, y2 = h.y, r = d.reach;
@@ -274,12 +279,12 @@ export function cast(g: Game, pi: number, hi: number, s: SkillState, ok: boolean
     case 'feu': { const m = densest(g, h, 270, 75); if (m) { x2 = m.x; y2 = m.y; const a = Math.atan2(m.y - h.y, m.x - h.x); shoot(g, pi, hi, 'boule', a, 330, Math.min(.95, dist(h, m) / 330 + .1), (36 + 16 * L) * F * K, { boom: 72 + 5 * L, big: true, crit: ok }); } break; }
     case 'gel': r = 125 + 8 * L; for (const m of mobsIn(g, h.x, h.y, r)) { hurtMob(g, m, (15 + 8 * L) * F * K, pi, { h: hi }); fige(g, m, (.9 + .15 * L) * (ok ? 1.4 : 1)); m.slow = Math.max(m.slow, 3.2); } break;
     case 'foudre': { const big = mobsIn(g, h.x, h.y, 300).sort((a, b) => b.hp - a.hp)[0]; if (big) { x2 = big.x; y2 = big.y; const pts = [h.x, h.y - 60, big.x, big.y]; let v = (58 + 26 * L) * F * K, c = big; const seen = new Set([big.id]); hurtMob(g, big, v, pi, { crit: true, h: hi }); for (let i = 0; i < 1 + L; i++) { const n = mobsIn(g, c.x, c.y, 130).filter((m) => !seen.has(m.id)).sort((a, b) => d2(a, c) - d2(b, c))[0]; if (!n) break; seen.add(n.id); v *= .7; pts.push(n.x, n.y); hurtMob(g, n, v, pi, { h: hi }); c = n; } g.ev.push({ e: 'zap', pts: pts.map(Math.round) }); } break; }
-    case 'the': for (const f of friends()) healHero(g, f, (20 + 10 * L) * H + f.max * .05); r = 90; break;
+    case 'the': for (const f of friends()) healHero(g, f, (20 + 10 * L) * H + f.max * .05, false, h); r = 90; break;
     case 'benediction': for (const f of friends()) f.bless = (5 + .7 * L) * (ok ? 1.5 : 1); r = 90; break;
     case 'ebouillante': { const m = densest(g, h, 210, 70); if (m) { x2 = m.x; y2 = m.y; } r = 66 + 5 * L; zone(g, { k: 'ebouillante', x: x2, y: y2, r, dur: 3.6, every: .45, dmg: (7 + 4 * L) * F * K, p: pi, h: hi }); break; }
     case 'releve': { const n = 2 + Math.floor(L / 2), I = 1 + (h.m.invoc ?? 0); for (let i = 0; i < n; i++) { const mine = g.minions.filter((q) => q.p === pi && !q.hero && !q.k), a = (i / n) * 6.283; if (mine.length >= 2 + L) g.minions.splice(g.minions.indexOf(mine[0]), 1); const mx = (46 + 24 * L) * K * I * (1 + age(g) / 400); g.minions.push({ id: g.next++, p: pi, h: hi, x: h.x + Math.cos(a) * 32, y: h.y + 12 + Math.sin(a) * 16, hp: mx, max: mx, ttl: 13 + L, atk: .4, dmg: (10 + 6 * L) * F * K * I, face: 1, swing: 0 }); } r = 50; break; }
     case 'malediction': { const m = densest(g, h, 230, 120); if (m) { x2 = m.x; y2 = m.y; } r = 120 + 8 * L; for (const q of mobsIn(g, x2, y2, r)) { q.vuln = (5 + .6 * L) * (ok ? 1.5 : 1); hurtMob(g, q, (8 + 5 * L) * F * K, pi, { h: hi }); } break; }
-    case 'drain': { const pts: number[] = []; let tot = 0; for (const m of mobsIn(g, h.x, h.y, 200).sort((a, b) => d2(a, h) - d2(b, h)).slice(0, 3)) { tot += hurtMob(g, m, (24 + 12 * L) * F * K, pi, { h: hi }); pts.push(Math.round(m.x), Math.round(m.y)); } x2 = pts[0] ?? h.x; y2 = pts[1] ?? h.y; for (const f of p.heroes) healHero(g, f, tot * .22 * (1 + h.m.soin)); break; }
+    case 'drain': { const pts: number[] = []; let tot = 0; for (const m of mobsIn(g, h.x, h.y, 200).sort((a, b) => d2(a, h) - d2(b, h)).slice(0, 3)) { tot += hurtMob(g, m, (24 + 12 * L) * F * K, pi, { h: hi }); pts.push(Math.round(m.x), Math.round(m.y)); } x2 = pts[0] ?? h.x; y2 = pts[1] ?? h.y; for (const f of p.heroes) healHero(g, f, tot * .22 * (1 + h.m.soin), false, h); break; }
   }
   g.ev.push({ e: 's', id: s.id, x: Math.round(x0), y: Math.round(y0), x2: Math.round(x2), y2: Math.round(y2), ok: ok ? 1 : 0, r: Math.round(r), p: pi });
 }
@@ -474,13 +479,16 @@ export function bounds(o: { x: number; y: number }, w: World, r: number, ghost =
 // ---------- équipes
 /** Rangs : les bagarreurs devant, côte à côte, puis les tireurs, puis les soigneurs. Assez d'écart pour voir chacun. */
 const ROW: Record<string, number> = { tank: 58, melee: 48, tireur: -14, soutien: -66 }, GAP = 66, APART = 56, front = (r: string) => r === 'melee' ? 'tank' : r;
+/** Le seul héros encore debout, s'il n'en reste qu'un : le joueur le dirige directement */
+export const dernier = (p: Party): Hero | null => { let h: Hero | null = null; for (const q of p.heroes) if (q.dead <= 0) { if (h) return null; h = q; } return h; };
 function moveParty(g: Game, pi: number, w: World): void {
   const p = g.players[pi], v = speedOf(p); if ((p.elan ?? 0) > 0) p.elan! -= DT; if ((p.gel ?? 0) > 0) p.gel! -= DT;
   if (!alive(p)) { // équipe à terre : elle se relèvera près de l'allié debout le plus proche
     const o = g.players.filter((q) => q !== p && alive(q)).sort((a, b) => d2(a, p) - d2(b, p))[0];
     if (o) { p.x += (o.x + 40 - p.x) * DT * .8; p.y += (o.y - p.y) * DT * .8; }
   } else {
-    let ix = p.ix, iy = p.iy;
+    const seul = dernier(p); let ix = seul && (seul.toile ?? 0) > 0 ? 0 : p.ix, iy = seul && (seul.toile ?? 0) > 0 ? 0 : p.iy;
+    if (seul) { const k = Math.min(1, 9 * DT); p.x += (seul.x - p.x) * k; p.y += (seul.y - p.y) * k; } // l'équipe, c'est lui : elle le rejoint, même après une charge
     if (!p.on) { const o = g.players.filter((q) => q !== p && q.on && alive(q)).sort((a, b) => d2(a, p) - d2(b, p))[0]; if (o) { const l = dist(o, p); ix = l > 130 ? (o.x - p.x) / l : 0; iy = l > 130 ? (o.y - p.y) / l : 0; } }
     const q = glisse(g, p, w, ix * v, iy * v); p.x += q.x * DT; p.y += q.y * DT;
     const l = Math.hypot(ix, iy); if (l > .15) { p.dx += (ix / l - p.dx) * .15; p.dy += (iy / l - p.dy) * .15; }
@@ -501,14 +509,14 @@ function moveParty(g: Game, pi: number, w: World): void {
 }
 function heroStep(g: Game, pi: number, hi: number, h: Hero, p: Party, ux: number, uy: number, rows: Record<string, number[]>, v: number, w: World): void {
   if (estOurs(h)) { h.ours! -= DT; if (!estOurs(h)) { refresh(p); g.ev.push({ e: 'x', k: 'humain', x: Math.round(h.x), y: Math.round(h.y), p: pi }); } }
-  const d = formeDe(h), close = d.role === 'tank' || d.role === 'melee', reach = d.portee * (1 + h.m.portee);
+  const d = formeDe(h), seul = dernier(p) === h, close = !seul && (d.role === 'tank' || d.role === 'melee'), reach = d.portee * (1 + h.m.portee);
   h.hit -= DT; h.swing -= DT; h.dash -= DT; h.haste -= DT; h.bless -= DT; if (h.shT > 0) { h.shT -= DT; if (h.shT <= 0) h.sh = 0; }
-  if ((h.fum ?? 0) > 0) h.fum! -= DT; if ((h.armT ?? 0) > 0) h.armT! -= DT; if ((h.hotT ?? 0) > 0) { h.hotT! -= DT; h.hotN = (h.hotN ?? 0) - DT; if (h.hotN <= 0) { h.hotN = 1; healHero(g, h, h.hot ?? 0); } }
+  if ((h.fum ?? 0) > 0) h.fum! -= DT; if ((h.armT ?? 0) > 0) h.armT! -= DT; if ((h.hotT ?? 0) > 0) { h.hotT! -= DT; h.hotN = (h.hotN ?? 0) - DT; if (h.hotN <= 0) { h.hotN = 1; healHero(g, h, h.hot ?? 0, false, h.hotP && g.players[h.hotP[0]]?.heroes[h.hotP[1]]); } }
   if ((h.toile ?? 0) > 0) { h.toile! -= DT; h.tgt = 0; return; } // pris dans un fil : il attend
   // trop blessé, un bagarreur se replie derrière les autres le temps de souffler
   h.repli = close && !estOurs(h) && h.hp < h.max * (h.repli ? .6 : .32) && p.heroes.some((o) => o !== h && o.dead <= 0 && o.hp > o.max * .35);
   healHero(g, h, (.45 + h.m.regen + (h.repli ? h.max * .035 : 0)) * DT, true);
-  const row = rows[front(d.role)] ?? [hi], li = (row.indexOf(hi) - (row.length - 1) / 2) * GAP, f = h.repli ? -70 : ROW[d.role];
+  const row = rows[front(d.role)] ?? [hi], li = (row.indexOf(hi) - (row.length - 1) / 2) * GAP, f = seul ? 0 : h.repli ? -70 : ROW[d.role];
   let gx = p.x + ux * f - uy * li, gy = p.y + uy * f + ux * li * 1.2, sp = v * 1.02 + Math.min(220, Math.hypot(gx - h.x, gy - h.y) * 3.4);
   // cible : la plus proche à portée ; les bagarreurs s'éloignent un peu de l'équipe, puis reviennent
   const leash = d.role === 'tank' ? 105 : 150; let t: Mob | null = null, bd = 1e9;
@@ -537,8 +545,8 @@ function heroStep(g: Game, pi: number, hi: number, h: Hero, p: Party, ux: number
   if (h.aura <= 0) {
     h.aura = .5; const F = 1 + h.m.force * .5 + age(g) / 900;
     for (const id of ['ronces', 'braises', 'brume', 'clous', 'lumiere', 'tempo'] as const) { const l = h.pa[id]; if (l) for (const m of mobsIn(g, h.x, h.y, 58 + 5 * l)) { hurtMob(g, m, (id === 'brume' || id === 'lumiere' || id === 'clous' ? 2 : 3) * (1 + l * .75) * F, pi, { quiet: true, h: hi, ...(id === 'tempo' ? { kx: m.x - h.x, ky: m.y - h.y, k: 70 + 12 * l } : {}) }); if (id === 'brume' || id === 'clous') m.slow = Math.max(m.slow, .8); } }
-    if (h.pa.lumiere) for (const q of g.players) for (const o of q.heroes) if (o.dead <= 0 && dist(o, h) < 95) healHero(g, o, (.4 + .35 * h.pa.lumiere) * (1 + h.m.soin), true);
-    if (h.pa.vapeur) for (const q of g.players) for (const o of q.heroes) if (o.dead <= 0 && dist(o, h) < 95) healHero(g, o, (.6 + .5 * h.pa.vapeur) * (1 + h.m.soin), true);
+    if (h.pa.lumiere) for (const q of g.players) for (const o of q.heroes) if (o.dead <= 0 && dist(o, h) < 95) healHero(g, o, (.4 + .35 * h.pa.lumiere) * (1 + h.m.soin), true, h);
+    if (h.pa.vapeur) for (const q of g.players) for (const o of q.heroes) if (o.dead <= 0 && dist(o, h) < 95) healHero(g, o, (.6 + .5 * h.pa.vapeur) * (1 + h.m.soin), true, h);
   }
   h.orb -= DT;
   if (h.orb <= 0) {
@@ -609,7 +617,7 @@ function zones(g: Game): void {
     if (z.k === 'portail') for (const m of mobsIn(g, z.x, z.y, z.r)) { const d = MOBS[m.k]; if (d.boss || d.solide || !d.vitesse || m.dort || m.st === 'arme') continue; const l = dist(m, z) || 1, v = Math.min(Math.max(0, l - 16), 175 * (d.semi ? .4 : m.elite ? .6 : 1) * DT); m.x += (z.x - m.x) / l * v; m.y += (z.y - m.y) / l * v; }
     z.next -= DT; if (z.next > 0) continue; z.next = z.every;
     if (z.k === 'fumee') { for (const m of mobsIn(g, z.x, z.y, z.r)) m.slow = Math.max(m.slow, .6); continue; }
-    if (z.k === 'sainte') for (const q of g.players) for (const o of q.heroes) if (o.dead <= 0 && dist(o, z) < z.r + 8) healHero(g, o, z.w);
+    if (z.k === 'sainte') for (const q of g.players) for (const o of q.heroes) if (o.dead <= 0 && dist(o, z) < z.r + 8) healHero(g, o, z.w, false, g.players[z.p]?.heroes[z.h]);
     if (z.k === 'givre') for (const p of g.players) if (alive(p) && dist(p, z) < z.r) p.gel = Math.max(p.gel ?? 0, z.every + .1); if (z.foe) { const src = g.mobs.find((m) => m.id === z.mob)?.k ?? 'zone'; g.players.forEach((p, i) => p.heroes.forEach((h) => { if (h.dead <= 0 && dist(h, z) < z.r) hurtHero(g, i, h, z.dmg, src); })); }
     else for (const m of mobsIn(g, z.x, z.y, z.r)) { hurtMob(g, m, z.dmg, z.p, { h: z.h, kx: m.x - z.x, ky: m.y - z.y, k: z.k === 'rage' ? 60 : 0 }); if (z.k === 'ebouillante') m.slow = Math.max(m.slow, .7); }
   }
@@ -663,6 +671,7 @@ function settle(g: Game, l: Loot): void {
 }
 function loots(g: Game): void { for (const l of g.loot) { l.t -= DT; if (l.t <= 0 || g.players.filter((p) => p.on).every((p) => l.votes[p.id])) { settle(g, l); l.t = -1; } } g.loot = g.loot.filter((l) => l.t > 0); }
 
-export interface Result { id: string; name: string; t: number; lvl: number; gold: number; kills: number; bosses: number; chests: number; pity: number; fresh: HeroId[]; items: Item[]; team: HeroId[]; best: HeroId | null; cause: string; killer: string; hero: HeroId | null; mal?: MalId; /** Contrats après la partie */ contrats?: EtatContrat[]; /** Héros en tenue épique */ epi?: HeroId[] }
-export const results = (g: Game): Result[] => g.players.map((p) => ({ id: p.id, name: p.name, t: Math.round(g.t), lvl: p.lvl, gold: p.gold, kills: p.kills, bosses: p.bosses, chests: p.chests, pity: p.pity, fresh: p.fresh, items: p.items, team: p.heroes.map((h) => h.id), best: [...p.heroes].sort((a, b) => b.kills - a.kills)[0]?.id ?? null, cause: g.over?.cause ?? '', killer: g.over?.killer ?? 'abandon', hero: g.over?.hero ?? null, ...(g.mal ? { mal: g.mal } : {}), ...(p.ct?.length ? { contrats: p.ct } : {}), ...(p.heroes.some((h) => h.epi) ? { epi: p.heroes.filter((h) => h.epi).map((h) => h.id) } : {}) }));
+export interface Bilan { d: number; s: number; p: number }
+export interface Result { id: string; name: string; t: number; lvl: number; gold: number; kills: number; bosses: number; chests: number; pity: number; fresh: HeroId[]; items: Item[]; team: HeroId[]; best: HeroId | null; cause: string; killer: string; hero: HeroId | null; mal?: MalId; /** Bilan de chaque héros, dans l'ordre de l'équipe : dégâts, soins, attaques parfaites */ bilan?: Bilan[]; /** Contrats après la partie */ contrats?: EtatContrat[]; /** Héros en tenue épique */ epi?: HeroId[] }
+export const results = (g: Game): Result[] => g.players.map((p) => ({ id: p.id, name: p.name, t: Math.round(g.t), lvl: p.lvl, gold: p.gold, kills: p.kills, bosses: p.bosses, chests: p.chests, pity: p.pity, fresh: p.fresh, items: p.items, team: p.heroes.map((h) => h.id), best: [...p.heroes].sort((a, b) => b.kills - a.kills)[0]?.id ?? null, cause: g.over?.cause ?? '', killer: g.over?.killer ?? 'abandon', hero: g.over?.hero ?? null, bilan: p.heroes.map((h) => ({ d: Math.round(h.deg ?? 0), s: Math.round(h.soi ?? 0), p: h.parf ?? 0 })), ...(g.mal ? { mal: g.mal } : {}), ...(p.ct?.length ? { contrats: p.ct } : {}), ...(p.heroes.some((h) => h.epi) ? { epi: p.heroes.filter((h) => h.epi).map((h) => h.id) } : {}) }));
 

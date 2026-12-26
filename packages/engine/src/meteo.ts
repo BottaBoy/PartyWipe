@@ -1,5 +1,5 @@
 // Tempêtes de la montagne : annoncées, puis le vent pousse, ralentit et gèle les équipes. Autour d'un feu de camp, on ne craint rien.
-import { fx, say } from './events';
+import { annonce, fx, say } from './events';
 import { DT, d2, dist, worldOf, type Game } from './game';
 import { surGlace, type Place, type World } from './map';
 import { regionDe } from './regions';
@@ -16,7 +16,7 @@ export const newMeteo = (t: number): Meteo => ({ ph: 0, t, d: t, a: 0, n: 0 });
 export const feux = (w: World): Place[] => w.places.filter((p) => p.k === 'feu' || p.k === 'camp');
 export const abrite = (w: World, p: { x: number; y: number }): boolean => feux(w).some((f) => d2(f, p) < ABRI * ABRI);
 /** Déclenche une tempête tout de suite (essais) */
-export function tempete(g: Game, preavis = PREAVIS): boolean { if (regionDe(g.seed) !== 'montagne' || g.over) return false; const m = (g.meteo ??= newMeteo(0)); Object.assign(m, { ph: 1, t: preavis, d: preavis, a: rand(g) * 6.283 }); say(g, pick(g, ARRIVE), 'evt'); return true; }
+export function tempete(g: Game, preavis = PREAVIS): boolean { if (regionDe(g.seed) !== 'montagne' || g.over) return false; const m = (g.meteo ??= newMeteo(0)); Object.assign(m, { ph: 1, t: preavis, d: preavis, a: rand(g) * 6.283 }); annonce(g, 'tempete', pick(g, ARRIVE)); return true; }
 export function meteo(g: Game): void {
   if (regionDe(g.seed) !== 'montagne') return;
   const m = (g.meteo ??= newMeteo(Math.max(20, 75 - g.t)));

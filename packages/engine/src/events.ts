@@ -13,8 +13,8 @@ export const EVT_NOM: Record<EvtId, string> = { poule: 'Poule aux œufs d’or',
 /** Temps laissé, en secondes */
 const DUREE: Record<EvtId, number> = { poule: 25, cage: 80, oeuf: 75, autel: 80, tombes: 90, procession: 60 };
 const DEBUT: Record<EvtId, string> = {
-  poule: 'Une poule aux œufs d’or ! Chaque coup lui fait perdre de l’or.', cage: 'Un héros est en cage. Bats ses geôliers !', oeuf: 'Un œuf de dragon est tombé du nid. Rapporte-le !',
-  autel: 'Un autel maudit est apparu. Reste à côté pour voir. Ou pas.', tombes: 'Des tombes s’agitent ! Détruis-les.', procession: 'Une procession d’escargots ! Seul le dernier porte un trésor. Ne bouscule pas les autres.',
+  poule: 'Tape dessus : chaque coup fait tomber de l’or. Elle file dans 25 secondes.', cage: 'Bats les geôliers, et le prisonnier se battra avec vous.', oeuf: 'Un œuf est tombé du nid. Rapporte-le avant sa mère.',
+  autel: 'Reste à côté pour invoquer un démon. Ou pas.', tombes: 'Détruis-les toutes : les squelettes sortent de là.', procession: 'Le dernier porte un coffre. Approche-toi pour l’attaquer, ou laisse passer.',
 };
 const RATE: Record<EvtId, string> = {
   poule: 'La poule est partie placer son or ailleurs.', cage: 'Le prisonnier a été transféré. Il fait des signes.', oeuf: 'L’œuf a éclos. Il est rentré tout seul.',
@@ -32,6 +32,8 @@ export interface Dehors { mobs: Mob[]; shots?: Shot[]; zones?: Zone[]; picks?: P
 export const RAYON = 330;
 
 export const say = (g: Game, t: string, s: 'info' | 'boss' | 'bien' | 'evt' = 'info', to?: string) => g.ev.push(to ? { e: 't', t, s, to } : { e: 't', t, s });
+/** Annonce d'une mission secondaire. `k` : de quoi la dessiner */
+export const annonce = (g: Game, k: string, t: string) => g.ev.push({ e: 't', t, s: 'evt', k });
 export const fx = (g: Game, k: string, x: number, y: number, p = -1) => g.ev.push({ e: 'x', k, x: Math.round(x), y: Math.round(y), p });
 export const up = (g: Game) => g.players.filter(alive);
 export const nearest = (g: Game, o: { x: number; y: number }): Party => [...up(g)].sort((a, b) => d2(a, o) - d2(b, o))[0] ?? g.players[0];
@@ -78,16 +80,18 @@ export function lance(g: Game, id?: EvtId): boolean {
     // elle passe devant l'équipe, de côté
     const a = Math.atan2(p.dy, p.dx), side = rand(g) < .5 ? 1 : -1, tour = (b: number) => { const vx = -Math.sin(b) * side, vy = Math.cos(b) * side, mx = p.x + Math.cos(b) * 170, my = p.y + Math.sin(b) * 170; return { a: Math.atan2(vy, vx), x: mx - vx * 560, y: my - vy * 560, x2: mx + vx * 560, y2: my + vy * 560 }; }, ok = (v: number) => v > 60 && v < SIZE - 60;
     let r = tour(a); for (let i = 1; i < 8 && !(ok(r.x) && ok(r.y) && ok(r.x2) && ok(r.y2)); i++) r = tour(a + i * .785);
-    Object.assign(e, { px: r.x, py: r.y, a: r.a }); g.neutres = Array.from({ length: SUITE_N }, (_, i) => { const m = addMob(g, i === SUITE_N - 1 ? 'tresorier' : 'pelerin', r.x, r.y); g.mobs.pop(); m.born = 1; m.n = i; return m; });
+    Object.assign(e, { px: r.x, py: r.y, a: r.a }); g.neutres = Array.from({ length: SUITE_N - 1 }, (_, i) => { const m = addMob(g, 'pelerin', r.x, r.y); g.mobs.pop(); m.born = 1; m.n = i; return m; }); const m = addMob(g, 'tresorier', r.x, r.y); m.born = 1; m.n = SUITE_N - 1; m.fixe = true;
   }
-  say(g, DEBUT[k], 'evt'); return true;
+  annonce(g, k, DEBUT[k]); return true;
 }
 function fin(g: Game, t = '', s: 'info' | 'bien' = 'info'): void {
   const e = g.evt!; e.k = ''; e.t = 0; for (const p of g.players) delete p.lent; if (t) say(g, t, s);
   for (const c of g.choses ?? []) if (c.k !== 'porte' && (c.k !== 'nid' || !t)) fx(g, 'pouf', c.x, c.y);
-  g.choses = (g.choses ?? []).filter((c) => c.k === 'porte'); g.neutres = []; g.mobs = g.mobs.filter((m) => { if (m.k === 'dragonne') { fx(g, 'pouf', m.x, m.y); return false; } if (m.fixe && m.k !== 'gardien') { m.fixe = m.dort = false; } return true; });
+  g.choses = (g.choses ?? []).filter((c) => c.k === 'porte'); g.neutres = []; g.mobs = g.mobs.filter((m) => { if (m.k === 'dragonne' || (m.k === 'tresorier' && m.fixe)) { if (m.k === 'dragonne') fx(g, 'pouf', m.x, m.y); return false; } if (m.fixe && m.k !== 'gardien') { m.fixe = m.dort = false; } return true; });
 }
 const SUITE_N = 9, ECART = 54, LONG = 1120;
+/** À cette distance de l'équipe, le trésorier devient une cible. Plus loin, on le laisse passer. */
+export const COFFRE_VISE = 150;
 const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
   poule(g) { if (!ofKind(g, 'pouledor').length) fin(g, 'La poule a pondu tout son capital.', 'bien'); },
   cage(g) {
@@ -121,23 +125,29 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
     const near = up(g).some((p) => d2(p, { x: e.px, y: e.py }) < 620 * 620);
     for (const m of l) { m.stT -= DT; if (m.stT > 0 || !near) continue; m.stT = Math.max(3.2, 5.2 - min * .15); if (ofKind(g, 'squelette').length > 7 + min + g.players.length * 2) continue; const a = rand(g) * 6.283, q = addMob(g, 'squelette', m.x + Math.cos(a) * 40, m.y + 12 + Math.abs(Math.sin(a)) * 22); q.born = .4; m.swing = .3; m.ax = 0; m.ay = -1; fx(g, 'terre', q.x, q.y); }
   },
+  /** Rien ne touche les pèlerins tant qu'on n'attaque pas celui qui porte le coffre. Dès le premier coup, toute la file se fâche. */
   procession(g, e) {
-    const l = g.neutres ?? [], c = Math.cos(e.a), s = Math.sin(e.a);
-    if (!l.length) { if (!g.mobs.some((m) => m.k === 'tresorier' && m.hp > 0)) fin(g); return; } // elle s'est fâchée : il faut battre le trésorier
-    e.s += 46 * DT;
-    for (const m of l) {
-      const u = e.s - m.n * ECART; m.born = u < 0 || u > LONG ? 1 : 0; const o = Math.sin(u / 95) * 24; m.x = e.px + c * u - s * o; m.y = e.py + s * u + c * o; m.face = c > 0 ? 1 : -1; m.hop += DT; if (m.born) continue;
-      const p = up(g).find((q) => d2(q, m) < (m.k === 'tresorier' ? 54 : 36) ** 2); if (!p || m.st === 'vide') continue;
-      if (m.k === 'tresorier') { m.st = 'vide'; for (const q of l) q.st = 'vide'; fx(g, 'gagne', m.x, m.y); say(g, 'Le trésor est à toi. Les autres n’ont rien vu.', 'bien'); pluie(g, p.x, p.y, 8, 3 + Math.round(g.t / 60), 0); openChest(g); }
-      else { g.neutres = []; for (const q of l) { if (q.born && q.k !== 'tresorier') continue; q.born = .3; q.n = 0; q.st = ''; q.stT = 0; g.mobs.push(q); } fx(g, 'fache', m.x, m.y); say(g, 'Tu as bousculé un pèlerin. Ils sont très déçus.', 'info'); e.t = 30; return; }
+    const l = g.neutres ?? [], c = Math.cos(e.a), s = Math.sin(e.a), tr = g.mobs.find((m) => m.k === 'tresorier' && m.hp > 0);
+    if (!l.length) { if (!tr) fin(g); return; } // le combat a commencé : il faut battre le trésorier
+    if (!tr || tr.hp < tr.max) {
+      g.neutres = []; for (const q of l) { if (q.born) continue; q.born = .3; q.n = 0; q.st = ''; q.stT = 0; g.mobs.push(q); } if (tr) tr.fixe = false; e.t = 30;
+      const o = tr ?? { x: e.px + c * (e.s - (SUITE_N - 1) * ECART), y: e.py + s * (e.s - (SUITE_N - 1) * ECART) }; fx(g, 'fache', o.x, o.y); say(g, 'Tu as touché au coffre. La procession est très déçue.', 'info'); return;
     }
-    if (e.s > LONG + SUITE_N * ECART) fin(g, l[0].st === 'vide' ? '' : RATE.procession);
+    e.s += 46 * DT;
+    for (const m of [...l, tr]) {
+      const u = e.s - m.n * ECART, o = Math.sin(u / 95) * 24, la = u >= 0 && u <= LONG; m.x = e.px + c * u - s * o; m.y = e.py + s * u + c * o; m.face = c > 0 ? 1 : -1; m.hop += DT;
+      // `born` met à l'abri de tout : le trésorier n'en sort que quand une équipe vient le voir de près
+      m.born = !la ? 1 : m.k === 'tresorier' && !up(g).some((p) => d2(p, m) < COFFRE_VISE * COFFRE_VISE) ? .5 : 0; m.swing = 0;
+    }
+    if (e.s > LONG + SUITE_N * ECART) fin(g, RATE.procession);
   },
 };
 
 // ---------- comportements à part
 export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | void>> = {
   cocon: (g, m) => cocon(g, m),
+  /** En procession, il marche au pas et ne se bat pas */
+  tresorier: (g, m) => !!m.fixe,
   /** Le gardien ne s'éloigne pas de sa porte : il y retourne, et se repose */
   gardien(g, m, w) {
     const c = find(g, 'porte'); if (!c || m.st) return false; const p = up(g).some((q) => d2(q, c) < 430 * 430); if (p) return false;
@@ -192,11 +202,12 @@ export function areneStep(g: Game): void {
   const L = g.lieu as Arene; L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT;
   if (L.ph === 0 && L.t > 1.8) {
     const r = rand(g), k = L.demon || (r < .2 ? 'feufollet' : r < .8 ? 'demonmoyen' : 'belze'); L.demon = k; const p = nearest(g, L), a = Math.atan2(L.y - p.y, L.x - p.x), m = addMob(g, k, L.x + Math.cos(a) * 60, L.y + Math.sin(a) * 60 + 10); L.mob = m.id; L.ph = 1; if (k !== 'feufollet') disent(g, 'boss'); fx(g, 'demon', m.x, m.y);
-    say(g, k === 'feufollet' ? 'Un mini feu follet ! L’autel s’excuse.' : k === 'demonmoyen' ? 'Un démon moyen. Il a eu 12 sur 20.' : 'Belzé Ki Buth, roi des démons, daigne se déplacer.', 'boss');
+    say(g, k === 'feufollet' ? 'Un mini feu follet ! L’autel s’excuse.' : k === 'demonmoyen' ? 'Un démon moyen. Il a eu 12 sur 20.' : k === 'belze' ? 'Belzé Ki Buth, roi des démons, daigne se déplacer.' : `${MOBS[k].nom} entre dans l’arène !`, 'boss');
   } else if (L.ph === 1 && !g.mobs.some((m) => m.id === L.mob && m.hp > 0)) {
     const min = age(g) / 60; L.ph = 2; L.t = 0; for (const m of g.mobs) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0);
     if (L.demon === 'feufollet') { pluie(g, L.x, L.y, 8, 3 + Math.round(min * .8), 0); say(g, 'C’était donc ça, le démon.', 'bien'); }
     else if (L.demon === 'demonmoyen') { pluie(g, L.x, L.y, 8, 3 + Math.round(min), 4 + Math.round(min)); say(g, 'Le démon moyen repasse au rattrapage.', 'bien'); openChest(g); }
+    else if (L.demon !== 'belze') { if (L.demon && MOBS[L.demon].grand) say(g, `${MOBS[L.demon].nom} est vaincu !`, 'bien'); } // boss d'essai : pas le butin de Belzé
     else { for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); } pluie(g, L.x, L.y, 18, 4 + Math.round(min * 1.2), 5 + Math.round(min)); say(g, 'Belzé Ki Buth a été buté. Deux niveaux de plus !', 'bien'); offre(g, () => ({ ...rollItem(g, 0), r: rand(g) < .4 ? 2 : 1 })); for (const p of g.players) givesLevels(g, p, 2); }
   } else if (L.ph === 2 && L.t > 2.2) {
     // le public se disperse avant de se souvenir qu'il est fâché

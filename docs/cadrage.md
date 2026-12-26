@@ -162,6 +162,19 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Robot, équipe débutante à 2 héros : 4:14 en montagne, 4:27 en plaine (24 parties). 4 héros entraînés : 10:24 contre 11:48 (6 parties).
 - Code : `regions.ts`, `meteo.ts` (moteur), `art/montagne.ts` (dessins), essai `PARTIE=montagne npm run essai`.
 
+## Livré : V1.9.0 (26/12/2026), plus lisible, et le gobelin marchand
+- **Étiquettes du bord de l'écran refaites** : encre sur papier, 17 à 19 px, avec le dessin de la cible. Plus aucun texte blanc sur fond violet en jeu (étiquettes, bandeaux, cartes, retour d'un héros, malédiction). Posées au pixel près, elles ne tremblent plus, ne se recouvrent jamais et évitent les héros. Le titre d'un donjon ne se lit plus qu'au-dessus de sa porte : il restait accroché au bord de l'écran.
+- **Grandes annonces** : mission secondaire, donjon, tempête et malédiction tombent dans un cadre enluminé avec leur dessin et leur consigne, puis se rangent sous le chrono, avec le temps restant.
+- **Malédiction au choix** : la case « Bonjour. Souhaitez-vous être maudit ? Merci. » sous « Où partir ? ». Décochée au départ, cochée par l'hôte, gardée pour la fois suivante. La tisane froide rapporte +100 % d'or et un objet, comme les autres.
+- **Sac en piles** : un objet identique de même rareté = une pile (×N). Vente en gros avec − et +, « Choisir tous les communs », et un gobelin ravi. Un objet rare ou épique demande une confirmation. Mêmes piles dans les échanges.
+- **Entraînement** : bonus actuel et gain du niveau suivant.
+- **Fin de partie** : dégâts, soins et attaques parfaites par héros, total de l'équipe, comparaison des équipes, malédiction rappelée avec son effet. Les soins comptent ceux donnés par les héros, pas la dinde ni les sources.
+- **Moins d'objets en fin de partie** : un à 3 minutes, un deuxième à 12, un troisième à 20 (avant : un toutes les 4 minutes, plus un pour deux boss). Les coffres, boss, missions et donjons ne changent pas.
+- **Dernier héros debout** : il passe au centre et le joueur le dirige directement, même un héros de mêlée. Il ne se replie plus tout seul.
+- **Procession d'escargots** : seul le dernier, avec le coffre, peut être attaqué, et seulement à moins de 12 m environ. Les autres sont intouchables jusqu'au premier coup. Laissée tranquille, elle s'en va.
+- **Démon du démoniste** : 40 % de vie en moins. **Boss d'essai** : l'arène annonce le bon boss, plus Belzé à la place du mammouth.
+- Code : `art/signes.ts` (dessins des missions, gobelin), `ui/sac.ts` (piles), essai des menus `ECRAN=pc|tel npx tsx tools/taverne.mts`, mesure du butin `tools/butin.mts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

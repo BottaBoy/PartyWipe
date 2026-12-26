@@ -51,7 +51,9 @@ jobs:
           - { nom: rejouer 2, outil: rejouer, morceau: "2" }
           - { nom: héros, outil: duo-heros, morceau: "" }
           - { nom: contrats, outil: contrats, morceau: "" }
-    env: { MORCEAU: "${{ matrix.essai.morceau }}" }
+          - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
+          - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }
+    env: { MORCEAU: "${{ matrix.essai.morceau }}", ECRAN: "${{ matrix.essai.ecran }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

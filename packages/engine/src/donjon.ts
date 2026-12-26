@@ -3,7 +3,7 @@ import { coupsA } from './courbe';
 import { compte } from './contrats';
 import { disent } from './repliques';
 import { ITEMS, MOBS, type MobId } from './data';
-import { coin, move, offre, pluie, say, fx, up, nearest, chose, find } from './events';
+import { annonce, coin, move, offre, pluie, say, fx, up, nearest, chose, find } from './events';
 import { DT, addMob, alive, d2, dist, drop, givesLevels, hurtHero, hurtMob, tue, type Game, type Item, type Mob, type Pick } from './game';
 import type { Rect, Rock, World } from './map';
 import { regionDe } from './regions';
@@ -91,12 +91,12 @@ export function portes(g: Game): void {
   if (c.pr >= 1) entre(g, e.d as DonjonId); else if (e.t <= 0 && c.pr <= 0) { say(g, 'La porte du donjon s’est refermée.'); fx(g, 'pouf', c.x, c.y); ferme(g); }
 }
 function ferme(g: Game): void { const e = g.porte!; g.choses = (g.choses ?? []).filter((c) => c.id !== e.id); Object.assign(e, { id: 0, t: 0, garde: 0, pres: 0, next: between(g, 165, 200) }); }
-function deverrouille(g: Game, e: Porte, c: Chose): void { c.st = 1; e.t = OUVERTE; fx(g, 'porte', c.x, c.y); say(g, `${DONJONS[e.d as DonjonId].nom} est ouvert${e.d === 'biblio' || e.d === 'mine' ? 'e' : ''} pendant ${OUVERTE} secondes. Il faut être tous là.`, 'evt'); }
+function deverrouille(g: Game, e: Porte, c: Chose): void { c.st = 1; e.t = OUVERTE; fx(g, 'porte', c.x, c.y); annonce(g, `porte:${e.d}`, `Ouvert${e.d === 'biblio' || e.d === 'mine' ? 'e' : ''} pendant ${OUVERTE} secondes. ${g.players.length > 1 ? 'Il faut être tous devant la porte.' : 'Reste devant la porte pour entrer.'}`); }
 /** Fait apparaître une porte, gardée une fois sur deux */
 export function ouvre(g: Game, d?: DonjonId, garde?: boolean): boolean {
   if (g.lieu || g.over) return false; const e = (g.porte ??= newPorte(0)), act = up(g); if (!act.length) return false; if (e.id) { for (const m of g.mobs) if (m.id === e.garde) m.hp = 0; ferme(g); }
   e.d = d ?? tireDonjon(g, e.last); e.last = e.d; const c = coin(g, pick(g, act), 430, 560, 110, 260), o = chose(g, 'porte', c.x, c.y, { d: e.d }); e.id = o.id; e.garde = 0; e.t = 110;
-  if (garde ?? rand(g) < .5) { const team = g.players.reduce((a, p) => a + p.heroes.length, 0), m = addMob(g, 'gardien', c.x, c.y + 62); m.fixe = true; m.hp = m.max = m.max * (.55 + .16 * team); e.garde = m.id; say(g, 'Une porte de donjon, et quelqu’un devant. Quelqu’un de violet.', 'evt'); } else deverrouille(g, e, o);
+  if (garde ?? rand(g) < .5) { const team = g.players.reduce((a, p) => a + p.heroes.length, 0), m = addMob(g, 'gardien', c.x, c.y + 62); m.fixe = true; m.hp = m.max = m.max * (.55 + .16 * team); e.garde = m.id; annonce(g, `garde:${e.d}`, 'Il y a quelqu’un devant. Quelqu’un de violet. Bats-le pour ouvrir.'); } else deverrouille(g, e, o);
   return true;
 }
 

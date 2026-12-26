@@ -13,4 +13,4 @@ export * from './regions';
 export * from './meteo';
 export * from './snap';
 export * from './rng';
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';

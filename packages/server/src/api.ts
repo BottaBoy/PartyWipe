@@ -33,6 +33,11 @@ export function apiRoutes(app: FastifyInstance): void {
   const mine = (id: number, i: unknown) => { const k = Id.safeParse(i); return k.success ? store.items(id).find((x) => x.id === k.data) : undefined; };
   on('POST', '/api/item/:i/equip', (id, q, r) => { const it = mine(id, P(q).i), h = B(q).hero === null ? null : Hero.safeParse(B(q).hero).data; if (!it || h === undefined) return no(r, 'Objet introuvable.'); if (h) { if (!store.heroes(id).some((x) => x.hero === h)) return no(r, 'Ce héros n’est pas encore dans ta taverne.'); if (store.items(id).filter((x) => x.hero === h && x.id !== it.id).length >= ITEM_SLOTS) return no(r, `${HEROES[h].nom} porte déjà ${ITEM_SLOTS} objets.`); } db.prepare('UPDATE items SET hero=? WHERE id=?').run(h, it.id); return out(id); });
   on('POST', '/api/item/:i/sell', (id, q, r) => { const it = mine(id, P(q).i); if (!it) return no(r, 'Objet introuvable.'); if (it.hero) return no(r, 'Retire d’abord cet objet.'); db.transaction(() => { db.prepare('DELETE FROM items WHERE id=?').run(it.id); store.earn(id, RARITY[it.r as 0].vente); })(); return out(id); });
+  /** Vente en gros : tout part, ou rien */
+  on('POST', '/api/items/sell', (id, q, r) => {
+    const l = z.array(Id).min(1).max(500).safeParse(B(q).ids); if (!l.success) return no(r, 'Rien à vendre.'); const ids = new Set(l.data), its = store.items(id).filter((x) => ids.has(x.id)); if (its.length !== ids.size) return no(r, 'Un de ces objets n’est plus à toi.'); if (its.some((x) => x.hero)) return no(r, 'Retire d’abord les objets portés.');
+    const or = its.reduce((a, x) => a + RARITY[x.r as 0].vente, 0); db.transaction(() => { const d = db.prepare('DELETE FROM items WHERE id=? AND user=?'); for (const x of its) d.run(x.id, id); store.earn(id, or); })(); return { ...out(id), or, n: its.length };
+  });
 
   // ---------- fin d'une partie solo : calculée sur l'appareil, bornée ici
   on('POST', '/api/run', (id, q, r) => {

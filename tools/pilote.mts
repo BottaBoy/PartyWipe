@@ -7,7 +7,7 @@ export const but = (g: Game, pi: number): { x: number; y: number } | null => {
   const f = (k: string) => g.choses?.find((c) => c.k === k), e = g.evt; if (g.lieu || process.env.SANS) return null; const porte = f('porte'); if (porte && !process.env.SANSD) return porte.st ? porte : { x: porte.x, y: porte.y + 120 }; if (!e?.k) return null; // SANS=1 : il ignore les événements
   if (e.k === 'oeuf') return e.par === pi ? f('nid') ?? null : e.par < 0 ? f('oeuf') ?? null : null;
   if (e.k === 'cage') return f('cage') ?? null; if (e.k === 'autel') return f('autelm') ?? null; if (e.k === 'tombes') return { x: e.px, y: e.py };
-  if (e.k === 'procession') { const m = g.neutres?.find((q) => q.k === 'tresorier' && q.st !== 'vide'); return m ? { x: m.x - Math.cos(e.a) * 40, y: m.y - Math.sin(e.a) * 40 } : null; }
+  if (e.k === 'procession') { const m = g.mobs.find((q) => q.k === 'tresorier' && q.fixe); return m ? { x: m.x - Math.cos(e.a) * 40, y: m.y - Math.sin(e.a) * 40 } : null; }
   return null;
 };
 export const pilote = (g: Game, id: string, skill: number, bain = false) => {

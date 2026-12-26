@@ -106,7 +106,8 @@ describe('placement', () => {
   });
   it('la berserk frappe un monstre lent sans se faire toucher', () => { const g = calme(1, ['berserk', 'mage']), h = g.players[0].heroes[0]; g.players[0].heroes[1].atk = 1e9; run(g, 1); h.sk = []; const m = pose(g, 'escargot', 160); let bas = h.hp; run(g, 12, () => { bas = Math.min(bas, h.hp); }); expect(m.hp).toBeLessThan(1e6 - 100); expect(bas).toBeGreaterThan(h.max * .85); });
   it('un bagarreur trop blessé se replie, souffle, puis revient', () => {
-    const g = calme(1, ['berserk', 'mage']), h = g.players[0].heroes[0]; run(g, 1); pose(g, 'escargot', 240); h.hp = h.max * .2; step(g); expect(h.repli).toBe(true); run(g, 14); expect(h.repli).toBe(false); expect(h.hp).toBeGreaterThan(h.max * .5);
+    const g = calme(1, ['berserk', 'mage']), [h, mage] = g.players[0].heroes; run(g, 1); mage.hp = mage.max = 1e6; pose(g, 'escargot', 240); // le mage tient bon : seule debout, la berserk ne se replierait plus
+    h.hp = h.max * .2; step(g); expect(h.repli).toBe(true); run(g, 14); expect(h.repli).toBe(false); expect(h.hp).toBeGreaterThan(h.max * .5);
     const seul = calme(1, ['berserk']); seul.players[0].heroes[0].hp = 10; step(seul); expect(seul.players[0].heroes[0].repli).toBe(false);
   });
 });

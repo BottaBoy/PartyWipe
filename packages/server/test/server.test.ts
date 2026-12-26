@@ -77,15 +77,24 @@ describe('contrats du tavernier', () => {
     db = openDb(d); const s = new Store(db); expect(s.profile(1)).toMatchObject({ gold: 42, heroes: { mage: { pv: 4, epi: false } } }); expect(s.contrats(1)).toHaveLength(3); db.close(); fs.rmSync(d, { recursive: true, force: true });
   });
 });
+describe('vente en gros', () => {
+  it('tout part d’un coup, au bon prix, jamais un objet porté ni celui d’un autre', async () => {
+    const a = await new Bot('Basile').signup(), b = await new Bot('Clotilde').signup(); const g = (u: number, r: 0 | 1 | 2) => app.store.give(u, { tpl: 'dent', r }); const l = [g(a.id, 0), g(a.id, 0), g(a.id, 1), g(a.id, 2)], x = g(b.id, 2), p = g(a.id, 0); await a.call('POST', `/api/item/${p}/equip`, { hero: 'mage' });
+    expect((await a.call('POST', '/api/items/sell', { ids: [...l, p] })).code).toBe(400); expect((await a.call('POST', '/api/items/sell', { ids: [l[0], x] })).code).toBe(400); expect((await a.call('POST', '/api/items/sell', { ids: [] })).code).toBe(400); expect((await a.call('GET', '/api/me')).me.items).toHaveLength(5);
+    const r = await a.call('POST', '/api/items/sell', { ids: [...l, l[0]] }); expect(r).toMatchObject({ or: 30 + 30 + 90 + 260, n: 4 }); expect(r.me.gold).toBe(410); expect(r.me.items).toHaveLength(1); expect((await a.call('POST', '/api/items/sell', { ids: l })).code).toBe(400);
+  });
+});
 describe('salon et parties', () => {
   it('solo : la partie se joue sur l’appareil, le résultat ne compte qu’une fois et reste borné', async () => {
     const a = await new Bot('Edgar').signup(); await a.open(); await a.wait('salon'); a.send({ t: 'start' }); const s = await a.wait('solo'); expect(s.setup.heroes).toHaveLength(2);
     const res = { t: 5000, lvl: 9, gold: 999999, kills: 10, bosses: 0, chests: 1, pity: 0, fresh: ['berserk'], items: [{ tpl: 'dent', r: 2 }], team: ['mage'], best: 'mage', cause: 'un escargot. Un seul.', killer: 'escargot', hero: 'mage' };
     const r = await a.call('POST', '/api/run', { run: s.run, r: res }); expect(r.me.gold).toBeLessThan(600); expect(r.me.heroes.berserk).toBeTruthy(); expect(r.me.items).toHaveLength(1); const d = await a.call('POST', '/api/run', { run: s.run, r: res }); expect(d.dup).toBe(true); expect(d.me.gold).toBe(r.me.gold); a.ws.close();
   });
-  it('malédiction : jamais pour une toute première partie en solo, au hasard ensuite', async () => {
-    const a = await new Bot('Mauricette').signup(); await a.open(); await a.wait('salon'); a.send({ t: 'start', mal: 'nuit' }); const s = await a.wait('solo'); expect(s.mal).toBeNull(); // le choix est réservé à l'administrateur
-    await a.call('POST', '/api/run', { run: s.run, r: { t: 20, lvl: 1, gold: 5, kills: 1, bosses: 0, chests: 0, pity: 0, fresh: [], items: [], team: ['mage'], best: 'mage', cause: 'x', killer: 'escargot', hero: 'mage' } }); a.send({ t: 'start' }); const n = await a.wait('solo'); expect(['nuit', 'haricots', 'horaires', 'famille', 'tisane']).toContain(n.mal); a.ws.close();
+  it('malédiction : seulement si l’hôte coche la case, et son choix est gardé', async () => {
+    const a = await new Bot('Mauricette').signup(); await a.open(); const r0 = (await a.wait('salon')).room; expect(r0.maudit).toBe(false); a.send({ t: 'start', mal: 'nuit' }); const s = await a.wait('solo'); expect(s.mal).toBeNull();
+    await a.call('POST', '/api/run', { run: s.run, r: { t: 20, lvl: 1, gold: 5, kills: 1, bosses: 0, chests: 0, pity: 0, fresh: [], items: [], team: ['mage'], best: 'mage', cause: 'x', killer: 'escargot', hero: 'mage' } }); a.send({ t: 'maudit', v: true }); await a.wait('salon', (m) => m.room.maudit); a.send({ t: 'start' }); const n = await a.wait('solo'); expect(['nuit', 'haricots', 'horaires', 'famille', 'tisane']).toContain(n.mal);
+    const b = await new Bot('Anatole').signup(); await b.open(); await b.wait('salon'); b.send({ t: 'join', code: r0.code }); await b.wait('salon', (m) => m.room.seats.length === 2 && m.room.maudit); b.send({ t: 'maudit', v: false }); b.send({ t: 'chat', m: 'fini' }); expect((await a.wait('salon', (m) => m.room.chat.length === 1)).room.maudit).toBe(true); // un invité ne décide pas
+    a.send({ t: 'maudit', v: false }); await b.wait('salon', (m) => !m.room.maudit); expect((await a.call('GET', '/api/me')).me.settings.maudit).toBe(false); a.ws.close(); b.ws.close();
   });
   it('région : choisie par l’hôte seulement, gardée pour la fois suivante, et la graine suit', async () => {
     const a = await new Bot('Odilon').signup(), b = await new Bot('Pulcherie').signup(); await a.open(); const r0 = (await a.wait('salon')).room; expect(r0.region).toBe('plaine'); await b.open(); await b.wait('salon'); b.send({ t: 'join', code: r0.code }); await a.wait('salon', (m) => m.room.seats.length === 2);

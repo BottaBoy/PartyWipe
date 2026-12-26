@@ -1,4 +1,4 @@
-// Malédictions : une règle de travers tirée au hasard au début de la partie, payée par une meilleure récompense.
+// Malédictions : une règle de travers tirée au hasard au début de la partie, si l'hôte l'a demandée, et payée par une meilleure récompense.
 export type MalId = 'nuit' | 'haricots' | 'horaires' | 'famille' | 'tisane';
 export interface Malediction { id: MalId; nom: string; effet: string; blague: string; /** Or en plus, en proportion */ or: number; /** Objets de plus en fin de partie */ objets: number }
 export const MALEDICTIONS: Record<MalId, Malediction> = {
@@ -6,7 +6,7 @@ export const MALEDICTIONS: Record<MalId, Malediction> = {
   haricots: { id: 'haricots', nom: 'Haricots magiques', effet: 'Des monstres explosent juste après leur mort.', blague: 'C’était jour de haricots à la cantine du château.', or: .5, objets: 1 },
   horaires: { id: 'horaires', nom: 'Boss en avance', effet: 'Un boss sort toutes les 2 minutes 20.', blague: 'Le château a changé ses horaires. Personne n’a été prévenu.', or: .5, objets: 1 },
   famille: { id: 'famille', nom: 'Grande famille', effet: 'Un tiers de monstres en plus.', blague: 'Ils sont venus avec les cousins. Et les cousins des cousins.', or: .4, objets: 1 },
-  tisane: { id: 'tisane', nom: 'Tisane froide', effet: 'Tous les soins sont divisés par deux.', blague: 'Frère Tisane n’a plus de petit bois.', or: .8, objets: 2 },
+  tisane: { id: 'tisane', nom: 'Tisane froide', effet: 'Tous les soins sont divisés par deux.', blague: 'Frère Tisane n’a plus de petit bois.', or: 1, objets: 1 },
 };
 export const MAL_IDS = Object.keys(MALEDICTIONS) as MalId[];
 /** Il faut tenir ce temps pour toucher les objets de plus, en secondes */

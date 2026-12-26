@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, EVTS, MOBS, RAYON, age, arene, lance, newGame, setInput, snapshot, step, type EvtId, type Game, type HeroId, type PlayerSetup } from '../src/index';
+import { BASE_HEROES, EVTS, MOBS, RAYON, age, arene, hurtMob, lance, newGame, setInput, snapshot, step, type EvtId, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index';
 const setup = (id: string, heroes: HeroId[] = ['chevalier', 'archere']): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const solide = (g: Game) => { for (const p of g.players) for (const h of p.heroes) { h.hp = h.max; h.dead = 0; } };
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s * 30 && !g.over; i++) { f?.(); step(g); } };
@@ -52,9 +52,19 @@ describe('événements', () => {
     const g = seul(14, 'tombes'), e = g.evt!, p = g.players[0]; p.x = e.px - 300; p.y = e.py; run(g, 9, () => { solide(g); for (const m of g.mobs) if (m.k === 'tombeau') m.hp = m.max; }); expect(g.mobs.filter((m) => m.k === 'squelette').length).toBeGreaterThan(2);
     for (const m of g.mobs) m.hp = 0; const or = p.gold; run(g, 3, () => { solide(g); g.mobs = []; }); expect(g.evt!.k).toBe(''); expect(p.gold).toBeGreaterThan(or + 10);
   });
-  it('procession : paisible, le dernier donne un trésor, bousculer un pèlerin les fâche tous', () => {
-    const g = seul(16, 'procession'), p = g.players[0], loin = () => { solide(g); g.mobs = []; const e = g.evt!; p.x = e.px + 300 * Math.sin(e.a) - 60; p.y = e.py - 300 * Math.cos(e.a); }; run(g, 12, loin); expect(g.neutres).toHaveLength(9); const t = g.neutres![8]; run(g, 5, loin); expect(t.born).toBe(0); const c = p.chests; p.x = t.x - Math.cos(g.evt!.a) * 40; p.y = t.y - Math.sin(g.evt!.a) * 40; run(g, .05); expect(p.chests).toBe(c + 1); expect(g.neutres!.length).toBe(9);
-    const h = seul(16, 'procession'), q = h.players[0]; run(h, 12, () => { solide(h); }); const m = h.neutres?.find((x) => !x.born); if (m) { q.x = m.x; q.y = m.y; run(h, .1); } expect(h.neutres).toHaveLength(0); expect(h.mobs.some((x) => x.k === 'tresorier')).toBe(true); run(h, 2, () => solide(h)); expect(h.evt!.k).toBe('procession');
+  it('procession : les pèlerins sont hors d’atteinte, et rien ne se fâche tant qu’on ne touche pas au coffre', () => {
+    const g = seul(16, 'procession'), p = g.players[0], e = g.evt!, tr = () => g.mobs.find((m) => m.k === 'tresorier')!, va = (m: { x: number; y: number }, d: number) => { const dx = m.x - Math.sin(e.a) * d - p.x, dy = m.y + Math.cos(e.a) * d - p.y; p.x += dx; p.y += dy; for (const h of p.heroes) { h.x += dx; h.y += dy; } };
+    run(g, 12, () => { solide(g); va({ x: e.px, y: e.py }, 420); }); expect(g.neutres).toHaveLength(8); expect(g.neutres!.every((m) => m.k === 'pelerin')).toBe(true);
+    // on marche dans la file, on tape partout : rien
+    const m = g.neutres!.find((x) => !x.born)!; run(g, 1.5, () => { solide(g); va(m, 0); const l = p.heroes[0].sk[0]; l.cd = 0; l.ring = 1.4; }); expect(g.neutres).toHaveLength(8); expect(g.neutres!.every((x) => x.hp === x.max)).toBe(true); expect(e.k).toBe('procession');
+    // le trésorier n'est une cible que de près
+    run(g, 6, () => { solide(g); va({ x: e.px, y: e.py }, 420); }); expect(tr().born).toBeGreaterThan(0); expect(tr().hp).toBe(tr().max); const coffres = p.chests; let n = 0; while (g.neutres!.length && n++ < 300) { solide(g); va(tr(), 60); step(g); }
+    expect(g.neutres).toHaveLength(0); expect(tr().hp).toBeLessThan(tr().max); const f = g.mobs.filter((x) => x.k === 'pelerin'); expect(f.length).toBeGreaterThan(2); run(g, .6, () => solide(g)); expect(f.every((x) => x.born <= 0)).toBe(true); expect(hurtMob(g, f[0], 5, 0)).toBeGreaterThan(0);
+    tr().hp = 0.01; hurtMob(g, tr(), 99, 0); run(g, .2, () => solide(g)); expect(p.chests).toBe(coffres + 1); expect(e.k).toBe('');
+  });
+  it('procession : laissée tranquille, elle s’en va sans laisser personne', () => { const g = seul(16, 'procession'), p = g.players[0], e = g.evt!; run(g, 40, () => { solide(g); p.x = e.px - Math.sin(e.a) * 400; p.y = e.py + Math.cos(e.a) * 400; for (const h of p.heroes) { h.x = p.x; h.y = p.y; } }); expect(e.k).toBe(''); expect(g.mobs.some((m) => ['tresorier', 'pelerin'].includes(m.k))).toBe(false); });
+  it('un boss d’essai dans l’arène a son propre texte, et pas la récompense de Belzé', () => {
+    for (const k of ['mammouth', 'golem', 'enrhume'] as MobId[]) { const g = newGame(5, [setup('a')]), p = g.players[0], t: string[] = []; arene(g, { x: 2100, y: 1500 }, k); run(g, 2.2, () => { solide(g); for (const e of g.ev) if (e.e === 't') t.push(e.t); g.ev.length = 0; }); expect(t.join()).toContain(MOBS[k].nom); expect(t.join()).not.toMatch(/Belz/); const l = p.lvl; for (const m of g.mobs) m.hp = 0; run(g, .1, () => { for (const e of g.ev) if (e.e === 't') t.push(e.t); g.ev.length = 0; }); expect(t.join()).not.toMatch(/Belz/); expect(p.lvl).toBe(l); }
   });
   it('une partie enregistrée en plein événement ou dans l’arène reprend à l’identique', () => {
     for (const k of [...EVTS, 'arene'] as const) { const g = newGame(31, [setup('a', ['chevalier', 'mage', 'archere'])]); run(g, 20); if (k === 'arene') arene(g, { x: 2100, y: 1700 }, 'belze'); else lance(g, k); run(g, 6, () => solide(g)); const h: Game = JSON.parse(JSON.stringify(g)); run(g, 12); run(h, 12); expect(JSON.stringify(h)).toBe(JSON.stringify(g)); }

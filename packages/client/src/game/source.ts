@@ -20,7 +20,7 @@ export class Local implements Source {
   }
   save(): void { if (this.done) return; this.saved = this.g.t; try { localStorage.setItem(this.key, JSON.stringify({ run: this.run, g: this.g, at: Date.now() })); } catch { /* mémoire pleine : la partie continue */ } }
   private finish(): void { if (this.done) return; this.done = true; try { localStorage.removeItem(this.key); } catch { /* rien */ } this.onOver(results(this.g)); }
-  private refresh(): void { const ev = this.g.ev; this.g.ev = []; this.b = snapshot(this.g, this.me, ev); }
+  private refresh(): void { const ev = this.g.ev; this.g.ev = []; this.b = snapshot(this.g, this.me, ev); if (ev.length) this.onEvents(this.b.ev, this.b); }
   input(x: number, y: number): void { setInput(this.g, this.me, x, y); }
   tap(h: number, s: number, q: number): void { if (!this.paused) tap(this.g, this.me, h, s, q); }
   choose(i: number): void { choose(this.g, this.me, i); this.refresh(); }

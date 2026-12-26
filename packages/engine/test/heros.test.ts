@@ -22,7 +22,7 @@ describe('bonus adaptés aux classes', () => {
     expect([a.n, b.n, c.n]).toEqual([2, 3, 4]); expect(b.hp).toBeGreaterThan(a.hp); expect(c.d).toBeGreaterThan(b.d); expect(d.hp / a.hp).toBeCloseTo(1.44, 1); expect(d.d / a.d).toBeCloseTo(1.44, 1);
   });
   it('flèches élastiques : elles touchent plusieurs ennemis', () => {
-    const f = (l: number) => { const { g, h, m } = scene(['archere'], [['gobelin', 120, 0], ['gobelin', 150, 90], ['gobelin', 110, -100]]); if (l) h.pa.rebond = l; h.m.crit = -1; run(g, .8); return m.filter((q) => q.hp < q.max).length; }; expect(f(0)).toBe(1); expect(f(2)).toBe(3);
+    const f = (l: number) => { const { g, h, m } = scene(['archere'], [['gobelin', 120, 0], ['gobelin', 150, 90], ['gobelin', 110, -100]]); if (l) h.pa.rebond = l; h.m.crit = -1; run(g, 1.1); return m.filter((q) => q.hp < q.max).length; }; expect(f(0)).toBe(1); expect(f(2)).toBe(3);
   });
   it('grimoire : l’attaque revient plus tôt', () => { const { g, p, h } = scene(['mage'], [['gobelin', 60, 0]]); h.sk = [{ id: 'gel', lvl: 1, cd: 0, max: 13, ring: 1 }]; h.pa.grimoire = 3; refresh(p); cast(g, 0, 0, h.sk[0], false); expect(h.sk[0].cd).toBeCloseTo(SKILLS.gel.cd * .79, 1); });
 });
