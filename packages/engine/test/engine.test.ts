@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, HERO_IDS, SKILLS, HEROES, PASSIVES, RESPAWN, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, worldOf, SWEET, addMob, vote, abandon, xpNeed, MOBS, SEMIS, openChest, orbPos, type MobId, type Game, type PlayerSetup, type HeroId } from '../src';
+import { BASE_HEROES, HERO_IDS, SKILLS, HEROES, PASSIVES, RESPAWN, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, worldOf, SWEET, addMob, vote, abandon, xpNeed, MOBS, REGIONS, openChest, orbPos, type MobId, type Game, type PlayerSetup, type HeroId } from '../src';
 
 const setup = (id: string, heroes: HeroId[] = ['chevalier', 'archere']): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s * 30 && !g.over; i++) { f?.(); step(g); } };
@@ -88,7 +88,7 @@ describe('danger', () => {
   it('assommer un bélier annule sa charge, et la zone rouge disparaît', () => { const g = calme(); run(g, .5); const m = pose(g, 'belier', 150); step(g); expect(m.st).toBe('arme'); m.stun = .4; step(g); expect(m.st).toBe(''); expect(g.zones.some((z) => z.mob === m.id)).toBe(false); });
   it('la poule est rapide et fragile, les costauds sont rares et arrivent un par un', () => {
     expect(MOBS.poule.vitesse).toBeGreaterThan(150); expect(MOBS.poule.pv).toBeLessThan(15);
-    const g = newGame(4, [setup('a')]), p = g.players[0], ids = new Set<number>(); let max = 0; run(g, 230, () => { for (const h of p.heroes) h.hp = h.max; if (p.cards) choose(g, 'a', 0); const l = g.mobs.filter((m) => SEMIS.includes(m.k)); l.forEach((m) => ids.add(m.id)); max = Math.max(max, l.length); });
+    const g = newGame(4, [setup('a')]), p = g.players[0], ids = new Set<number>(); let max = 0; run(g, 230, () => { for (const h of p.heroes) h.hp = h.max; if (p.cards) choose(g, 'a', 0); const l = g.mobs.filter((m) => REGIONS.plaine.semis.includes(m.k)); l.forEach((m) => ids.add(m.id)); max = Math.max(max, l.length); });
     expect(ids.size).toBeGreaterThan(0); expect(ids.size).toBeLessThan(6); expect(max).toBe(1);
   });
   it('à plusieurs, un boss s’en prend tour à tour à toutes les équipes', () => {

@@ -6,19 +6,26 @@ import { ITEMS, MOBS, type MobId } from './data';
 import { coin, move, offre, pluie, say, fx, up, nearest, chose, find } from './events';
 import { DT, addMob, alive, d2, dist, drop, givesLevels, hurtHero, hurtMob, tue, type Game, type Item, type Mob, type Pick } from './game';
 import type { Rect, Rock, World } from './map';
+import { regionDe } from './regions';
 import { between, pick, rand, type Seeded } from './rng';
 import type { Chose, Dehors, Lieu } from './events';
 
-export type DonjonId = 'biblio' | 'volcan' | 'arachnides';
-export type PiegeKind = 'etagere' | 'encre' | 'jet' | 'boule' | 'toile' | 'trappe';
+export type DonjonId = 'biblio' | 'volcan' | 'arachnides' | 'mine';
+export type PiegeKind = 'etagere' | 'encre' | 'jet' | 'boule' | 'toile' | 'trappe' | 'eboulis' | 'wagon' | 'grisou';
 interface Def { nom: string; boss: MobId; mobs: [MobId, number, number][]; piege: PiegeKind; couloir: PiegeKind; flaque: PiegeKind | null; entree: string; reveil: string; fin: string }
 /** mobs : sorte, poids au tirage, nombre par tirage */
 export const DONJONS: Record<DonjonId, Def> = {
   biblio: { nom: 'La bibliothèque interdite', boss: 'moine', mobs: [['livre', 6, 2], ['encrier', 4, 1], ['plume', 4, 1]], piege: 'etagere', couloir: 'etagere', flaque: 'encre', entree: 'Silence, s’il vous plaît. Les livres mordent.', reveil: 'Dom Robusta n’a pas fini son café.', fin: 'Dom Robusta dort enfin. Trois ans de retard.' },
   volcan: { nom: 'Le volcan du barbecue', boss: 'golem', mobs: [['saucisse', 6, 2], ['braisette', 5, 3], ['gril', 3, 1]], piege: 'jet', couloir: 'boule', flaque: null, entree: 'Ça sent bon. C’est mauvais signe.', reveil: 'Braséro le Ventru allume le barbecue. Vous êtes invités.', fin: 'Braséro est éteint. Il reste des merguez.' },
   arachnides: { nom: 'Le repaire des arachnides', boss: 'aragne', mobs: [['arachnee', 6, 4], ['sauteuse', 5, 1], ['cocon', 3, 1]], piege: 'trappe', couloir: 'trappe', flaque: 'toile', entree: 'Quelque chose tricote dans le noir.', reveil: 'Mamie Huit-Pattes a fini vos pulls. Pas de trou pour la tête.', fin: 'Mamie Huit-Pattes range ses aiguilles.' },
+  mine: { nom: 'La Mine de Rien', boss: 'balourd', mobs: [['nain', 6, 2], ['chauvesouris', 5, 3], ['wagonnet', 3, 1]], piege: 'eboulis', couloir: 'wagon', flaque: 'grisou', entree: '« Parle, ami, et entre. » C’était ouvert.', reveil: 'Les nains ont creusé trop profond. Le Balourd aussi, mais sans faire exprès.', fin: 'Le Balourd est tombé. Tout seul, d’après lui.' },
 };
 export const DONJON_IDS = Object.keys(DONJONS) as DonjonId[];
+/** La mine s'ouvre en montagne, souvent. Les trois autres donjons, partout. */
+export const tireDonjon = (g: Game, sauf: DonjonId | ''): DonjonId => regionDe(g.seed) === 'montagne' && rand(g) < (sauf === 'mine' ? .4 : .85) ? 'mine' : pick(g, DONJON_IDS.filter((x) => x !== sauf && x !== 'mine'));
+/** Pièges qui roulent sur un trajet */
+export const ROULE: PiegeKind[] = ['boule', 'wagon'];
+const VITE: Partial<Record<PiegeKind, number>> = { boule: 330, wagon: 440 };
 
 // ---------- le plan : la même graine donne le même donjon sur l'appareil et sur le serveur
 export interface PiegePlan { k: PiegeKind; x: number; y: number; r: number; a: number; l: number; salle: number }
@@ -35,9 +42,9 @@ export function planDonjon(graine: number, d: DonjonId): Plan {
     cx = Math.round(xc + between(s, -150, 150)); const q = i < 4 ? pose(660, 510) : pose(900, 720); if (i === 4) continue;
     // couloir : un piège au milieu ; salle : deux ou trois pièges, des flaques, des obstacles
     const pris: { x: number; y: number }[] = [{ x: xc, y: q.y + q.h }], place = (m: number, gap: number) => { for (let t = 0; t < 60; t++) { const p = { x: Math.round(between(s, q.x + m, q.x + q.w - m)), y: Math.round(between(s, q.y + m, q.y + q.h - m)) }; if (pris.every((o) => Math.hypot(o.x - p.x, o.y - p.y) > gap)) { pris.push(p); return p; } } return null; };
-    pieges.push(D.couloir === 'boule' ? { k: 'boule', x: xc, y: q.y + q.h - 30, r: 40, a: Math.PI / 2, l: 300, salle: i } : { k: D.couloir, x: xc, y: y + q.h + 105, r: D.couloir === 'etagere' ? 34 : 50, a: 0, l: 170, salle: i });
+    pieges.push(ROULE.includes(D.couloir) ? { k: D.couloir, x: xc, y: q.y + q.h - 30, r: 40, a: Math.PI / 2, l: 300, salle: i } : { k: D.couloir, x: xc, y: y + q.h + 105, r: D.couloir === 'etagere' ? 34 : 50, a: 0, l: 170, salle: i });
     for (let n = 0; n < 1 + i; n++) { const p = place(105, 165); if (p) pieges.push({ k: D.piege, ...p, r: D.piege === 'etagere' ? 34 : 54, a: D.piege === 'etagere' ? (rand(s) < .5 ? 0 : Math.PI / 2) : 0, l: 180, salle: i }); }
-    if (D.couloir === 'boule' && i > 1) { const yy = Math.round(between(s, q.y + 140, q.y + q.h - 140)), g = rand(s) < .5; pieges.push({ k: 'boule', x: g ? q.x + 24 : q.x + q.w - 24, y: yy, r: 40, a: g ? 0 : Math.PI, l: q.w - 48, salle: i }); }
+    if (ROULE.includes(D.couloir) && i > 1) { const yy = Math.round(between(s, q.y + 140, q.y + q.h - 140)), g = rand(s) < .5; pieges.push({ k: D.couloir, x: g ? q.x + 24 : q.x + q.w - 24, y: yy, r: 40, a: g ? 0 : Math.PI, l: q.w - 48, salle: i }); }
     if (D.flaque) for (let n = 0; n < 2; n++) { const p = place(95, 140); if (p) pieges.push({ k: D.flaque, ...p, r: Math.round(between(s, 56, 76)), a: rand(s) * 6.283, l: 0, salle: i }); }
     for (let n = 0; n < 3; n++) { const p = place(90, 150); if (p) blocs.push({ k: 'rocher', ...p, s: 1, r: 22, v: Math.floor(rand(s) * 3) }); }
   }
@@ -46,13 +53,14 @@ export function planDonjon(graine: number, d: DonjonId): Plan {
 }
 
 // ---------- état
-export interface Piege { st: 0 | 1 | 2; t: number; d: number; vus: number[] }
+/** st : 0 attend, 1 s'annonce, 2 frappe, 3 se recharge (grisou) */
+export interface Piege { st: 0 | 1 | 2 | 3; t: number; d: number; vus: number[] }
 export interface Donjon { k: 'donjon'; d: DonjonId; graine: number; x: number; y: number; r: number; t: number; /** 0 on avance, 1 le boss attend, 2 le boss se bat, 3 gagné */ ph: number; mob: number; demon: ''; salle: number; calme: number; att: number; pieges: Piege[] }
 export interface Porte { next: number; t: number; id: number; d: DonjonId | ''; garde: number; last: DonjonId | ''; pres: number }
 export const OUVERTE = 90, PRES = 130;
 const IMMOBILES: PiegeKind[] = ['encre', 'toile'];
 /** Attente, annonce, effet : durées en secondes */
-const CYCLE: Record<PiegeKind, [number, number, number]> = { etagere: [3.4, 1.1, 1.7], jet: [2.4, 1, 1.5], trappe: [3, .95, 1.3], boule: [3, .9, 1], encre: [0, 0, 0], toile: [0, 0, 0] };
+const CYCLE: Record<PiegeKind, [number, number, number]> = { etagere: [3.4, 1.1, 1.7], jet: [2.4, 1, 1.5], trappe: [3, .95, 1.3], boule: [3, .9, 1], eboulis: [2.8, 1.15, 1.5], wagon: [2.8, 1, 1], grisou: [6, 1.1, .5], encre: [0, 0, 0], toile: [0, 0, 0] };
 export const estDonjon = (l: Lieu | Donjon | null | undefined): l is Donjon => l?.k === 'donjon';
 const mondes = new Map<string, World>();
 /** Le terrain du donjon : les pièces déjà ouvertes, ou l'arène seule quand la grille s'est refermée */
@@ -83,11 +91,11 @@ export function portes(g: Game): void {
   if (c.pr >= 1) entre(g, e.d as DonjonId); else if (e.t <= 0 && c.pr <= 0) { say(g, 'La porte du donjon s’est refermée.'); fx(g, 'pouf', c.x, c.y); ferme(g); }
 }
 function ferme(g: Game): void { const e = g.porte!; g.choses = (g.choses ?? []).filter((c) => c.id !== e.id); Object.assign(e, { id: 0, t: 0, garde: 0, pres: 0, next: between(g, 165, 200) }); }
-function deverrouille(g: Game, e: Porte, c: Chose): void { c.st = 1; e.t = OUVERTE; fx(g, 'porte', c.x, c.y); say(g, `${DONJONS[e.d as DonjonId].nom} est ouvert${e.d === 'biblio' ? 'e' : ''} pendant ${OUVERTE} secondes. Il faut être tous là.`, 'evt'); }
+function deverrouille(g: Game, e: Porte, c: Chose): void { c.st = 1; e.t = OUVERTE; fx(g, 'porte', c.x, c.y); say(g, `${DONJONS[e.d as DonjonId].nom} est ouvert${e.d === 'biblio' || e.d === 'mine' ? 'e' : ''} pendant ${OUVERTE} secondes. Il faut être tous là.`, 'evt'); }
 /** Fait apparaître une porte, gardée une fois sur deux */
 export function ouvre(g: Game, d?: DonjonId, garde?: boolean): boolean {
   if (g.lieu || g.over) return false; const e = (g.porte ??= newPorte(0)), act = up(g); if (!act.length) return false; if (e.id) { for (const m of g.mobs) if (m.id === e.garde) m.hp = 0; ferme(g); }
-  e.d = d ?? pick(g, DONJON_IDS.filter((x) => x !== e.last)); e.last = e.d; const c = coin(g, pick(g, act), 430, 560, 110, 260), o = chose(g, 'porte', c.x, c.y, { d: e.d }); e.id = o.id; e.garde = 0; e.t = 110;
+  e.d = d ?? tireDonjon(g, e.last); e.last = e.d; const c = coin(g, pick(g, act), 430, 560, 110, 260), o = chose(g, 'porte', c.x, c.y, { d: e.d }); e.id = o.id; e.garde = 0; e.t = 110;
   if (garde ?? rand(g) < .5) { const team = g.players.reduce((a, p) => a + p.heroes.length, 0), m = addMob(g, 'gardien', c.x, c.y + 62); m.fixe = true; m.hp = m.max = m.max * (.55 + .16 * team); e.garde = m.id; say(g, 'Une porte de donjon, et quelqu’un devant. Quelqu’un de violet.', 'evt'); } else deverrouille(g, e, o);
   return true;
 }
@@ -152,11 +160,14 @@ function pieges(g: Game, L: Donjon, P: Plan): void {
     if (IMMOBILES.includes(q.k)) { // encre et toiles : on y marche au ralenti, les araignées non
       for (const p of g.players) if (alive(p) && dist(p, q) < q.r) p.lent = q.k === 'toile' ? .48 : .6; if (q.k === 'encre') for (const m of g.mobs) if (!m.dort && dist(m, q) < q.r) m.slow = Math.max(m.slow, .2); return;
     }
-    const [repos, annonce, effet] = CYCLE[q.k]; s.t -= DT; const mx = q.x + Math.cos(q.a) * q.l * (q.k === 'boule' ? .5 : 0), my = q.y + Math.sin(q.a) * q.l * (q.k === 'boule' ? .5 : 0);
+    const [repos, annonce, effet] = CYCLE[q.k]; s.t -= DT; const roule = ROULE.includes(q.k), mx = q.x + Math.cos(q.a) * q.l * (roule ? .5 : 0), my = q.y + Math.sin(q.a) * q.l * (roule ? .5 : 0);
+    if (q.k === 'grisou' && s.st !== 1 && s.st !== 2) { // une poche de gaz : elle s'allume quand on marche dedans, puis il lui faut du temps pour se refaire
+      if (s.st === 3 ? s.t > 0 : !g.players.some((p) => p.heroes.some((h) => h.dead <= 0 && dist(h, q) < q.r - 6))) return; if (s.st === 3) { s.st = 0; return; } s.st = 1; s.t = s.d = annonce; fx(g, 'pschit', q.x, q.y); return;
+    }
     if (s.st === 0) { if (s.t <= 0 && g.players.some((p) => Math.abs(p.x - mx) < 430 && Math.abs(p.y - my) < 520)) { s.st = 1; s.t = s.d = annonce; } return; }
-    if (s.st === 1) { if (s.t > 0) return; s.st = 2; s.t = s.d = q.k === 'boule' ? q.l / 330 : effet; s.vus = []; fx(g, `p-${q.k}`, q.x, q.y); if (q.k !== 'boule') frappe(g, q, s, 1); return; }
-    if (q.k === 'jet' && Math.floor((s.t + DT) / .4) !== Math.floor(s.t / .4)) { s.vus = []; frappe(g, q, s, .45); } if (q.k === 'boule') frappe(g, { ...q, ...boulePos(q, 1 - s.t / s.d) }, s, 1.1);
-    if (s.t <= 0) { s.st = 0; s.t = repos; s.vus = []; }
+    if (s.st === 1) { if (s.t > 0) return; s.st = 2; s.t = s.d = roule ? q.l / VITE[q.k]! : effet; s.vus = []; fx(g, `p-${q.k}`, q.x, q.y); if (q.k === 'grisou') g.ev.push({ e: 'boom', k: 'feu', x: q.x, y: q.y, r: q.r + 12 }); if (!roule) frappe(g, q.k === 'grisou' ? { ...q, r: q.r + 12 } : q, s, 1); return; }
+    if (q.k === 'jet' && Math.floor((s.t + DT) / .4) !== Math.floor(s.t / .4)) { s.vus = []; frappe(g, q, s, .45); } if (roule) frappe(g, { ...q, ...boulePos(q, 1 - s.t / s.d) }, s, 1.1);
+    if (s.t <= 0) { s.st = q.k === 'grisou' ? 3 : 0; s.t = repos; if (q.k === 'grisou') s.d = repos; s.vus = []; }
   });
 }
 export const boulePos = (q: PiegePlan, u: number) => ({ x: q.x + Math.cos(q.a) * q.l * u, y: q.y + Math.sin(q.a) * q.l * u });

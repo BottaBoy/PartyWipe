@@ -5,7 +5,7 @@ import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { makeLink } from '../src/auth';
 import { Store, openDb } from '../src/db';
-import { HERO_IDS } from '@pw/engine';
+import { HERO_IDS, regionDe } from '@pw/engine';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -86,6 +86,12 @@ describe('salon et parties', () => {
   it('malédiction : jamais pour une toute première partie en solo, au hasard ensuite', async () => {
     const a = await new Bot('Mauricette').signup(); await a.open(); await a.wait('salon'); a.send({ t: 'start', mal: 'nuit' }); const s = await a.wait('solo'); expect(s.mal).toBeNull(); // le choix est réservé à l'administrateur
     await a.call('POST', '/api/run', { run: s.run, r: { t: 20, lvl: 1, gold: 5, kills: 1, bosses: 0, chests: 0, pity: 0, fresh: [], items: [], team: ['mage'], best: 'mage', cause: 'x', killer: 'escargot', hero: 'mage' } }); a.send({ t: 'start' }); const n = await a.wait('solo'); expect(['nuit', 'haricots', 'horaires', 'famille', 'tisane']).toContain(n.mal); a.ws.close();
+  });
+  it('région : choisie par l’hôte seulement, gardée pour la fois suivante, et la graine suit', async () => {
+    const a = await new Bot('Odilon').signup(), b = await new Bot('Pulcherie').signup(); await a.open(); const r0 = (await a.wait('salon')).room; expect(r0.region).toBe('plaine'); await b.open(); await b.wait('salon'); b.send({ t: 'join', code: r0.code }); await a.wait('salon', (m) => m.room.seats.length === 2);
+    b.send({ t: 'region', r: 'montagne' }); a.send({ t: 'region', r: 'lune' }); b.send({ t: 'chat', m: 'fini' }); expect((await a.wait('salon', (m) => m.room.chat.length === 1)).room.region).toBe('plaine');
+    a.send({ t: 'region', r: 'montagne' }); await b.wait('salon', (m) => m.room.region === 'montagne'); b.send({ t: 'ready', v: true }); await a.wait('salon', (m) => m.room.seats[1].ready); a.send({ t: 'start' }); expect(regionDe((await b.wait('partie')).seed)).toBe('montagne'); a.send({ t: 'quit' }); b.send({ t: 'quit' }); await b.wait('profil');
+    a.send({ t: 'leave' }); expect((await a.wait('salon', (m) => m.room.seats.length === 1)).room.region).toBe('montagne'); a.send({ t: 'start' }); expect(regionDe((await a.wait('solo')).seed)).toBe('montagne'); expect((await a.call('GET', '/api/me')).me.settings.region).toBe('montagne'); a.ws.close(); b.ws.close();
   });
   it('à deux : 3 héros chacun, prêt, partie, reconnexion, fin et or pour tous', async () => {
     const a = await new Bot('Firmin').signup(), b = await new Bot('Gisele').signup(); await a.open(); const code = (await a.wait('salon')).room.code; await b.open(); await b.wait('salon'); b.send({ t: 'join', code }); const room = (await a.wait('salon', (m) => m.room.seats.length === 2)).room; expect(room.seats.reduce((n: number, s: any) => n + s.team.length, 0)).toBeLessThanOrEqual(6); expect(room.seats[1].team.length).toBe(3); expect(room.seats[0].host).toBe(true);

@@ -1,5 +1,5 @@
 // D'où vient la partie : calculée ici (solo) ou reçue du serveur (à plusieurs). L'affichage ne voit pas la différence.
-import { DT, EVTS, addMob, spawnPos, type MalId, MOBS, ouvre, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type DonjonId, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type Snap } from '@pw/engine';
+import { DT, tempete, EVTS, addMob, spawnPos, type MalId, MOBS, ouvre, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type DonjonId, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type Snap } from '@pw/engine';
 export interface View { a: Snap; b: Snap; k: number; off: { x: number; y: number }; cam: { x: number; y: number } }
 export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; save(): void; close(): void; /** Solo, admin : déclenche un événement */ essai?: (k: string) => void }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -26,13 +26,13 @@ export class Local implements Source {
   choose(i: number): void { choose(this.g, this.me, i); this.refresh(); }
   reroll(): void { reroll(this.g, this.me); this.refresh(); }
   vote(id: number, v: 'b' | 'c' | 'p'): void { vote(this.g, this.me, id, v); }
-  essai = (k: string): void => { const p = this.g.players[0]; if (this.g.lieu) return; const [a, b] = k.split(':'); if (a === 'pose') { for (let i = 0; i < 2; i++) { const q = spawnPos(this.g, p, i * 3.1, 230); addMob(this.g, b as MobId, q.x, q.y); } } else if (b !== undefined) ouvre(this.g, (b || undefined) as DonjonId | undefined, a === 'garde'); else if (EVTS.includes(k as EvtId)) lance(this.g, k as EvtId); else if (k in MOBS) arene(this.g, coin(this.g, p, 60, 160, 150, 400), k as MobId); this.refresh(); };
+  essai = (k: string): void => { const p = this.g.players[0]; if (this.g.lieu) return; const [a, b] = k.split(':'); if (a === 'pose') { for (let i = 0; i < 2; i++) { const q = spawnPos(this.g, p, i * 3.1, 230); addMob(this.g, b as MobId, q.x, q.y); } } else if (b !== undefined) ouvre(this.g, (b || undefined) as DonjonId | undefined, a === 'garde'); else if (k === 'tempete') tempete(this.g, 3); else if (EVTS.includes(k as EvtId)) lance(this.g, k as EvtId); else if (k in MOBS) arene(this.g, coin(this.g, p, 60, 160, 150, 400), k as MobId); this.refresh(); };
   quit(): void { abandon(this.g); this.finish(); }
   close(): void { this.save(); }
 }
 export class Net implements Source {
   solo = false; paused = false; dynamic = true; onEvents: Source['onEvents'] = () => {}; onOver: Source['onOver'] = () => {};
-  private buf: Snap[] = []; private lag: number | null = null; private px = 0; private py = 0; private ix = 0; private iy = 0; private init = false; private sent = 0; private sx = 9; private sy = 9;
+  private buf: Snap[] = []; private lag: number | null = null; private px = 0; private py = 0; private ix = 0; private iy = 0; private init = false; private vx = 0; private vy = 0; private sent = 0; private sx = 9; private sy = 9;
   constructor(public me: string, public seed: number, private send: (m: unknown) => void) {}
   push(s: Snap): void {
     const l = performance.now() / 1000 - s.t; // horloge du serveur vue d'ici : on garde le meilleur retard, qui remonte doucement
@@ -44,7 +44,8 @@ export class Net implements Source {
     const a = this.buf[i], b = this.buf[Math.min(n - 1, i + 1)], k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))), z = this.buf[n - 1], pi = b.pl.findIndex((p) => p.id === this.me), A = a.pl[pi] ?? b.pl[pi], B = b.pl[pi], Z = z.pl[pi]; if (!B) return null;
     const lieu = (s: Snap) => s.lieu?.[0] === 'donjon' ? s.lieu[1] : 0, saut = lieu(a) !== lieu(b), ex = saut ? B.x : lerp(A.x, B.x, k), ey = saut ? B.y : lerp(A.y, B.y, k), up = lieu(z) === lieu(b) && Z.h.some((h) => !h[3]); // on passe une porte : pas de glissade d'un lieu à l'autre
     // le déplacement de ma propre équipe est anticipé : pas d'attente au joystick
-    if (!this.init || !up) { this.px = ex; this.py = ey; this.init = true; } else { const v = z.me.sp; this.px += this.ix * v * dt; this.py += this.iy * v * dt; const gx = Z.x + this.ix * v * .1, gy = Z.y + this.iy * v * .1, e = Math.hypot(gx - this.px, gy - this.py), c = e > 160 ? 1 : Math.min(1, dt * (e > 40 ? 7 : 3.5)); this.px += (gx - this.px) * c; this.py += (gy - this.py) * c; }
+    if (!this.init || !up) { this.px = ex; this.py = ey; this.init = true; } else { const v = z.me.sp, gl = z.me.gl, w = z.me.ve, q = gl ? 1 - Math.exp(-1.9 * dt) : 1, r = gl ? Math.min(1, dt * 4) : 0, s = gl ? 1.14 : 1; this.vx += (this.ix * v * s - this.vx) * q; this.vy += (this.iy * v * s - this.vy) * q; if (gl) { this.vx += (gl[0] - this.vx) * r; this.vy += (gl[1] - this.vy) * r; } // sur la glace, on garde son élan
+      const X = this.vx + (w?.[0] ?? 0), Y = this.vy + (w?.[1] ?? 0); this.px += X * dt; this.py += Y * dt; const gx = Z.x + X * .1, gy = Z.y + Y * .1, e = Math.hypot(gx - this.px, gy - this.py), c = e > 160 ? 1 : Math.min(1, dt * (e > 40 ? 7 : 3.5)); this.px += (gx - this.px) * c; this.py += (gy - this.py) * c; }
     return { a, b, k, off: { x: this.px - ex, y: this.py - ey }, cam: { x: this.px, y: this.py } };
   }
   input(x: number, y: number): void { this.ix = x; this.iy = y; const n = performance.now(), d = Math.hypot(x - this.sx, y - this.sy); if (d < .02 && n - this.sent < 500) return; if (n - this.sent < 45 && d < .5 && (x || y)) return; this.sent = n; this.sx = x; this.sy = y; this.send({ t: 'in', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 }); }

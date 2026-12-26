@@ -1,6 +1,7 @@
 // Modèles des donjons : Sire Aubergine, les monstres et le boss de chaque donjon, les portes, les obstacles et les pièges.
 import { L, P, at, circ, g, gear } from './figures.js';
 import { main, oeil, ombre, pieds, sourcils } from './monstres';
+import { OBST_M, PIEGES_M, PORTE_M } from './montagne';
 const I = '#2B1840', C = { steel: '#DCE6F2', gold: '#FFC933', wood: '#A8643A', main: '#2F7BFF', pot: '#38C6B4', fire: '#FF6B2C', fire2: '#FFE05C', bone: '#FFF6E3', dark: I };
 const V = '#6B3FA0', V2 = '#8E62C8', V3 = '#4B2B78', PAGE = '#FFF6E3', CAFE = '#7A4B2A', TOILE = '#F0EEF4';
 /** Trait épais bordé d'encre : bras, pattes, manches */
@@ -78,6 +79,7 @@ const battant = (c: string, c2: string) => P('M-34,4V-62C-34,-104 34,-104 34,-62
 const verrou = tige('M-36,-60L36,-18M36,-60L-36,-18', '#A9B4C6', 4) + P('M-14,-44H14V-20H-14Z', '#E0AC34', { w: 4 }) + L('M-8,-44C-8,-60 8,-60 8,-44', I, 9) + L('M-8,-44C-8,-60 8,-60 8,-44', '#DCE6F2', 4) + pt(0, -34, 4, I) + L('M0,-33V-27', I, 3.5);
 const LIVRES = ['#A32815', '#2F5AAE', '#5FA63A', '#E0AC34', '#6B3FA0', '#C0607E'];
 const PORTES: Record<string, (o: boolean) => string> = {
+  mine: (o) => PORTE_M(o ? trou('#1B1626', '#F2A23C', '#6FB7DD') + pt(-10, -40, 3, '#FFE05C') + pt(-1, -40, 3, '#FFE05C') : battant('#8A6A4C', '#54382A') + verrou),
   biblio: (o) => P('M-62,8V-70C-62,-132 62,-132 62,-70V8H38V-64C38,-108 -38,-108 -38,-64V8Z', '#8A5230') + [0, 1, 2, 3, 4].flatMap((i) => [-58, 42].map((x) => tranche(x, 6 - i * 15, 13, 16, LIVRES[(i * 2 + (x > 0 ? 3 : 0)) % 6]))).join('') + (o ? trou('#1F1440', '#8E9BE8', '#C9B8F0') : battant('#A8643A', '#6B3B22') + verrou)
     + g('translate(0 -122)', P('M0,4C-12,-8 -30,-8 -38,-2V-26C-28,-32 -10,-30 0,-20C10,-30 28,-32 38,-26V-2C30,-8 12,-8 0,4Z', PAGE) + L('M0,-20V4M-30,-20C-22,-23 -14,-22 -8,-17M-30,-12C-22,-15 -14,-14 -8,-9M30,-20C22,-23 14,-22 8,-17M30,-12C22,-15 14,-14 8,-9', I, 2.4)),
   volcan: (o) => P('M-72,8L-62,-40L-66,-80L-44,-112L-14,-126L20,-124L48,-108L66,-78L62,-38L72,8H38V-64C38,-108 -38,-108 -38,-64V8Z', '#5E4A48') + L('M-60,-20L-50,-32L-54,-46M-52,-92L-42,-86M58,-22L50,-36L56,-52M46,-100L38,-90M-10,-122L-6,-112', '#FF8A2C', 4.5) + flamme(-54, -118, 1.2) + flamme(56, -116, 1.2) + (o ? trou('#7E1C10', '#FFC933', '#FF8A2C') : battant('#54465A', '#2A2030') + verrou) + g('translate(0 -128)', g('rotate(38)', L('M0,20V-20M-7,-20V-34M0,-20V-36M7,-20V-34M-7,-20H7', I, 9) + L('M0,20V-20M-7,-20V-34M0,-20V-36M7,-20V-34M-7,-20H7', '#DCE6F2', 3.8)) + g('rotate(-38)', L('M0,20V-12', I, 9) + L('M0,20V-12', '#DCE6F2', 3.8) + P('M-9,-12H9L11,-38H-11Z', '#DCE6F2', { w: 3.5 }))),
@@ -88,6 +90,7 @@ export const porte = (d: string, ouverte: boolean): string => PORTES[d](ouverte)
 
 // ---------- obstacles : trois par donjon
 const OBST: Record<string, (() => string)[]> = {
+  mine: OBST_M,
   biblio: [
     () => tome(-4, 4, 58, 16, '#A32815', -2) + tome(3, -12, 52, 15, '#2F5AAE', 3) + tome(-3, -27, 50, 14, '#5FA63A', -4) + tome(4, -40, 42, 14, '#E0AC34', 5) + tome(0, -54, 38, 12, '#6B3FA0', -3) + P('M-8,-66H8V-78H-8Z', '#fff', { w: 3 }) + P('M0,-94C6,-88 7,-80 0,-78C-7,-80 -6,-88 0,-94Z', '#FFC933', { w: 2.6 }),
     () => P('M-22,6L-16,-6H16L22,6Z', '#8A5230') + tige('M0,-6V-16', '#8A5230', 5) + P(circ(0, -42, 26), '#7DB7D9') + P('M-18,-56C-10,-64 2,-62 0,-52C-4,-46 -14,-44 -18,-46ZM6,-40C14,-44 22,-38 18,-30C12,-20 4,-26 6,-40ZM-14,-32C-8,-34 -6,-26 -10,-22C-16,-24 -18,-28 -14,-32Z', '#8CB04E', { w: 2.6 }) + tige('M-20,-66C-38,-50 -34,-20 -8,-14', '#E0AC34', 3.5),
@@ -105,6 +108,7 @@ export const obstacle = (d: string, v: number): string => OBST[d][v % 3]();
 
 // ---------- pièges
 export const PIEGES: Record<string, () => string> = {
+  ...PIEGES_M,
   // l'étagère debout, puis à plat par terre
   etagere: () => P('M-40,6V-96H40V6Z', '#8A5230') + P('M-33,-88H33V-62H-33ZM-33,-56H33V-30H-33ZM-33,-24H33V0H-33Z', '#4A2A18', { w: 3 }) + [[-62], [-30], [0]].map(([y], j) => Array.from({ length: 7 }, (_, i) => tranche(-32 + i * 9.2, y, 17 + ((i * 7 + j * 5) % 7), 8.4, LIVRES[(i + j * 2) % 6])).join('')).join(''),
   chute: () => P('M-92,-34H92V34H-92Z', '#8A5230') + P('M-84,-27H84V27H-84Z', '#A8643A', { w: 3 }) + L('M-28,-27V27M28,-27V27', '#6B3B22', 5) + tome(-104, 12, 30, 20, '#2F5AAE', 24) + tome(100, 36, 32, 20, '#A32815', -18) + tome(-54, 50, 30, 18, '#5FA63A', 10) + tome(62, -30, 28, 18, '#E0AC34', 14) + L('M-62,-10L-46,2L-54,14M40,-14L56,-2', I, 3.5),

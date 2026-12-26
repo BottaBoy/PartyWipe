@@ -22,7 +22,12 @@ const CHASSES: Partial<Record<MobId, [string, string, number, string]>> = {
   squelette: ['Un os pour la soupe', 'squelettes', 30, 'La recette dit « un os ». Le tavernier voit large.'],
   gobelin: ['Il manque des fourchettes', 'gobelins', 35, 'Onze fourchettes, et une cuisse de dinde encore chaude.'],
   belier: ['La porte n’a rien fait', 'béliers de siège', 22, 'La porte était ouverte, en plus.'],
+  bonhomme: ['Rendez la carotte', 'bonshommes de neige', 45, 'Le cuisinier a compté. Il en manque quarante-cinq.'],
+  manchot: ['Gala interrompu', 'manchots', 60, 'Ils ont réservé pour deux. Ils sont venus à soixante.'],
+  loup: ['Doudounes à recoudre', 'loups en doudoune', 55, 'Le tailleur veut ses plumes. Toutes.'],
 };
+/** Où trouver ces monstres-là, quand ils ne vivent que d'un côté */
+const PAYS: Partial<Record<MobId, string>> = { escargot: 'dans la plaine', gelee: 'dans la plaine', lapin: 'dans la plaine', poule: 'dans la plaine', bonhomme: 'en montagne', manchot: 'en montagne', loup: 'en montagne' };
 /** Le grand contrat de chaque héros */
 const EPREUVES: Record<HeroId, [string, string, string, Fait, number, boolean?, string?]> = {
   chevalier: ['Tournoi de rattrapage', 'Battre 6 boss', 'Le jury accepte de tout revoir. Sauf la fois du poney.', 'boss', 6],
@@ -61,7 +66,7 @@ function ecrit(code: string): Contrat | null {
   const petit = (nom: string, texte: string, blague: string, fait: Fait, but: number, or: number, o: Partial<Contrat> = {}): Contrat => ({ id: code, taille: 0, nom, texte, blague, but, fait, or, ...o });
   const moyen = (nom: string, texte: string, blague: string, fait: Fait, but: number, or: number, objet: Rarity, o: Partial<Contrat> = {}): Contrat => ({ id: code, taille: 1, nom, texte, blague, but, fait, or, objet, ...o });
   const grand = (nom: string, texte: string, blague: string, fait: Fait, but: number, o: Partial<Contrat> = {}): Contrat => ({ id: code, taille: 2, nom, texte, blague, but, fait, or: 400, objet: 2, ...o });
-  const ch = Object.hasOwn(CHASSES, k) ? CHASSES[k as MobId] : undefined; if (ch) return petit(ch[0], `Éliminer ${ch[2]} ${ch[1]}`, ch[3], 'tue', ch[2], 80, { quoi: k });
+  const ch = Object.hasOwn(CHASSES, k) ? CHASSES[k as MobId] : undefined; if (ch) return petit(ch[0], `Éliminer ${ch[2]} ${ch[1]}${PAYS[k as MobId] ? `, ${PAYS[k as MobId]}` : ''}`, ch[3], 'tue', ch[2], 80, { quoi: k });
   switch (k) {
     case 'menage': return petit('Un peu de ménage', 'Éliminer 300 ennemis', 'La taverne ouvre dans une heure.', 'tue', 300, 70);
     case 'coffres': return petit('Livraison sans reçu', 'Ouvrir 4 coffres', 'Le livreur a tout laissé dehors. Encore.', 'coffre', 4, 90);

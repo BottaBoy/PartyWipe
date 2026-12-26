@@ -219,7 +219,21 @@ export const GRANDS: Partial<Record<MobId, Grand[]>> = {
     { dur: 0, repos: 2.6, vise: (g, m) => averse(g, m, 3, 54, 1.3, 1) },
     { dur: .9, repos: 2.4, vise: (g, m) => { zone(g, { k: 'alerte', x: m.x, y: m.y, r: 118, dur: .9, foe: true, mob: m.id }); }, frappe: (g, m) => { strike(g, m, (h) => dist(h, m) < 124, m.dmg * 1.3); g.ev.push({ e: 'boom', k: 'choc', x: m.x, y: m.y, r: 118 }); } },
   ],
+  // --- montagne : Maurice sort du château, comme les autres
+  mammouth: [
+    { dur: 1.05, repos: 2.4, roule: { v: 450, t: .8, r: 60, k: 1.4 }, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'barrit', m.x, m.y); zone(g, { k: 'ligne', x: m.x, y: m.y, r: 396, w: 57, a: Math.atan2(s, c), dur: 1.05, foe: true, mob: m.id }); } },
+    { dur: 1.1, repos: 2.2, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'cone', x: m.x, y: m.y, r: 262, w: .52, a: Math.atan2(s, c), dur: 1.1, foe: true, mob: m.id }); }, frappe: (g, m) => { // un grand coup de trompe, plein de neige
+      const a = Math.atan2(m.ay, m.ax), dans = (o: { x: number; y: number }) => { let e = Math.atan2(o.y - m.y, o.x - m.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return dist(o, m) < 268 && Math.abs(e) < .55; }; strike(g, m, dans, m.dmg * 1.15); for (const p of up(g)) if (dans(p)) p.gel = 2.2; g.ev.push({ e: 'boom', k: 'rhume', x: m.x + m.ax * 130, y: m.y + m.ay * 130, r: 118 }); for (let i = 1; i < 4; i++) zone(g, { k: 'givre', x: m.x + m.ax * 72 * i, y: m.y + m.ay * 72 * i, r: 30 + i * 10, dur: 3.4, every: .5, dmg: m.dmg * .2, foe: true, mob: m.id }); } },
+    { dur: .95, repos: 2.3, vise: (g, m) => { zone(g, { k: 'alerte', x: m.x, y: m.y, r: 138, dur: .95, foe: true, mob: m.id }); }, frappe: (g, m) => { strike(g, m, (h) => dist(h, m) < 144, m.dmg * 1.25); g.ev.push({ e: 'boom', k: 'choc', x: m.x, y: m.y, r: 138 }); averse(g, m, 3, 52, 1.25, .9); } },
+  ],
   // --- donjons
+  balourd: [
+    { dur: .9, repos: 1.9, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; const a = Math.atan2(s, c); for (const e of m.hp < m.max * .5 ? [-.42, 0, .42] : [0]) zone(g, { k: 'ligne', x: m.x, y: m.y, r: 430, w: 27, a: a + e, dur: 1, foe: true, mob: m.id }); }, frappe: (g, m) => { fx(g, 'fouet', m.x, m.y); for (const z of g.zones.filter((q) => q.mob === m.id && q.k === 'ligne')) for (const u of [.45, .8]) zone(g, { k: 'flammes', x: z.x + Math.cos(z.a) * z.r * u, y: z.y + Math.sin(z.a) * z.r * u, r: 36, dur: 3, every: .5, dmg: m.dmg * .26, foe: true, mob: m.id }); bandes(g, m, 1.2); } },
+    { dur: 1, repos: 1.3, vise: (g, m, t) => { m.ax = t.x; m.ay = t.y; zone(g, { k: 'alerte', x: t.x, y: t.y, r: 112, dur: 1, foe: true, mob: m.id }); }, frappe: (g, m) => { m.x = m.ax; m.y = m.ay; strike(g, m, (h) => dist(h, m) < 118, m.dmg * 1.4); g.ev.push({ e: 'boom', k: 'choc', x: m.x, y: m.y, r: 112 }); m.stun = 2.4; m.vuln = 2.4; fx(g, 'trebuche', m.x, m.y); } }, // il s'est pris les pieds dans son fouet : c'est le moment
+    { dur: 0, repos: 2.3, vise: (g, m) => { averse(g, m, 5, 56, 1.3, 1); fx(g, 'tape', m.x, m.y); } },
+    { dur: 1.3, repos: 2.2, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'casque', m.x, m.y); for (const a of RAIS) zone(g, { k: 'ligne', x: m.x, y: m.y, r: 540, w: 27, a: Math.atan2(s, c) + a, dur: 1.4, foe: true, mob: m.id }); }, frappe: (g, m) => bandes(g, m, 1.2) },
+    { dur: 0, repos: 2.2, vise: (g, m) => { if (ofKind(g, 'chauvesouris').length > 8 + g.players.length * 2) return averse(g, m, 5, 56, 1.3, 1); const n = 4 + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = addMob(g, 'chauvesouris', m.x + Math.cos(a) * 80, m.y + Math.sin(a) * 62); q.fixe = true; } fx(g, 'releve', m.x, m.y); } },
+  ],
   moine: [
     { dur: .55, repos: 1.7, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'chut', m.x, m.y); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax), n = 5 + Math.min(3, m.cafe ?? 0); for (let i = 0; i < n; i++) lancer(g, m, 'livrevole', a + (i - (n - 1) / 2) * .24, 235, 11, 1); } },
     { dur: 0, repos: 2.1, vise: (g, m) => averse(g, m, 4 + Math.min(3, m.cafe ?? 0), 56, 1.3, 1.05) },

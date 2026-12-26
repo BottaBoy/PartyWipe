@@ -152,13 +152,21 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Code : `packages/engine/src/contrats.ts`, tenues dans `packages/client/src/art/epiques.ts`, essai `tools/contrats.mts`.
 - Corrigé : « Wipe » était minuscule dans le logo depuis la 1.5.2.
 
-## Décidé pour la suite (26/12/2026)
-1. 1.8.0 : montagne enneigée, tempêtes qui gênent les joueurs, donjon de la mine façon Moria.
+## Livré : V1.8.0 (26/12/2026), la montagne enneigée
+- **Choix de la région au salon** : « Où partir ? », la plaine du château ou les cimes frisquettes. L'hôte choisit, le choix est gardé. La région est dans la graine de la carte (moitié haute = montagne), donc aucun message du jeu ne change. Or +20 % en montagne.
+- **Tempêtes** : la première vers 1 min 15, puis toutes les deux minutes environ, jamais pendant un boss. Annoncées 6 s avant, elles durent 18 à 28 s. Hors abri : on voit moins loin, on marche 16 % moins vite, le vent pousse, et au bout de 7 s l'équipe gèle (3 % de vie par seconde, sans jamais tuer, et marche 28 % plus lente). Un cercle doré autour de chaque feu de camp protège de tout ; une flèche mène au plus proche.
+- **Lacs gelés** : on y va plus vite, mais on glisse.
+- **Monstres** : bonhomme de neige (vaincu, sa tête continue), manchot (il glisse sur le ventre), loup déguisé en mouton, glaçon (il ralentit), sapin de Noël (trois aiguilles), yéti frileux. Boss : Maurice le Mammouth et le dragon enrhumé.
+- **La Mine de Rien** : quatrième donjon, surtout en montagne. Nains en grève, chauves-souris, wagonnets ; éboulis, wagons lancés, poches de grisou qui s'allument quand on marche dedans. Boss : le Balourd, démon en gilet de chantier (« Pas sans casque ! »), qui trébuche.
+- Corrigé : dans la pause, sur téléphone, l'avancement de certains contrats débordait de sa jauge.
+- Robot, équipe débutante à 2 héros : 4:14 en montagne, 4:27 en plaine (24 parties). 4 héros entraînés : 10:24 contre 11:48 (6 parties).
+- Code : `regions.ts`, `meteo.ts` (moteur), `art/montagne.ts` (dessins), essai `PARTIE=montagne npm run essai`.
 
+## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
 ## Plus tard
-L'arcaniste, d'autres régions et boss, e-mail pour le mot de passe oublié.
+L'arcaniste, une troisième région, d'autres boss, e-mail pour le mot de passe oublié.
 
 ## Technique
 - Solo calculé sur l'appareil. À plusieurs, le serveur fait foi et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.

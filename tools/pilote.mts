@@ -1,8 +1,9 @@
 // Le pilote des essais : fuit les ennemis, évite les zones rouges, va vers les coffres et les sources, tape les attaques.
 // bain : fonce au contraire dans les monstres, pour vérifier que c'est dangereux.
-import { MOBS, boulePos, choose, estDonjon, guide, placeOf, planDonjon, setInput, tap, worldOf, type Game } from '../packages/engine/src/index.ts';
+import { ABRI, MOBS, ROULE, boulePos, feuProche, choose, estDonjon, guide, placeOf, planDonjon, setInput, tap, worldOf, type Game } from '../packages/engine/src/index.ts';
 /** Où aller pendant un événement */
 export const but = (g: Game, pi: number): { x: number; y: number } | null => {
+  if (g.meteo?.ph && !g.lieu && !process.env.SANSF) { const f = feuProche(worldOf(g.seed), g.players[pi]); if (f) return f.d < ABRI * .6 ? g.players[pi] : f.f; } // tempête : vers le feu le plus proche. SANSF=1 : il la brave
   const f = (k: string) => g.choses?.find((c) => c.k === k), e = g.evt; if (g.lieu || process.env.SANS) return null; const porte = f('porte'); if (porte && !process.env.SANSD) return porte.st ? porte : { x: porte.x, y: porte.y + 120 }; if (!e?.k) return null; // SANS=1 : il ignore les événements
   if (e.k === 'oeuf') return e.par === pi ? f('nid') ?? null : e.par < 0 ? f('oeuf') ?? null : null;
   if (e.k === 'cage') return f('cage') ?? null; if (e.k === 'autel') return f('autelm') ?? null; if (e.k === 'tombes') return { x: e.px, y: e.py };
@@ -24,7 +25,7 @@ export const pilote = (g: Game, id: string, skill: number, bain = false) => {
         const D = estDonjon(g.lieu) ? g.lieu : null;
         if (D) { // donjon : vers la salle en cours, sans marcher sur les pièges qui s'annoncent
           const P = planDonjon(D.graine, D.d), r = P.rects[D.ph ? 8 : D.salle * 2], but = { x: r.x + r.w / 2, y: r.y + r.h * (D.ph === 1 ? .7 : .55) }, q = guide(placeOf(g), p, but), d = Math.hypot(q.x - p.x, q.y - p.y) || 1, loin = Math.hypot(but.x - p.x, but.y - p.y); if (loin > 60) { const k = q !== but || g.mobs.every((m) => m.dort) ? 1.1 : .35 + loin / 400; x += (q.x - p.x) / d * k; y += (q.y - p.y) / d * k; }
-          P.pieges.forEach((z, i) => { const s = D.pieges[i]; if (!s?.st || z.k === 'encre' || z.k === 'toile') return; const c = z.k === 'boule' ? boulePos(z, s.st === 2 ? 1 - s.t / s.d : .5) : z, l = Math.hypot(c.x - p.x, c.y - p.y) || 1; if (l < 120) { x -= (c.x - p.x) / l * 1.2; y -= (c.y - p.y) / l * 1.2; } });
+          P.pieges.forEach((z, i) => { const s = D.pieges[i]; if (!s?.st || z.k === 'encre' || z.k === 'toile') return; if (z.k === 'grisou' && s.st === 3) return; const c = ROULE.includes(z.k) ? boulePos(z, s.st === 2 ? 1 - s.t / s.d : .5) : z, l = Math.hypot(c.x - p.x, c.y - p.y) || 1; if (l < 120) { x -= (c.x - p.x) / l * 1.2; y -= (c.y - p.y) / l * 1.2; } });
         } else if (g.lieu) { const d = Math.hypot(g.lieu.x - p.x, g.lieu.y - p.y) || 1, k = d / g.lieu.r; x += (g.lieu.x - p.x) / d * k * 1.6; y += (g.lieu.y - p.y) / d * k * 1.6; } // arène : ne pas se coincer au bord
         // les tireurs doivent rester à portée des gros
         const gros = g.mobs.find((m) => MOBS[m.k].boss || m.k === 'tombeau' || m.k === 'pouledor' || m.k === 'gardien' || m.k === 'cocon'); if (gros) { const d = Math.hypot(gros.x - p.x, gros.y - p.y) || 1; if (d > (gros.k === 'pouledor' ? 90 : 200) && d < 700) { x += (gros.x - p.x) / d * .9; y += (gros.y - p.y) / d * .9; } }
