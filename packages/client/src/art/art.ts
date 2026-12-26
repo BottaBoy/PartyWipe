@@ -1,10 +1,11 @@
 // Peinture : assemble les personnages, leurs passifs visibles et le contour de couleur (vert : à moi, bleu : alliés, rouge : ennemis).
 import { FIG, PIG, P, L, G, at, circ, g, gear, glyph, K, LA, VE, OR, VT, BC, MA, PA } from './figures.js';
-import type { HeroId, MobId } from '@pw/engine';
+import { PASSIVES, type HeroId, type MobId } from '@pw/engine';
 import { CADRE_D, MONSTRES_D, PIEGES, TIRS_D, obstacle, porte } from './donjons';
 import { COSTAUDS, MALS, TIRS_C } from './costauds';
 import { habille, tavernier } from './epiques';
 import { CADRE_MAITRE, MAITRE_ART, de20 } from './maitre';
+import { DICO, LEG_ICONES, MARTEAU, METEORE, ULT, cheval, pattes, vache } from './ultimes';
 import { CADRE_M, DECOR_M, MONSTRES_M, TIRS_M } from './montagne';
 import { COIFFE, HEROS, TIRS_H, TOURNE, arme } from './heros';
 import { CHOSES, MONSTRES } from './monstres';
@@ -26,9 +27,11 @@ const TETE: Record<HeroId, [number, number]> = { chevalier: [6, -84], archere: [
 const GROS: Record<string, [string, string]> = { fourche: ['translate(-36 -30) scale(1 1)', 'translate(-40 -34) rotate(-8) scale(1.45)'], surin: ['translate(38 -26) scale(0.95 0.95)', 'translate(42 -26) rotate(14) scale(1.7)'], calibre: ['translate(38 -24) scale(1 1)', 'translate(44 -28) scale(1.6)'], marteau: ['translate(36 -26) scale(0.9 0.9)', 'translate(40 -30) scale(1.35)'], luth: ['translate(6 -16) scale(0.86 0.86)', 'translate(8 -18) scale(1.25)'], ...GROS_T };
 const halo = (x: number, y: number) => { const d = `M${x - 24},${y - 18}a26,8 0 1,0 52,0a26,8 0 1,0 -52,0`; return L(d, I, 11) + L(d, '#FFC933', 5); };
 const fleche = (r: number) => g(`translate(35 -28) rotate(${r})`, L('M-6,0H28', I, 6) + L('M-6,0H26', '#FFF6E3', 2.5) + P('M24,-6L37,0L24,6Z', C.steel, { w: 3 }));
+const COUVRE = new Set<string>(Object.entries(PASSIVES).filter(([, p]) => p.slot === 'tete').map(([k]) => k));
 /** Corps d'un héros avec ses passifs visibles sur la tête et dans la main */
 export function heroBody(id: HeroId, vis: string[] = []): string {
-  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = (F[id] ?? HEROS[id])(); if (has('epi')) s = habille(id, s);
+  if (vis.includes('ult')) vis = vis.filter((v) => !COUVRE.has(v)); // sa coiffure ultime prend toute la place
+  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = (F[id] ?? HEROS[id])(); if (has('epi')) s = habille(id, s); if (has('ult')) s = ULT[id].dos() + s;
   for (const v of vis) if (GROS[v]) s = s.replaceAll(...GROS[v]); if (has('gland')) s += at(-33, -72, 1, arme.gland()); if (has('fleurmime')) s += at(54, -64, .95, g('rotate(14)', armeT.fleur()));
   if (has('epee')) s = s.replaceAll('translate(37 -26) scale(0.92 0.92)', 'translate(39 -30) rotate(16) scale(1.62)');
   if (has('hache')) s = s.replaceAll('translate(38 -22) scale(0.95 0.95)', 'translate(40 -24) scale(1.35 1.35)').replaceAll('#DCE6F2', '#8FD8F0');
@@ -40,10 +43,13 @@ export function heroBody(id: HeroId, vis: string[] = []): string {
   if (has('chapeau')) s += at(tx - 2, ty - 6, 1.05, gear.flame(P, C));
   if (has('aureole')) s += halo(tx, ty);
   for (const v of vis) if (COIFFE[v]) s += COIFFE[v](tx, ty);
+  if (has('ult')) s += ULT[id].tete(tx, ty);
   return recol(s);
 }
 /** L'ours, et ce que les héros posent sur le terrain */
-export const autreBody = (k: string) => recol(HEROS[k]());
+export const autreBody = (k: string) => recol(k === 'gerard' ? F.squelette() + at(2, -96, .95, `${crown(0, 0, 1, -8)}`) : k === 'tourelle1' || k === 'tourelle2' ? pattes(k === 'tourelle2' ? 1 : 0) + g('translate(0 -14)', HEROS.tourelle()) : k === 'cheval' ? cheval() : k === 'meteore' ? METEORE() : k === 'marteau' ? MARTEAU() : k === 'dico' ? DICO() : HEROS[k]());
+/** Couleur des rayons d'une forme ultime */
+export const rayonsUlt = (id: HeroId): number => ULT[id].c;
 /** Cadre des modèles plus grands que la normale */
 export const CADRE: Partial<Record<MobId, [number, number, number, number]>> = { dragon: [-142, -180, 284, 194], dragonne: [-142, -186, 284, 200], belze: [-136, -206, 276, 226], demonmoyen: [-84, -128, 168, 146], geolier: [-76, -128, 152, 142], tresorier: [-70, -116, 146, 130], pelerin: [-66, -106, 142, 118], lion: [-76, -124, 154, 140], dragonneau: [-76, -118, 162, 134], pigeon: [-76, -106, 148, 122], maitre: CADRE_MAITRE, ...CADRE_D, ...CADRE_M };
 export const mobBody = (id: MobId): string => {
@@ -67,6 +73,7 @@ const icons: Record<string, () => string> = {
   oreiller: () => W('M-24,-14C-14,-19 14,-19 24,-14C20,-5 20,7 24,16C14,20 -14,20 -24,16C-20,7 -20,-5 -24,-14Z', '#fff') + L('M-13,-4C-8,0 -2,0 2,-3M4,6q3,-4 7,-3', '#2F7BFF', 3),
   lunettes: () => W(circ(-13, 2, 11), '#DCE6F2') + W(circ(13, 2, 11), '#DCE6F2') + L('M-2,0Q0,-4 2,0M-24,0L-28,-8M24,0L28,-8', I, 4) + L('M-17,-2l5,-5M9,-2l5,-5', '#fff', 3),
 };
+Object.assign(icons, LEG_ICONES);
 export const itemIcon = (k: string) => recol(icons[k]?.() ?? '');
 const PASS: Record<string, () => string> = {
   ...PASS_T,
@@ -117,8 +124,8 @@ export const band = (w: number, h = 14) => { let s = `<rect width="${w}" height=
 export const vine = (h: number) => { let d = 'M14,0', s = '', k = 1; for (let y = 0; y < h; y += 44) { d += `c${14 * k},14 ${14 * k},30 0,44`; const x = 14, cx = x + 17 * k, cy = y + 22; s += T(`M${x + 10 * k},${cy}C${cx},${cy - 14} ${cx + 16 * k},${cy - 10} ${cx + 14 * k},${cy}C${cx + 16 * k},${cy + 10} ${cx},${cy + 12} ${x + 10 * k},${cy}Z`, [LA, VE, VT][(y / 44 | 0) % 3], 1.5) + `<circle cx="${x - 7 * k}" cy="${cy}" r="4" fill="#F0C84F" stroke="${K}" stroke-width="1.200"/>`; k = -k; } return Li(d, 2.6, VT) + s; };
 export const pic = (k: string, c: string = K) => `<svg viewBox="-13 -13 26 26" aria-hidden="true">${G(k, 1, c)}</svg>`;
 export const svgWrap = (body: string, vb: string, cls = '') => `<svg viewBox="${vb}" aria-hidden="true" class="${cls}">${body}</svg>`;
-export const portrait = (id: HeroId, vis: string[] = []) => svgWrap(heroBody(id, vis), id === 'mage' ? '-46 -106 92 92' : id === 'druide' || id === 'paladine' ? '-42 -104 90 92' : '-38 -98 80 84', 'port');
-export const heroFull = (id: HeroId, vis: string[] = [], camp: Camp = 'neutre') => svgWrap(border(heroBody(id, vis), camp), '-84 -132 168 146', 'full');
+export const portrait = (id: HeroId, vis: string[] = []) => svgWrap(heroBody(id, vis), vis.includes('ult') ? '-46 -114 98 102' : id === 'mage' ? '-46 -106 92 92' : id === 'druide' || id === 'paladine' ? '-42 -104 90 92' : '-38 -98 80 84', 'port');
+export const heroFull = (id: HeroId, vis: string[] = [], camp: Camp = 'neutre') => svgWrap(border(heroBody(id, vis), camp), vis.includes('ult') ? '-124 -182 250 202' : '-84 -132 168 146', 'full');
 export const tavernierFull = () => svgWrap(border(recol(tavernier()), 'neutre', .7), '-54 -118 146 130', 'full');
 export const mobFull = (id: MobId, camp: Camp = 'neutre') => svgWrap(border(mobBody(id), camp), CADRE[id]?.join(' ') ?? '-66 -120 132 130', 'full');
 /** Le Maître du Donjon quand son paravent est tombé, et son dé */
@@ -126,7 +133,7 @@ export const maitreChute = () => recol(MAITRE_ART.maitrechute()), de = (r: numbe
 export const choseBody = (k: string, hero = '') => recol(k === 'paravent' ? MAITRE_ART.paravent() : CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
 /** Donjons : porte, obstacle, piège */
 export const porteBody = (d: string, ouverte: boolean) => recol(porte(d, ouverte)), obstBody = (d: string, v: number) => recol(obstacle(d, v)), piegeBody = (k: string) => recol(PIEGES[k]());
-for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_T })) shotArt[k] = () => recol(f());
+for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_T, vache })) shotArt[k] = () => recol(f());
 export const malIcon = (k: string) => recol(MALS[k]?.() ?? '');
 /** Petit paysage d'une région, pour la choisir au salon */
 export const paysage = (r: string) => {

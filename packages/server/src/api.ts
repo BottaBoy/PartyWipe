@@ -1,13 +1,13 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
 import { makeLink } from './auth';
 import type { HeroRow, ItemRow } from './db';
 const Hero = z.enum(HERO_IDS as [HeroId, ...HeroId[]]), Id = z.coerce.number().int().positive();
 const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), move: z.enum(['clavier', 'souris']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), calm: z.boolean(), bulles: z.boolean(), team: z.array(Hero).max(6), seen: z.boolean() }).partial();
 const Offer = z.object({ to: z.string().max(40), give: z.array(Id).max(8), want: z.array(Id).max(8), giveGold: z.number().int().min(0).max(1e6), wantGold: z.number().int().min(0).max(1e6) });
-const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => t in ITEM), r: z.union([z.literal(0), z.literal(1), z.literal(2)]) })).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional(), maitre: z.number().int().min(0).max(20).optional() }) });
+const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => Object.hasOwn(ITEM, t)), r: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }).refine((i) => (i.r === 3) === !!ITEM[i.tpl]?.pour)).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional(), maitre: z.number().int().min(0).max(20).optional() }) });
 
 export function apiRoutes(app: FastifyInstance): void {
   const { store, hub } = app, db = store.db, no = (r: FastifyReply, error: string, c = 400) => r.code(c).send({ error }), out = (id: number) => ({ me: store.profile(id) });
@@ -31,7 +31,7 @@ export function apiRoutes(app: FastifyInstance): void {
 
   // ---------- objets
   const mine = (id: number, i: unknown) => { const k = Id.safeParse(i); return k.success ? store.items(id).find((x) => x.id === k.data) : undefined; };
-  on('POST', '/api/item/:i/equip', (id, q, r) => { const it = mine(id, P(q).i), h = B(q).hero === null ? null : Hero.safeParse(B(q).hero).data; if (!it || h === undefined) return no(r, 'Objet introuvable.'); if (h) { if (!store.heroes(id).some((x) => x.hero === h)) return no(r, 'Ce héros n’est pas encore dans ta taverne.'); if (store.items(id).filter((x) => x.hero === h && x.id !== it.id).length >= ITEM_SLOTS) return no(r, `${HEROES[h].nom} porte déjà ${ITEM_SLOTS} objets.`); } db.prepare('UPDATE items SET hero=? WHERE id=?').run(h, it.id); return out(id); });
+  on('POST', '/api/item/:i/equip', (id, q, r) => { const it = mine(id, P(q).i), h = B(q).hero === null ? null : Hero.safeParse(B(q).hero).data; if (!it || h === undefined) return no(r, 'Objet introuvable.'); const pour = ITEM[it.tpl]?.pour; if (h && pour && pour !== h) return no(r, `Cet objet n’obéit qu’à ${HEROES[pour].nom}.`); if (h) { if (!store.heroes(id).some((x) => x.hero === h)) return no(r, 'Ce héros n’est pas encore dans ta taverne.'); if (store.items(id).filter((x) => x.hero === h && x.id !== it.id).length >= ITEM_SLOTS) return no(r, `${HEROES[h].nom} porte déjà ${ITEM_SLOTS} objets.`); } db.prepare('UPDATE items SET hero=? WHERE id=?').run(h, it.id); return out(id); });
   on('POST', '/api/item/:i/sell', (id, q, r) => { const it = mine(id, P(q).i); if (!it) return no(r, 'Objet introuvable.'); if (it.hero) return no(r, 'Retire d’abord cet objet.'); db.transaction(() => { db.prepare('DELETE FROM items WHERE id=?').run(it.id); store.earn(id, RARITY[it.r as 0].vente); })(); return out(id); });
   /** Vente en gros : tout part, ou rien */
   on('POST', '/api/items/sell', (id, q, r) => {
@@ -42,7 +42,9 @@ export function apiRoutes(app: FastifyInstance): void {
   // ---------- fin d'une partie solo : calculée sur l'appareil, bornée ici
   on('POST', '/api/run', (id, q, r) => {
     const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done, cran FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null; cran: number } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
-    const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, Math.round((300 + t * 6) * (1 + OR_CRAN * row.cran))), items: x.items.slice(0, 5 + Math.floor(t / 120) + objetsCran(row.cran)) as Item[], maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
+    const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, Math.round((300 + t * 6) * (1 + OR_CRAN * row.cran))), items: [], maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
+    // un objet légendaire au plus par Maître battu, et seulement dans les crans élevés
+    res.items = [...x.items.filter((i) => i.r === 3).slice(0, row.cran >= CRAN_LEGENDE ? res.maitre : 0), ...x.items.filter((i) => i.r < 3).slice(0, 5 + Math.floor(t / 120) + objetsCran(row.cran))] as Item[];
     store.endRun(b.data.run, id, res); return out(id);
   });
 
@@ -72,6 +74,7 @@ export function apiRoutes(app: FastifyInstance): void {
   // ---------- administrateur
   on('POST', '/api/admin/unlock', (id) => { for (const h of HERO_IDS) store.unlock(id, h); db.prepare('UPDATE users SET slots=6 WHERE id=?').run(id); hub.refresh(id); return out(id); }, true);
   on('POST', '/api/admin/items', (id) => { for (let i = 0; i < 6; i++) store.give(id, { tpl: ITEMS[Math.floor(Math.random() * ITEMS.length)].id, r: (i % 3) as 0 }); return out(id); }, true);
+  on('POST', '/api/admin/legendes', (id) => { const a = new Set(store.items(id).map((i) => i.tpl)); for (const l of LEGENDAIRES) if (!a.has(l.id)) store.give(id, { tpl: l.id, r: 3 }); return out(id); }, true);
   on('POST', '/api/admin/contrats', (id) => { for (const c of store.contrats(id)) db.prepare('UPDATE contrats SET n=? WHERE user=? AND place=?').run(contrat(c.id)!.but, id, c.place); return out(id); }, true);
   on('GET', '/api/admin/users', () => ({ users: db.prepare('SELECT id, name, role, best, runs, seen FROM users ORDER BY seen DESC LIMIT 200').all(), ...hub.stats() }), true);
   on('POST', '/api/admin/link/:u', (_id, q, r) => { const u = store.user(Number(P(q).u)); if (!u) return no(r, 'Joueur inconnu.', 404); return { link: `${app.conf.url}/lien/${makeLink(db, u.id, 48)}` }; }, true);

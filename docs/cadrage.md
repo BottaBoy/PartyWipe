@@ -195,8 +195,17 @@ Difficulté et danger, rythme des niveaux, gêne des costauds, force du bonus de
 - Robot, équipes améliorées au niveau 10 : battu 9 fois sur 15 au cran 0, 3 fois sur 5 au cran 4, en 1 à 2 minutes le plus souvent. Première version trop dure : 0 fois sur 17.
 - Code : `maitre.ts` (règles et crans), `art/maitre.ts` (dessins), `render/maitre.ts` (effets), `ui/crans.ts` (choix), essai `MORCEAU=1|2 npx tsx tools/duo-maitre.mts`, mesure `CRAN=n npx tsx tools/robot.mts`.
 
+## Livré : V1.12.0 (26/12/2026), objets légendaires et formes ultimes
+- **Forme ultime** : quand une attaque d'un héros arrive au niveau 5, il se transforme jusqu'à la fin de la partie (rien n'est gardé ensuite). Il retrouve toute sa vie, repousse ce qui l'entoure, gagne 25 % de vie et 20 % de dégâts, et son dessin change : décor dans le dos, coiffure, rayons au sol. Chacun a un effet à lui : météorites de Pyrus, marteau de Dame Vertu, dictionnaires de Heurmione, aboiement de Canis Maximus…
+- **Les cartes d'une attaque avancée reviennent plus souvent** (×1,7 au niveau 2, ×3,2 au niveau 3, ×6 au niveau 4), tant que le héros n'est pas transformé. Mesuré au robot : sans cela, un joueur qui la visait l'avait vers 9 minutes, et un joueur au hasard jamais. Avec : entre 2 et 4 minutes en la visant.
+- La carte le dit : « Encore un niveau après, et c'est la forme ultime », puis « Forme ultime ! ».
+- **Objets légendaires** : un par héros, laissés par le Maître du Donjon à partir du cran 3 (40 % de chance, 10 de plus par cran, certain au cran 9), d'abord ceux qui manquent. Seul son héros peut le porter, il prend une des trois places d'objet et change une attaque : la vache de Fléchette, Gérard, le cheval de Sire Cabosse, la tourelle à pattes de Barnabé, la boîte de Firmin…
+- Le serveur n'en accepte qu'un par Maître battu, et seulement au cran 3 ou plus. Vente : 1 200 or.
+- Corrigé au passage : le compte à rebours du Maître s'affichait trop tard après un donjon ; une explosion géante pouvait clignoter une image au départ sur un appareil lent.
+- Ajouter un héros : une ligne dans `legendes.ts` (textes et bonus), une dans `art/ultimes.ts` (décor, coiffure, icône), et son effet dans `ultimes.ts`. Les tests parcourent tous les héros.
+- Code : `legendes.ts` (textes), `ultimes.ts` (règles), `art/ultimes.ts` (dessins), `render/ultimes.ts` (effets), `ui/legendes.ts` (fiches), essai `MORCEAU=1|2 npx tsx tools/duo-ultimes.mts`.
+
 ## Fin de partie longue : décidé (26/12/2026)
-- **Objets légendaires** : un par héros, dans les crans élevés. **Forme ultime** : une par héros, seulement jusqu'à la fin de la partie.
 - **Tombes des amis**, **taverne à rebâtir**, **bestiaire**.
 
 ## Idées proposées (26/12/2026)

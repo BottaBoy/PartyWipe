@@ -1,7 +1,8 @@
 // Écran de fin : « Party Wipe ! », le coupable, l'équipe en tas, la cause du décès.
-import { HEROES, ITEM, MALEDICTIONS, MOBS, MAL_TEMPS, RARITY, itemMods, modsText, type Bilan, type MobId, type Result } from '@pw/engine';
+import { HEROES, ITEM, MALEDICTIONS, MOBS, MAL_TEMPS, RARITY, type Bilan, type MobId, type Result } from '@pw/engine';
 import * as A from '../art/art';
 import { finCran } from './crans';
+import { detail } from './legendes';
 import { ligne, rempli } from './contrats';
 import { art, clock, h, nb, version } from './dom';
 /** 940, 12,4 k, 1,2 M : court, pour tenir sur un téléphone */
@@ -21,7 +22,7 @@ export function wipePage(all: Result[], me: string, best: number, o: { tavern: (
   const st = (a: string, b: string) => h('div', null, h('b', null, a), h('span', null, b)), rec = r.t > best && r.t > 30;
   return h('main.wipe', null, h('div.vignes', { 'aria-hidden': 'true' }), h('div.wbody', null, h('h1.wtitle', { 'aria-label': 'Party Wipe !' }, h('span', null, 'Party'), h('span.r', null, 'Wipe !')), scene, h('section.wcard', null, h('p.cause', null, `Cause du décès : ${r.cause}`), h('div.wstats', null, st(clock(r.t), rec ? 'survie, record !' : 'survie'), st(`Niv. ${r.lvl}`, 'équipe'), st(`+${r.gold}`, 'or gagné')), h('p.wsmall', null, `${r.kills} ${r.kills > 1 ? 'ennemis vaincus' : 'ennemi vaincu'}${r.bosses ? `, ${r.bosses} boss` : ''}${r.best ? `. Le plus motivé : ${HEROES[r.best].nom}` : ''}.`), r.mal ? h('div.wmal', null, art(A.icon(A.malIcon(r.mal)), 'mi'), h('span', null, h('small', null, 'Malédiction'), h('b', null, MALEDICTIONS[r.mal].nom), h('span', null, `${MALEDICTIONS[r.mal].effet} Or +${Math.round(MALEDICTIONS[r.mal].or * 100)} %${r.t >= MAL_TEMPS ? ', et un objet de plus' : ''}.`))) : null, finCran(r)),
     bilan(r),
-    r.fresh.length || r.items.length ? h('section.wcard.loot', null, h('h2', null, 'Butin'), ...r.fresh.map((id) => h('div.li.neuf', null, h('span.gl', { html: A.portrait(id) }), h('span', null, h('b', null, `${HEROES[id].nom} rejoint la taverne`), h('em', null, HEROES[id].mot)))), ...r.items.map((it) => h(`div.li.r${it.r}`, null, art(A.icon(A.itemIcon(ITEM[it.tpl].icone)), 'gl'), h('span', null, h('b', null, ITEM[it.tpl].nom), h('em', null, modsText(itemMods(it.tpl, it.r)))), h('b.nv', null, RARITY[it.r].nom)))) : null,
+    r.fresh.length || r.items.length ? h('section.wcard.loot', null, h('h2', null, 'Butin'), ...r.fresh.map((id) => h('div.li.neuf', null, h('span.gl', { html: A.portrait(id) }), h('span', null, h('b', null, `${HEROES[id].nom} rejoint la taverne`), h('em', null, HEROES[id].mot)))), ...r.items.map((it) => h(`div.li.r${it.r}`, null, art(A.icon(A.itemIcon(ITEM[it.tpl].icone)), 'gl'), h('span', null, h('b', null, ITEM[it.tpl].nom), h('em', null, detail(it.tpl, it.r))), h('b.nv', null, RARITY[it.r].nom)))) : null,
     r.contrats?.length ? h('section.wcard', null, h('h2', null, 'Contrats du tavernier'), ...r.contrats.map(ligne), r.contrats.some(rempli) ? h('p.wsmall', null, 'La prime t’attend à la taverne.') : null) : null,
     all.length > 1 ? h('section.wcard.bil', null, h('h2', null, 'Les équipes'), h('table', null, h('thead', null, h('tr', null, h('th'), h('th', { scope: 'col' }, 'Vaincus'), h('th', { scope: 'col' }, 'Dégâts'), h('th', { scope: 'col' }, 'Soins'), h('th', { scope: 'col' }, 'Parfaits'))), h('tbody', null, ...all.map((x) => { const t = somme(x.bilan ?? []); return h('tr', null, h('th', { scope: 'row' }, h('span', null, x.name)), h('td', null, court(x.kills)), h('td', null, court(t.d)), h('td', null, court(t.s)), h('td', null, court(t.p))); })))) : null,
     h('div.wbtns', null, h('button.btn', { onclick: o.tavern }, 'Taverne'), h('button.btn.go', { onclick: o.again }, o.more)), version()));

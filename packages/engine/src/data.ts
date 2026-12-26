@@ -1,4 +1,5 @@
 // Données du jeu : héros, attaques, passifs, monstres, objets. Les réglages d'équilibrage sont ici.
+import { LEGENDES } from './legendes';
 export type HeroId = 'chevalier' | 'archere' | 'mage' | 'berserk' | 'pretre' | 'necro' | 'demoniste' | 'voleuse' | 'artificier' | 'paladine' | 'druide' | 'barde' | 'canin' | 'cuisiniere' | 'automate' | 'bibliothecaire' | 'duelliste' | 'mime';
 export type Role = 'tank' | 'melee' | 'tireur' | 'soutien';
 /** Bonus en proportion (0,15 = +15 %), sauf `armure` (points), `regen` (PV par seconde) et `esquive`, `crit` (chance). `invoc` : vie et dégâts des squelettes, démons et tourelles. `recharge` : attaques actives prêtes plus tôt. */
@@ -7,7 +8,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
@@ -262,9 +263,9 @@ export const BOSS_EVERY = 210;
 /** Vitesse générale des déplacements : héros, monstres, charges et projectiles ennemis */
 export const ALLURE = 1.1;
 
-export type Rarity = 0 | 1 | 2;
-export const RARITY = [{ nom: 'Commun', k: 1, vente: 30 }, { nom: 'Rare', k: 1.7, vente: 90 }, { nom: 'Épique', k: 2.8, vente: 260 }] as const;
-export interface ItemDef { id: string; nom: string; icone: string; mods: Partial<Mods>; blague: string }
+export type Rarity = 0 | 1 | 2 | 3;
+export const RARITY = [{ nom: 'Commun', k: 1, vente: 30 }, { nom: 'Rare', k: 1.7, vente: 90 }, { nom: 'Épique', k: 2.8, vente: 260 }, { nom: 'Légendaire', k: 1, vente: 1200 }] as const;
+export interface ItemDef { id: string; nom: string; icone: string; mods: Partial<Mods>; blague: string; /** Objet légendaire : le seul héros qui peut le porter, et ce qu'il change */ pour?: HeroId; effet?: string }
 export const ITEMS: ItemDef[] = [
   { id: 'bouclier', nom: 'Bouclier de mamie', icone: 'ecu', mods: { armure: 1.5, pv: .05 }, blague: 'Sert aussi de plat à gratin.' },
   { id: 'theiereb', nom: 'Théière ébréchée', icone: 'theiere', mods: { soin: .14, regen: .4 }, blague: 'Fuit, mais avec élégance.' },
@@ -283,7 +284,9 @@ export const ITEMS: ItemDef[] = [
   { id: 'oreiller', nom: 'Oreiller de voyage', icone: 'oreiller', mods: { reveil: .1, regen: .3 }, blague: 'On meurt mieux reposé.' },
   { id: 'lunettes', nom: 'Lunettes d’archère', icone: 'lunettes', mods: { portee: .08, crit: .02 }, blague: 'Elle voit enfin l’épaule.' },
 ];
-export const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<string, ItemDef>;
+/** Un par héros. Ils ne sortent d'aucun coffre : seul le Maître du Donjon en donne, dans les crans élevés. */
+export const LEGENDAIRES: ItemDef[] = (Object.keys(HEROES) as HeroId[]).map((h) => ({ id: `l-${h}`, pour: h, ...LEGENDES[h] }));
+export const ITEM = Object.fromEntries([...ITEMS, ...LEGENDAIRES].map((i) => [i.id, i])) as Record<string, ItemDef>;
 export function itemMods(tpl: string, rarity: number): Partial<Mods> {
   const k = RARITY[rarity as Rarity]?.k ?? 1, out: Partial<Mods> = {};
   for (const [m, v] of Object.entries(ITEM[tpl]?.mods ?? {}) as [Mod, number][]) out[m] = v < 0 ? v : Math.round(v * k * 1000) / 1000;

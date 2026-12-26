@@ -1,7 +1,7 @@
 // Contrats du tavernier dans le navigateur, sur téléphone : avancer en jouant, voir la pause et la fin, toucher la prime, porter la tenue épique, déchirer. Lance son propre serveur, avec une base jetable. Usage : npx tsx tools/contrats.mts [dossier de captures]
 import puppeteer, { type Page } from 'puppeteer-core'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { buildApp } from '../packages/server/src/app.ts'; import { loadConfig } from '../packages/server/src/config.ts';
-const out = process.argv[2], data = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-contrats-')), port = 8829, url = `http://127.0.0.1:${port}`, wait = (ms: number) => new Promise((r) => setTimeout(r, ms)); let bad = 0; if (out) fs.mkdirSync(out, { recursive: true });
+const out = process.argv[2], data = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-contrats-')), port = Number(process.env.PORT_ESSAI ?? 8829), url = `http://127.0.0.1:${port}`, wait = (ms: number) => new Promise((r) => setTimeout(r, ms)); let bad = 0; if (out) fs.mkdirSync(out, { recursive: true });
 const ok = (c: unknown, t: string) => { console.log(c ? 'ok   ' : 'ÉCHEC', t); if (!c) bad++; }, until = async (f: () => unknown, ms = 12000) => { for (let t = 0; t < ms; t += 120) { if (await f()) return true; await wait(120); } return false; };
 const app = await buildApp(loadConfig({ port, data, url, secure: false }), true); await app.listen({ host: '127.0.0.1', port });
 const b = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

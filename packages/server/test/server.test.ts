@@ -124,3 +124,13 @@ describe('salon et parties', () => {
     await a.call('POST', '/api/friends', { name: 'jules' }); await c.call('POST', '/api/friends', { name: 'hector' }); expect((await a.call('GET', '/api/friends')).friends[0].ok).toBe(true); a.send({ t: 'invite', id: c.id }); expect((await c.wait('invitation')).code).toBe(code); c.send({ t: 'join', code }); await a.wait('salon', (m) => m.room.seats.some((s: any) => s.name === 'Jules')); a.ws.close(); await b.wait('salon', (m) => m.room.seats.some((s: any) => !s.on)); for (const x of l) x.ws.close();
   });
 });
+describe('objets légendaires', () => {
+  it('un seul héros peut le porter, et la partie suivante le sait', async () => {
+    const a = await new Bot('Gerarde').signup(), i = app.store.give(a.id, { tpl: 'l-mage', r: 3 }); const non = await a.call('POST', `/api/item/${i}/equip`, { hero: 'chevalier' }); expect(non.code).toBe(400); expect(non.error).toMatch(/Pyrus/); expect((await a.call('POST', `/api/item/${i}/equip`, { hero: 'mage' })).code).toBe(200);
+    const s = app.store.setup(a.id, ['mage']); expect(s.leg).toEqual(['mage']); expect(s.heroes[0].items).toEqual([{ tpl: 'l-mage', r: 3 }]); expect((await a.call('POST', '/api/admin/legendes')).code).toBe(403);
+  });
+  it('en solo : seulement au cran 3 ou plus, un par Maître battu, et jamais un objet ordinaire maquillé', async () => {
+    const a = await new Bot('Firmine').signup(), joue = async (cran: number, maitre: number, items: object[]) => { const run = app.store.startRun(a.id, true, cran); app.store.db.prepare('UPDATE runs SET start=? WHERE id=?').run(Date.now() - 800e3, run); return a.call('POST', '/api/run', { run, r: { t: 800, lvl: 9, gold: 5, kills: 9, bosses: 1, chests: 0, pity: 0, fresh: [], items, team: ['chevalier'], best: null, cause: 'x', killer: 'maitre', hero: null, maitre } }); }, n = () => app.store.items(a.id).filter((x) => x.r === 3).length, L = (h: string) => ({ tpl: `l-${h}`, r: 3 });
+    await joue(2, 1, [L('mage')]); expect(n()).toBe(0); await joue(3, 0, [L('mage')]); expect(n()).toBe(0); await joue(3, 1, [L('mage'), L('archere')]); expect(n()).toBe(1); expect((await joue(3, 1, [{ tpl: 'dent', r: 3 }])).code).toBe(400); expect((await joue(3, 1, [{ tpl: 'l-mage', r: 1 }])).code).toBe(400); expect((await joue(3, 1, [{ tpl: 'constructor', r: 0 }])).code).toBe(400); expect(n()).toBe(1);
+  });
+});

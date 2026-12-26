@@ -6,6 +6,7 @@ const INK = 0x3a2010, CREAM = 0xfffbef, RED = 0xc5341f, GOLD = 0xf2c54b, LEAF = 
 export interface Outils {
   ring(x: number, y: number, r: number, c: number, d?: number, w?: number): void; bit(k: string, x: number, y: number, tint: number, size: number, d: number, vx?: number, vy?: number, gr?: number): void;
   pop(x: number, y: number, s: string, font: string, size: number, d?: number, vy?: number): unknown; fx(d: number, f: (g: Graphics, k: number) => void, low?: boolean): void; secoue(v: number): void;
+  /** Un dessin d'autreBody tombe du ciel jusqu'à (x, y) en d secondes */ tombe(k: string, x: number, y: number, d: number, de: number, z: number): void;
 }
 interface Coup { id: string; x: number; y: number; x2: number; y2: number; r: number; p: number }
 const eclat = (g: Graphics, x: number, y: number, r: number, k = .3): Graphics => g.poly([x, y - r, x + r * k, y - r * k, x + r, y, x + r * k, y + r * k, x, y + r, x - r * k, y + r * k, x - r, y, x - r * k, y - r * k]);

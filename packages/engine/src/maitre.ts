@@ -1,6 +1,7 @@
 // La fin de partie longue : le Maître du Donjon, caché derrière son paravent, et les dix crans de difficulté qu'il garde.
 import { MOBS, type MobId } from './data';
-import { DT, addMob, dist, givesLevels, inLine, openChest, rollItem, strike, tue, zone, type Game, type Hero, type Mob } from './game';
+import { DT, addMob, dist, givesLevels, inLine, openChest, rollItem, strike, tue, zone, type Game, type Hero, type Item, type Mob } from './game';
+import { chanceLegende } from './legendes';
 import { age, annonce, chose, coin, find, fx, nearest, offre, pluie, up } from './events';
 import { compte } from './contrats';
 import { disent } from './repliques';
@@ -99,7 +100,11 @@ export function maitreBattu(g: Game, m: Mob): void {
   g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); for (const q of [...g.mobs]) if (q.hp > 0 && !MOBS[q.k].boss && !q.fixe && dist(q, m) < 420) tue(g, q); // il range la table
   for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); }
   annonce(g, 'battu', `« ${pick(g, FIN_MAITRE)} » La partie continue, plus dure.${c < MAX_CRAN && M.n === 1 ? ` Cran ${c + 1} ouvert !` : ''}`);
-  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y, 26, 6 + Math.round(min * 1.3), 6 + Math.round(min), 130); offre(g, () => ({ ...rollItem(g, 0), r: c >= 3 || rand(g) < .4 ? 2 : 1 })); for (const p of g.players) givesLevels(g, p, 2); openChest(g); disent(g, 'victoire');
+  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y, 26, 6 + Math.round(min * 1.3), 6 + Math.round(min), 130); offre(g, () => ({ ...rollItem(g, 0), r: c >= 3 || rand(g) < .4 ? 2 : 1 })); legende(g, c); for (const p of g.players) givesLevels(g, p, 2); openChest(g); disent(g, 'victoire');
+}
+/** Dans les crans élevés, il laisse parfois un objet légendaire : d'abord pour un héros de l'équipe qui n'a pas encore le sien */
+function legende(g: Game, c: number): void {
+  for (const p of g.players) { if (rand(g) >= chanceLegende(c)) continue; const l = p.heroes.map((h) => h.id), neufs = l.filter((h) => !p.leg?.includes(h)), h = pick(g, neufs.length ? neufs : l), it: Item = { tpl: `l-${h}`, r: 3 }; (p.leg ??= []).push(h); p.items.push(it); g.ev.push({ e: 'coffre', to: p.id, quoi: 'butin', hero: null, or: 0, it }); }
 }
 /** Bouton d'essai : il arrive tout de suite */
 export function appelleMaitre(g: Game): void { if (g.lieu || maitreLa(g)) return; const M = etat(g); M.vu = true; M.t = g.t; }
