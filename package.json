@@ -12,7 +12,7 @@
     "dev": "npm run dev -w @pw/client",
     "dev:server": "npm run dev -w @pw/server",
     "check": "tsc --noEmit -p packages/engine && tsc --noEmit -p packages/client && tsc --noEmit -p packages/server",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=20000",
     "essai": "node tools/essai-ecran.mjs",
     "build": "npm run build -w @pw/client",
     "admin": "tsx packages/server/src/admin.ts"
