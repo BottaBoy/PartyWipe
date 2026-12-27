@@ -434,7 +434,7 @@ export const MOBS: Record<MobId, MobDef> = {
   chut: { id: 'chut', nom: 'Surveillant de salle', pv: 44, degats: 12, vitesse: 62, portee: 175, cadence: 2.4, r: 14, xp: 3, or: .28, depuis: 80, poids: 0, shot: 'chut', taille: .54 },
   dico: { id: 'dico', nom: 'Le Dictionnaire', pv: 440, degats: 31, vitesse: 54, portee: 44, cadence: 1.5, r: 28, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'choc', taille: .84 },
   censeur: { id: 'censeur', nom: 'Le Censeur', pv: 170, degats: 15, vitesse: 112, portee: 44, cadence: 1.4, r: 17, xp: 9, or: .8, depuis: 1e9, poids: 0, taille: .66 },
-  auteur: { id: 'auteur', nom: 'L’Auteur', pv: 2150, degats: 22, vitesse: 76, portee: 58, cadence: 1.3, r: 36, xp: 100, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .94 },
+  auteur: { id: 'auteur', nom: 'L’Auteur', pv: 2350, degats: 25, vitesse: 76, portee: 58, cadence: 1.3, r: 36, xp: 100, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .94 },
   // la fin de partie longue : ses règles sont dans maitre.ts
   maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },
 };
