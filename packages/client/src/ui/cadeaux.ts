@@ -1,7 +1,7 @@
 // Cadeaux de l'administrateur et codes secrets : la fenêtre qui les annonce, le choix du lot, et la page des codes.
 import { HEROES, HERO_IDS, ITEM, ITEMS, LEGENDAIRES, RARITY, deNom, itemMods, modsText, type HeroId } from '@pw/engine';
 import * as A from '../art/art';
-import { art, h, nb } from './dom';
+import { art, h, nb, ecrit } from './dom';
 export type Lot = { hero: HeroId } | { tpl: string; r: 0 | 1 | 2 | 3 };
 export interface Cadeau { id: number; de: string; lot: Lot }
 export interface Code { id: number; texte: string; lot: Lot; max: number | null; n: number; at: number; qui: string[] }
@@ -32,7 +32,7 @@ export function choixLot(deja: HeroId[], dit: (l: Lot | null) => void): HTMLElem
 export function offrir(nom: string, deja: HeroId[], envoie: (l: Lot) => Promise<boolean>): void {
   let lot: Lot | null = null; const ferme = () => { removeEventListener('keydown', key, true); d.remove(); }, key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); ferme(); } };
   const go = h<HTMLButtonElement>('button.btn.go', { disabled: true, onclick: async () => { if (!lot) return; go.disabled = true; if (await envoie(lot)) ferme(); else go.disabled = false; } }, 'Offrir');
-  const d = h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': `Offrir à ${nom}`, onclick: (e: Event) => { if (e.target === d) ferme(); } }, h('div.sheet.offre', null, h('div.shead', null, h('h2', null, `Offrir à ${nom}`), h('button.x', { 'aria-label': 'Fermer', onclick: ferme }, '✕')), choixLot(deja, (l) => { lot = l; go.disabled = !l; go.textContent = l ? `Offrir ${nomLot(l)}` : 'Offrir'; }), go));
+  const d = h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': `Offrir à ${nom}`, onclick: (e: Event) => { if (e.target === d) ferme(); } }, h('div.sheet.offre', null, h('div.shead', null, h('h2', null, `Offrir à ${nom}`), h('button.x', { 'aria-label': 'Fermer', onclick: ferme }, '✕')), choixLot(deja, (l) => { lot = l; go.disabled = !l; ecrit(go, l ? `Offrir ${nomLot(l)}` : 'Offrir'); }), go));
   document.body.append(d); addEventListener('keydown', key, true); d.querySelector<HTMLButtonElement>('.seg button')!.focus();
 }
 const MOTS = ['TARTINE', 'ESCARGOT', 'MARMITE', 'PANTOUFLE', 'DONJON', 'GOBELIN', 'TISANE', 'BOUCLIER', 'CHAUSSETTE', 'PIGEON'], SURS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

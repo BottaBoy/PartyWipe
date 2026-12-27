@@ -1,7 +1,7 @@
 // Les statistiques, pour l'administrateur : où les équipes tombent, qui les achève, quels héros servent, si le jeu est fluide.
 import { CRANS, HEROES, HERO_IDS, MALEDICTIONS, REGIONS, parQui, type HeroId, type MalId, type RegionId } from '@pw/engine';
 import * as A from '../art/art';
-import { clock, h, nb } from './dom';
+import { clock, h, nb, ecrit } from './dom';
 import { duree } from './joueurs';
 interface Groupe { k: string; n: number; med: number }
 export interface Stats { parties: number; joueurs: number; temps: number; med: number; multi: number; maitre: number; perdues: number; jours: { j: string; n: number; u: number }[]; minutes: number[]; tueurs: { k: string; n: number }[]; sansTueur: number; heros: { k: HeroId; n: number; med: number; d: number; s: number; a: number }[]; regions: Groupe[]; crans: Groupe[]; mals: Groupe[]; parcours: { comptes: number; lecon: number; apprise: number; lance: number; fini: number; cinq: number; revenu: number }; appareils: { k: string; n: number; u: number; ips: number; lent: number }[] }
@@ -11,7 +11,7 @@ const pc = (a: number, b: number) => b ? `${Math.round(a / b * 100)} %` : '0 %',
 const barres = (l: { nom: string; n: number; dit: string }[], max = Math.max(1, ...l.map((x) => x.n))) => h('ul.sbar', null, ...l.map((x) => h('li', null, h('span.sn', null, x.nom), h('span.sp', { 'aria-hidden': 'true' }, x.n ? h('i', { style: `width:${(x.n / max * 100).toFixed(1)}%` }) : null), h('span.sv', null, x.dit))));
 /** Colonnes : l'étiquette de chacune apparaît au survol ou au clavier, la plus haute garde la sienne */
 function colonnes(titre: string, l: { x: string; n: number; dit: string }[], pas: number): HTMLElement {
-  const max = Math.max(1, ...l.map((c) => c.n)), haut = l.findIndex((c) => c.n === max && c.n > 0), dit = h('p.sdit', { 'aria-live': 'polite' }, haut >= 0 ? l[haut].dit : ''), montre = (i: number) => { dit.textContent = l[i].dit; e.querySelectorAll('.on').forEach((b) => b.classList.remove('on')); e.children[i].classList.add('on'); };
+  const max = Math.max(1, ...l.map((c) => c.n)), haut = l.findIndex((c) => c.n === max && c.n > 0), dit = h('p.sdit', { 'aria-live': 'polite' }, haut >= 0 ? l[haut].dit : ''), montre = (i: number) => { ecrit(dit, l[i].dit); e.querySelectorAll('.on').forEach((b) => b.classList.remove('on')); e.children[i].classList.add('on'); };
   const e = h('div.scol', { role: 'group', 'aria-label': titre }, ...l.map((c, i) => h(`button.sc${i === haut ? '.on' : ''}`, { 'aria-label': c.dit, onpointerenter: () => montre(i), onfocus: () => montre(i), onclick: () => montre(i) }, h('span.sch', null, h('i', { style: `height:${(c.n / max * 100).toFixed(1)}%` })), h('small', null, i % pas ? '' : c.x)))); return h('div', null, dit, e);
 }
 const tableau = (tetes: string[], l: (string | HTMLElement)[][]) => h('div.stab', null, h('table', null, h('thead', null, h('tr', null, ...tetes.map((t) => h('th', { scope: 'col' }, t)))), h('tbody', null, ...l.map((r) => h('tr', null, ...r.map((c, i) => i ? h('td', null, c) : h('th', { scope: 'row' }, c)))))));

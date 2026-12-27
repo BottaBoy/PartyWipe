@@ -1,7 +1,7 @@
 // Tour des écrans avec un compte admin d'essai. Usage : node tools/tour.mjs menus|combat URL PSEUDO MOTDEPASSE DOSSIER LARGEUR HAUTEUR [partie.json] [gauche]
 import puppeteer from 'puppeteer-core'; import fs from 'node:fs';
 const [mode, url, nom, mdp, out, W, H, etat, cote] = process.argv.slice(2), w = +W, ht = +H, tel = w < 700, wait = (ms) => new Promise((r) => setTimeout(r, ms)); fs.mkdirSync(out, { recursive: true });
-const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--accept-lang=fr-FR', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(); await p.setViewport({ width: w, height: ht, deviceScaleFactor: mode === 'menus' && tel ? 1.5 : 1, hasTouch: tel, isMobile: tel });
 p.on('console', (m) => { if (['error', 'warn'].includes(m.type()) && !/401/.test(m.text())) console.log('[console]', m.text().slice(0, 300)); }); p.on('pageerror', (e) => console.log('[erreur]', String(e.stack ?? e).slice(0, 600)));
 const shot = (n, full = false) => p.screenshot({ path: `${out}/${n}.png`, fullPage: full }), post = (u, d = {}) => p.evaluate(([u, d]) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', 'x-party-wipe': '1' }, body: JSON.stringify(d) }).then((r) => r.status), [u, d]);

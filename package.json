@@ -1,7 +1,7 @@
 {
   "name": "party-wipe",
   "private": true,
-  "version": "1.20.1",
+  "version": "1.20.2",
   "type": "module",
   "workspaces": [
     "packages/engine",
@@ -16,6 +16,7 @@
     "essai": "node tools/essai-ecran.mjs",
     "build": "npm run build -w @pw/client",
     "encyclo": "tsx tools/encyclo.mts",
+    "textes": "tsx tools/textes.mts",
     "admin": "tsx packages/server/src/admin.ts"
   },
   "devDependencies": {

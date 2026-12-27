@@ -8,7 +8,7 @@ import { ligne, rempli } from './contrats';
 import { finLivre, type Livre } from './bestiaire';
 import { finTombes } from './tombes';
 import { CADRAGE, partage } from './partage';
-import { art, clock, h, nb, version } from './dom';
+import { art, clock, h, nb, version, brut } from './dom';
 /** 940, 12,4 k, 1,2 M : court, pour tenir sur un téléphone */
 const court = (n: number) => n < 1e4 ? nb(n) : n < 1e6 ? `${(n / 1e3).toFixed(n < 1e5 ? 1 : 0).replace('.', ',')}\u00a0k` : `${(n / 1e6).toFixed(1).replace('.', ',')}\u00a0M`;
 const somme = (l: Bilan[]): Bilan => l.reduce((a, b) => ({ d: a.d + b.d, s: a.s + b.s, p: a.p + b.p }), { d: 0, s: 0, p: 0 });
@@ -35,6 +35,6 @@ export function wipePage(all: Result[], me: string, best: number, o: { tavern: (
     r.fresh.length || r.items.length ? h('section.wcard.loot', null, h('h2', null, 'Butin'), ...r.fresh.map((id) => h('div.li.neuf', null, h('span.gl', { html: A.portrait(id) }), h('span', null, h('b', null, `${HEROES[id].nom} rejoint la taverne`), h('em', null, HEROES[id].mot)))), ...r.items.map((it) => h(`div.li.r${it.r}`, null, art(A.icon(A.itemIcon(ITEM[it.tpl].icone)), 'gl'), h('span', null, h('b', null, ITEM[it.tpl].nom), h('em', null, detail(it.tpl, it.r))), h('b.nv', null, RARITY[it.r].nom)))) : null,
     finLivre(r, o.livre),
     r.contrats?.length ? h('section.wcard', null, h('h2', null, 'Contrats du tavernier'), ...r.contrats.map(ligne), r.contrats.some(rempli) ? h('p.wsmall', null, 'La prime t’attend à la taverne.') : null) : null,
-    all.length > 1 ? h('section.wcard.bil', null, h('h2', null, 'Les équipes'), h('table', null, h('thead', null, h('tr', null, h('th'), h('th', { scope: 'col' }, 'Vaincus'), h('th', { scope: 'col' }, 'Dégâts'), h('th', { scope: 'col' }, 'Soins'), h('th', { scope: 'col' }, 'Parfaits'))), h('tbody', null, ...all.map((x) => { const t = somme(x.bilan ?? []); return h('tr', null, h('th', { scope: 'row' }, h('span', null, x.name)), h('td', null, court(x.kills)), h('td', null, court(t.d)), h('td', null, court(t.s)), h('td', null, court(t.p))); })))) : null,
+    all.length > 1 ? h('section.wcard.bil', null, h('h2', null, 'Les équipes'), h('table', null, h('thead', null, h('tr', null, h('th'), h('th', { scope: 'col' }, 'Vaincus'), h('th', { scope: 'col' }, 'Dégâts'), h('th', { scope: 'col' }, 'Soins'), h('th', { scope: 'col' }, 'Parfaits'))), h('tbody', null, ...all.map((x) => { const t = somme(x.bilan ?? []); return h('tr', null, h('th', { scope: 'row' }, h('span', null, brut(x.name))), h('td', null, court(x.kills)), h('td', null, court(t.d)), h('td', null, court(t.s)), h('td', null, court(t.p))); })))) : null,
     h('div.wbtns', null, h('button.btn', { onclick: o.tavern }, 'Taverne'), h('button.btn.go', { onclick: o.again }, o.more)), version()));
 }

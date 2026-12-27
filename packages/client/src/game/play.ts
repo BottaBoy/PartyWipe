@@ -6,7 +6,8 @@ import { Scene } from '../render/scene';
 import { signe } from '../art/signes';
 import { ligne } from '../ui/contrats';
 import { presseAnnonce, presseFiche, pressePuce } from '../ui/presse';
-import { art, ask, clock, h, hasMouse, nb, version } from '../ui/dom';
+import { art, ask, clock, h, hasMouse, nb, version, brut, ecrit } from '../ui/dom';
+import { tr } from '../i18n/tr';
 import { SKILL_SOUND, music, play, prepare, vent } from './audio';
 import type { Source, View } from './source';
 export interface PlayOpts { admin?: boolean; /** Répliques des héros */ bulles?: boolean; left: boolean; calm: boolean; mouse: boolean; settings: (back: () => void) => HTMLElement; onOver: (r: Result[]) => void; onQuit: () => void }
@@ -35,6 +36,8 @@ const vif = (q: Snap['m'][number]) => !!MOBS[q[1] as MobId].boss && !(q[5] & (F.
 const ou = (s: Snap) => s.lieu?.[0] === 'donjon' ? `d${s.lieu[1]}` : '';
 const SLOT_BG = ['#EBC765', '#9DB8DC', '#E5B39C', '#A9C6A0'];
 
+/** L'étiquette lue par un lecteur d'écran */
+const dire = (e: HTMLElement, s: string): void => { const t = tr(s); if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t); };
 /** Barre de vie avec ses chiffres, posée en bas d'un portrait */
 const life = (chiffres: boolean) => h(`span.vie${chiffres ? '' : '.fine'}`, null, h('i'), chiffres ? h('b') : null);
 function setLife(el: HTMLElement, hp: number, max: number): void { const k = Math.max(0, Math.min(1, hp / max)), key = `${hp}/${max}`; if (el.dataset.v === key) return; el.dataset.v = key; (el.firstElementChild as HTMLElement).style.width = `${k * 100}%`; el.classList.toggle('bas', k < .3); el.classList.toggle('moyen', k >= .3 && k < .6); const b = el.querySelector('b'); if (b) b.textContent = key; }
@@ -99,7 +102,7 @@ export class Play {
     this.arrows(v); this.suitBulles(dt);
   }
   private paint(s: Snap): void {
-    const e = this.hud, m = s.me, set = (n: HTMLElement, t: string) => { if (n.textContent !== t) n.textContent = t; }, dessin = (n: HTMLElement, k: string) => { if (n.dataset.k !== k) { n.dataset.k = k; n.innerHTML = signe(k); n.hidden = !k; } };
+    const e = this.hud, m = s.me, set = ecrit, dessin = (n: HTMLElement, k: string) => { if (n.dataset.k !== k) { n.dataset.k = k; n.innerHTML = signe(k); n.hidden = !k; } };
     e.fill.style.width = `${m.xp * 100}%`; set(e.lvl, `Niveau ${m.lvl}`); set(e.gold, String(m.gold)); set(e.time, clock(s.t)); const boss = s.m.filter(vif), dj = s.lieu?.[0] === 'donjon'; const te = s.met; e.boss.classList.toggle('met', !!te); const TR = this.trone; set(e.boss, te ? te[0] === 1 ? `${TR ? 'Pics' : 'Tempête'} dans ${te[1]} s` : te[3] ? `À l’abri, ${te[1]} s` : `${TR ? 'Ça tombe' : 'Tempête'}, ${te[1]} s` : dj ? 'Donjon' : s.lieu ? s.evt?.[0] === 'Procès' ? 'Procès' : s.conv?.p === 3 ? 'Péage' : 'Arène' : boss.length ? 'Boss !' : s.ma !== undefined ? `Le Maître, ${clock(s.ma)}` : `Boss dans ${clock(s.bt)}`); vent(this.over || !te || TR ? 0 : te[0] === 1 ? .3 : te[3] ? .55 : 1); e.evt.hidden = !s.evt || (!!s.lieu && !dj) || (dj && !!boss.length); if (s.evt) { const n = s.evt[1]; set(e.evn, s.evt[0]); dessin(e.evi, SIGNE_DE[s.evt[0]] ?? ''); e.evt.classList.toggle('vite', !dj && n > 0 && n <= 10); set(e.evs, n < 0 ? `${-n} monstre${n < -1 ? 's' : ''}` : dj && !n ? '' : clock(n)); }
     this.enquete(s, !!boss.length || dj); this.escorte(s, !!boss.length || dj);
     e.porte.hidden = !s.porte; if (s.porte) { const [nom, n, l, d] = s.porte; set(e.pon, nom); dessin(e.poi, SIGNE_DE[nom] ?? ''); e.porte.classList.toggle('vite', n <= 10); set(e.pos, d > 1 ? `${clock(n)}, ${l} sur ${d}` : clock(n)); } e.bhp.hidden = !boss.length; e.bhp.classList.toggle('roi', boss[0]?.[1] === 'lichen'); if (boss[0]) { set(e.bn, MOBS[boss[0][1] as MobId].nom); e.bf.style.width = `${boss[0][4]}%`; const [, , , , , , , , v, max] = boss[0]; set(e.bpv, v === undefined ? '' : `${nb(v)} / ${nb(max!)}`); }
@@ -122,23 +125,23 @@ export class Play {
   private enquete(s: Snap, cache: boolean): void {
     const e = this.hud, v = s.vil; e.vil.hidden = !v || v[0] === 2 || cache; if (!v || e.vil.hidden) return; const proces = s.lieu?.[0] === 'arene', n = proces ? s.evt?.[1] ?? 0 : v[1], k = proces ? 'proces' : v[0] ? 'lune' : 'jour'; if (e.vii.dataset.k !== k) { e.vii.dataset.k = k; e.vii.innerHTML = signe(k); }
     const t = clock(n); if (e.vis.textContent !== t) e.vis.textContent = t; const po = v[0] === 1 ? s.c.find((c) => c[1] === 'maison' && c[4] === 1) : null; e.vpo.hidden = !po; if (po) { (e.vpo.querySelector('u') as HTMLElement).style.width = `${po[5]}%`; e.vpo.classList.toggle('mal', po[5] < 35); } e.vis.hidden = proces && !n; e.vil.classList.toggle('vite', (!v[0] || proces) && n > 0 && n <= (proces ? 10 : 15)); const su = v.slice(2, 5) as number[]; su.forEach((q, i) => { const o = e.vtr.children[i] as HTMLElement, d = `${i}:${q}`; if (o.dataset.k === d) return; o.dataset.k = d; o.innerHTML = signe(`trait:${i}:${q}`); o.className = q < 0 ? 'su0' : 'su'; });
-    const l = `${proces ? 'Procès' : v[0] ? 'Nuit' : 'Jour'}, encore ${t}.${po ? ` La porte attaquée tient à ${po[5]} %.` : ''} Le loup-garou : ${su.map((q, i) => q < 0 ? `${TRAIT[i].toLowerCase()} inconnu` : q ? TRAIT[i].toLowerCase() : NON[i].toLowerCase()).join(', ')}.`; if (e.vil.getAttribute('aria-label') !== l) e.vil.setAttribute('aria-label', l);
+    const l = `${proces ? 'Procès' : v[0] ? 'Nuit' : 'Jour'}, encore ${t}.${po ? ` La porte attaquée tient à ${po[5]} %.` : ''} Le loup-garou : ${su.map((q, i) => q < 0 ? `${TRAIT[i].toLowerCase()} inconnu` : q ? TRAIT[i].toLowerCase() : NON[i].toLowerCase()).join(', ')}.`; dire(e.vil, l);
   }
   /** Le Grand Déménagement : la vie de Dame Coquille, son ventre, les salades portées, et le chemin qui reste */
   private escorte(s: Snap, cache: boolean): void {
     const e = this.hud, v = s.conv; e.con.hidden = !v || v.p > 2 || cache; if (!v || e.con.hidden) return; const k = v.p === 2 ? 'coquille' : 'dame'; if (e.coi.dataset.k !== k) { e.coi.dataset.k = k; e.coi.innerHTML = signe(k); for (const o of e.cos.children) if (!o.innerHTML) o.innerHTML = signe('salade'); }
-    const n = v.n[s.pl.findIndex((p) => p.id === this.src.me)] ?? 0, t = v.p ? clock(v.t) : v.f ? '' : 'Faim !', w = (o: HTMLElement, x: number) => { const q = `${x}%`; if (o.style.width !== q) o.style.width = q; }; w(e.cov, v.v); w(e.cof, Math.min(100, Math.round(v.f / 60 * 100))); if (e.cot.textContent !== t) e.cot.textContent = t; e.cot.hidden = !t;
+    const n = v.n[s.pl.findIndex((p) => p.id === this.src.me)] ?? 0, t = v.p ? clock(v.t) : v.f ? '' : 'Faim !', w = (o: HTMLElement, x: number) => { const q = `${x}%`; if (o.style.width !== q) o.style.width = q; }; w(e.cov, v.v); w(e.cof, Math.min(100, Math.round(v.f / 60 * 100))); ecrit(e.cot, t); e.cot.hidden = !t;
     [...e.cos.children].forEach((o, i) => o.classList.toggle('la', i < n)); e.cor.style.left = `${v.r}%`; e.con.classList.toggle('vite', v.c > 0 || (!v.p && v.v < 35) || (v.p === 1 && v.t <= 8)); e.con.classList.toggle('mal', v.v < 35); e.con.classList.toggle('creux', v.f < 12 && !v.p);
-    const l = `Dame Coquille : ${v.p === 2 ? `cachée, encore ${v.t} secondes` : v.p === 1 ? `à un carrefour, encore ${v.t} secondes` : v.c ? `retenue par ${v.c} chaîne${v.c > 1 ? 's' : ''}` : v.f ? 'en route' : 'elle a faim'}. Vie ${v.v} %. Chemin fait ${v.r} %. Salades portées : ${n} sur 3.`; if (e.con.getAttribute('aria-label') !== l) e.con.setAttribute('aria-label', l);
+    const l = `Dame Coquille : ${v.p === 2 ? `cachée, encore ${v.t} secondes` : v.p === 1 ? `à un carrefour, encore ${v.t} secondes` : v.c ? `retenue par ${v.c} chaîne${v.c > 1 ? 's' : ''}` : v.f ? 'en route' : 'elle a faim'}. Vie ${v.v} %. Chemin fait ${v.r} %. Salades portées : ${n} sur 3.`; dire(e.con, l);
   }
   // ---------- santé des équipes alliées, en petit à côté de la mienne
   private allies(l: PartySnap[]): void {
     const key = l.map((p) => `${p.id}:${p.ids.join()}`).join('|'); if (key !== this.amisKey) {
-      this.amisKey = key; this.amis.clear(); this.hud.amis.replaceChildren(...l.map((p) => h('div.ami', null, h('span.anom', null, p.n), h('div.agr', null, ...p.ids.map((id, i) => { const face = h('span'), vie = life(false), wait = h('span.await', { hidden: true }), el = h('div.aface', { role: 'img' }, face, vie, wait); this.amis.set(`${p.id}/${i}`, { el, vie, wait, face, vis: '?' }); void id; return el; })))));
+      this.amisKey = key; this.amis.clear(); this.hud.amis.replaceChildren(...l.map((p) => h('div.ami', null, h('span.anom', null, brut(p.n)), h('div.agr', null, ...p.ids.map((id, i) => { const face = h('span'), vie = life(false), wait = h('span.await', { hidden: true }), el = h('div.aface', { role: 'img' }, face, vie, wait); this.amis.set(`${p.id}/${i}`, { el, vie, wait, face, vis: '?' }); void id; return el; })))));
     }
     for (const p of l) p.h.forEach((q, i) => {
       const a = this.amis.get(`${p.id}/${i}`); if (!a) return; const dead = q[3] > 0, nom = HEROES[p.ids[i]].nom; if (a.vis !== p.v[i]) { a.vis = p.v[i]; a.face.innerHTML = A.portrait(p.ids[i], p.v[i].split(',').map((x) => x.split(':')[0])); }
-      setLife(a.vie, q[7], q[8]); a.el.classList.toggle('dead', dead); a.wait.hidden = !dead; const t = dead ? String(q[3]) : ''; if (a.wait.textContent !== t) a.wait.textContent = t; const lab = dead ? `${nom}, à ${p.n}, au tapis` : `${nom}, à ${p.n}, ${q[7]} points de vie sur ${q[8]}`; if (a.el.getAttribute('aria-label') !== lab) a.el.setAttribute('aria-label', lab); a.el.parentElement!.parentElement!.classList.toggle('absent', !p.on);
+      setLife(a.vie, q[7], q[8]); a.el.classList.toggle('dead', dead); a.wait.hidden = !dead; const t = dead ? String(q[3]) : ''; if (a.wait.textContent !== t) a.wait.textContent = t; const lab = dead ? `${nom}, à ${p.n}, au tapis` : `${nom}, à ${p.n}, ${q[7]} points de vie sur ${q[8]}`; dire(a.el, lab); a.el.parentElement!.parentElement!.classList.toggle('absent', !p.on);
     });
   }
   // ---------- cartes de niveau
@@ -196,7 +199,7 @@ export class Play {
       const x = (q.x - me.x) * z + cx, y = (q.y - me.y) * z + cy, avant = this.fleches.get(q.k), g = avant?.el.hidden === false ? 34 : 14, haut = this.haut; if (x > g && x < w - g && y > haut + g && y < H - 26 - g) continue; vus.add(q.k);
       let f = avant; if (!f) { const n = h('b'), d = h('span'), i = h('i'), ic = h('span.aic'), el = h('div.arrow', null, ic, n, d, i); box.append(el); f = { el, n, d, i, ic, t: '', hw: 0, hh: 0, a: 0, b: 0 }; this.fleches.set(q.k, f); }
       f.el.hidden = false; const dx = x - cx, dy = y - cy, gau = dx < 0, t = `${q.t}/${q.c}/${q.s}/${cote}`; f.el.classList.toggle('gau', gau); const dist = `${Math.max(5, Math.round(m(q.x, q.y) / 5) * 5)} m`; if (f.d.textContent !== dist) f.d.textContent = dist;
-      if (f.t !== t) { f.t = t; f.n.textContent = q.t; f.ic.innerHTML = signe(q.s); f.ic.hidden = !q.s; f.n.hidden = !this.wide && !!q.s; f.el.className = `arrow ${q.c}${gau ? ' gau' : ''}`; f.hw = Math.ceil(f.el.offsetWidth / 2) + 6; f.hh = Math.ceil(f.el.offsetHeight / 2); }
+      if (f.t !== t) { f.t = t; f.n.textContent = q.c === 'ally' ? q.t : tr(q.t); f.ic.innerHTML = signe(q.s); f.ic.hidden = !q.s; f.n.hidden = !this.wide && !!q.s; f.el.className = `arrow ${q.c}${gau ? ' gau' : ''}`; f.hw = Math.ceil(f.el.offsetWidth / 2) + 6; f.hh = Math.ceil(f.el.offsetHeight / 2); }
       const L = f.hw, R = w - f.hw, T = Math.min(haut + f.hh + 6, cy - 20), B = H - f.hh - 8, k = Math.min(dx > 0 ? (R - cx) / dx : dx < 0 ? (L - cx) / dx : 9, dy > 0 ? (B - cy) / dy : dy < 0 ? (T - cy) / dy : 9, 1), p = this.libre(cx + dx * k, cy + dy * k, f, T, B, w, zones); if (!p) { f.el.hidden = true; continue; }
       [f.a, f.b] = p; zones.push({ x: p[0] - f.hw + 4, y: p[1] - f.hh - 2, w: 2 * f.hw - 8, h: 2 * f.hh + 4 }); this.posees.push([p[0], p[1], f.hw]);
       f.el.style.transform = `translate(${Math.round(p[0] - f.hw + 6)}px,${Math.round(p[1] - f.hh)}px)`; f.i.style.transform = `rotate(${Math.round(Math.atan2(dy, dx) * 57.3)}deg)`; // au pixel près : un texte posé entre deux pixels est flou et tremble
@@ -214,7 +217,7 @@ export class Play {
     if (s.pr && !this.presse) { this.presse = s.pr; this.hud.pres.hidden = false; if (s.t <= 25) this.note('', 'evt', presseAnnonce(s.pr)); }
     if (s.cran && !this.cran) { this.cran = s.cran; if (s.t <= 25) { const c = CRANS[s.cran - 1]; this.note('', 'evt', { k: 'cran', sur: `Cran ${s.cran}`, titre: c.nom, texte: s.cran > 1 ? `${c.regle} Et les règles des crans d’avant.` : c.regle, gain: gainCran(s.cran).split(' à partir')[0], ms: 5600, mal: true }); } }
     const id = s.mal ?? '', b = this.hud.mal; if (id === this.mal) return; this.mal = id; b.hidden = !id; this.scene.nuit = id === 'nuit'; if (!id) return;
-    const m = MALEDICTIONS[id as MalId]; b.replaceChildren(art(A.icon(A.malIcon(id)))); b.setAttribute('aria-label', `Malédiction : ${m.nom}. ${m.effet}`); if (s.t > 25) return;
+    const m = MALEDICTIONS[id as MalId]; b.replaceChildren(art(A.icon(A.malIcon(id)))); dire(b, `Malédiction : ${m.nom}. ${m.effet}`); if (s.t > 25) return;
     this.note('', 'evt', { k: `mal:${id}`, sur: 'Tu es maudit', titre: m.nom, texte: m.effet, gain: `Or +${Math.round(m.or * 100)} %, et ${m.objets === 1 ? 'un objet' : `${m.objets} objets`} de plus`, ms: 6500, mal: true }); // elle se présente, puis se range dans son coin
   }
   setBulles(v: boolean): void { this.o.bulles = v; this.scene.bulles = v; if (!v) { this.bulles.forEach((b) => b.el.remove()); this.bulles = []; } }

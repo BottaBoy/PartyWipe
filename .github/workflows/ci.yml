@@ -64,6 +64,8 @@ jobs:
           - { nom: comptes et statistiques sur ordinateur, outil: comptes, morceau: "", ecran: pc }
           - { nom: première leçon sur téléphone, outil: tuto, morceau: "", ecran: tel }
           - { nom: première leçon sur ordinateur, outil: tuto, morceau: "", ecran: pc }
+          - { nom: en anglais sur téléphone, outil: anglais, morceau: "", ecran: tel }
+          - { nom: en anglais sur ordinateur, outil: anglais, morceau: "", ecran: pc }
           - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
           - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }
     env: { MORCEAU: "${{ matrix.essai.morceau }}", ECRAN: "${{ matrix.essai.ecran }}" }

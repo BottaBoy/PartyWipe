@@ -1,16 +1,24 @@
 // Petite fabrique d'éléments : h('button.go', { onclick }, 'Texte'). `html` sert aux dessins SVG du jeu, jamais aux textes des joueurs.
 import { VERSION } from '@pw/engine';
+import { laLangue, tr } from '../i18n/tr';
 type Kid = Node | string | number | null | undefined | false | Kid[];
 type Attrs = Record<string, unknown> | null;
 /** Espaces insécables du français : « mot », pourquoi ?, 12 % */
 const colle = (s: string) => s.replace(/« /g, '«\u00A0').replace(/ ([»?!:;%])/g, '\u00A0$1').replace('Nécromancien', 'Nécro\u00ADmancien').replace('Bibliothécaire', 'Bibliothé\u00ADcaire');
+/** Un texte prêt à afficher : le français garde ses espaces insécables, l'anglais est traduit */
+export const pret = (s: string): string => laLangue() === 'fr' ? colle(s) : tr(s);
+/** Un pseudo ou un message de joueur : on ne le traduit jamais */
+export const brut = (s: string): Text => document.createTextNode(s);
+/** Change un texte déjà en place, sans toucher à la page s'il est le même */
+export const ecrit = (e: HTMLElement, s: string): void => { const t = tr(s); if (e.textContent !== t) e.textContent = t; };
+const DITS = new Set(['aria-label', 'title', 'placeholder', 'alt']), dessine = (s: string): string => laLangue() === 'fr' || !s.includes('</text>') ? s : s.replace(/>([^<>]+)<\/text>/g, (_, t: string) => `>${tr(t)}</text>`);
 export function h<T extends HTMLElement = HTMLElement>(sel: string, attrs?: Attrs, ...kids: Kid[]): T {
   const [tag, ...cls] = sel.split('.'), e = document.createElement(tag || 'div'); if (cls.length) e.className = cls.join(' ');
   for (const [k, v] of Object.entries(attrs ?? {})) {
     if (v === undefined || v === null || v === false) continue;
-    if (k === 'html') e.innerHTML = String(v); else if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener); else if (k === 'style') e.style.cssText = String(v); else if (k === 'class') e.className += ` ${String(v)}`; else e.setAttribute(k, v === true ? '' : String(v));
+    if (k === 'html') e.innerHTML = dessine(String(v)); else if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener); else if (k === 'style') e.style.cssText = String(v); else if (k === 'class') e.className += ` ${String(v)}`; else e.setAttribute(k, v === true ? '' : DITS.has(k) ? tr(String(v)) : String(v));
   }
-  const add = (c: Kid): void => { if (Array.isArray(c)) c.forEach(add); else if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : colle(String(c))); };
+  const add = (c: Kid): void => { if (Array.isArray(c)) c.forEach(add); else if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : pret(String(c))); };
   kids.forEach(add); if (tag === 'button' && !e.hasAttribute('type')) e.setAttribute('type', 'button');
   return e as T;
 }
