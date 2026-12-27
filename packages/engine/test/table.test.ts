@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARTES, CARTE_IDS, DT, ENCRE_MAX, MJ_DUREE, MJ_REGIONS, MOBS, abandon, encreA, graineDe, hurtHero, hurtMob, joueCarte, newGame, orMaitre, ouvreTable, refus, results, snapshot, step, type Ev, type Game, type HeroId } from '../src';
+import { CARTES, TENUE_BASE, effetDe, tenueSure, CARTE_IDS, DT, ENCRE_MAX, MJ_DUREE, MJ_REGIONS, MOBS, abandon, encreA, graineDe, hurtHero, hurtMob, joueCarte, newGame, orMaitre, ouvreTable, refus, results, snapshot, step, type Ev, type Game, type HeroId } from '../src';
 const setup = (id = 'a', heroes: HeroId[] = ['chevalier', 'archere', 'pretre']) => ({ id, name: id, owned: heroes, pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 5, force: 5, cadence: 5 }, items: [] })) });
 const table = (n = 1, seed = 33): Game => { const g = newGame(seed, Array.from({ length: n }, (_, i) => setup('abcde'[i]))); ouvreTable(g, 'm', 'Morgane'); return g; };
 /** Une équipe qui ne tombe pas, et rien d'autre que ce que pose le Maître */
@@ -44,4 +44,23 @@ describe('contre le Maître', () => {
     const g = table(2), a = snapshot(g, 'a', []), m = snapshot(g, 'm', []); expect(a.mm).toBeUndefined(); expect(a.me.h).toHaveLength(3); expect(m.mm!.c.bande).toHaveLength(2); expect(m.me).toMatchObject({ h: [], cards: null }); expect(m.pl).toHaveLength(2); expect(m.mj![0]).toBe('Morgane'); g.mj!.x = 300; g.mj!.y = 300; g.mobs = []; prete(g); joueCarte(g, 'bande', 320, 300); expect(snapshot(g, 'm', []).m.length).toBeGreaterThan(0);
   });
   it('se joue là où aucun scénario ne tourne', () => { expect(MJ_REGIONS).toEqual(['plaine', 'montagne']); const g = newGame(graineDe('montagne', 5), [setup()]); ouvreTable(g, 'm', 'M'); avance(g, 20); prete(g); expect(joueCarte(g, 'bande', 500, 500)).toBe(true); });
+});
+
+describe('contre le Maître, deuxième table', () => {
+  it('dix cartes ; deux pièges s’ouvrent plus tard, et le disent', () => {
+    expect(CARTE_IDS).toHaveLength(10); const g = table(), M = g.mj!; M.encre = ENCRE_MAX; expect(refus(g, 'confiture')).toBe('Pas encore ouverte.'); expect(refus(g, 'couloir')).toBe('Pas encore ouverte.'); avance(g, 121); M.encre = ENCRE_MAX; expect(refus(g, 'confiture')).toBe(''); expect(refus(g, 'couloir')).toBe('Pas encore ouverte.'); avance(g, 121); M.encre = ENCRE_MAX; expect(refus(g, 'couloir')).toBe('');
+  });
+  it('l’encre coule de plus en plus vite', () => { const g = table(), e = [0, 120, 240, 360, 479].map((t) => { g.t = t; return encreA(g); }); for (let i = 1; i < e.length; i++) expect(e[i]).toBeGreaterThan(e[i - 1] * 1.1); expect(e[4] - e[3]).toBeGreaterThan(e[1] - e[0]); expect(e[4] / e[0]).toBeGreaterThan(2.3); });
+  it('la meute court plus vite que la bande, et loin des héros au départ', () => {
+    const course = (k: 'bande' | 'meute') => { const g = table(), p = g.players[0]; calme(g); g.mobs = []; prete(g); g.mj!.suite.bande = g.mj!.suite.meute = 'lapin'; expect(joueCarte(g, k, p.x + 60, p.y)).toBe(true); const d = Math.min(...g.mobs.flatMap((m) => p.heroes.map((h) => Math.hypot(h.x - m.x, h.y - m.y)))); expect(d).toBeGreaterThan(150); const m = g.mobs[0]; m.x = p.x + 480; m.y = p.y; m.born = 0; const x = m.x; g.mobs = [m]; avance(g, 1.5, () => { m.hp = m.max; }); return x - m.x; };
+    expect(course('meute')).toBeGreaterThan(course('bande') * 1.5);
+  });
+  it('la confiture ralentit, puis relâche', () => { const g = table(), p = g.players[0]; prete(g); g.mobs = []; expect(joueCarte(g, 'confiture', p.x, p.y)).toBe(true); const hp = p.heroes[0].hp; avance(g, 1, () => { g.mobs = []; }); expect(p.lent).toBeLessThan(.6); expect(p.heroes[0].hp).toBeGreaterThanOrEqual(hp); avance(g, 9, () => { g.mobs = []; }); expect(p.lent).toBeUndefined(); });
+  it('le couloir prévient, puis brûle ceux qui sont restés dedans', () => {
+    const g = table(), p = g.players[0], h = p.heroes[0]; prete(g); g.mobs = []; joueCarte(g, 'couloir', p.x, p.y); expect(g.zones.filter((z) => z.mob === -8)).toHaveLength(2); let pris = 0; for (let i = 0; i < 2.5 / DT; i++) { calme(g); g.mobs = []; step(g); if (!pris && p.heroes.some((q) => q.hp < q.max)) pris = g.t; } void h; expect(pris).toBeGreaterThan(1.3); expect(g.zones.filter((z) => z.mob === -8)).toHaveLength(0);
+  });
+  it('chaque face du dé a un nom et un effet, pendant l’aventure et pendant le duel', () => { for (const d of [true, false]) for (let n = 1; n <= 20; n++) { const e = effetDe(n, d); expect(e.nom && e.effet).toBeTruthy(); expect(!!e.bon).toBe(n === 1); } expect(effetDe(18, true).nom).toBe('Boule de feu'); });
+  it('une tenue inconnue redevient celle de base, une bonne tenue part à tout le monde', () => {
+    for (const t of [undefined, '', '12', '9999999', 'aaaaaaa', 42]) expect(tenueSure(t)).toBe(TENUE_BASE); const g = newGame(33, [setup()]); ouvreTable(g, 'm', 'M', '1230412'); expect(snapshot(g, 'a', []).mj![6]).toBe('1230412');
+  });
 });

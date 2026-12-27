@@ -14,6 +14,7 @@ export * from './events';
 export * from './donjon';
 export * from './salles';
 export * from './portes';
+export * from './tenue';
 export * from './ensemble';
 export * from './regions';
 export * from './acces';

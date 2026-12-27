@@ -234,7 +234,8 @@ export class Play {
   /** Donjon : ce qu'il faut rejoindre pour suivre la règle de la salle */
   private cibles(s: Snap, me: { x: number; y: number }): { k: string; x: number; y: number; t: string; c: string; s: string }[] {
     const R = s.re!, l = (k: string, t: string, si: (st: number) => boolean) => R.o.filter((o) => o[1] === k && si(o[4])).map((o) => ({ k: `re${o[0]}`, x: o[2], y: o[3], t, c: 'mis', s: `salle:${R.k}` })), pres = <T extends { x: number; y: number }>(a: T[]) => a.sort((p, q) => Math.hypot(p.x - me.x, p.y - me.y) - Math.hypot(q.x - me.x, q.y - me.y)).slice(0, 1);
-    if (R.k === 'cachette') return R.st ? pres(l('etagere', 'Abri', (n) => n > 0)) : []; if (R.k === 'lave') return R.st ? pres(l('ilot', 'Dalle', (n) => n > 0)) : []; if (R.k === 'fils') return R.b ? [] : l('pelote', 'Pelote', (n) => !n);
+    if (R.k === 'cachette') return R.st ? pres(l('etagere', 'Abri', (n) => n > 0).map((o) => { const [a, b] = R.s ?? [o.x, o.y - 1], d = Math.hypot(o.x - a, o.y - b) || 1; return { ...o, x: o.x + (o.x - a) / d * 78, y: o.y + (o.y - b) / d * 78 }; })) : []; // derrière l'étagère, à l'opposé des livres
+    if (R.k === 'lave') return R.st ? pres(l('ilot', 'Dalle', (n) => n > 0)) : []; if (R.k === 'fils') return R.b ? [] : l('pelote', 'Pelote', (n) => !n);
     if (R.k === 'aiguillages') return R.b && !s.m.some((m) => m[1] === 'balourd' && m[5] & F.casq) ? [] : l('levier', 'Levier', (n) => n === 1); if (R.k === 'dalles') return l('dalle', 'Dalle', (n) => !n); if (R.k === 'totems') return l('totem', 'Totem', (n) => !n);
     return s.m.filter((m) => m[5] & F.vole).map((m) => ({ k: 'voleur', x: m[2], y: m[3], t: 'Clé', c: 'mis', s: 'salle:cle' }));
   }
