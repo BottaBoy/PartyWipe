@@ -78,10 +78,13 @@ export function poseSalle(g: Game, L: Donjon, P: Plan, n: number): void {
     R.o = [objet(g, 'pelote', { x: bas ? r.x + 92 : r.x + r.w - 92, y: r.y + 74 })]; R.v = 0;
   }
 }
+/** Vie du boss selon le donjon : casque et fils font déjà durer le combat. À quatre joueurs et plus, il est plus solide. */
+export const VIE_SALLE: Record<DonjonId, number> = { biblio: 1.1, volcan: 1, arachnides: .88, mine: .75 };
+export const vieBoss = (d: DonjonId, joueurs: number): number => VIE_SALLE[d] * (joueurs > 3 ? 1.12 : 1);
 const equipe = (g: Game): number => g.players.reduce((a, p) => a + p.heroes.length, 0);
 /** La grille de l'arène s'est refermée : ce que le boss va utiliser */
 export function poseBoss(g: Game, L: Donjon, P: Plan, b: Mob | undefined): void {
-  const k = SIGNATURE[L.d], r = P.rects[8], R = L.regle = vide(k), l = P.lieux[4]; R.ph = 1; R.boss = true; R.but = 0;
+  const k = SIGNATURE[L.d], r = P.rects[8], R = L.regle = vide(k), l = P.lieux[4]; R.ph = 1; R.boss = true; R.but = 0; if (b) b.hp = b.max = b.max * vieBoss(L.d, g.players.length);
   if (k === 'cachette') R.o = l.map((q) => objet(g, 'etagere', q, 1)); if (k === 'lave') R.o = l.map((q) => objet(g, 'ilot', q));
   if (k === 'aiguillages') { R.o = l.map((q, i) => objet(g, 'levier', q, i ? 0 : 1)); R.w = { st: 0, t: 1e9, d: 1, s: 1, dev: false, y: r.y + r.h / 2, vus: [] }; if (b) b.casq = true; }
   annonce(g, `defi:${k}`, SALLES[k].boss);
@@ -197,7 +200,7 @@ function wagons(g: Game, L: Donjon, R: Regle, P: Plan, act: Party[], r: Rect): v
   g.players.forEach((p, i) => p.heroes.forEach((h, j) => { const id = -(i * 6 + j + 1); if (h.dead > 0 || w.vus.includes(id) || !la(h, 5)) return; w.vus.push(id); hurtHero(g, i, h, h.max * PEINE.wagon, 'piege'); }));
   for (const m of [...g.mobs]) if (m.hp > 0 && m !== b && !m.dort && !w.vus.includes(m.id) && la(m, MOBS[m.k].r * .5)) { w.vus.push(m.id); hurtMob(g, m, 130 * mal(g), -1); m.stun = Math.max(m.stun, .8); }
   if (b && !w.vus.includes(b.id) && Math.abs(q.x - b.x) < 60 && Math.abs(b.y - w.y) < r.h * .16 + 24) { // en plein casque
-    w.vus.push(b.id); b.casq = false; b.stun = 3; b.vuln = Math.max(b.vuln, 3); b.st = ''; R.t = R.d = 13; R.n++; fx(g, 'bong', b.x, b.y); if (R.n === 1) say(g, 'Son casque est parti avec le wagon. C’est le moment.', 'bien');
+    w.vus.push(b.id); b.casq = false; b.stun = 3; b.vuln = Math.max(b.vuln, 3); b.st = ''; R.t = R.d = 14; R.n++; fx(g, 'bong', b.x, b.y); if (R.n === 1) say(g, 'Son casque est parti avec le wagon. C’est le moment.', 'bien');
   }
   if (w.t > 0) return; w.st = 0; w.t = w.d = R.boss ? 1e9 : 2.5;
   if (R.boss) { if (b?.casq) for (const o of R.o) if (o.st === 2) { o.st = 1; o.pr = 0; } return; } // manqué : le même levier se rallume
@@ -208,8 +211,8 @@ export const VOIES = [.25, .5, .75];
 
 /** La règle du boss, si c'est bien lui, dans son arène, et qu'elle ne tourne pas déjà */
 const regleBoss = (g: Game, k: RegleK): Regle | null => { const R = g.lieu?.k === 'donjon' ? g.lieu.regle : null; return R?.boss && R.k === k && R.st === 0 && up(g).length ? R : null; };
-/** Ce qui passe à travers la protection d'un monstre : rien pour un chef sous ses totems, un quart sous un casque */
-export const garde = (m: Mob): number => m.casq ? .25 : 1;
+/** Ce qui passe à travers la protection d'un monstre : rien pour un chef sous ses totems, un tiers sous un casque */
+export const garde = (m: Mob): number => m.casq ? .3 : 1;
 
 // ---------- le voleur de clé
 /** Il court vers l'endroit le plus loin de tout le monde, s'arrête pour souffler, et se fatigue */

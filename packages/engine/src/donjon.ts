@@ -115,8 +115,8 @@ function sors(g: Game): void {
   for (const m of o.mobs) if (m.k !== 'dragonne') for (const p of g.players) { const l = dist(m, p) || 1; if (l < 390) { m.x = p.x + (m.x - p.x) / l * 390; m.y = p.y + (m.y - p.y) / l * 390; m.stun = Math.max(m.stun, MOBS[m.k].boss ? 0 : 1); } }
   g.mobs = o.mobs; g.shots = []; g.picks = [...(o.picks ?? []), ...reste.map((k): Pick => ({ ...k, x: o.x ?? k.x, y: o.y ?? k.y, to: k.to < 0 ? 0 : k.to }))]; g.neutres = o.neutres ?? []; g.choses = o.choses ?? []; g.porte ??= newPorte(0); g.porte.next = Math.max(g.porte.next, 45); souffle(g); fx(g, 'arenefin', o.x ?? 0, o.y ?? 0);
 }
-/** Butin de donjon : 55 % commun, 35 % rare, 10 % épique, gardien ou pas */
-export const butin = (g: Game): Item => { const r = rand(g); return { tpl: pick(g, ITEMS).id, r: r < .1 ? 2 : r < .45 ? 1 : 0 }; };
+/** Butin de donjon : 35 % commun, 45 % rare, 20 % épique, gardien ou pas */
+export const butin = (g: Game): Item => { const r = rand(g); return { tpl: pick(g, ITEMS).id, r: r < .2 ? 2 : r < .65 ? 1 : 0 }; };
 
 // ---------- déroulé
 /** Toute cette équipe est dans l'arène : son point de ralliement, et chaque héros debout */
@@ -139,7 +139,7 @@ export function donjonStep(g: Game): void {
   } else if (L.ph === 2) {
     if (g.mobs.some((m) => m.id === L.mob && m.hp > 0)) return; const min = (g.t - g.hors!) / 60, r = P.rects[8], x = r.x + r.w / 2, y = r.y + r.h / 2;
     L.ph = 3; L.att = 0; for (const m of g.mobs) if (m.hp > 0) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); fx(g, 'gagne', x, y); say(g, D.fin, 'bien'); disent(g, 'victoire');
-    for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); compte(g, p, 'donjon'); } retient(g, L.d); pluie(g, x, y, 20, 5 + Math.round(min * 1.3), 4 + Math.round(min), 120); offre(g, () => butin(g)); for (const p of g.players) givesLevels(g, p, 1);
+    for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); compte(g, p, 'donjon'); } retient(g, L.d); pluie(g, x, y, 20, 8 + Math.round(min * 2.1), 4 + Math.round(min), 120); offre(g, () => butin(g)); for (const p of g.players) givesLevels(g, p, 1);
   } else { L.att += DT; if (L.att > 5) sors(g); }
 }
 /** Un tour complet : attente, annonce, frappe */
