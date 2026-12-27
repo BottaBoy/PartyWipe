@@ -6,7 +6,7 @@ import { dit } from './repliques';
 import { REGION_IDS, regionDe, type RegionId } from './regions';
 
 /** Compteurs gardés d'une partie à l'autre : les monstres dont on se souvient, et ce qu'il faut pour les héros secrets */
-export const SUIVIS: MobId[] = ['balourd', 'lichen', 'roiescargot', 'roilapin', 'dragon'];
+export const SUIVIS: MobId[] = ['balourd', 'lichen', 'roiescargot', 'roilapin', 'dragon', 'moine'];
 export const FAITS: string[] = [...new Set([...SUIVIS, ...SECRETS.flatMap((h) => HEROES[h].faut!.map(([k]) => k))])];
 export type Faits = Record<string, number>;
 /** Un indice par héros qui ne se trouve pas dans les coffres. Jamais la réponse. */
@@ -34,6 +34,7 @@ export interface Cle { texte: string; blague: string; ok: (record: number, f: Fa
 export const CLES: Partial<Record<RegionId, Cle>> = {
   montagne: { texte: 'Tiens 10 minutes dans une partie pour l’ouvrir.', blague: 'Le guide de montagne ne prend que les gens qui reviennent.', ok: (r) => r >= TENIR },
   trone: { texte: 'Bats le Balourd, au fond de la Mine de Rien, pour l’ouvrir.', blague: 'La clé du trône est dans sa poche. Il l’a oublié.', ok: (_r, f) => (f.balourd ?? 0) >= 1 },
+  archives: { texte: 'Bats Dom Robusta, au fond de la Bibliothèque interdite, pour l’ouvrir.', blague: 'Il a la clé des Archives. Il remue son café avec.', ok: (_r, f) => (f.moine ?? 0) >= 1 },
   convoi: { texte: 'Bats le Roi Escargot trois fois pour l’ouvrir. En plusieurs parties, si tu veux.', blague: 'Sa tante a entendu parler de vous. Trois fois.', ok: (_r, f) => (f.roiescargot ?? 0) >= 3 },
   village: { texte: 'Bats le Roi Escargot, Sa Majesté Lapin et le Dragon pour l’ouvrir. En plusieurs parties, si tu veux.', blague: 'Le village n’ouvre qu’aux gens recommandés. Par trois boss, au moins.', ok: (_r, f) => (['roiescargot', 'roilapin', 'dragon'] as const).every((k) => (f[k] ?? 0) >= 1) },
 };

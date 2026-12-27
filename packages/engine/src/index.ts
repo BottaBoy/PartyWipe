@@ -19,6 +19,8 @@ export * from './maitre';
 export * from './trone';
 export * from './village';
 export * from './convoi';
+export * from './archives';
+export * from './labyrinthe';
 export * from './legendes';
 export * from './ultimes';
 export * from './tombes';

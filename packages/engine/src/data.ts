@@ -8,7 +8,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId; /** Jamais dans un coffre non plus : il vient quand ces compteurs sont atteints (voir acces.ts) */ faut?: [string, number][]; /** Ce qui le rend unique, en une phrase */ don?: string }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri' | 'rayonvert' | 'faucille' | 'dard' | 'rayonsoleil' | 'lunule' | 'etincelle' | 'missile' | 'pollen' | 'chope' | 'godasse' | 'buste' | 'commode' | 'tomate' | 'rumeur' | 'poils' | 'tampon' | 'amende';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri' | 'rayonvert' | 'faucille' | 'dard' | 'rayonsoleil' | 'lunule' | 'etincelle' | 'missile' | 'pollen' | 'chope' | 'godasse' | 'buste' | 'commode' | 'tomate' | 'rumeur' | 'poils' | 'tampon' | 'amende' | 'chut' | 'coeur' | 'boulette';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
@@ -337,6 +337,7 @@ export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'l
   | 'goule' | 'banshee' | 'recousu' | 'ossidraga' | 'bloc' | 'pilone' | 'lichen'
   | 'citrouille' | 'corbeau' | 'cane' | 'louveteau' | 'epouvantard' | 'ombre' | 'garou'
   | 'carton' | 'limace' | 'douanier' | 'demenageur' | 'percepteur' | 'barriere'
+  | 'rat' | 'avion' | 'chut' | 'dico' | 'censeur' | 'auteur'
   | 'maitre';
 /** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi, crochet qui ramène */
 export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce' | 'crochet';
@@ -378,9 +379,9 @@ export const MOBS: Record<MobId, MobDef> = {
   belze: { id: 'belze', nom: 'Belzé Ki Buth, roi des démons', pv: 1600, degats: 24, vitesse: 62, portee: 64, cadence: 1.4, r: 44, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: 1.12 },
   // monstres des donjons
   gardien: { id: 'gardien', nom: 'Sire Aubergine', pv: 1000, degats: 30, vitesse: 74, portee: 50, cadence: 1.3, r: 26, xp: 34, or: 1, depuis: 1e9, poids: 0, armure: 4, semi: true, coup: 'hallebarde', taille: .92 },
-  livre: { id: 'livre', nom: 'Livre qui mord', pv: 44, degats: 13, vitesse: 96, portee: 26, cadence: 1, r: 14, xp: 2, or: .22, depuis: 1e9, poids: 0, taille: .52 },
-  encrier: { id: 'encrier', nom: 'Encrier sur pattes', pv: 48, degats: 13, vitesse: 62, portee: 175, cadence: 2.2, r: 14, xp: 3, or: .28, depuis: 1e9, poids: 0, shot: 'encre', taille: .52 },
-  plume: { id: 'plume', nom: 'Plume qui pique', pv: 46, degats: 20, vitesse: 82, portee: 26, cadence: 1.2, r: 13, xp: 3, or: .28, depuis: 1e9, poids: 0, coup: 'charge', taille: .54 },
+  livre: { id: 'livre', nom: 'Livre qui mord', pv: 44, degats: 13, vitesse: 96, portee: 26, cadence: 1, r: 14, xp: 2, or: .22, depuis: 60, poids: 0, taille: .52 },
+  encrier: { id: 'encrier', nom: 'Encrier sur pattes', pv: 48, degats: 13, vitesse: 62, portee: 175, cadence: 2.2, r: 14, xp: 3, or: .28, depuis: 90, poids: 0, shot: 'encre', taille: .52 },
+  plume: { id: 'plume', nom: 'Plume qui pique', pv: 46, degats: 20, vitesse: 82, portee: 26, cadence: 1.2, r: 13, xp: 3, or: .28, depuis: 130, poids: 0, coup: 'charge', taille: .54 },
   moine: { id: 'moine', nom: 'Dom Robusta', pv: 2150, degats: 16, vitesse: 74, portee: 48, cadence: 1.2, r: 30, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, grand: true, taille: .94 },
   saucisse: { id: 'saucisse', nom: 'Saucisse enflammée', pv: 52, degats: 15, vitesse: 90, portee: 27, cadence: 1.05, r: 14, xp: 3, or: .24, depuis: 1e9, poids: 0, taille: .54 },
   braisette: { id: 'braisette', nom: 'Braise sauteuse', pv: 22, degats: 9, vitesse: 118, portee: 24, cadence: .95, r: 12, xp: 1, or: .16, depuis: 1e9, poids: 0, taille: .46 },
@@ -427,6 +428,13 @@ export const MOBS: Record<MobId, MobDef> = {
   demenageur: { id: 'demenageur', nom: 'Le Déménageur', pv: 430, degats: 30, vitesse: 58, portee: 44, cadence: 1.4, r: 28, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'charge', taille: .84 },
   percepteur: { id: 'percepteur', nom: 'Percepteur', pv: 96, degats: 10, vitesse: 100, portee: 26, cadence: 1.4, r: 16, xp: 6, or: .6, depuis: 1e9, poids: 0, taille: .66 },
   barriere: { id: 'barriere', nom: 'Dame Barrière', pv: 2150, degats: 22, vitesse: 78, portee: 62, cadence: 1.3, r: 38, xp: 95, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .92 },
+  // les Archives sans fin : leurs règles sont dans archives.ts. Le livre, l'encrier et la plume de la Bibliothèque interdite y vivent aussi.
+  rat: { id: 'rat', nom: 'Rat de bibliothèque', pv: 40, degats: 12, vitesse: 94, portee: 26, cadence: 1, r: 14, xp: 2, or: .22, depuis: 0, poids: 0, taille: .54 },
+  avion: { id: 'avion', nom: 'Avion en papier', pv: 14, degats: 7, vitesse: 128, portee: 22, cadence: 1.1, r: 12, xp: 1, or: .12, depuis: 20, poids: 0, groupe: 3, taille: .5 },
+  chut: { id: 'chut', nom: 'Surveillant de salle', pv: 44, degats: 12, vitesse: 62, portee: 175, cadence: 2.4, r: 14, xp: 3, or: .28, depuis: 80, poids: 0, shot: 'chut', taille: .54 },
+  dico: { id: 'dico', nom: 'Le Dictionnaire', pv: 440, degats: 31, vitesse: 54, portee: 44, cadence: 1.5, r: 28, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'choc', taille: .84 },
+  censeur: { id: 'censeur', nom: 'Le Censeur', pv: 170, degats: 15, vitesse: 112, portee: 44, cadence: 1.4, r: 17, xp: 9, or: .8, depuis: 1e9, poids: 0, taille: .66 },
+  auteur: { id: 'auteur', nom: 'L’Auteur', pv: 2150, degats: 22, vitesse: 76, portee: 58, cadence: 1.3, r: 36, xp: 100, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .94 },
   // la fin de partie longue : ses règles sont dans maitre.ts
   maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },
 };

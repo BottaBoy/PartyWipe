@@ -3,6 +3,7 @@ import { ALLURE, HEROES, MOBS, type HeroId, type MobId } from './data';
 import { DT, addMob, d2, dist, drop, hurtHero, worldOf, type Game, type Mob } from './game';
 import { annonce, chose, find, fx, nearest, up } from './events';
 import { SIZE } from './map';
+import { auCentre } from './labyrinthe';
 import { between, pick, rand } from './rng';
 
 /** Une défaite d'ami : qui, quand, où, à cause de quoi, avec quelle équipe */
@@ -16,11 +17,12 @@ const PRES_TOMBE = 105, LAISSE = 400;
 /** Or pour chacun, et autant pour l'ami */
 export const orTombe = (t: number): number => 40 + 8 * Math.min(15, Math.floor(t / 60));
 
-const PAR: Record<MobId | 'zone' | 'piege' | 'pic' | 'foule', string> = {
+const PAR: Record<MobId | 'zone' | 'piege' | 'pic' | 'foule' | 'etagere', string> = {
   escargot: 'un escargot', gelee: 'une gelée au citron', lapin: 'un lapin', poule: 'une poule', belier: 'un bélier', squelette: 'un squelette', gargouille: 'une gargouille', gobelin: 'un gobelin', taupe: 'une taupe', pigeon: 'un pigeon', dragonneau: 'un bébé dragon', lion: 'un lion qui posait', geleeroyale: 'une gelée royale', troll: 'un troll de péage', noir: 'le chevalier noir', coffre: 'un coffre', roiescargot: 'le Roi Escargot', roilapin: 'Sa Majesté Lapin', dragon: 'le dragon',
   bonhomme: 'un bonhomme de neige', tete: 'une boule de neige', manchot: 'un manchot', loup: 'un loup en doudoune', glacon: 'un glaçon', sapin: 'un sapin', yeti: 'le yéti', mammouth: 'Maurice le Mammouth', enrhume: 'un dragon enrhumé',
   goule: 'une goule en pantoufles', banshee: 'une banshee enrouée', recousu: 'le Recousu', ossidraga: 'Dame Ossidraga', bloc: 'un glaçon trop grand', pilone: 'un pylône', lichen: 'le Roi Lichen',
   carton: 'un carton à pattes', limace: 'une limace', douanier: 'un douanier', demenageur: 'un piano', percepteur: 'un percepteur', barriere: 'Dame Barrière',
+  rat: 'un rat de bibliothèque', avion: 'un avion en papier', chut: 'un « chut »', dico: 'le Dictionnaire', censeur: 'le Censeur', auteur: 'l’Auteur', etagere: 'une étagère mal montée',
   citrouille: 'une citrouille', corbeau: 'un corbeau', cane: 'une cane bavarde', louveteau: 'un louveteau en stage', epouvantard: 'l’Épouvantard', ombre: 'une ombre', garou: 'Jean-Loup Garou', foule: 'une tomate',
   gardien: 'Sire Aubergine', livre: 'un livre', encrier: 'un encrier', plume: 'une plume', moine: 'Dom Robusta', saucisse: 'une saucisse', braisette: 'une braise', gril: 'un barbecue', golem: 'Braséro le Ventru', arachnee: 'une petite araignée', sauteuse: 'une araignée sauteuse', cocon: 'un cocon', aragne: 'Mamie Huit-Pattes', nain: 'un nain en grève', chauvesouris: 'une chauve-souris', wagonnet: 'un wagonnet', balourd: 'le Balourd',
   pouledor: 'une poule en or', geolier: 'un geôlier', tombeau: 'une tombe', pelerin: 'un pèlerin', tresorier: 'un trésorier', dragonne: 'une mère inquiète', feufollet: 'un feu follet', demonmoyen: 'un démon moyen', belze: 'Belzé Ki Buth', maitre: 'le Maître du Donjon', fantome: 'un autre fantôme', zone: 'un rond rouge', piege: 'un piège signalé', pic: 'un pic de glace',
@@ -37,7 +39,7 @@ const PLAINTES = ['On avait presque gagné.', 'C’était quoi, ce rond rouge ?'
 export const prepare = (l: Tombe[], startAt: number): EtatTombe[] => l.filter((q) => q.t > startAt && q.team.length).map((q) => ({ ...q, st: 0, cid: 0 }));
 /** L'endroit libre le plus proche : une tombe dans un rocher, ça ne se visite pas */
 function degage(g: Game, x: number, y: number): { x: number; y: number } {
-  const w = worldOf(g.seed), dedans = (v: number) => Math.max(230, Math.min(SIZE - 230, v)), libre = (a: number, b: number) => w.places.every((p) => dist(p, { x: a, y: b }) > (p.k === 'chateau' ? 260 : 130)) && w.rocks.every((r) => dist(r, { x: a, y: b }) > r.r + 60) && (g.choses ?? []).every((c) => dist(c, { x: a, y: b }) > 190);
+  const w = worldOf(g.seed); if (w.murs) return auCentre({ x, y }); const dedans = (v: number) => Math.max(230, Math.min(SIZE - 230, v)), libre = (a: number, b: number) => w.places.every((p) => dist(p, { x: a, y: b }) > (p.k === 'chateau' ? 260 : 130)) && w.rocks.every((r) => dist(r, { x: a, y: b }) > r.r + 60) && (g.choses ?? []).every((c) => dist(c, { x: a, y: b }) > 190);
   x = dedans(x); y = dedans(y); for (let r = 0; r <= 900; r += 60) for (let i = 0; i < (r ? 12 : 1); i++) { const a = i / 12 * 6.283 + r, u = dedans(x + Math.cos(a) * r), v = dedans(y + Math.sin(a) * r); if (libre(u, v)) return { x: u, y: v }; }
   return { x, y };
 }

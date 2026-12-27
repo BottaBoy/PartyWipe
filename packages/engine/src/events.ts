@@ -11,10 +11,14 @@ import { between, pick, rand } from './rng';
 import { areneRoi, averse as pics, bloc, pilone } from './trone';
 import { areneConvoi, barriere, percepteur } from './convoi';
 import { areneGarou, garou, ombre, rentre } from './village';
+import { areneArch, auteur, censeur, joue } from './archives';
+import { auCentre } from './labyrinthe';
 
 export type EvtId = 'poule' | 'cage' | 'oeuf' | 'autel' | 'tombes' | 'procession';
 export const EVTS: EvtId[] = ['poule', 'cage', 'oeuf', 'autel', 'tombes', 'procession'];
 export const EVT_NOM: Record<EvtId, string> = { poule: 'Poule aux œufs d’or', cage: 'Héros en cage', oeuf: 'Œuf de dragon', autel: 'Autel maudit', tombes: 'Tombes agitées', procession: 'Procession d’escargots' };
+/** Ceux-là demandent de la place : pas entre deux étagères */
+const ALLEES: EvtId[] = ['tombes', 'procession'];
 /** Temps laissé, en secondes */
 const DUREE: Record<EvtId, number> = { poule: 25, cage: 80, oeuf: 75, autel: 80, tombes: 90, procession: 60 };
 const DEBUT: Record<EvtId, string> = {
@@ -26,11 +30,11 @@ const RATE: Record<EvtId, string> = {
   autel: 'L’autel s’est lassé d’attendre.', tombes: 'Les tombes se sont rendormies.', procession: 'La procession est passée. Elle arrivera jeudi.',
 };
 /** Objets posés sur le terrain. `pr` : progression de 0 à 1. `st` : état. */
-export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele' | 'roi' | 'pilone' | 'cloche' | 'gens' | 'maison' | 'trace' | 'baton' | 'coquille' | 'salade' | 'panneau' | 'malle';
+export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele' | 'roi' | 'pilone' | 'cloche' | 'gens' | 'maison' | 'trace' | 'baton' | 'coquille' | 'salade' | 'panneau' | 'malle' | 'catalogue' | 'point';
 /** Posés là pour une autre raison qu'un événement : la fin d'un événement ne les enlève pas */
-const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi', 'pilone', 'cloche', 'gens', 'maison', 'trace', 'baton', 'coquille', 'salade', 'panneau', 'malle'];
+const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi', 'pilone', 'cloche', 'gens', 'maison', 'trace', 'baton', 'coquille', 'salade', 'panneau', 'malle', 'catalogue', 'point'];
 /** Plantés là : ni une arène ni la fin d'un événement ne les déplacent */
-const PLANTES: MobId[] = ['pilone', 'ombre', 'percepteur'];
+const PLANTES: MobId[] = ['pilone', 'ombre', 'percepteur', 'censeur'];
 export interface Chose { id: number; k: ChoseKind; x: number; y: number; st: number; pr: number; hero?: HeroId; d?: DonjonId; /** Stèle : l'ami ; à Sainte-Méfiance : le numéro du villageois ; salade : sa sorte ; Dame Coquille : son côté */ nom?: string }
 /** Compte à rebours du prochain, événement en cours, temps qui lui reste, équipe qui porte l'œuf, avancée de la procession */
 export interface Evt { next: number; k: EvtId | ''; last: EvtId | ''; t: number; par: number; s: number; px: number; py: number; a: number }
@@ -54,8 +58,8 @@ const ofKind = (g: Game, ...k: MobId[]) => g.mobs.filter((m) => m.hp > 0 && k.in
 export function coin(g: Game, p: { x: number; y: number; dx?: number; dy?: number }, r0: number, r1: number, libre = 90, marge = 200): { x: number; y: number } {
   const w = worldOf(g.seed), a0 = Math.atan2(p.dy ?? 0, p.dx ?? 1); let best = { x: SIZE / 2, y: SIZE / 2 }, bs = -1e9;
   for (let i = 0; i < 26; i++) {
-    const a = a0 + (rand(g) - .5) * (i < 12 ? 2.6 : 6.283), r = between(g, r0, r1), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
-    if (x < marge || y < marge || x > SIZE - marge || y > SIZE - marge) continue;
+    const a = a0 + (rand(g) - .5) * (i < 12 ? 2.6 : 6.283), r = between(g, r0, r1); let x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
+    if (x < marge || y < marge || x > SIZE - marge || y > SIZE - marge) continue; if (w.murs) ({ x, y } = auCentre({ x, y })); // au milieu d'une allée
     let s = -i * .05; for (const q of w.places) { const l = dist(q, { x, y }); if (l < libre + (q.k === 'chateau' ? 160 : 60)) s -= 6; } for (const q of w.rocks) if (dist(q, { x, y }) < libre + q.r) s -= 1; for (const q of g.choses ?? []) if (dist(q, { x, y }) < libre + 190) s -= 4;
     if (s > bs) { bs = s; best = { x, y }; }
   }
@@ -77,7 +81,7 @@ export function evenements(g: Game): void {
 /** Démarre un événement, au hasard ou choisi (essais de l'admin). Il remplace celui en cours. */
 export function lance(g: Game, id?: EvtId): boolean {
   if (g.lieu || g.over) return false; const e = (g.evt ??= newEvt(0)), act = up(g); if (!act.length) return false; if (e.k) { for (const m of ofKind(g, 'pouledor', 'tombeau')) m.hp = 0; fin(g); }
-  const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = EVTS.filter((k) => k !== e.last && (k !== 'cage' || libres.length)), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
+  const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = EVTS.filter((k) => k !== e.last && (k !== 'cage' || libres.length) && !(worldOf(g.seed).murs && ALLEES.includes(k))), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
   const p = pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: between(g, 105, 140), par: -1, s: 0 });
   if (k === 'poule') { const q = coin(g, p, 190, 250, 40); const m = addMob(g, 'pouledor', q.x, q.y); m.fixe = true; fx(g, 'apparait', q.x, q.y); }
   if (k === 'cage') { const c = coin(g, p, 400, 520, 120), nb = 5 + Math.min(4, Math.floor(min / 3)) + n; chose(g, 'cage', c.x, c.y, { hero: pick(g, libres) }); for (let i = 0; i < nb; i++) { const a = i / nb * 6.283 + .4, m = addMob(g, 'geolier', c.x + Math.cos(a) * 66, c.y + Math.sin(a) * 50); m.fixe = m.dort = true; m.face = Math.cos(a) > 0 ? 1 : -1; } }
@@ -154,7 +158,7 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
 
 // ---------- comportements à part
 export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | void>> = {
-  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m), ombre: (g, m) => ombre(g, m), garou: (g, m, w) => garou(g, m, w), percepteur: (g, m) => percepteur(g, m), barriere: (g, m) => barriere(g, m),
+  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m), ombre: (g, m) => ombre(g, m), garou: (g, m, w) => garou(g, m, w), percepteur: (g, m) => percepteur(g, m), barriere: (g, m) => barriere(g, m), auteur: (g, m) => auteur(g, m), censeur: (g, m, w) => { const r = censeur(g, m); if (r) bounds(m, w, 9); return r; },
   /** En procession, il marche au pas et ne se bat pas */
   tresorier: (g, m) => !!m.fixe,
   /** Le gardien ne s'éloigne pas de sa porte : il y retourne, et se repose */
@@ -208,7 +212,7 @@ export function arene(g: Game, c: { x: number; y: number }, demon: MobId | '' = 
 export function move(p: Party, x: number, y: number): void { const dx = x - p.x, dy = y - p.y; p.x = x; p.y = y; for (const h of p.heroes) { h.x += dx; h.y += dy; if (Math.hypot(h.x - x, h.y - y) > 120) { h.x = x; h.y = y; } } }
 export const enArene = (g: Game): boolean => g.lieu?.k === 'arene';
 export function areneStep(g: Game): void {
-  const L = g.lieu as Arene; L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT; if (L.demon === 'lichen') return areneRoi(g, L); if (L.demon === 'garou') return areneGarou(g, L); if (L.demon === 'barriere') return areneConvoi(g, L);
+  const L = g.lieu as Arene; L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT; if (L.demon === 'lichen') return areneRoi(g, L); if (L.demon === 'garou') return areneGarou(g, L); if (L.demon === 'barriere') return areneConvoi(g, L); if (L.demon === 'auteur') return areneArch(g, L);
   if (L.ph === 0 && L.t > 1.8) {
     const r = rand(g), k = L.demon || (r < .2 ? 'feufollet' : r < .8 ? 'demonmoyen' : 'belze'); L.demon = k; const p = nearest(g, L), a = Math.atan2(L.y - p.y, L.x - p.x), m = addMob(g, k, L.x + Math.cos(a) * 60, L.y + Math.sin(a) * 60 + 10); L.mob = m.id; L.ph = 1; if (k !== 'feufollet') disent(g, 'boss'); fx(g, 'demon', m.x, m.y);
     say(g, k === 'feufollet' ? 'Un mini feu follet ! L’autel s’excuse.' : k === 'demonmoyen' ? 'Un démon moyen. Il a eu 12 sur 20.' : k === 'belze' ? 'Belzé Ki Buth, roi des démons, daigne se déplacer.' : `${MOBS[k].nom} entre dans l’arène !`, 'boss');
@@ -297,6 +301,7 @@ export const GRANDS: Partial<Record<MobId, Grand[]>> = {
     { dur: 0, repos: 2.1, vise: (g, m) => { averse(g, m, 4, 56, 1.3, 1); fx(g, 'tamponne', m.x, m.y); } },
     { dur: 0, repos: 2.2, vise: (g, m) => { if (ofKind(g, 'douanier').length > 3 + g.players.length) return averse(g, m, 4, 56, 1.3, 1); fx(g, 'renfort', m.x, m.y); const n = 1 + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + m.n, L = g.lieu, R = L?.k === 'arene' ? L.r - 44 : 330, q = addMob(g, 'douanier', (L?.k === 'arene' ? L.x : m.x) + Math.cos(a) * R, (L?.k === 'arene' ? L.y : m.y) + Math.sin(a) * R); q.fixe = true; } } },
   ],
+  auteur: [], // ses coups dépendent du chapitre : voir CHAPITRES
   belze: [
     { dur: 1, repos: 2, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'cone', x: m.x, y: m.y, r: 250, w: .62, a: Math.atan2(s, c), dur: 1, foe: true, mob: m.id }); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax); strike(g, m, (h) => { let e = Math.atan2(h.y - m.y, h.x - m.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return dist(h, m) < 256 && Math.abs(e) < .64; }, m.dmg * 1.5); g.ev.push({ e: 'boom', k: 'choc', x: m.x + m.ax * 150, y: m.y + m.ay * 150, r: 105 }); fx(g, 'tapette', m.x + m.ax * 150, m.y + m.ay * 150); } },
     { dur: 0, repos: 2.4, vise: (g, m) => averse(g, m, 5, 58, 1.35, 1.05) },
@@ -308,10 +313,34 @@ export const GRANDS: Partial<Record<MobId, Grand[]>> = {
 const lancer = (g: Game, m: Mob, k: ShotKind, a: number, v: number, r: number, f: number) => g.shots.push({ id: g.next++, k, x: m.x + Math.cos(a) * 26, y: m.y - 24 + Math.sin(a) * 20, vx: Math.cos(a) * v * ALLURE, vy: Math.sin(a) * v * ALLURE, ttl: 520 / (v * ALLURE), r, dmg: m.dmg * f, p: -1, h: 0, pierce: 0, boom: 0, hits: [], crit: false, slow: 0, big: false, src: m.k });
 /** Toutes les bandes annoncées par ce boss s'embrasent */
 const bandes = (g: Game, m: Mob, k: number) => { for (const z of g.zones.filter((q) => q.mob === m.id && q.k === 'ligne')) { const c = Math.cos(z.a), s = Math.sin(z.a); strike(g, m, (h) => inLine(h, z.x, z.y, c, s, z.r, z.w + 9), m.dmg * k); g.ev.push({ e: 'rayon', x: Math.round(z.x), y: Math.round(z.y), x2: Math.round(z.x + c * z.r), y2: Math.round(z.y + s * z.r) }); } };
+/** Ce que joue l'Auteur, genre par genre. Plus le chapitre arrive tard, plus il y en a. */
+const force = (g: Game, m: Mob): number => joue(g, m).f, cone = (m: Mob, w: number, r: number) => { const a = Math.atan2(m.ay, m.ax); return (h: { x: number; y: number }) => { const e = Math.atan2(h.y - m.y, h.x - m.x) - a; return dist(h, m) < r && Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) < w; }; }, eventail = (g: Game, m: Mob, k: ShotKind, n: number, pas: number, v: number, f: number) => { const a = Math.atan2(m.ay, m.ax); for (let i = 0; i < n; i++) lancer(g, m, k, a + (i - (n - 1) / 2) * pas, v, 10, f); };
+const CHAPITRES: Grand[][] = [
+  [ // cape et épée : des bottes, une fente, un grand moulinet
+    { dur: .9, repos: 1.8, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; const n = 1 + force(g, m), a = Math.atan2(s, c); for (let i = 0; i < n; i++) zone(g, { k: 'ligne', x: m.x, y: m.y, r: 460, w: 25, a: a + (i - (n - 1) / 2) * .4, dur: 1, foe: true, mob: m.id }); }, frappe: (g, m) => { fx(g, 'estoc', m.x, m.y, Math.round((Math.atan2(m.ay, m.ax) + 7) * 100)); bandes(g, m, 1.2); } },
+    { dur: .78, repos: 1.7, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'cone', x: m.x, y: m.y, r: 230, w: .72, a: Math.atan2(s, c), dur: .78, foe: true, mob: m.id }); }, frappe: (g, m) => { strike(g, m, cone(m, .74, 236), m.dmg * 1.3); m.swing = .25; fx(g, 'moulinet', m.x + m.ax * 110, m.y + m.ay * 110, Math.round((Math.atan2(m.ay, m.ax) + 7) * 100)); } },
+    { dur: .95, repos: 1.9, roule: { v: 500, t: .66, r: 48, k: 1.35 }, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'ligne', x: m.x, y: m.y, r: 363, w: 42, a: Math.atan2(s, c), dur: .95, foe: true, mob: m.id }); } },
+  ],
+  [ // fantômes : il fait noir, et les livres ont faim
+    { dur: 0, repos: 2.1, vise: (g, m) => averse(g, m, 3 + force(g, m), 56, 1.3, 1) },
+    { dur: 0, repos: 2.2, vise: (g, m) => { const f = force(g, m); if (ofKind(g, 'livre').length > 6 + g.players.length * 2) return averse(g, m, 3 + f, 56, 1.3, 1); const n = 3 + g.players.length + f, L = g.lieu, A = L?.k === 'arene' ? L : { x: m.x, y: m.y, r: 330 }; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + m.n; addMob(g, 'livre', A.x + Math.cos(a) * (A.r - 44), A.y + Math.sin(a) * (A.r - 44)).fixe = true; } fx(g, 'releve', m.x, m.y); } },
+    { dur: .6, repos: 1.8, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; }, frappe: (g, m) => eventail(g, m, 'boulette', 6 + force(g, m), .24, 200, .85) },
+  ],
+  [ // amour : des cœurs partout, et un très gros soupir
+    { dur: .6, repos: 1.9, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'larmes', m.x, m.y); }, frappe: (g, m) => { const n = 10 + 2 * force(g, m); eventail(g, m, 'coeur', n, 6.283 / n, 150, .85); } },
+    { dur: .6, repos: 1.7, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; }, frappe: (g, m) => eventail(g, m, 'coeur', 5 + force(g, m), .2, 205, .85) },
+    { dur: 1.1, repos: 2, vise: (g, m) => { zone(g, { k: 'alerte', x: m.x, y: m.y, r: 165, dur: 1.1, foe: true, mob: m.id }); }, frappe: (g, m) => { strike(g, m, (h) => dist(h, m) < 171, m.dmg * 1.25); fx(g, 'soupira', m.x, m.y); if (force(g, m) > 1) { m.ax = 1; m.ay = 0; eventail(g, m, 'coeur', 8, .7854, 170, .8); } } },
+  ],
+  [ // catastrophe : tout tombe
+    { dur: 0, repos: 2.1, vise: (g, m) => averse(g, m, 5 + force(g, m), 62, 1.35, 1.05) },
+    { dur: 1.1, repos: 2.1, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; const n = 4 + force(g, m), a = Math.atan2(s, c); for (let i = 0; i < n; i++) zone(g, { k: 'ligne', x: m.x, y: m.y, r: 540, w: 25, a: a + i / n * 6.283, dur: 1.2, foe: true, mob: m.id }); }, frappe: (g, m) => { fx(g, 'ruine', m.x, m.y); bandes(g, m, 1.2); } },
+    { dur: .7, repos: 2, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; averse(g, m, 2 + force(g, m), 58, 1.4, 1); }, frappe: (g, m) => { const n = 8 + force(g, m); eventail(g, m, 'boulette', n, 6.283 / n, 185, .8); } },
+  ],
+];
 const RAIS = [0, 1.26, 2.51, -1.26, -2.51];
 /** Vrai : il est occupé, il ne marche pas */
 export function grand(g: Game, m: Mob, l: number): boolean {
-  const list = GRANDS[m.k]!, c = list[m.n % list.length], rage = (m.hp < m.max * .4 ? .72 : 1) / (1 + .12 * (m.cafe ?? 0)); m.stT -= DT;
+  const J = m.k === 'auteur' ? joue(g, m) : null, list = J ? CHAPITRES[J.k] : GRANDS[m.k]!, c = list[m.n % list.length], rage = J ? 1.15 - .1 * J.f : (m.hp < m.max * .4 ? .72 : 1) / (1 + .12 * (m.cafe ?? 0)); m.stT -= DT;
   const fini = () => { m.st = ''; m.n++; m.stT = c.repos * rage; m.tp = nextFoe(g, m); };
   if (m.st === 'arme') {
     if (m.stT > 0) return true;

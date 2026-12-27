@@ -11,7 +11,7 @@ import { SIZE, type World } from './map';
 import { pick, rand, shuffle } from './rng';
 
 /** Distance pour fouiller une étagère et secondes qu'il y faut ; distance et secondes devant le catalogue ; distance pour ramasser un chapitre tombé */
-export const PRES_ET = 86, LIRE = 2, PRES_CAT = 118, CONSULTE = 1.2, PRES_CHAP = 58;
+export const PRES_ET = 86, LIRE_ET = 2, PRES_CAT = 118, CONSULTE = 1.2, PRES_CHAP = 58;
 /** Secondes entre deux glissements d'étagères, et secondes d'annonce. Secondes entre deux fiches. À `SEUL_A` secondes de partie, l'Auteur vient tout seul. */
 export const GLISSE = 180, PREVU = 4, FICHE = 80, SEUL_A = 960;
 /** Durée du noir complet, et de la crue */
@@ -46,7 +46,7 @@ export function bati(g: Game, w: World): World { if (!w.murs) return w; const A 
 const murs = (g: Game): Murs => bati(g, worldOf(g.seed)).murs!;
 
 /** Ce que dit la fiche */
-export const indice = (e: Etagere): string => `Rayon ${RAYONS[e.r]} : sur l’étagère, ${DESSUS[e.o]}.`;
+export const fiche = (e: Etagere): string => `Rayon ${RAYONS[e.r]} : sur l’étagère, ${DESSUS[e.o]}.`;
 function etat(g: Game): Arch {
   if (g.arch) return g.arch; const A = worldOf(g.seed).arch!; chose(g, 'catalogue', MI, MI - 20);
   return g.arch = { ph: 'cherche', ch: [0, 1, 2, 3].map((k) => { const e = A.et.findIndex((q) => q.q === `c${k}`); return { e, st: 0, par: -1, x: A.et[e].x, y: A.et[e].y, rang: -1 }; }), n: 0, lus: 0, pr: g.players.map(() => [-1, 0]), ouv: false, tour: 0, gl: GLISSE, bas: [], tb: [], noir: 0, crue: 0, fiche: 0, cens: 8, t: 0, ord: [], page: 0, pt: 16, inv: 0, mauvais: 0 };
@@ -72,13 +72,13 @@ function consulte(g: Game, V: Arch, P: Party[], C: Chose): void {
   if (!V.ouv) { const la = P.some((p) => dist(p, C) < PRES_CAT); C.pr = Math.max(0, Math.min(1, C.pr + (la ? DT / CONSULTE : -DT))); if (C.pr < 1) return; V.ouv = true; C.pr = 0; C.st = 1; fx(g, 'fiche', C.x, C.y); sort(g, V); sort(g, V); V.fiche = FICHE * 1.4; return; }
   V.fiche -= DT; const sues = V.ch.filter((c) => c.st).length; if (V.fiche > 0 || sues >= Math.min(4, 2 + V.n)) return; fx(g, 'fiche', C.x, C.y); sort(g, V); V.fiche = FICHE;
 }
-function sort(g: Game, V: Arch): void { const l = V.ch.map((c, k) => ({ c, k })).filter(({ c }) => !c.st); if (!l.length) return; const { c, k } = pick(g, l); c.st = 1; annonce(g, `fiche:${k}`, indice(worldOf(g.seed).arch!.et[c.e])); }
+function sort(g: Game, V: Arch): void { const l = V.ch.map((c, k) => ({ c, k })).filter(({ c }) => !c.st); if (!l.length) return; const { c, k } = pick(g, l); c.st = 1; annonce(g, `fiche:${k}`, fiche(worldOf(g.seed).arch!.et[c.e])); }
 /** Rester deux secondes à côté d'une étagère : on lit ce qui dépasse */
 function fouilles(g: Game, V: Arch, P: Party[]): void {
   const E = worldOf(g.seed).arch!.et;
   g.players.forEach((p, i) => {
     const q = (V.pr[i] ??= [-1, 0]), k = P.includes(p) ? E.findIndex((e, n) => !(V.lus & 1 << n) && !V.bas.includes(e.id) && !V.tb.some((t) => t.id === e.id) && dist(p, { x: e.x, y: e.y + 6 }) < PRES_ET) : -1;
-    if (k !== q[0]) { q[0] = k; q[1] = 0; } if (k < 0) return; q[1] += DT / LIRE; if (q[1] < 1) return; q[0] = -1; q[1] = 0; V.lus |= 1 << k; ouvre(g, V, E[k], p, i);
+    if (k !== q[0]) { q[0] = k; q[1] = 0; } if (k < 0) return; q[1] += DT / LIRE_ET; if (q[1] < 1) return; q[0] = -1; q[1] = 0; V.lus |= 1 << k; ouvre(g, V, E[k], p, i);
   });
 }
 const NOMS: Record<Exclude<Livre, 'c0' | 'c1' | 'c2' | 'c3'>, string[]> = {

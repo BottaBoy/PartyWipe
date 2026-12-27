@@ -64,6 +64,9 @@ ALTER TABLE runs ADD COLUMN bilan TEXT;
 ALTER TABLE runs ADD COLUMN version TEXT;
 CREATE INDEX runs_done ON runs(done);
 CREATE TABLE mesures(id INTEGER PRIMARY KEY, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, at INTEGER NOT NULL, version TEXT NOT NULL, appareil TEXT NOT NULL, ecran TEXT NOT NULL, ips REAL NOT NULL, lent REAL NOT NULL, duree INTEGER NOT NULL);
+`, `
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob='moine';
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,'moine',1 FROM heroes WHERE hero='bibliothecaire';
 `];
 export type Db = Database.Database;
 /** `jusqua` : s'arrêter à une ancienne version de la base, pour les essais de mise à jour */
