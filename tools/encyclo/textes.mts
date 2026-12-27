@@ -61,7 +61,8 @@ A('game', 'rythme d’apparition', 'Math.max(.13, .62 - min * .045)', '(act.leng
 A('game', 'monstres plus rapides : jusqu’à +40 %', 'Math.min(.4, age(g) / 2400)');
 A('game', 'vitesse de l’équipe', '122 * ALLURE', 'Math.min(.6, teamMod', '? 1.25 : 1) * ((p.selle', '? 1.7 : 1) * (p.lent', '? .72 : 1) * (p.vent ? .84 : 1)');
 A('game', 'rangs de l’équipe et laisse', '{ tank: 58, melee: 48, tireur: -14, soutien: -66 }', "d.role === 'tank' ? 105 : 150", '(h.repli ? .6 : .32)', 'h.max * .035');
-A('game', 'retour des héros', 'RESPAWN * (1 - Math.min(.6, h.m.reveil)) * (aCran(g, 5) ? 1.3 : 1)', 'h.hp = h.max * .7; h.x = p.x');
+A('game', 'retour des héros', 'RESPAWN * (1 - Math.min(.6, h.m.reveil)) * (aCran(g, 5) ? 1.3 : 1)');
+A('ensemble', 'retour des héros, loin des monstres et sous bouclier', 'h.hp = h.max * .7; h.x = p.x', 'if (p.wipe) h.inv = BOUCLIER');
 A('game', 'ramassage', "(k.k === 'dinde' ? 62 : 88)", 'healHero(g, h, h.max * .35)');
 A('game', 'armure et esquive', 'Math.max(v * .5, v - arm)', 'Math.min(.5, h.m.esquive', '(m.vuln > 0 ? 1.3 : 1)');
 A('game', 'critiques', 'rand(g) < .05 + h.m.crit', '(crit ? 2 : 1)');
@@ -70,13 +71,15 @@ A('game', 'attaques prêtes plus tôt', '(1 - .05 * (L - 1)) * (1 - Math.min(.4,
 A('game', 'niveau : 6 % de vie rendue', 'h.hp + h.max * .06)');
 A('game', 'cartes : poids', '[1, 1, 1.7, 3.2, 6]', 'p.reroll >= 1');
 A('game', 'coffres', '.16 + p.pity * .16', 'r < .15', 'r < .48', 'r < .72', 'r < .88', '34 + min * 7', '20 + min * 4');
-A('game', 'raretés', 'r < .06 + luck * .08 ? 2 : r < .28 + luck * .22 ? 1 : 0', 'Math.min(1.5, g.t / 900) + (g.cran ?? 0) * .08');
+A('game', 'raretés', 'r < .06 + luck * .08 + chance ? 2 : r < .28 + luck * .22 + chance * 2 ? 1 : 0', 'Math.min(1.5, g.t / 900) + (g.cran ?? 0) * .08');
 A('game', 'sources et autels', 'g.t + 80', 'g.t + 95', 'h.bless = 22', 'h.haste = 22');
 A('game', 'expérience à plusieurs', '(g.players.length - 1) * .4');
 A('game', 'butin de boss', 't: 15, votes');
 A('game', 'dindes', '? .35 : m.k ===', '.02 : .008');
-A('events', 'événements', 'between(g, 70, 140)', 'between(g, 105, 140)', 'r < .2 ?', 'r < .8 ?', 'rand(g) < .3)', 'p.lent = .9', 'DT / 4 : -DT / 5');
-A('donjon', 'portes de donjon', 'between(g, 165, 195)', 'between(g, 165, 200)', 'rand(g) < .5', 'OUVERTE = 90', '.55 + .16 * team', 'givesLevels(g, p, 1)', "q.k === 'toile' ? .48 : .6");
+A('events', 'boss de donjon : attaques spéciales plus fréquentes sous la moitié', 'RAGE_DONJON = .58');
+A('events', 'événements', 'between(g, 70, 140) : between(g, 25, 40)', 'Math.max(e.next, 12) : 7', 'r < .2 ?', 'r < .8 ?', 'rand(g) < .3)', 'p.lent = .9', 'DT / 4 : -DT / 5');
+A('portes', 'portes de donjon', 'between(g, 165, 200) : between(g, 105, 140)', 'rand(g) < .5', '.55 + .16 * team', 'histoire(g) ? 2 : PORTES_MAX');
+A('donjon', 'donjons', 'L.att > RETARD', 'b.hp = b.max *= VIE_BOSS', 'givesLevels(g, p, 1)', "q.k === 'toile' ? .48 : .6");
 A('donjon', 'butin de donjon', 'r < .2 ? 2 : r < .65 ? 1 : 0');
 A('salles', 'règles des salles : une erreur coûte autour d’un tiers de la vie', 'volee: .34, lave: .1, wagon: .3, fil: .12', 'joueurs > 3 ? 1.12 : 1');
 A('meteo', 'tempêtes', 'Math.max(20, 75 - g.t)', '(T ? 9 : 18) + Math.min(10, g.t / 60)', 'between(g, 52, 80) : between(g, 100, 140)', 'h.max * .03', 'vx * 1.14');

@@ -377,6 +377,35 @@ Retours de jeu : les grands messages cachaient le combat sur ordinateur, le but 
 - **Au village** : la première annonce dit qu'une seule trace sur trois est vraie. La vraie trace lue, les fausses s'effacent et la nuit vient en 30 secondes au plus : on n'attend plus pour rien. Chaque indice dit combien il en manque. Un appui sur le bandeau ouvre la liste des huit, avec ceux que les indices écartent.
 - Essais : `packages/client/test/consigne.test.ts`, et des contrôles de place et de texte dans `PARTIE=village npm run essai`.
 
+## Livré : V1.25.0 (27/12/2026), jouer à six
+
+Retours d'une vraie soirée à six joueurs : places bloquées au salon, équipes qui se confondent, retours au milieu des monstres, donjons qui se referment trop vite, combats au corps à corps peu lisibles, Maître du Donjon difficile à suivre.
+
+**Au salon**
+- **Choisir un héros quand c'est complet** : le nouveau remplace le premier choisi. Personne n'est jamais bloqué, et rien n'est pris aux autres.
+- **Spectateurs** : quatre par partie, en caméra libre. Le septième arrivé regarde d'office ; une place de joueur qui se libère peut être prise jusqu'au départ, plus après.
+- **Amis** : « dans ton salon » ou « dans un autre salon », et le bouton d'invitation devient « Déjà invité ». Une réponse « plus tard » le rend de nouveau.
+- **Fiche d'un héros** : le petit « i » de chaque portrait ouvre rôle, chiffres, forces et faiblesses (`ui/fiche.ts`). Un héros secret ne montre que son indice.
+- **Taverne** : chaque travail donne un tout petit bonus permanent (vie, dégâts, chance, or, soins, expérience), écrit à côté du prix.
+
+**En partie**
+- **Qui joue quoi** : pseudo au-dessus de chaque équipe alliée, une couleur par joueur (`render/liens.ts`).
+- **Soins et bonus partagés** (`ensemble.ts`) : 280 px pour ce qu'on lance, 150 px pour une aura, 320 px pour les bonus d'équipe. Un trait part de celui qui aide vers ceux qui en profitent, et les bonus reçus sont écrits avec le nom de qui les donne.
+- **Équipe à terre** : caméra libre, ou suivre quelqu'un en touchant ses portraits. Le retour se fait près de ce qu'on regarde, à 290 px au moins des monstres, avec 5 secondes de bouclier.
+- **Toujours quelque chose à faire** (`portes.ts`, `events.ts`) : les portes de donjon restent jusqu'à ce qu'on y entre, trois au plus, boss ou pas ; dès que rien n'attend, un événement arrive en 7 secondes. Les cartes à histoire gardent leur rythme.
+- **Boss de donjon** : il n'arrive que quand tout le monde est dans sa salle (25 secondes au plus). Vie +10 %, attaques spéciales 1,7 fois plus fréquentes sous la moitié de sa vie.
+- **Corps à corps** : léger recul du monstre et éclat à l'impact.
+- **Niveaux** : expérience −15 % à plusieurs. Les cartes se choisissent avec 1, 2 et 3, chiffres écrits dessus.
+- **Bilan** : les chiffres de tous les héros de tous les joueurs.
+
+**Contre le Maître**
+- Trois cartes de plus : la meute (rapide et fragile), la confiture (à 2 minutes), le couloir en croix (à 4 minutes). L'encre revient de plus en plus vite.
+- Le résultat de son dé s'affiche en grand, avec ce qu'il fait. En duel : grande barre de vie au-dessus des cartes, et les sorts partent là où pointe la souris, jamais trop près des héros.
+- **Sa tenue** (`tenue.ts`, `ui/tenue.ts`) : barbe, poils, yeux, tête, robe, paravent, motif. Elle se voit au salon, sur le paravent et dans le duel. De base : barbe courte, sans lunettes.
+- **Pause** : seul avec des robots, elle arrête vraiment la partie. Le serveur ne le faisait pas.
+- Équilibre mesuré avec les robots, 24 parties : les héros en gagnent 8, contre 9 avant.
+- Essais : `tools/duo-six.mts` (trois navigateurs), `tools/duo-contre.mts`, et des tests dans `ensemble` et `table`.
+
 ## Livré : V1.26.0 (27/12/2026), des CV à embaucher et des donjons à règles
 
 Retours de jeu : en quelques parties à plusieurs, tout le monde avait plus de quinze héros ; et dans un donjon, il suffisait de courir tout droit.
