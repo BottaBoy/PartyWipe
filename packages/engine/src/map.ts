@@ -4,17 +4,19 @@ import { between, pick, rand, type Seeded } from './rng';
 export const SIZE = 4200;
 export type PlaceKind = 'camp' | 'chateau' | 'coffre' | 'mimique' | 'source' | 'autel' | 'feu';
 export interface Place { id: number; k: PlaceKind; x: number; y: number }
+/** La route du convoi : quatre morceaux communs, et trois carrefours. `b[i]` : les deux chemins du carrefour, le tranquille puis celui des coffres. */
+export interface Route { t: number[][]; b: [number[], number[]][] }
 export type RockKind = 'arbre' | 'colline' | 'rocher' | 'puits' | 'maison';
 /** v : variante du dessin ; pour une maison, le numéro de celui qui y habite */
 export interface Rock { k: RockKind; x: number; y: number; s: number; r: number; v: number }
 export interface Blob { x: number; y: number; r: number; pts: number[] }
 export interface Rect { x: number; y: number; w: number; h: number }
-/** `trone` : la nuit du trône givré, cristaux et colonnes à la place des sapins. `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). `glace` : les prés sont des lacs gelés. `village` : huit maisons autour d'une cloche, et les prés sont des champs. */
-export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean; village?: boolean }
+/** `trone` : la nuit du trône givré, cristaux et colonnes à la place des sapins. `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). `glace` : les prés sont des lacs gelés. `village` : huit maisons autour d'une cloche, et les prés sont des champs. `route` : le chemin de Dame Coquille. */
+export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean; village?: boolean; route?: Route }
 const far = (a: { x: number; y: number }[], x: number, y: number, d: number) => a.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > d * d);
 
 export function makeWorld(seed: number): World {
-  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (region === 'village') return bourg(s);
+  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (region === 'village') return bourg(s); if (region === 'convoi') return grandroute(s);
   const mont = froid(region), c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [];
   const add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); };
   add('camp', c, c);
@@ -93,6 +95,24 @@ function bourg(s: Seeded): World {
   const bois = Array.from({ length: 30 }, () => ({ x: rand(s) * SIZE, y: rand(s) * SIZE, r: between(s, 150, 320) }));
   for (let i = 0, t = 0; i < 230 && t < 5000; t++) { const b = pick(s, bois), a = rand(s) * 6.283, q = Math.sqrt(rand(s)) * b.r, x = b.x + Math.cos(a) * q, y = b.y + Math.sin(a) * q * .8; if (Math.hypot(x - c, y - c) < 860 || champ(x, y) || !libre(x, y, 105, 74)) continue; rocks.push({ k: 'arbre', x: Math.round(x), y: Math.round(y), s: Math.round(between(s, .85, 1.22) * 100) / 100, r: 11, v: Math.floor(rand(s) * 4) }); i++; }
   return { places, rocks, blobs, paths, village: true };
+}
+/** Le Grand Déménagement : une route d'ouest en est, trois carrefours, et un péage au bout. On part du bord, pas du centre. */
+function grandroute(s: Seeded): World {
+  const places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); }, X = [430, 900, 1560, 1800, 2460, 2700, 3360, 3520];
+  let y = between(s, 1550, 2650); const Y = X.map((_, i) => { if (i) y = Math.max(1150, Math.min(3050, y + between(s, -1, 1) * (i % 2 ? 150 : 260))); return y; }), t: number[][] = [], b: Route['b'] = [];
+  // un morceau : une courbe douce de (x0, y0) à (x1, y1), qui s'écarte de `e` en son milieu
+  const trace = (i: number, e: number): number[] => { const x0 = X[i], y0 = Y[i], x1 = X[i + 1], y1 = Y[i + 1], n = Math.round((x1 - x0) / 20 + Math.abs(e) / 14), l: number[] = [], f = between(s, 0, 6); for (let j = 0; j <= n; j++) { const u = j / n, k = u * u * (3 - 2 * u), z = Math.max(0, Math.sin(u * 3.1416)); l.push(Math.round((x0 + (x1 - x0) * (e ? u + Math.sin(u * 6.2832) * -.055 : u)) * 10) / 10, Math.round((y0 + (y1 - y0) * k + e * Math.pow(z, .82) + Math.sin(u * 9 + f) * 13 * z) * 10) / 10); } return l; };
+  for (let i = 0; i < 7; i++) if (i % 2) { const k = rand(s) < .5 ? 1 : -1; b.push([trace(i, k * between(s, 470, 560)), trace(i, -k * between(s, 300, 380))]); } else t.push(trace(i, 0));
+  const route: Route = { t, b }, paths = [...t, ...b.flat()], pres = (x: number, z: number, d: number) => paths.some((p) => { for (let i = 0; i < p.length; i += 2) if ((p[i] - x) ** 2 + (p[i + 1] - z) ** 2 < d * d) return true; return false; });
+  add('camp', X[0] - 30, Y[0] - 150); add('chateau', 3990, Y[7]);
+  const scatter = (k: PlaceKind, n: number, gap: number) => { for (let i = 0, q = 0; i < n && q < 500; q++) { const x = between(s, 260, SIZE - 260), z = between(s, 260, SIZE - 260); if (pres(x, z, 150) || !far(places, x, z, gap) || Math.hypot(x - X[7], z - Y[7]) < 520 || Math.hypot(x - X[0], z - Y[0]) < 330) continue; add(k, x, z); i++; } };
+  scatter('source', 4, 700); scatter('autel', 4, 520); scatter('coffre', 6, 440); scatter('mimique', 4, 400);
+  for (let i = 0, q = 0; i < 28 && q < 400; q++) { const x = rand(s) * SIZE, z = rand(s) * SIZE, r = between(s, 180, 400); if (!blobs.every((p) => Math.hypot(p.x - x, p.y - z) > (p.r + r) * .8)) continue; const n = 14, pts: number[] = []; for (let j = 0; j < n; j++) { const a = j / n * 6.2832, e = r * between(s, .76, 1.12); pts.push(Math.round(x + Math.cos(a) * e), Math.round(z + Math.sin(a) * e * .82)); } blobs.push({ x, y: z, r, pts }); i++; }
+  // des peupliers des deux côtés, comme sur les vraies routes
+  for (const p of paths) for (let i = 8, c = 1; i < p.length - 6; i += 10, c = -c) { const dx = p[i + 2] - p[i - 2], dy = p[i + 3] - p[i - 1], l = Math.hypot(dx, dy) || 1, x = p[i] - dy / l * 104 * c, z = p[i + 1] + dx / l * 104 * c; if (x < 60 || z < 80 || x > SIZE - 60 || z > SIZE - 50 || pres(x, z, 88) || !far(places, x, z, 100) || !far(rocks, x, z, 88) || Math.hypot(x - X[7], z - Y[7]) < 430) continue; rocks.push({ k: 'arbre', x: Math.round(x), y: Math.round(z), s: Math.round(between(s, .92, 1.18) * 100) / 100, r: 11, v: Math.floor(rand(s) * 4) }); }
+  const put = (k: RockKind, n: number, r: number, gap: number, d: number, dedans = false) => { for (let i = 0, q = 0; i < n && q < n * 20; q++) { const x = between(s, 60, SIZE - 60), z = between(s, 70, SIZE - 40), e = between(s, .85, 1.22); if (pres(x, z, 118) || !far(places, x, z, d) || !far(rocks, x, z, gap) || Math.hypot(x - X[7], z - Y[7]) < 450 || (dedans && !blobs.some((p) => Math.hypot(p.x - x, (p.y - z) / .82) < p.r * .9))) continue; rocks.push({ k, x: Math.round(x), y: Math.round(z), s: Math.round(e * 100) / 100, r: r * e, v: Math.floor(rand(s) * 4) }); i++; } };
+  put('colline', 34, 30, 175, 140); put('rocher', 34, 16, 125, 110); put('arbre', 130, 11, 78, 100, true);
+  return { places, rocks, blobs, paths, route };
 }
 /** Un point est-il sur un lac gelé ? */
 export function surGlace(w: World, x: number, y: number, bord = 0): boolean {

@@ -26,11 +26,12 @@ const CHASSES: Partial<Record<MobId, [string, string, number, string]>> = {
   bonhomme: ['Rendez la carotte', 'bonshommes de neige', 45, 'Le cuisinier a compté. Il en manque quarante-cinq.'],
   manchot: ['Gala interrompu', 'manchots', 60, 'Ils ont réservé pour deux. Ils sont venus à soixante.'],
   goule: ['Pantoufles à rendre', 'goules en pantoufles', 60, 'Le cordonnier les veut par paires. Les goules, elles, sont impaires.'],
+  carton: ['Cartons à plat', 'cartons à pattes', 55, 'À recycler. Pliez les pattes d’abord, sinon ils repartent.'],
   citrouille: ['Soupe du soir', 'citrouilles ricaneuses', 55, 'Le cuisinier les veut silencieuses. Vous commencez à comprendre.'],
   loup: ['Doudounes à recoudre', 'loups en doudoune', 55, 'Le tailleur veut ses plumes. Toutes.'],
 };
 /** Où trouver ces monstres-là, quand ils ne vivent que d'un côté */
-const PAYS: Partial<Record<MobId, string>> = { escargot: 'dans la plaine', gelee: 'dans la plaine', lapin: 'dans la plaine', poule: 'dans la plaine', bonhomme: 'en montagne', manchot: 'en montagne', loup: 'en montagne', goule: 'au trône givré', citrouille: 'à Sainte-Méfiance' };
+const PAYS: Partial<Record<MobId, string>> = { escargot: 'dans la plaine', gelee: 'dans la plaine', lapin: 'dans la plaine', poule: 'dans la plaine', bonhomme: 'en montagne', manchot: 'en montagne', loup: 'en montagne', goule: 'au trône givré', citrouille: 'à Sainte-Méfiance', carton: 'sur la route du Grand Déménagement' };
 /** Un contrat de chasse que ce joueur ne peut pas remplir : il n'a pas encore ouvert la région où vit ce monstre */
 export const horsZone = (code: string, zones?: RegionId[]): boolean => !!zones && Object.hasOwn(CHASSES, code) && !zones.some((z) => poidsDe(z, code as MobId) > 0);
 /** Le grand contrat de chaque héros */
