@@ -1,5 +1,5 @@
 // Les statistiques de l'administrateur : ce que font les joueurs, où ils tombent, avec qui ils jouent, sur quoi.
-import { HEROES, type HeroId } from '@pw/engine';
+import { HEROES, LECONS, type HeroId } from '@pw/engine';
 import { jourParis, type Db } from './db';
 export const APPAREILS = ['iPhone', 'iPad', 'Android', 'Windows', 'Mac', 'Linux', 'Autre'] as const;
 /** Minutes montrées une à une ; au-delà, une seule barre « et plus » */
@@ -10,7 +10,7 @@ export interface Stats {
   parties: number; joueurs: number; temps: number; med: number; multi: number; maitre: number; /** Parties lancées sans jamais de fin */ perdues: number;
   jours: { j: string; n: number; u: number }[]; minutes: number[]; tueurs: { k: string; n: number }[]; /** Parties sans responsable noté : avant cette mesure */ sansTueur: number;
   heros: { k: HeroId; n: number; med: number; /** Dégâts et soins par minute */ d: number; s: number; /** Combien de joueurs l'ont */ a: number }[]; regions: Groupe[]; crans: Groupe[]; mals: Groupe[];
-  /** Comptes créés sur la période : combien vont jusqu'à chaque étape */ parcours: { comptes: number; lance: number; fini: number; cinq: number; revenu: number };
+  /** Comptes créés sur la période : combien vont jusqu'à chaque étape */ parcours: { comptes: number; /** Première leçon commencée, puis finie */ lecon: number; apprise: number; lance: number; fini: number; cinq: number; revenu: number };
   appareils: { k: string; n: number; u: number; ips: number; lent: number }[];
 }
 export const mediane = (l: number[]): number => { if (!l.length) return 0; const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -30,7 +30,7 @@ export function stats(db: Db, jours: number, admin: boolean): Stats {
     parties: l.length, joueurs: new Set(l.map((r) => r.user)).size, temps: l.reduce((a, r) => a + r.t, 0), med: mediane(l.map((r) => r.t)), multi: l.filter((r) => !r.solo).length, maitre: l.filter((r) => (r.maitre ?? 0) > 0).length, perdues: nb(`SELECT count(*) n FROM runs WHERE done IS NULL AND start>=? AND start<? ${qui}`, de, Date.now() - 36e5),
     jours: Array.from({ length: n }, (_, i) => { const j = jourParis(i - n + 1), x = parJour.get(j) ?? []; return { j, n: x.length, u: new Set(x.map((r) => r.user)).size }; }), minutes, tueurs: [...tueurs].map(([k, x]) => ({ k, n: x.length })).sort((a, b) => b.n - a.n), sansTueur: l.filter((r) => !r.killer).length,
     heros: [...h].map(([k, x]) => ({ k, n: x.t.length, med: mediane(x.t), d: x.sec ? x.d / x.sec * 60 : 0, s: x.sec ? x.s / x.sec * 60 : 0, a: possede.get(k) ?? 0 })).sort((a, b) => b.n - a.n), regions: g((r) => r.region), crans: g((r) => String(r.cran)).sort((a, b) => Number(a.k) - Number(b.k)), mals: g((r) => r.mal),
-    parcours: { comptes: nb(`SELECT count(*) n ${neufs}`, de), lance: nb(`SELECT count(*) n ${neufs} AND EXISTS(SELECT 1 FROM runs r WHERE r.user=u.id)`, de), fini: nb(`SELECT count(*) n ${neufs} AND u.runs>=1`, de), cinq: nb(`SELECT count(*) n ${neufs} AND u.runs>=5`, de), revenu: nb(`SELECT count(*) n ${neufs} AND (SELECT count(*) FROM visites v WHERE v.user=u.id)>=2`, de) },
+    parcours: { comptes: nb(`SELECT count(*) n ${neufs}`, de), lecon: nb(`SELECT count(*) n ${neufs} AND json_extract(u.settings,'$.tuto') IS NOT NULL`, de), apprise: nb(`SELECT count(*) n ${neufs} AND json_extract(u.settings,'$.tuto')>=?`, de, LECONS.length), lance: nb(`SELECT count(*) n ${neufs} AND EXISTS(SELECT 1 FROM runs r WHERE r.user=u.id)`, de), fini: nb(`SELECT count(*) n ${neufs} AND u.runs>=1`, de), cinq: nb(`SELECT count(*) n ${neufs} AND u.runs>=5`, de), revenu: nb(`SELECT count(*) n ${neufs} AND (SELECT count(*) FROM visites v WHERE v.user=u.id)>=2`, de) },
     appareils: [...groupe(m, (x) => x.appareil)].map(([k, x]) => ({ k, n: x.length, u: new Set(x.map((y) => y.user)).size, ips: mediane(x.map((y) => y.ips)), lent: x.reduce((a, y) => a + y.lent * y.duree, 0) / x.reduce((a, y) => a + y.duree, 0) })).sort((a, b) => b.n - a.n),
   };
 }

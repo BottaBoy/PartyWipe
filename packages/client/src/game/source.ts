@@ -18,8 +18,8 @@ export class Local implements Source {
     const k = Math.min(1, this.acc / DT), p = this.a.pl[0], q = this.b.pl[0];
     return { a: this.a, b: this.b, k, off: { x: 0, y: 0 }, cam: { x: lerp(p.x, q.x, k), y: lerp(p.y, q.y, k) } };
   }
-  save(): void { if (this.done) return; this.saved = this.g.t; try { localStorage.setItem(this.key, JSON.stringify({ run: this.run, g: this.g, at: Date.now() })); } catch { /* mémoire pleine : la partie continue */ } }
-  private finish(): void { if (this.done) return; this.done = true; try { localStorage.removeItem(this.key); } catch { /* rien */ } this.onOver(results(this.g)); }
+  save(): void { if (this.done || this.g.tuto) return; this.saved = this.g.t; try { localStorage.setItem(this.key, JSON.stringify({ run: this.run, g: this.g, at: Date.now() })); } catch { /* mémoire pleine : la partie continue */ } }
+  private finish(): void { if (this.done) return; this.done = true; if (this.key) try { localStorage.removeItem(this.key); } catch { /* rien */ } this.onOver(results(this.g)); }
   private refresh(): void { const ev = this.g.ev; this.g.ev = []; this.b = snapshot(this.g, this.me, ev); if (ev.length) this.onEvents(this.b.ev, this.b); }
   input(x: number, y: number): void { setInput(this.g, this.me, x, y); }
   tap(h: number, s: number, q: number): void { if (!this.paused) tap(this.g, this.me, h, s, q); }
