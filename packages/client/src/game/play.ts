@@ -237,12 +237,15 @@ export class Play {
   }
   private nextNote(): void {
     const n = this.notes.shift(); this.noteNow = n ?? null; this.root.classList.toggle('annoncee', !!n?.a); if (!n || this.gone) { this.noteBusy = false; return; } this.noteBusy = true; this.noteAt = performance.now();
-    const e = n.a ? this.affiche(n.a) : h(`div.note.${n.c}`, null, n.t); this.news.replaceChildren(e); this.placeNews(); this.noteT = window.setTimeout(() => { e.remove(); this.nextNote(); }, n.a ? n.a.ms : this.notes.length > 2 ? 1300 : 2600);
+    const e = n.a ? this.affiche(n.a) : h(`div.note.${n.c}`, null, n.t); this.news.replaceChildren(e); this.placeNews(true); this.noteT = window.setTimeout(() => { e.remove(); this.nextNote(); }, n.a ? n.a.ms : this.notes.length > 2 ? 1300 : 2600);
   }
   /** Grande annonce : une mission, un donjon, une tempête, une malédiction. Elle tombe, elle se lit, elle file se ranger sous le chrono. */
   private affiche(a: Annonce): HTMLElement { play(a.mal ? 'sombre' : a.dessin ? 'legende' : 'evt'); return h(`div.annonce${a.mal ? '.mal' : a.dessin ? '.leg' : ''}`, { style: `--ms:${a.ms}ms` }, h('span.arond', null, art(a.dessin ?? signe(a.k), 'asig')), h('div.atxt', null, h('small', null, a.sur), h('b', null, a.titre), h('span', null, a.texte), a.gain ? h(`span.gain${a.k === 'presse' ? '.moins' : ''}`, null, a.gain) : null)); }
   /** Les annonces se posent sous tout ce qui est déjà en haut : chrono, bandeaux, vie du boss, cartes, butin à partager */
-  private placeNews(): void {
+  /** Mesurer la page coûte cher : on ne recommence que si un des panneaux a changé de taille */
+  private aPlacer = true; private vigie: ResizeObserver | null = null;
+  private placeNews(force = false): void {
+    if (!this.vigie) { this.vigie = new ResizeObserver(() => { this.aPlacer = true; }); for (const x of [this.root, this.hud.top, this.hud.loot, this.hud.cards, this.news]) this.vigie.observe(x); } if (!this.aPlacer && !force) return; this.aPlacer = false;
     const e = this.hud, o = this.root.getBoundingClientRect(); this.haut = e.top.getBoundingClientRect().bottom - o.top; let y = this.haut + 8; e.loot.style.top = `${y}px`; if (e.loot.childElementCount) y += e.loot.offsetHeight + 8;
     if (!this.wide && e.cards.classList.contains('side')) y = Math.max(y, e.cards.offsetTop + e.cards.offsetHeight + 8); const t = `${Math.round(y)}px`; if (this.news.style.top !== t) this.news.style.top = t; this.bas = this.news.childElementCount ? y + this.news.offsetHeight : this.haut;
   }
