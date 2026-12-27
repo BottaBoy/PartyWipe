@@ -170,7 +170,7 @@ export function garou(g: Game, m: Mob, w: World): boolean {
 /** Tout est bien qui finit bien. Sauf pour un. */
 export function garouBattu(g: Game, m: Mob): void {
   const V = etat(g), min = age(g) / 60, n = gens(g).length; V.ph = 'fete'; V.t = 0; g.zones = g.zones.filter((z) => !z.foe); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); givesLevels(g, p, 2); }
-  annonce(g, 'garoubattu', n ? `Un objet épique, un objet rare et deux niveaux par personne. ${n > 1 ? `Les ${n} villageois sauvés` : 'Le dernier villageois'} ${n > 1 ? 'ont fait' : 'a fait'} une collecte.` : 'Un objet épique, un objet rare et deux niveaux par personne. Il n’y a plus personne pour applaudir.');
+  annonce(g, 'garoubattu', n ? `Un objet épique, un objet rare et deux niveaux par personne. ${n > 1 ? `Les ${n} villageois sauvés ont fait une collecte.` : 'Le dernier villageois a fait une collecte.'}` : 'Un objet épique, un objet rare et deux niveaux par personne. Il n’y a plus personne pour applaudir.');
   fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 20 + n * 3, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); openChest(g); disent(g, 'victoire'); ote(g, (c) => c.k === 'baton' || c.k === 'trace');
 }
 /** Tout le monde rentre chez soi quand l'arène s'ouvre */

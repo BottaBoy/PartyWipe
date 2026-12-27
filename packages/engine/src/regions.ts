@@ -1,7 +1,7 @@
 // Régions : où l'équipe part à l'aventure. La région voyage dans la graine de la carte (deux milliards de cartes chacune) : aucun message ne change.
 import { MOBS, type MobId } from './data';
-export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village' | 'convoi';
-const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi'];
+export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village' | 'convoi' | 'archives';
+const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives'];
 export const regionDe = (seed: number): RegionId => ORDRE[Math.max(0, Math.min(ORDRE.length - 1, Math.floor(seed / TAILLE)))];
 export const graineDe = (r: RegionId, n: number): number => Math.floor(n) % TAILLE + ORDRE.indexOf(r) * TAILLE;
 /** Là où il neige : tempêtes, feux de camp et lacs gelés */
@@ -24,6 +24,10 @@ export const REGIONS: Record<RegionId, Region> = {
   convoi: {
     id: 'convoi', nom: 'Le Grand Déménagement', effet: 'Un escargot géant à escorter, des salades à porter, et un péage au bout. Or +35 %.', blague: 'Elle a dit « c’est juste à côté ». C’était il y a trois siècles.', or: .35, vie: 1.2, coups: 1.1, sortie: 'sort de la guérite', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['demenageur', 'troll', 'noir'],
     mobs: { carton: 12, limace: 8, douanier: 7, lapin: 5, gelee: 4, belier: 5, squelette: 4, gobelin: 7, taupe: 4, gargouille: 3, pigeon: 6, dragonneau: 5, lion: 4 },
+  },
+  archives: {
+    id: 'archives', nom: 'Les Archives sans fin', effet: 'Un labyrinthe d’étagères, quatre chapitres à retrouver, et leur auteur. Or +40 %.', blague: 'Chut.', or: .4, vie: 1.12, coups: 1.02, sortie: 'sort du cabinet', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['dico', 'troll', 'noir'],
+    mobs: { rat: 12, avion: 8, livre: 7, chut: 7, encrier: 5, plume: 5, gelee: 4, squelette: 4, gobelin: 6, taupe: 3, gargouille: 3, pigeon: 5, dragonneau: 5, lion: 4 },
   },
 };
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];

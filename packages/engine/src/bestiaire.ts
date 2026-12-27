@@ -27,6 +27,13 @@ export const FICHES: Record<BeteId, Fiche> = {
   roiescargot: ['Le même, avec une couronne. Le trajet jusqu’au trône a pris onze ans.', 'Il a levé une armée. Elle arrive. Bientôt. Un jour.', 'Son carrosse avance moins vite que lui.'],
   roilapin: ['On dit « Sa Majesté ». On le dit vite.', 'Elle a deux cents héritiers. Depuis mardi.', 'Le trône est un clapier. Un très beau clapier.'],
   dragon: ['Dort sur l’or des autres. Il dit que c’est pour son dos.', 'Cette page est la troisième. Les deux autres ont brûlé.', 'Il ronfle en do. C’est assez juste.'],
+  // ---------- les Archives sans fin
+  rat: ['Il a tout lu. Il a mangé le reste. Il préfère les classiques, bien secs.', 'Je lui ai demandé un résumé. Il m’a rendu la couverture.', 'Il porte des lunettes. Ce sont les miennes.'],
+  avion: ['Une feuille, sept plis, et beaucoup de rancune.', 'Je l’ai déplié. C’était une interrogation surprise. Je l’ai repliée.', 'Vole droit tant qu’on ne souffle pas. J’ai soufflé. Il est revenu.'],
+  chut: ['Il n’a jamais élevé la voix. C’est la seule qu’il abaisse sur les gens.', 'J’ai tourné une page. Trop fort, paraît-il.', 'Il dort. Il ronfle. J’ai dit chut. Quelle journée.'],
+  dico: ['Je le consultais. Maintenant, c’est lui qui me consulte.', 'Il connaît cent mots pour « tomber sur quelqu’un ». Il les pratique.', 'À la lettre M, il y a « moine : petit, rond ». J’ai arraché la page.'],
+  censeur: ['Il a coupé ma première phrase. Elle était bien.', 'Il trouve que ce [coupé] devrait [coupé]. Je ne suis pas d’accord.', '[coupé], et même [coupé]. Voilà. C’est dit.'],
+  auteur: ['Son roman a quatre chapitres et aucune fin. Il s’en prend aux lecteurs.', 'Il m’a demandé mon avis. J’ai dit « intéressant ». Il a pleuré, puis chargé.', 'Il m’a mis dans son prochain livre. Je meurs page 3.'],
   // ---------- le Grand Déménagement
   carton: ['Fragile. C’est écrit dessus. Il ne l’est pas.', 'J’en ai ouvert un. Il y avait un carton plus petit, très fâché.', 'Sur le côté : « Haut ». Il se promène la tête en bas.'],
   limace: ['Elle avait une maison. Elle a joué aux dés. Elle a un champignon.', 'Elle dit qu’elle est entre deux coquilles. Depuis onze ans.', 'Je lui ai prêté mon capuchon. Elle a emménagé.'],
@@ -96,12 +103,13 @@ export const PAGES: { titre: string; intro: string; l: BeteId[] }[] = [
   { titre: 'La montagne', intro: 'Page écrite avec des moufles. Pardon pour les g.', l: ['bonhomme', 'tete', 'manchot', 'loup', 'glacon', 'sapin', 'yeti', 'mammouth', 'enrhume'] },
   { titre: 'Le trône givré', intro: 'Écrit très vite, et de dos. Je courais.', l: ['goule', 'banshee', 'recousu', 'bloc', 'ossidraga', 'pilone', 'lichen'] },
   { titre: 'Le Grand Déménagement', intro: 'J’ai suivi l’escargot à pied. J’ai dû l’attendre deux fois. Elle m’a dépassé une.', l: ['carton', 'limace', 'douanier', 'demenageur', 'percepteur', 'barriere'] },
+  { titre: 'Les Archives sans fin', intro: 'Je connais bien l’endroit. Je m’y suis perdu onze fois, dont quatre exprès.', l: ['rat', 'avion', 'chut', 'dico', 'censeur', 'auteur'] },
   { titre: 'Sainte-Méfiance', intro: 'Village charmant. On m’a demandé onze fois où j’étais la nuit dernière.', l: ['citrouille', 'corbeau', 'cane', 'louveteau', 'epouvantard', 'ombre', 'garou'] },
   { titre: 'Les donjons', intro: 'J’y suis entré par conscience. J’en suis sorti par la fenêtre.', l: ['gardien', 'livre', 'encrier', 'plume', 'moine', 'saucisse', 'braisette', 'gril', 'golem', 'arachnee', 'sauteuse', 'cocon', 'aragne', 'nain', 'chauvesouris', 'wagonnet', 'balourd'] },
   { titre: 'Les occasions', intro: 'Ceux qui ne viennent pas tous les jours. Remercions-les.', l: ['pouledor', 'geolier', 'tombeau', 'pelerin', 'tresorier', 'feufollet', 'demonmoyen', 'belze', 'fantome', 'maitre'] },
 ];
 /** Combien en vaincre pour chaque sceau */
-export const sceauxDe = (k: BeteId): [number, number, number] => k === 'lichen' || k === 'garou' || k === 'barriere' ? [1, 2, 5] : MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon', 'recousu', 'bloc', 'pilone', 'epouvantard', 'ombre', 'demenageur', 'percepteur'].includes(k) ? [1, 10, 40] : [1, 50, 300];
+export const sceauxDe = (k: BeteId): [number, number, number] => k === 'lichen' || k === 'garou' || k === 'barriere' || k === 'auteur' ? [1, 2, 5] : MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon', 'recousu', 'bloc', 'pilone', 'epouvantard', 'ombre', 'demenageur', 'percepteur', 'dico', 'censeur'].includes(k) ? [1, 10, 40] : [1, 50, 300];
 /** Ce que le moine paie pour chaque sceau */
 export const OR_SCEAU = [20, 80, 250] as const;
 /** Sceaux gagnés, de 0 à 3 */

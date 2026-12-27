@@ -1,7 +1,9 @@
 // Textes drôles : causes de décès selon le tueur, conseils du moine copiste.
 import type { HeroId, MobId } from './data';
 import { HEROES } from './data';
-type Killer = MobId | 'zone' | 'pic' | 'piege' | 'foule' | 'abandon' | 'victoire';
+
+type Killer = MobId | 'zone' | 'pic' | 'piege' | 'foule' | 'etagere' | 'abandon' | 'victoire';
+
 // {h} = le dernier héros tombé
 const CAUSES: Record<Killer, string[]> = {
   victoire: ['aucune. Pour une fois.', 'néant. Le moine a dû chercher comment ça s’écrit.', 'personne. Le Maître du Donjon range ses dés.'],
@@ -74,6 +76,13 @@ const CAUSES: Record<Killer, string[]> = {
   demenageur: ['{h} a dit « posez-le là ». Le piano a obéi.', '{h} est sous un piano. En si bémol.', 'le Déménageur n’a pas vu {h}. Le piano, si.'],
   percepteur: ['le percepteur a tout pris. Même {h}.', '{h} est déductible, maintenant.', '{h} a contesté l’impôt. L’impôt a contesté {h}.'],
   barriere: ['{h} n’avait pas la monnaie.', 'Dame Barrière a baissé la barrière. {h} était dessous.', '{h} a pris la mauvaise voie. Une charrette avait pris la même.', '{h} a oublié de demander un reçu.', 'Dame Barrière a dit « suivant ». {h} était le suivant.'],
+  rat: ['un rat de bibliothèque. Il a trouvé {h} indigeste, mais bien écrit.', '{h} a corné une page. Le rat l’a vu.', 'le rat avait lu la fin. {h} non plus ne s’en remettra pas.'],
+  avion: ['{h} a été abattu en plein vol. Par un avion. En papier.', 'un pliage. Très pointu.', '{h} a demandé qui l’avait lancé. Il en est venu trois autres.'],
+  chut: ['{h} a parlé dans la salle de lecture.', 'on lui avait dit chut. {h} a dit « quoi ? ».', '{h} mâchait trop fort.'],
+  dico: ['{h} cherchait le mot « aïe ». Il l’a trouvé.', 'quatre mille pages. {h} les a toutes reçues en même temps.', '{h}, nom : voir « aplati ».'],
+  censeur: ['{h} a été coupé au montage.', 'le Censeur a jugé {h} trop long. Il a coupé.', '{h} contenait des passages inutiles. Il n’en contient plus.'],
+  auteur: ['{h} meurt à la fin. L’Auteur l’avait prévu.', '{h} a dit « j’aurais écrit ça autrement ».', 'l’Auteur a tué {h} pour faire avancer l’histoire.', '{h} n’était qu’un personnage secondaire.', '{h} a sauté des pages. L’Auteur aussi, à pieds joints.'],
+  etagere: ['{h} a lu le mode d’emploi trop tard.', 'il restait trois vis. {h} les a trouvées, dessous.', 'l’étagère tenait très bien. Sauf à côté de {h}.'],
   citrouille: ['la citrouille ricanait. {h} a voulu savoir pourquoi.', '{h} a proposé une soupe à une citrouille.', 'une citrouille. Hors saison, en plus.'],
   corbeau: ['les corbeaux avaient un mauvais pressentiment. À propos de {h}.', '{h} a dit au corbeau « et alors ? ».', 'le corbeau l’avait annoncé. Personne n’écoute les corbeaux.'],
   cane: ['on raconte que {h} est tombé. La cane l’a su avant tout le monde.', '{h} est victime d’une rumeur. Elle était fondée.', 'la cane a dit que {h} avait mauvaise mine. Maintenant, c’est vrai.'],
@@ -146,6 +155,10 @@ export const CONSEILS = [
   'La nuit, l’Ombre gratte toujours à la porte d’un innocent. Le coupable, lui, n’a pas besoin d’ouvrir.',
   'N’accusez pas au hasard. Les tomates du village sont fermes.',
   'Jean-Loup Garou court après tous les bâtons. Quand il mâche, frappez.',
+  'Aux Archives, le catalogue connaît le rayon, et l’objet posé sur l’étagère. Pour le reste, il vous fait confiance.',
+  'Le premier chapitre rendu est joué court, le dernier très long. Gardez votre préféré pour le début.',
+  'Un mode d’emploi se lit debout, et un peu sur le côté. L’étagère tombe droit devant.',
+  'Quand l’Auteur laisse tomber un point, restez dessus. Il ne sait pas finir une phrase.',
   'Le Maître du Donjon passe vers la douzième minute. Il dit que c’est lui qui a inventé la minute.',
   'Quand le Maître fait 1, son paravent tombe. Frappez, il ne regarde pas les règles à ce moment-là.',
   'Battre le Maître ouvre le cran suivant. Il faut du cran pour y retourner.',
@@ -154,4 +167,5 @@ export const CONSEILS = [
 export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !', lion: 'Un lion pédant ! Surtout, ne l’applaudissez pas.', dragonneau: 'Un dragonneau ! Il fait ses flammes.', pigeon: 'Un pigeon déterminé ! Il a une lettre pour vous.',
   bonhomme: 'Des bonshommes de neige ! Ils veulent leur carotte.', manchot: 'Un gala de manchots ! Ils sont en retard.', loup: 'Des loups ! En doudoune.', glacon: 'Un service de glaçons, sans le verre.', sapin: 'La forêt avance. Littéralement.', yeti: 'Un yéti frileux ! Il cherche une écharpe. La vôtre.', goule: 'Des goules ! En pantoufles, pour ne pas réveiller le roi.', banshee: 'Une banshee ! Elle a perdu sa voix. Bouchez-vous quand même les oreilles.', recousu: 'Le Recousu ! Il lui manque un bouton. Et une hanche.',
   carton: 'Des cartons à pattes ! Ils cherchent un camion.', limace: 'Des limaces expulsées ! Elles ont tout leur temps.', douanier: 'Des douaniers ! Vos papiers.', demenageur: 'Le Déménageur ! Il ne voit rien, il porte un piano.',
+  rat: 'Des rats de bibliothèque ! Ils ont faim de lecture.', avion: 'Une escadrille en papier ! Quelqu’un s’ennuyait au dernier rang.', livre: 'Des livres qui mordent ! C’est la rentrée littéraire.', chut: 'Des surveillants ! Baissez d’un ton.', encrier: 'Des encriers ! Ne portez pas de blanc.', dico: 'Le Dictionnaire ! Il a le dernier mot. Et tous les autres.',
   citrouille: 'Des citrouilles ! Elles ricanent. C’est la saison.', corbeau: 'Une nuée de corbeaux ! Ils avaient dit qu’ils viendraient.', cane: 'Des canes cancanières ! Tout va se savoir.', epouvantard: 'L’Épouvantard ! Il dit qu’il a déjà gagné.' };

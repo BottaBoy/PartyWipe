@@ -88,7 +88,7 @@ export function galope(g: Game, pi: number, hi: number, h: Hero, p: Party, w: Wo
   const loin = dist(h, p) > 235, R = 92, o = Math.atan2((h.y - p.y) / .8, h.x - p.x) + .75, but = loin ? p : t ?? { x: p.x + Math.cos(o) * R, y: p.y + Math.sin(o) * R * .8 };
   if (loin) q.s = 0; q.s -= DT; const e = q.s > 0 ? 0 : ecart(vers(h, but), q.a), tour = 5.6 * DT; q.a += Math.max(-tour, Math.min(tour, e));
   const veut = vmax * (!t && !loin ? .72 : 1) * (Math.abs(e) > .7 ? .55 : 1); q.v += Math.max(-900 * DT, Math.min(420 * DT, veut - q.v));
-  const x = h.x, y = h.y; h.x += Math.cos(q.a) * q.v * DT; h.y += Math.sin(q.a) * q.v * DT; bounds(h, w, 6); if (Math.hypot(h.x - x, h.y - y) < q.v * DT * .4) { q.a = vers(h, p); q.s = 0; q.v *= .7; } if (Math.abs(Math.cos(q.a)) > .15) h.face = Math.cos(q.a) > 0 ? 1 : -1;
+  const x = h.x, y = h.y; h.x += Math.cos(q.a) * q.v * DT; h.y += Math.sin(q.a) * q.v * DT; bounds(h, w, 6, false, true); if (Math.hypot(h.x - x, h.y - y) < q.v * DT * .4) { q.a = vers(h, p); q.s = 0; q.v *= .7; } if (Math.abs(Math.cos(q.a)) > .15) h.face = Math.cos(q.a) > 0 ? 1 : -1;
   const pause = HEROES.cavalier.cadence / (1 + h.m.cadence) / (h.haste > 0 ? 1.4 : 1); if (q.vus.length) q.vus = q.vus.filter(([, s]) => g.t - s < pause);
   for (const m of mobsIn(g, h.x, h.y, 24 * (1 + h.m.portee))) if (vrai(m) && !q.vus.some(([id]) => id === m.id)) {
     q.vus.push([m.id, g.t]); q.s = Math.max(q.s, .26); h.swing = .2; h.sx = Math.cos(q.a); h.sy = Math.sin(q.a); const crit = rand(g) < .05 + h.m.crit, cote = (m.y - h.y) * h.sx - (m.x - h.x) * h.sy >= 0 ? 1 : -1;
