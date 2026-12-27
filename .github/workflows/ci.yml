@@ -58,6 +58,8 @@ jobs:
           - { nom: taverne et bestiaire, outil: duo-tombes, morceau: "1" }
           - { nom: tombes des amis, outil: duo-tombes, morceau: "2" }
           - { nom: contrats, outil: contrats, morceau: "" }
+          - { nom: mise à jour 1, outil: maj, morceau: "1" }
+          - { nom: mise à jour 2, outil: maj, morceau: "2" }
           - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
           - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }
     env: { MORCEAU: "${{ matrix.essai.morceau }}", ECRAN: "${{ matrix.essai.ecran }}" }
