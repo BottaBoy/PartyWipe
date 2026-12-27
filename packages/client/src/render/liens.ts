@@ -38,7 +38,7 @@ export class Noms {
     const vus = new Set<string>(); pl.forEach((p, i) => {
       if (p.id === moi) return; let x = 0, n = 0, y = 1e9; p.h.forEach((h, j) => { if (h[3] > 0) return; const q = ou(i, j); if (!q) return; x += q.x; n++; y = Math.min(y, q.y); }); if (!n) return; vus.add(p.id); let e = this.m.get(p.id);
       if (!e) { const o = new Container(), t = new Text({ text: p.n, style: { fontFamily: "'Alegreya', serif", fontWeight: '700', fontSize: 15, fill: '#3A2010' }, resolution: Math.min(4, Math.max(2, zoom * dpr * 1.2)) }); t.anchor.set(.5); const w = t.width + 16, g = new Graphics().roundRect(-w / 2, -11, w, 22, 7).fill({ color: CREAM, alpha: .94 }).stroke({ color: INK, width: 5 }).roundRect(-w / 2, -11, w, 22, 7).stroke({ color: teinte(couleurDe(pl, p.id)), width: 2.6 }); o.addChild(g, t); this.root.addChild(o); this.m.set(p.id, e = o); }
-      e.position.set(x / n, y - 92); e.alpha = p.on ? 1 : .55;
+      /* vu de haut, le nom garde une taille lisible */ const g = Math.max(1, Math.min(2, .95 / zoom)); e.scale.set(g); e.position.set(x / n, y - 81 - 11 * g); e.alpha = p.on ? 1 : .55;
     });
     for (const [k, e] of this.m) if (!vus.has(k)) { e.destroy({ children: true }); this.m.delete(k); }
   }

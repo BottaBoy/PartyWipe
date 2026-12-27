@@ -74,7 +74,7 @@ export class Play {
   close(): void { if (this.gone) return; this.gone = true; cancelAnimationFrame(this.raf); vent(0); this.src.close(); removeEventListener('keydown', this.down); removeEventListener('keyup', this.up); removeEventListener('blur', this.blur); document.removeEventListener('visibilitychange', this.hide); removeEventListener('pointermove', this.move); document.documentElement.removeEventListener('mouseleave', this.leave); this.ro.disconnect(); this.vigie?.disconnect(); this.menu?.remove(); try { this.scene.destroy(); } catch { /* pas encore prêt */ } this.root.remove(); }
   /** Mon équipe est à terre, ou je n'en ai pas : le regard se promène */
   private promene(dt: number): boolean {
-    const S = this.survol, v = this.view; if (!S) return false; if (v) { const p = v.b.pl.find((q) => q.id === this.src.me), bas = !p ? !!this.o.spec : p.h.length > 0 && p.h.every((h) => h[3] > 0); if (bas && !S.on && !this.over) { S.entre(v.cam); if (p) this.note('Touche une équipe pour la suivre. Tu reviendras près de ce que tu regardes.', 'neuf'); } else if (!bas && S.on && !this.o.spec) S.sort(); }
+    const S = this.survol, v = this.view; if (!S) return false; if (v) { const p = v.b.pl.find((q) => q.id === this.src.me), bas = !p ? !!this.o.spec : p.h.length > 0 && p.h.every((h) => h[3] > 0); if (bas && !S.on && !this.over) { S.entre(v.cam); if (p) this.note('Touche une équipe pour la suivre.', 'neuf'); } else if (!bas && S.on && !this.o.spec) S.sort(); }
     if (!S.on) return false; S.bouge(dt, this.over || this.menu ? [0, 0] : this.axis(), v?.b.pl ?? [], this.src.me); return true;
   }
   protected size(): void { if (this.scene.app.renderer) this.scene.resize(); this.wide = this.root.clientWidth > 760; this.root.classList.toggle('wide', this.wide); }
@@ -222,7 +222,7 @@ export class Play {
     if (!this.aPlacer && ++this.tour < 7) return; this.aPlacer = false; this.tour = 0; this.placeNews(); this.zonesPrises();
   }
   protected zonesPrises(): void {
-    const o = this.root.getBoundingClientRect(), e = this.hud; this.pris = [...e.rangs.children as Iterable<HTMLElement>, ...e.amis.children as Iterable<HTMLElement>, ...(e.cards.classList.contains('side') ? [e.cards] : []), e.up, ...e.loot.children as Iterable<HTMLElement>, ...(this.wide ? this.news.childElementCount ? [this.news] : [] : this.news.querySelectorAll<HTMLElement>('.annonce,.note')), ...(this.suit || (this.wide && !this.stick) ? [] : [e.stick])].filter((x) => x.offsetWidth > 0).map((x) => { const r = x.getBoundingClientRect(); return { x: r.left - o.left - 5, y: r.top - o.top - 5, w: r.width + 10, h: r.height + 10 }; });
+    const o = this.root.getBoundingClientRect(), e = this.hud; this.pris = [...e.rangs.children as Iterable<HTMLElement>, ...e.amis.children as Iterable<HTMLElement>, ...(e.cards.classList.contains('side') ? [e.cards] : []), e.up, ...e.loot.children as Iterable<HTMLElement>, ...(this.wide ? this.news.childElementCount ? [this.news] : [] : this.news.querySelectorAll<HTMLElement>('.annonce,.note')), ...(this.suit ? [] : [e.stick])].filter((x) => x.offsetWidth > 0).map((x) => { const r = x.getBoundingClientRect(); return { x: r.left - o.left - 5, y: r.top - o.top - 5, w: r.width + 10, h: r.height + 10 }; });
   }
   /** La place libre la plus proche pour une étiquette de demi-taille hw × hh : jamais sur un bouton, jamais sur une autre étiquette. Rien de libre : rien d'affiché. */
   protected libre(x: number, y: number, f: Fleche, T: number, B: number, w: number, zones: Zone[]): [number, number] | null {
