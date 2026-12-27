@@ -12,6 +12,8 @@ export * from './renfort';
 export * from './cour';
 export * from './events';
 export * from './donjon';
+export * from './portes';
+export * from './ensemble';
 export * from './regions';
 export * from './acces';
 export * from './meteo';

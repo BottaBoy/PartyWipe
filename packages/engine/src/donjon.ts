@@ -1,11 +1,12 @@
-// Donjons : une porte s'ouvre un moment, parfois gardée. Derrière, un tunnel, trois salles, des pièges, puis un boss dans son arène.
+// Donjons, une fois la porte passée (voir portes.ts) : un tunnel, trois salles, des pièges, puis un boss dans son arène.
 import { coupsA } from './courbe';
 import { compte } from './contrats';
 import { retient } from './acces';
 import { disent } from './repliques';
 import { ITEMS, MOBS, type MobId } from './data';
-import { annonce, coin, move, offre, pluie, say, fx, up, nearest, chose, find } from './events';
-import { DT, addMob, alive, d2, dist, drop, givesLevels, hurtHero, hurtMob, tue, type Game, type Item, type Mob, type Pick } from './game';
+import { move, offre, pluie, say, souffle, fx, up, nearest, find } from './events';
+import { newPorte } from './portes';
+import { DT, addMob, alive, dist, drop, givesLevels, hurtHero, hurtMob, tue, type Game, type Item, type Mob, type Party, type Pick } from './game';
 import type { Rect, Rock, World } from './map';
 import { regionDe } from './regions';
 import { between, pick, rand, type Seeded } from './rng';
@@ -57,8 +58,8 @@ export function planDonjon(graine: number, d: DonjonId): Plan {
 /** st : 0 attend, 1 s'annonce, 2 frappe, 3 se recharge (grisou) */
 export interface Piege { st: 0 | 1 | 2 | 3; t: number; d: number; vus: number[] }
 export interface Donjon { k: 'donjon'; d: DonjonId; graine: number; x: number; y: number; r: number; t: number; /** 0 on avance, 1 le boss attend, 2 le boss se bat, 3 gagné */ ph: number; mob: number; demon: ''; salle: number; calme: number; att: number; pieges: Piege[] }
-export interface Porte { next: number; t: number; id: number; d: DonjonId | ''; garde: number; last: DonjonId | ''; pres: number }
-export const OUVERTE = 90, PRES = 130;
+/** Vie en plus des boss de donjon. Et secondes laissées aux retardataires : passé ce délai, on les fait venir. */
+export const VIE_BOSS = 1.1, RETARD = 25;
 const IMMOBILES: PiegeKind[] = ['encre', 'toile'];
 /** Attente, annonce, effet : durées en secondes */
 const CYCLE: Record<PiegeKind, [number, number, number]> = { etagere: [3.4, 1.1, 1.7], jet: [2.4, 1, 1.5], trappe: [3, .95, 1.3], boule: [3, .9, 1], eboulis: [2.8, 1.15, 1.5], wagon: [2.8, 1, 1], grisou: [6, 1.1, .5], encre: [0, 0, 0], toile: [0, 0, 0] };
@@ -80,41 +81,20 @@ export function guide(w: World, a: { x: number; y: number }, b: { x: number; y: 
   return Math.abs(a.x - mx) > (x1 - x0) / 2 - 24 ? { x: mx, y: up ? Math.max(a.y - 30, r.y + 40) : Math.min(a.y + 30, r.y + r.h - 40) } : { x: Math.max(x0 + 24, Math.min(x1 - 24, b.x)), y: up ? q.y + q.h - 60 : q.y + 60 };
 }
 
-// ---------- la porte
-export const newPorte = (next: number): Porte => ({ next, t: 0, id: 0, d: '', garde: 0, last: '', pres: 0 });
-export function portes(g: Game): void {
-  const e = (g.porte ??= newPorte(Math.max(20, between(g, 165, 195) - g.t)));
-  if (!e.id) { e.next -= DT; if (e.next <= 0 && up(g).length) ouvre(g); return; }
-  const c = g.choses?.find((x) => x.id === e.id); if (!c) { ferme(g); return; } e.t -= DT;
-  if (c.st === 0) { if (!g.mobs.some((m) => m.id === e.garde && m.hp > 0)) deverrouille(g, e, c); else if (e.t <= 0) { const m = g.mobs.find((x) => x.id === e.garde)!; m.hp = 0; fx(g, 'pouf', m.x, m.y); say(g, 'Le gardien a fini son service. La porte aussi.'); ferme(g); } return; }
-  // toutes les équipes debout doivent être là ; celles à terre suivent
-  const act = up(g), n = act.filter((p) => d2(p, c) < PRES * PRES).length; e.pres = n; c.pr = n && n === act.length ? Math.min(1, c.pr + DT / 2.2) : Math.max(0, c.pr - DT / 1.5);
-  if (c.pr >= 1) entre(g, e.d as DonjonId); else if (e.t <= 0 && c.pr <= 0) { say(g, 'La porte du donjon s’est refermée.'); fx(g, 'pouf', c.x, c.y); ferme(g); }
-}
-function ferme(g: Game): void { const e = g.porte!; g.choses = (g.choses ?? []).filter((c) => c.id !== e.id); Object.assign(e, { id: 0, t: 0, garde: 0, pres: 0, next: between(g, 165, 200) }); }
-function deverrouille(g: Game, e: Porte, c: Chose): void { c.st = 1; e.t = OUVERTE; fx(g, 'porte', c.x, c.y); annonce(g, `porte:${e.d}`, `Ouvert${e.d === 'biblio' || e.d === 'mine' ? 'e' : ''} pendant ${OUVERTE} secondes. ${g.players.length > 1 ? 'Il faut être tous devant la porte.' : 'Reste devant la porte pour entrer.'}`); }
-/** Fait apparaître une porte, gardée une fois sur deux */
-export function ouvre(g: Game, d?: DonjonId, garde?: boolean): boolean {
-  if (g.lieu || g.over) return false; const e = (g.porte ??= newPorte(0)), act = up(g); if (!act.length) return false; if (e.id) { for (const m of g.mobs) if (m.id === e.garde) m.hp = 0; ferme(g); }
-  e.d = d ?? tireDonjon(g, e.last); e.last = e.d; const c = coin(g, pick(g, act), 430, 560, 110, 260), o = chose(g, 'porte', c.x, c.y, { d: e.d }); e.id = o.id; e.garde = 0; e.t = 110;
-  if (garde ?? rand(g) < .5) { const team = g.players.reduce((a, p) => a + p.heroes.length, 0), m = addMob(g, 'gardien', c.x, c.y + 62); m.fixe = true; m.hp = m.max = m.max * (.55 + .16 * team); e.garde = m.id; annonce(g, `garde:${e.d}`, 'Il y a quelqu’un devant. Quelqu’un de violet. Bats-le pour ouvrir.'); } else deverrouille(g, e, o);
-  return true;
-}
-
 // ---------- entrer, sortir
 const dansEntree = (P: Plan, i: number, n: number) => { const r = P.rects[0]; return { x: r.x + r.w / 2 + (n > 1 ? (i - (n - 1) / 2) * Math.min(110, 330 / n) : 0), y: r.y + r.h * .6 }; };
-export function entre(g: Game, d: DonjonId): void {
-  const c = find(g, 'porte'), graine = Math.floor(rand(g) * 1e9), P = planDonjon(graine, d), p0 = nearest(g, c ?? g.players[0]);
+export function entre(g: Game, d: DonjonId, par?: Chose): void {
+  const c = par ?? find(g, 'porte'), graine = Math.floor(rand(g) * 1e9), P = planDonjon(graine, d), p0 = nearest(g, c ?? g.players[0]);
   g.dehors = { mobs: g.mobs, shots: g.shots.filter((s) => s.p >= 0), zones: [], picks: g.picks, neutres: g.neutres, choses: (g.choses ?? []).filter((x) => x !== c), x: c?.x ?? p0.x, y: (c?.y ?? p0.y) + 60 }; Object.assign(g, { mobs: [], shots: [], zones: [], picks: [], neutres: [], choses: [] });
-  g.lieu = { k: 'donjon', d, graine, x: 0, y: 0, r: 0, t: 0, ph: 0, mob: 0, demon: '', salle: 1, calme: 30, att: 0, pieges: P.pieges.map((q) => ({ st: 0, t: between(g, .5, CYCLE[q.k][0] + .5), d: 0, vus: [] })) }; if (g.porte) Object.assign(g.porte, { id: 0, garde: 0, t: 0, pres: 0 });
-  g.players.forEach((p, i) => { const q = dansEntree(P, i, g.players.length); move(p, q.x, q.y); delete p.lent; for (const h of p.heroes) { h.dead = 0; h.hp = h.max; h.toile = 0; } p.dx = 0; p.dy = -1; }); // tout le monde est soigné, même ceux qui étaient à terre
+  g.lieu = { k: 'donjon', d, graine, x: 0, y: 0, r: 0, t: 0, ph: 0, mob: 0, demon: '', salle: 1, calme: 30, att: 0, pieges: P.pieges.map((q) => ({ st: 0, t: between(g, .5, CYCLE[q.k][0] + .5), d: 0, vus: [] })) }; if (g.porte?.l) g.porte.l = g.porte.l.filter((q) => q.id !== c?.id);
+  g.players.forEach((p, i) => { const q = dansEntree(P, i, g.players.length); move(p, q.x, q.y); delete p.lent; for (const h of p.heroes) { h.dead = 0; h.hp = h.max; h.toile = 0; } p.dx = 0; p.dy = -1; delete p.oeil; delete p.wipe; }); // tout le monde est soigné, même ceux qui étaient à terre
   for (const q of g.minions) { const p = g.players[q.p]; q.x = p.x + 24; q.y = p.y + 24; }
   peuple(g, g.lieu as Donjon, P); say(g, DONJONS[d].entree, 'info'); disent(g, 'donjon');
 }
 /** Remplit une salle de monstres endormis */
 function peuple(g: Game, L: Donjon, P: Plan): void {
   const r = P.rects[L.salle * 2], D = DONJONS[L.d];
-  if (L.salle > 3) { const m = addMob(g, D.boss, r.x + r.w / 2, r.y + r.h * .34); m.fixe = m.dort = true; m.born = .4; L.mob = m.id; L.ph = 1; return; }
+  if (L.salle > 3) { L.mob = 0; L.att = 0; L.ph = 1; return; } // l'arène est vide : son boss n'arrive que quand tout le monde est là
   const min = (g.t - (g.hors ?? 0)) / 60, team = g.players.reduce((a, p) => a + p.heroes.length, 0), n = Math.min(54, Math.round((11 + min * 1.1 + L.salle * 3.4) * (.66 + .1 * team))), tot = D.mobs.reduce((a, m) => a + m[1], 0);
   for (let i = 0; i < n;) {
     let q = rand(g) * tot, k = D.mobs[0]; for (const m of D.mobs) { q -= m[1]; if (q <= 0) { k = m; break; } }
@@ -126,12 +106,14 @@ function sors(g: Game): void {
   g.players.forEach((p, i) => { const a = i / g.players.length * 6.283; move(p, (o.x ?? 2100) + (g.players.length > 1 ? Math.cos(a) * 70 : 0), (o.y ?? 2100) + (g.players.length > 1 ? Math.sin(a) * 50 : 0)); delete p.lent; for (const h of p.heroes) h.toile = 0; }); for (const q of g.minions) { const p = g.players[q.p]; q.x = p.x + 24; q.y = p.y + 24; }
   // on sort loin des monstres, avec un instant pour se repérer
   for (const m of o.mobs) if (m.k !== 'dragonne') for (const p of g.players) { const l = dist(m, p) || 1; if (l < 390) { m.x = p.x + (m.x - p.x) / l * 390; m.y = p.y + (m.y - p.y) / l * 390; m.stun = Math.max(m.stun, MOBS[m.k].boss ? 0 : 1); } }
-  g.mobs = o.mobs; g.shots = []; g.picks = [...(o.picks ?? []), ...reste.map((k): Pick => ({ ...k, x: o.x ?? k.x, y: o.y ?? k.y, to: k.to < 0 ? 0 : k.to }))]; g.neutres = o.neutres ?? []; g.choses = o.choses ?? []; g.porte = { ...(g.porte ?? newPorte(0)), id: 0, next: between(g, 165, 200) }; fx(g, 'arenefin', o.x ?? 0, o.y ?? 0);
+  g.mobs = o.mobs; g.shots = []; g.picks = [...(o.picks ?? []), ...reste.map((k): Pick => ({ ...k, x: o.x ?? k.x, y: o.y ?? k.y, to: k.to < 0 ? 0 : k.to }))]; g.neutres = o.neutres ?? []; g.choses = o.choses ?? []; g.porte ??= newPorte(0); g.porte.next = Math.max(g.porte.next, 45); souffle(g); fx(g, 'arenefin', o.x ?? 0, o.y ?? 0);
 }
 /** Butin de donjon : 55 % commun, 35 % rare, 10 % épique, gardien ou pas */
 export const butin = (g: Game): Item => { const r = rand(g); return { tpl: pick(g, ITEMS).id, r: r < .1 ? 2 : r < .45 ? 1 : 0 }; };
 
 // ---------- déroulé
+/** Toute cette équipe est dans l'arène : son point de ralliement, et chaque héros debout */
+export const arrive = (p: Party, r: Rect): boolean => dedans(p, r, 10) && p.y < r.y + r.h - 40 && p.heroes.every((h) => h.dead > 0 || dedans(h, r, 2));
 export function donjonStep(g: Game): void {
   const L = g.lieu as Donjon, P = planDonjon(L.graine, L.d), D = DONJONS[L.d], act = up(g); L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT; for (const p of g.players) delete p.lent;
   if (L.ph < 3) pieges(g, L, P); if (!act.length) return;
@@ -142,10 +124,10 @@ export function donjonStep(g: Game): void {
       L.salle++; const c = P.rects[L.salle * 2 - 1]; fx(g, 'grille', c.x + c.w / 2, c.y + c.h - 40); for (const p of act) drop(g, 'dinde', p.x + between(g, -40, 40), p.y - 30, 1); say(g, L.salle > 3 ? 'La dernière grille s’ouvre. Il y a quelqu’un au fond.' : 'La grille s’ouvre.', 'info'); peuple(g, L, P);
     }
   } else if (L.ph === 1) {
-    const r = P.rects[8], la = act.filter((p) => dedans(p, r, 10) && p.y < r.y + r.h - 70).length; if (la) L.att += DT;
-    if (la === act.length || L.att > 9) { // la grille se referme derrière les derniers
+    const r = P.rects[8], la = act.filter((p) => arrive(p, r)).length; if (la) L.att += DT;
+    if (la === act.length || L.att > RETARD) { // la grille se referme derrière les derniers ; un joueur parti prendre un café est amené par les autres
       L.ph = 2; g.players.forEach((p, i) => { if (!dedans(p, r, 10) || p.y > r.y + r.h - 60) { move(p, r.x + r.w / 2 + (i - 2.5) * 60, r.y + r.h - 110); fx(g, 'appel', p.x, p.y, i); } }); for (const q of g.minions) if (!dedans(q, r)) { q.x = g.players[q.p].x; q.y = g.players[q.p].y; }
-      const b = g.mobs.find((m) => m.id === L.mob); if (b) { b.dort = false; b.stT = 1.6; b.atk = 1.2; } fx(g, 'demon', r.x + r.w / 2, r.y + r.h * .34); say(g, D.reveil, 'boss'); disent(g, 'boss');
+      const b = addMob(g, D.boss, r.x + r.w / 2, r.y + r.h * .34); b.hp = b.max *= VIE_BOSS; b.fixe = true; b.born = .9; b.stT = 1.9; b.atk = 1.5; L.mob = b.id; fx(g, 'demon', r.x + r.w / 2, r.y + r.h * .34); say(g, D.reveil, 'boss'); disent(g, 'boss');
     }
   } else if (L.ph === 2) {
     if (g.mobs.some((m) => m.id === L.mob && m.hp > 0)) return; const min = (g.t - g.hors!) / 60, r = P.rects[8], x = r.x + r.w / 2, y = r.y + r.h / 2;
