@@ -18,7 +18,7 @@
 - **Or** : tout l'or ramassé est gardé. L'or investi dans un héros est récupérable en totalité.
 - **Combos entre héros** : oui. Invocations hors taille d'équipe, limitées à 2 ou 3.
 - **Héros au lancement (11)** : chevalier, paladin, voleur, berserk, archère, mage, prêtre, nécromancien, druide, artificier, arcaniste. Chacun a son style de jeu. Un même héros une seule fois par joueur. Pas de variantes, sauf des héros épiques (nouvelle apparence, petit bonus) gagnés par des exploits, événements ou missions.
-- **Débloquer un héros** : chevalier, archère et mage au départ, puis une chance dans les coffres. Un héros déjà possédé donne de l'or et de l'expérience pour la partie en cours.
+- **Débloquer un héros** : chevalier, archère et mage au départ, puis une chance de trouver un CV dans les coffres, à embaucher à la taverne (depuis la 1.26). Un héros déjà possédé donne de l'or et de l'expérience pour la partie en cours.
 - **Personnages et blagues** : validés pour Sire Cabosse, Gudrun la Calme, Fléchette, Pyrus, Frère Tisane et Mortimer.
 - **Objets** : permanents, rangés sur le compte. Gagnés en fin de partie, équipables et retirables sur les héros, vendables contre de l'or entre les parties. Échanges entre joueurs.
 - **Multijoueur** : 6 joueurs au plus, 6 héros au plus en tout, répartis comme les joueurs le veulent. Jouer à plusieurs débloque les places d'office. Déplacement libre, une caméra par joueur, flèche et distance des autres équipes au bord de l'écran. Pas de bonus de proximité, sauf capacités de zone.
@@ -376,6 +376,32 @@ Retours de jeu : les grands messages cachaient le combat sur ordinateur, le but 
 - **Quoi faire maintenant** : une ligne sous le chrono, au trône, au village, sur la route et aux Archives (`game/consigne.ts`). Elle suit la partie : « Encore deux traces, une seule est vraie », « Rapportez le chapitre au catalogue »…
 - **Au village** : la première annonce dit qu'une seule trace sur trois est vraie. La vraie trace lue, les fausses s'effacent et la nuit vient en 30 secondes au plus : on n'attend plus pour rien. Chaque indice dit combien il en manque. Un appui sur le bandeau ouvre la liste des huit, avec ceux que les indices écartent.
 - Essais : `packages/client/test/consigne.test.ts`, et des contrôles de place et de texte dans `PARTIE=village npm run essai`.
+
+## Livré : V1.26.0 (27/12/2026), des CV à embaucher et des donjons à règles
+
+Retours de jeu : en quelques parties à plusieurs, tout le monde avait plus de quinze héros ; et dans un donjon, il suffisait de courir tout droit.
+
+- **Le coffre est à celui qui l'ouvre.** Avant, chaque coffre donnait un butin à toutes les équipes. Les récompenses de boss, de mission et de carte restent pour tout le monde, mais sans héros dedans.
+- **Compteurs personnels** : un monstre compte pour celui qui lui donne le dernier coup (héros secrets, contrats). Les boss, le gardien et les donjons comptent pour toutes les équipes présentes.
+- **Les CV** : un héros trouvé (coffre, cage, boss, secret) laisse son CV. On l'embauche à la taverne, à prix fixe : 400 or, 500 ou 600 pour certains, 700 pour le roi. Les cadeaux et les codes de l'administrateur ouvrent toujours le héros directement. En fin de partie, une carte récapitule les CV reçus par ce joueur, avec leur prix. Ceux qui avaient déjà un héros le gardent.
+- **Une règle par salle** (`salles.ts`). La grille ne s'ouvre que si la règle est remplie et la salle vide. La deuxième salle apprend la règle du donjon, le boss la reprend ; la première et la troisième en tirent une au hasard.
+
+| Règle | Où | Dans la salle | Avec le boss |
+|---|---|---|---|
+| Chut ! | Bibliothèque | La cloche sonne : se cacher derrière une étagère, trois fois. Celle qui a le plus servi s'écroule | Dom Robusta réclame le silence après son café |
+| Le sol est de la lave | Volcan | Monter sur une dalle allumée, trois fois. Elles bougent et rétrécissent | Braséro renverse ses braises |
+| Ne réveillez pas Mamie | Arachnides | Passer entre trois fils, puis couper la pelote. Un fil touché réveille toute la salle | Mamie tend des fils en travers de l'arène |
+| Les aiguillages | Mine | Tenir le levier 2 s : le wagon casse l'éboulis (2 fois seul, 3 à plusieurs) | Le casque du Balourd arrête 70 % des dégâts ; un wagon le lui enlève pour 14 s |
+| Les dalles | Au hasard | Rester 8 s sur chaque dalle : une seul, deux à 2 ou 3 joueurs, trois au-delà | |
+| Le voleur de clé | Au hasard | Rattraper un gobelin qui fuit et s'essouffle | |
+| Le chef protégé | Au hasard | Casser ses totems (2 s chacun) pour pouvoir le toucher | |
+
+- **Une erreur coûte autour d'un tiers de la vie**, au début comme à la fin d'une partie. L'équipe se serre derrière son chef pendant les abris et les dalles : bien placer le chef suffit.
+- **Pièges** : presque plus au milieu des salles. Ils barrent les couloirs et le devant des grilles sur toute la largeur, par paires qui alternent.
+- **Boss de donjon** : 12 % de vie en plus à partir de quatre joueurs. Mesuré au robot : 1 min 50 à 3 min 15 par donjon, dont 45 à 85 s de boss.
+- **Butin de donjon** : 35 % commun, 45 % rare, 20 % épique (avant 55, 35 et 10), et davantage d'or.
+- Base : migration n° 12, table `cv`.
+- Code : `salles.ts` et `embauche.ts` dans le moteur, `render/salle.ts` et `ui/cv.ts` à l'écran. Tests : `salles.test.ts`, `cv.test.ts`. `SANSR=1` dans `tools/pilote.mts` : le robot ignore les règles.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
