@@ -222,7 +222,7 @@ export class Play {
     if (!this.aPlacer && ++this.tour < 7) return; this.aPlacer = false; this.tour = 0; this.placeNews(); this.zonesPrises();
   }
   protected zonesPrises(): void {
-    const o = this.root.getBoundingClientRect(), e = this.hud; this.pris = [...e.rangs.children as Iterable<HTMLElement>, ...e.amis.children as Iterable<HTMLElement>, ...(e.cards.classList.contains('side') ? [e.cards] : []), e.up, ...e.loot.children as Iterable<HTMLElement>, ...(this.wide ? this.news.childElementCount ? [this.news] : [] : this.news.querySelectorAll<HTMLElement>('.annonce,.note')), ...(this.suit || (this.wide && !this.stick) ? [] : [e.stick])].filter((x) => x.offsetWidth > 0).map((x) => { const r = x.getBoundingClientRect(); return { x: r.left - o.left - 5, y: r.top - o.top - 5, w: r.width + 10, h: r.height + 10 }; });
+    const o = this.root.getBoundingClientRect(), e = this.hud; this.pris = [...e.rangs.children as Iterable<HTMLElement>, ...e.amis.children as Iterable<HTMLElement>, ...(e.cards.classList.contains('side') ? [e.cards] : []), e.up, ...e.loot.children as Iterable<HTMLElement>, ...(this.wide ? this.news.childElementCount ? [this.news] : [] : this.news.querySelectorAll<HTMLElement>('.annonce,.note')), ...(this.suit ? [] : [e.stick])].filter((x) => x.offsetWidth > 0).map((x) => { const r = x.getBoundingClientRect(); return { x: r.left - o.left - 5, y: r.top - o.top - 5, w: r.width + 10, h: r.height + 10 }; });
   }
   /** La place libre la plus proche pour une étiquette de demi-taille hw × hh : jamais sur un bouton, jamais sur une autre étiquette. Rien de libre : rien d'affiché. */
   protected libre(x: number, y: number, f: Fleche, T: number, B: number, w: number, zones: Zone[]): [number, number] | null {
