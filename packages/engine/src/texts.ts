@@ -1,9 +1,10 @@
 // Textes drôles : causes de décès selon le tueur, conseils du moine copiste.
 import type { HeroId, MobId } from './data';
 import { HEROES } from './data';
-type Killer = MobId | 'zone' | 'pic' | 'piege' | 'foule' | 'abandon';
+type Killer = MobId | 'zone' | 'pic' | 'piege' | 'foule' | 'abandon' | 'victoire';
 // {h} = le dernier héros tombé
 const CAUSES: Record<Killer, string[]> = {
+  victoire: ['aucune. Pour une fois.', 'néant. Le moine a dû chercher comment ça s’écrit.', 'personne. Le Maître du Donjon range ses dés.'],
   escargot: ['un escargot. Un seul.', 'rattrapés par un escargot. En ligne droite.', '{h} a défié un escargot à la course. Et a perdu.', 'l’escargot avait pris de l’élan depuis mardi.', '{h} a dit « ce n’est qu’un escargot ».'],
   gelee: ['{h} a voulu goûter la gelée. La gelée aussi.', 'une gelée au citron, servie sans prévenir.', '{h} a cherché la cuillère trop longtemps.', 'digestion en cours, prière de patienter.'],
   lapin: ['{h} a insulté un lapin.', 'un lapin. Avec une épée. Personne n’avait lu la marge.', '{h} a demandé « où est ta carotte ? ».', 'les lapins étaient plus nombreux au deuxième refrain.', '{h} a voulu caresser les oreilles.'],

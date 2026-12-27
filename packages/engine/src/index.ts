@@ -25,6 +25,7 @@ export * from './tombes';
 export * from './bestiaire';
 export * from './taverne';
 export * from './tuto';
+export * from './table';
 export * from './snap';
 export * from './rng';
 export const VERSION = '1.20.2';

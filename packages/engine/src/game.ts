@@ -25,6 +25,7 @@ import { fouleV, garouBattu, ombreBattue, villageStep, type Village } from './vi
 import { ANNONCES, cause } from './texts';
 import { lieuChute, prepare, tombes, type EtatTombe, type Tombe } from './tombes';
 import type { BeteId } from './bestiaire';
+import { MJ_FOULE, maitreJoue, orMaitre, tableStep, type Mj } from './table';
 
 export const DT = 1 / 30;
 /** Durée du cercle qui se referme, et moment parfait (en proportion) */
@@ -46,7 +47,7 @@ export type Ev = { e: 'd' | 'o' | 'h'; x: number; y: number; v: number; c?: numb
 /** Ce qu'un coffre contient : héros neuf, héros déjà connu, bourse, grimoire, festin ou objet. « butin » : objet gagné sans coffre. */
 export type ChestKind = 'neuf' | 'doublon' | 'or' | 'exp' | 'festin' | 'objet' | 'butin';
 export interface Over { killer: string; hero: HeroId | null; cause: string; t: number }
-export interface Game { /** La première leçon */ tuto?: Tuto; v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null }; semi?: number; evt?: Evt; choses?: Chose[]; neutres?: Mob[]; lieu?: Lieu | null; dehors?: Dehors | null; hors?: number; porte?: Porte; /** Malédiction de la partie */ mal?: MalId; bla?: Bla; /** Costauds déjà présentés */ vus?: MobId[]; /** Montagne : le temps qu'il fait */ meteo?: Meteo; /** Cran de difficulté, 0 sans */ cran?: number; /** Joueurs qui n'ont pas encore ouvert cette région */ presse?: string[]; /** Le Maître du Donjon : prochaine visite, défaites */ maitre?: Maitre; /** Tombes d'amis de cette partie, et celles qu'on a vengées */ tombes?: EtatTombe[]; venges?: number[]; /** Le trône givré : son roi */ roi?: Roi; /** Sainte-Méfiance : l'enquête */ vil?: Village; /** Le Grand Déménagement : Dame Coquille */ conv?: Convoi; /** Heure de Paris au départ, en minutes, donnée par l'appelant ; secondes jouées tard la nuit ; héros tombés */ mn?: number; nuit?: number; chutes?: number; /** Lions battus, et faits déjà retenus dans cette partie */ lions?: number; dej?: string[] }
+export interface Game { /** La première leçon */ tuto?: Tuto; v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null }; semi?: number; evt?: Evt; choses?: Chose[]; neutres?: Mob[]; lieu?: Lieu | null; dehors?: Dehors | null; hors?: number; porte?: Porte; /** Malédiction de la partie */ mal?: MalId; bla?: Bla; /** Costauds déjà présentés */ vus?: MobId[]; /** Montagne : le temps qu'il fait */ meteo?: Meteo; /** Cran de difficulté, 0 sans */ cran?: number; /** Joueurs qui n'ont pas encore ouvert cette région */ presse?: string[]; /** Le Maître du Donjon : prochaine visite, défaites */ maitre?: Maitre; /** « Contre le Maître » : le joueur qui tient l'encrier */ mj?: Mj; /** Tombes d'amis de cette partie, et celles qu'on a vengées */ tombes?: EtatTombe[]; venges?: number[]; /** Le trône givré : son roi */ roi?: Roi; /** Sainte-Méfiance : l'enquête */ vil?: Village; /** Le Grand Déménagement : Dame Coquille */ conv?: Convoi; /** Heure de Paris au départ, en minutes, donnée par l'appelant ; secondes jouées tard la nuit ; héros tombés */ mn?: number; nuit?: number; chutes?: number; /** Lions battus, et faits déjà retenus dans cette partie */ lions?: number; dej?: string[] }
 
 const worlds = new Map<number, World>();
 export function worldOf(seed: number): World {
@@ -201,6 +202,7 @@ function killMob(g: Game, m: Mob, pi: number, hi?: number): void {
     drop(g, 'dinde', m.x, m.y + 30, 1);
     g.zones = g.zones.filter((z) => z.mob !== m.id);
     g.ev.push({ e: 't', t: `${d.nom} est tombé !`, s: 'bien' }); disent(g, 'victoire');
+    if (g.mj && ++g.mj.prix > 2) return; // un Maître complaisant ne remplit pas les coffres
     const it = rollItem(g, 1);
     if (g.players.length === 1) { g.players[0].items.push(it); g.ev.push({ e: 'loot', it, qui: g.players[0].name, jets: '' }); }
     else g.loot.push({ id: g.next++, it, t: 15, votes: {} });
@@ -251,7 +253,7 @@ export function hurtHero(g: Game, pi: number, h: Hero, v: number, killer: string
 }
 /** Un héros tombe pour de bon, jusqu'à son retour */
 export function tombeHero(g: Game, pi: number, h: Hero, killer: string): void {
-  g.players[pi].chute = true; g.chutes = (g.chutes ?? 0) + 1; calmeR(h); calmeC(h); h.hp = 0; h.dead = RESPAWN * (1 - Math.min(.6, h.m.reveil)) * (aCran(g, 5) ? 1.3 : 1); h.sk.forEach((s) => { s.ring = 0; s.cd = Math.max(s.cd, 3); });
+  g.players[pi].chute = true; g.chutes = (g.chutes ?? 0) + 1; if (g.mj) g.mj.chutes++; calmeR(h); calmeC(h); h.hp = 0; h.dead = RESPAWN * (1 - Math.min(.6, h.m.reveil)) * (aCran(g, 5) ? 1.3 : 1); h.sk.forEach((s) => { s.ring = 0; s.cd = Math.max(s.cd, 3); });
   h.fum = h.armT = h.hotT = h.renv = h.rip = h.duelT = h.surch = h.chauf = 0; h.duel = undefined; if (estOurs(h)) { h.ours = 0; refresh(g.players[pi]); }
   g.last = { k: killer, h: h.id }; g.ev.push({ e: 'x', k: 'mort', x: h.x, y: h.y, p: pi });
   dit(g, 'tombe', pi, g.players[pi].heroes.indexOf(h)); dit(g, 'ami', pi); note(g, h);
@@ -264,7 +266,8 @@ export function healHero(g: Game, h: Hero, v: number, quiet = false, par?: Hero)
 }
 /** Un objet de fin de partie à partir de 3 minutes, un deuxième à 12, un troisième à 20 */
 export const OBJETS_FIN = [180, 720, 1200];
-function end(g: Game, killer: string, h: HeroId | null): void {
+export function end(g: Game, killer: string, h: HeroId | null): void {
+  if (g.over) return; if (g.mj && !g.mj.gagne && killer !== 'abandon') g.mj.gagne = 'maitre';
   g.over = { killer, hero: h, cause: cause(killer as MobId, h, rand(g)), t: g.t };
   // butin de fin de partie : le reste se gagne sur le terrain (coffres, boss, missions)
   for (const l of g.loot) settle(g, l);
@@ -357,11 +360,11 @@ function ahead(g: Game, p: Party, spread = 1): number {
 function director(g: Game): void {
   const T = age(g), min = T / 60, act = g.players.filter(alive), team = g.players.reduce((a, p) => a + p.heroes.length, 0) / g.players.length;
   if (!act.length) return;
-  const duel = maitreLa(g), trop = g.mal === 'famille' ? 1.34 : 1, cap = fouleA(min, team) * trop * (duel ? .4 : 1) * fouleV(g) * fouleC(g), max = Math.min(132, cap * (1 + (act.length - 1) * .7));
+  const duel = maitreLa(g) || g.mj?.ph === 2, trop = g.mal === 'famille' ? 1.34 : 1, cap = fouleA(min, team) * trop * (duel ? .4 : 1) * fouleV(g) * fouleC(g) * (g.mj ? MJ_FOULE : 1), max = Math.min(132, cap * (1 + (act.length - 1) * .7));
   g.spawn -= DT;
   if (g.spawn <= 0 && g.mobs.length - (g.roi?.pil ?? 0) < max) {
     const p = pick(g, act), near = g.mobs.filter((m) => m.k !== 'pilone' && d2(m, p) < 760 * 760).length;
-    g.spawn = Math.max(.13, .62 - min * .045) / Math.sqrt(act.length) / trop * (duel ? 2 : 1);
+    g.spawn = Math.max(.13, .62 - min * .045) / Math.sqrt(act.length) / trop * (duel || g.mj ? 2 : 1);
     if (near < cap * 1.15) {
       const list = unlocked(g); const P = (d: (typeof list)[0]) => poidsDe(regionDe(g.seed), d.id) * poidsA(min, d.depuis); let r = rand(g) * list.reduce((a, d) => a + P(d), 0), k = list[0];
       for (const d of list) { r -= P(d); if (r <= 0) { k = d; break; } }
@@ -372,20 +375,20 @@ function director(g: Game): void {
   }
   // costauds : rares, et jamais trop à la fois
   // face au Maître du Donjon, ni costaud ni vague : les siens suffisent
-  if (!duel) g.semi = (g.semi ?? 40) - DT;
-  if (g.semi! <= 0) {
+  if (!duel && !g.mj) g.semi = (g.semi ?? 40) - DT;
+  if (!g.mj && g.semi! <= 0) {
     const list = REGIONS[regionDe(g.seed)].semis.filter((k) => MOBS[k].depuis <= T), n = g.mobs.filter((m) => MOBS[m.k].semi).length;
     if (!list.length || n >= 1 + Math.floor(min / 4) + (act.length - 1) + (aCran(g, 7) ? 1 : 0)) g.semi = 5;
     else { const p = pick(g, act), k = pick(g, list), q = spawnPos(g, p, ahead(g, p)); addMob(g, k, q.x, q.y); g.ev.push({ e: 't', t: ANNONCES[k] ?? MOBS[k].nom, s: 'info' }); g.semi = Math.max(15, 48 - min * 2.6) * (aCran(g, 7) ? .75 : 1) / Math.sqrt(act.length); }
   }
-  if (duel) g.wave = Math.max(g.wave, g.t + 12);
+  if (duel || g.mj) g.wave = Math.max(g.wave, g.t + 12);
   if (g.t >= g.wave) { // vague : une fois en cercle, une fois en mur devant l'équipe
     g.wave = g.t + 66; const list = unlocked(g).filter((d) => !d.coup && !d.solide && !RUDES.includes(d.id)), k = pick(g, list).id, n = Math.min(30, Math.round((8 + min * 1.4) * trop)), wall = rand(g) < .5;
     for (const p of act) for (let i = 0; i < n; i++) { const q = wall ? spawnPos(g, p, Math.atan2(p.dy, p.dx) + (i / (n - 1) - .5) * 2.3, 440 + (i % 2) * 40) : spawnPos(g, p, i / n * 6.283, 400); addMob(g, k, q.x, q.y); }
     g.ev.push({ e: 't', t: ANNONCES[k] ?? 'Ils sont nombreux !', s: 'info' });
   }
-  maitreStep(g); if (!maitreLa(g)) { g.bossT -= DT; roiStep(g); villageStep(g); convoiStep(g); if (g.lieu) return; } // les boss du château laissent la place au Maître
-  if (g.bossT <= 0) {
+  if (g.mj) tableStep(g); else maitreStep(g); if (!g.mj && !maitreLa(g)) { g.bossT -= DT; roiStep(g); villageStep(g); convoiStep(g); if (g.lieu) return; } // les boss du château laissent la place au Maître
+  if (!g.mj && g.bossT <= 0) {
     const c = worldOf(g.seed).places[1], n = 1 + Math.floor(g.bossN / 3), BOSSES = REGIONS[regionDe(g.seed)].bosses;
     for (let i = 0; i < n; i++) { const k = BOSSES[(g.bossN + i) % 3]; addMob(g, k, c.x + i * 90, c.y + 60); g.ev.push({ e: 't', t: `${MOBS[k].nom} ${REGIONS[regionDe(g.seed)].sortie} !`, s: 'boss' }); }
     g.bossN++; g.bossT = chaque(g.mal, g.cran); disent(g, 'boss');
@@ -422,9 +425,9 @@ function moveMob(g: Game, m: Mob, w: World): void {
   const duel = adversaire(g, m) ?? grince(g, m); if (duel) { best = duel.h; bp = duel.p; }
   if (!best) return;
   const t = best as Hero | Minion, dx = t.x - m.x, dy = t.y - m.y, l = Math.hypot(dx, dy) || 1;
-  if (m.k === 'maitre' ? maitre(g, m, l) : m.k === 'lichen' ? roi(g, m, l) : GRANDS[m.k] ? grand(g, m, l) : d.boss ? boss(g, m, l) : d.coup && special(g, m, d, t, l)) { bounds(m, w, d.r * .6, d.boss); return; }
+  if (m.k === 'maitre' ? g.mj ? maitreJoue(g, m, l, d.portee + 8) : maitre(g, m, l) : m.k === 'lichen' ? roi(g, m, l) : GRANDS[m.k] ? grand(g, m, l) : d.boss ? boss(g, m, l) : d.coup && special(g, m, d, t, l)) { bounds(m, w, d.r * .6, d.boss); return; }
   const reach = d.portee * (m.elite ? 1.2 : 1) + 8, far = d.shot || d.coup === 'laser';
-  let v = d.vitesse * ALLURE * (m.slow > 0 ? .5 : 1) * (m.elite ? .9 : 1) * (1 + Math.min(.4, age(g) / 2400)) * (1 + .09 * (m.cafe ?? 0)) * (m.st === 'fier' ? 1.55 : 1) * (aCran(g, 3) ? 1.08 : 1);
+  let v = d.vitesse * ALLURE * (m.slow > 0 ? .5 : 1) * (m.elite ? .9 : 1) * (1 + Math.min(.4, age(g) / 2400)) * (1 + .09 * (m.cafe ?? 0)) * (m.st === 'fier' ? 1.55 : 1) * (aCran(g, 3) ? 1.08 : 1) * ((g.mj?.zele ?? 0) > 0 && !d.boss ? 1.4 : 1);
   let ex = dx, ey = dy, el = l; if (w.walk) { const q = guide(w, m, t); if (q !== t) { ex = q.x - m.x; ey = q.y - m.y; el = Math.hypot(ex, ey) || 1; } } // donjon : passer par la grille, pas par le mur
   if (SAUTE.includes(m.k)) { m.hop += DT * 2.3; v *= m.hop % 1 < .58 ? 1.55 : .12; } if (m.k === 'manchot') { m.hop += DT * .8; v *= m.hop % 1 < .5 ? 1.7 : .42; } // il glisse sur le ventre, puis il se relève
   if (d.boss && l > 380) v = Math.max(v, 150 * ALLURE);
@@ -638,7 +641,7 @@ const lourd = (m: Mob) => !!MOBS[m.k].boss || !MOBS[m.k].vitesse || !!m.dort;
 export function step(g: Game): void {
   if (g.over || g.tuto?.gel) return;
   g.t += DT;
-  if (g.tuto) g.wave = g.t + 60; else if (estDonjon(g.lieu)) donjonStep(g); else if (g.lieu) areneStep(g); else { director(g); evenements(g); portes(g); tombes(g); }
+  if (g.tuto) g.wave = g.t + 60; else if (estDonjon(g.lieu)) donjonStep(g); else if (g.lieu) areneStep(g); else { director(g); evenements(g); if (!g.mj) portes(g); tombes(g); }
   meteo(g); const w = placeOf(g);
   for (let i = 0; i < g.players.length; i++) moveParty(g, i, w);
   for (const m of g.mobs) if (m.hp > 0) moveMob(g, m, w);
@@ -740,6 +743,6 @@ function settle(g: Game, l: Loot): void {
 function loots(g: Game): void { for (const l of g.loot) { l.t -= DT; if (l.t <= 0 || g.players.filter((p) => p.on).every((p) => l.votes[p.id])) { settle(g, l); l.t = -1; } } g.loot = g.loot.filter((l) => l.t > 0); }
 
 export interface Bilan { d: number; s: number; p: number }
-export interface Result { id: string; name: string; t: number; lvl: number; gold: number; kills: number; bosses: number; chests: number; pity: number; fresh: HeroId[]; items: Item[]; team: HeroId[]; best: HeroId | null; cause: string; killer: string; hero: HeroId | null; mal?: MalId; /** Bilan de chaque héros, dans l'ordre de l'équipe : dégâts, soins, attaques parfaites */ bilan?: Bilan[]; /** Contrats après la partie */ contrats?: EtatContrat[]; /** Héros en tenue épique */ epi?: HeroId[]; /** Cran joué, et combien de fois le Maître a été battu */ cran?: number; maitre?: number; /** Compteurs à garder, régions ouvertes pendant la partie, joueurs trop pressés */ faits?: Faits; zones?: RegionId[]; presse?: string[]; /** Monstres vaincus, pour le bestiaire */ betes?: Partial<Record<BeteId, number>>; /** Tombes d'amis vengées */ venges?: number[]; vengeNoms?: string[]; /** Où l'équipe est tombée : la tombe que verront les amis */ ou?: [number, number] }
-export const results = (g: Game): Result[] => g.players.map((p) => ({ id: p.id, name: p.name, t: Math.round(g.t), lvl: p.lvl, gold: p.gold, kills: p.kills, bosses: p.bosses, chests: p.chests, pity: p.pity, fresh: p.fresh, items: p.items, team: p.heroes.map((h) => h.id), best: [...p.heroes].sort((a, b) => b.kills - a.kills)[0]?.id ?? null, cause: g.over?.cause ?? '', killer: g.over?.killer ?? 'abandon', hero: g.over?.hero ?? null, bilan: p.heroes.map((h) => ({ d: Math.round(h.deg ?? 0), s: Math.round(h.soi ?? 0), p: h.parf ?? 0 })), ...(g.mal ? { mal: g.mal } : {}), ...(g.cran ? { cran: g.cran } : {}), ...(g.maitre?.n ? { maitre: g.maitre.n } : {}), ...(p.be ? { betes: p.be } : {}), ...(g.venges?.length ? { venges: g.venges, vengeNoms: (g.tombes ?? []).filter((q) => q.st === 3).map((q) => q.nom) } : {}), ...(g.over && g.over.killer !== 'abandon' ? { ou: lieuChute(g, p) } : {}), ...(p.fa && Object.keys(p.fa).length ? { faits: p.fa } : {}), ...(p.zn?.length ? { zones: p.zn } : {}), ...(g.presse ? { presse: g.presse } : {}), ...(p.ct?.length ? { contrats: p.ct } : {}), ...(p.heroes.some((h) => h.epi) ? { epi: p.heroes.filter((h) => h.epi).map((h) => h.id) } : {}) }));
+export interface Result { id: string; name: string; t: number; lvl: number; gold: number; kills: number; bosses: number; chests: number; pity: number; fresh: HeroId[]; items: Item[]; team: HeroId[]; best: HeroId | null; cause: string; killer: string; hero: HeroId | null; mal?: MalId; /** Bilan de chaque héros, dans l'ordre de l'équipe : dégâts, soins, attaques parfaites */ bilan?: Bilan[]; /** Contrats après la partie */ contrats?: EtatContrat[]; /** Héros en tenue épique */ epi?: HeroId[]; /** Cran joué, et combien de fois le Maître a été battu */ cran?: number; maitre?: number; /** Compteurs à garder, régions ouvertes pendant la partie, joueurs trop pressés */ faits?: Faits; zones?: RegionId[]; presse?: string[]; /** Monstres vaincus, pour le bestiaire */ betes?: Partial<Record<BeteId, number>>; /** Tombes d'amis vengées */ venges?: number[]; vengeNoms?: string[]; /** Où l'équipe est tombée : la tombe que verront les amis */ ou?: [number, number]; /** « Contre le Maître » : qui le jouait, qui a gagné, héros tombés, cartes jouées, et son or */ mj?: { nom: string; gagne?: 'heros' | 'maitre'; chutes: number; n: number; or: number } }
+export const results = (g: Game): Result[] => g.players.map((p) => ({ id: p.id, name: p.name, t: Math.round(g.t), lvl: p.lvl, gold: p.gold, kills: p.kills, bosses: p.bosses, chests: p.chests, pity: p.pity, fresh: p.fresh, items: p.items, team: p.heroes.map((h) => h.id), best: [...p.heroes].sort((a, b) => b.kills - a.kills)[0]?.id ?? null, cause: g.over?.cause ?? '', killer: g.over?.killer ?? 'abandon', hero: g.over?.hero ?? null, bilan: p.heroes.map((h) => ({ d: Math.round(h.deg ?? 0), s: Math.round(h.soi ?? 0), p: h.parf ?? 0 })), ...(g.mal ? { mal: g.mal } : {}), ...(g.cran ? { cran: g.cran } : {}), ...(g.maitre?.n ? { maitre: g.maitre.n } : {}), ...(p.be ? { betes: p.be } : {}), ...(g.venges?.length ? { venges: g.venges, vengeNoms: (g.tombes ?? []).filter((q) => q.st === 3).map((q) => q.nom) } : {}), ...(g.mj ? { mj: { nom: g.mj.name, gagne: g.mj.gagne, chutes: g.mj.chutes, n: g.mj.n, or: orMaitre(g) } } : g.over && g.over.killer !== 'abandon' ? { ou: lieuChute(g, p) } : {}), ...(p.fa && Object.keys(p.fa).length ? { faits: p.fa } : {}), ...(p.zn?.length ? { zones: p.zn } : {}), ...(g.presse ? { presse: g.presse } : {}), ...(p.ct?.length ? { contrats: p.ct } : {}), ...(p.heroes.some((h) => h.epi) ? { epi: p.heroes.filter((h) => h.epi).map((h) => h.id) } : {}) }));
 

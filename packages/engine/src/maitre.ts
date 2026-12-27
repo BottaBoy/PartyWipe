@@ -5,6 +5,7 @@ import { chanceLegende } from './legendes';
 import { age, annonce, chose, coin, find, fx, nearest, offre, pluie, up } from './events';
 import { compte } from './contrats';
 import { disent } from './repliques';
+import { tableGagnee } from './table';
 import { between, pick, rand } from './rng';
 
 // ---------- crans de difficulté
@@ -57,10 +58,10 @@ export function maitreStep(g: Game): void {
   fx(g, 'paravent', c.x, c.y); annonce(g, 'maitre', M.n ? 'Il a changé de dé. Il fait toujours 1 de temps en temps.' : 'Il joue ses attaques au dé. Quand il fait 1, il trébuche : frappe !'); disent(g, 'boss');
 }
 
-const averse = (g: Game, m: Mob, n: number, r: number, dur: number, k: number): void => { for (const p of up(g)) for (let i = 0; i < n; i++) { const a = rand(g) * 6.283, q = i ? between(g, 62, 200) : 0, x = p.x + Math.cos(a) * q, y = p.y + Math.sin(a) * q, d = dur + i * .13; zone(g, { k: 'alerte', x, y, r, dur: d, dmg: m.dmg * k, foe: true, mob: m.id, w: 1 }); fx(g, 'dechute', x, y, Math.round(d * 100)); } };
-const boules = (g: Game, m: Mob, r: number): void => { for (const p of up(g)) zone(g, { k: 'alerte', x: p.x, y: p.y, r, dur: 1.7, dmg: m.dmg * 1.4, foe: true, mob: m.id, w: 1, suite: 3 }); };
-const couloir = (g: Game, m: Mob): void => { const p = nearest(g, m), v = rand(g) < .5, a = v ? Math.PI / 2 : 0; for (let i = -2; i <= 2; i++) { const o = i * 148; zone(g, { k: 'ligne', x: v ? p.x + o : p.x - 520, y: v ? p.y - 520 : p.y + o, r: 1040, w: 30, a, dur: 1.4, foe: true, mob: m.id }); } };
-const embrase = (g: Game, m: Mob): void => { for (const z of g.zones.filter((q) => q.mob === m.id && q.k === 'ligne')) { const c = Math.cos(z.a), s = Math.sin(z.a); strike(g, m, (h) => inLine(h, z.x, z.y, c, s, z.r, z.w + 9), m.dmg * 1.2); g.ev.push({ e: 'rayon', x: Math.round(z.x), y: Math.round(z.y), x2: Math.round(z.x + c * z.r), y2: Math.round(z.y + s * z.r) }); } };
+export const pluieDes = (g: Game, m: Mob, n: number, r: number, dur: number, k: number): void => { for (const p of up(g)) for (let i = 0; i < n; i++) { const a = rand(g) * 6.283, q = i ? between(g, 62, 200) : 0, x = p.x + Math.cos(a) * q, y = p.y + Math.sin(a) * q, d = dur + i * .13; zone(g, { k: 'alerte', x, y, r, dur: d, dmg: m.dmg * k, foe: true, mob: m.id, w: 1 }); fx(g, 'dechute', x, y, Math.round(d * 100)); } };
+export const boules = (g: Game, m: Mob, r: number): void => { for (const p of up(g)) zone(g, { k: 'alerte', x: p.x, y: p.y, r, dur: 1.7, dmg: m.dmg * 1.4, foe: true, mob: m.id, w: 1, suite: 3 }); };
+export const couloir = (g: Game, m: Mob): void => { const p = nearest(g, m), v = rand(g) < .5, a = v ? Math.PI / 2 : 0; for (let i = -2; i <= 2; i++) { const o = i * 148; zone(g, { k: 'ligne', x: v ? p.x + o : p.x - 520, y: v ? p.y - 520 : p.y + o, r: 1040, w: 30, a, dur: 1.4, foe: true, mob: m.id }); } };
+export const embrase = (g: Game, m: Mob): void => { for (const z of g.zones.filter((q) => q.mob === m.id && q.k === 'ligne')) { const c = Math.cos(z.a), s = Math.sin(z.a); strike(g, m, (h) => inLine(h, z.x, z.y, c, s, z.r, z.w + 9), m.dmg * 1.2); g.ev.push({ e: 'rayon', x: Math.round(z.x), y: Math.round(z.y), x2: Math.round(z.x + c * z.r), y2: Math.round(z.y + s * z.r) }); } };
 /** Ceux qu'il peut appeler : de quoi remplir la table, sans rien de lourd */
 const TABLE: MobId[] = ['escargot', 'gelee', 'lapin', 'poule', 'squelette', 'gobelin'];
 interface Jet { /** Le dé fait au moins ça */ de: number; dur: number; repos: number; mots: string[]; vise: (g: Game, m: Mob, c: number, s: number, t: Hero) => void; frappe?: (g: Game, m: Mob) => void }
@@ -70,8 +71,8 @@ export const JETS: Jet[] = [
   { de: 13, dur: 1.05, repos: 2, mots: ['Page 47 : le règlement fait mal.', 'C’est écrit là. En gros.'], vise: (g, m, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'cone', x: m.x, y: m.y, r: 262, w: .6, a: Math.atan2(s, c), dur: 1.05, foe: true, mob: m.id }); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax); strike(g, m, (h) => { let e = Math.atan2(h.y - m.y, h.x - m.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return dist(h, m) < 268 && Math.abs(e) < .62; }, m.dmg * 1.4); fx(g, 'reglement', m.x + m.ax * 150, m.y + m.ay * 150); g.ev.push({ e: 'boom', k: 'choc', x: m.x + m.ax * 150, y: m.y + m.ay * 150, r: 104 }); } },
   { de: 9, dur: 1.4, repos: 2.1, mots: ['Vous êtes dans un couloir. Il est piégé.', 'Qui marche devant ?'], vise: (g, m) => couloir(g, m), frappe: embrase },
   { de: 6, dur: 0, repos: 2.4, mots: ['Table des rencontres… Oh, vous allez aimer.', 'Une rencontre, tout à fait au hasard.'], vise: (g, m) => {
-    if (g.mobs.length > 96) return averse(g, m, 5, 56, 1.3, 1); const k = pick(g, TABLE), n = (k === 'poule' ? 7 : 5) + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = addMob(g, k, m.x + Math.cos(a) * 92, m.y + Math.sin(a) * 72); q.born = .7; } fx(g, 'releve', m.x, m.y); } },
-  { de: 2, dur: 0, repos: 2.2, mots: ['Il pleut des dés. Ramassez-les.', 'Jet de réflexes, s’il vous plaît.'], vise: (g, m) => averse(g, m, 5, 57, 1.3, 1.05) },
+    if (g.mobs.length > 96) return pluieDes(g, m, 5, 56, 1.3, 1); const k = pick(g, TABLE), n = (k === 'poule' ? 7 : 5) + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = addMob(g, k, m.x + Math.cos(a) * 92, m.y + Math.sin(a) * 72); q.born = .7; } fx(g, 'releve', m.x, m.y); } },
+  { de: 2, dur: 0, repos: 2.2, mots: ['Il pleut des dés. Ramassez-les.', 'Jet de réflexes, s’il vous plaît.'], vise: (g, m) => pluieDes(g, m, 5, 57, 1.3, 1.05) },
 ];
 const UN = ['Un ? Non, attends, je relance.', 'Un… Il était penché, le dé.', 'Un. Qui a bougé la table ?'];
 export const FIN_MAITRE = ['Ce jet ne comptait pas.', 'On va dire que c’était un essai.', 'Je n’avais pas dit « prêt ».'];
@@ -81,7 +82,7 @@ function lance(g: Game, m: Mob): number {
   return un ? 1 : r > (aCran(g, 10) ? .76 : .9) ? 20 : 2 + v;
 }
 /** Ses attaques. Vrai : il est occupé, il ne marche pas. */
-export function maitre(g: Game, m: Mob, l: number): boolean {
+export function maitre(g: Game, m: Mob, l: number, veut = true): boolean {
   m.stT -= DT; const rage = m.hp < m.max * .4 ? .74 : 1, dis = (t: string) => g.ev.push({ e: 'dit', m: m.id, t });
   if (m.st === 'chute') { m.vuln = Math.max(m.vuln, .1); if (m.stT <= 0) { m.st = ''; m.stT = 1.1; fx(g, 'paravent', m.x, m.y); } return true; }
   if (m.st === 'de') {
@@ -91,11 +92,12 @@ export function maitre(g: Game, m: Mob, l: number): boolean {
     const t = pick(g, cible), q = Math.max(1, dist(t, m)), c = (t.x - m.x) / q, s = (t.y - m.y) / q; m.face = c > 0 ? 1 : -1; dis(pick(g, j.mots)); j.vise(g, m, c, s, t); if (j.dur) { m.st = 'arme'; m.stT = j.dur; return true; } m.swing = .25; m.st = ''; m.stT = j.repos * rage; m.tp = undefined; return true;
   }
   if (m.st === 'arme') { if (m.stT > 0) return true; const j = JETS.find((q) => (m.de ?? 2) >= q.de)!; j.frappe?.(g, m); m.st = ''; m.stT = j.repos * rage; m.tp = undefined; return true; }
-  if (m.stT > 0 || l > 460) return false;
+  if (m.stT > 0 || l > 460 || !veut) return false;
   m.de = lance(g, m); m.st = 'de'; m.stT = 1.05; fx(g, 'de', m.x, m.y, m.de); return true;
 }
 /** Il est battu. D'après lui, non. */
 export function maitreBattu(g: Game, m: Mob): void {
+  if (g.mj) { tableGagnee(g, m); return; }
   const M = etat(g), min = age(g) / 60, c = g.cran ?? 0; M.n++; M.id = 0; M.vu = false; M.t = g.t + MAITRE_RETOUR; g.bossT = Math.max(g.bossT, 40);
   g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); for (const q of [...g.mobs]) if (q.hp > 0 && !MOBS[q.k].boss && !q.fixe && dist(q, m) < 420) tue(g, q); // il range la table
   for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); }
