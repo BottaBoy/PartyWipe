@@ -35,7 +35,7 @@ export const LEGENDES: Record<HeroId, L> = {
   prince: { nom: 'Cassette du royaume', icone: 'cassette', effet: 'Chaque pièce ramassée le soigne.', blague: 'Il l’a cachée. Il ne sait plus où. Il est assis dessus.', mods: { pv: .12, or: .1 } },
   soleil: { nom: 'Cadran solaire de poche', icone: 'cadran', effet: 'Midi dure deux fois plus longtemps.', blague: 'Marche aussi la nuit. Personne n’a vérifié.', mods: { force: .12, sorts: .08 } },
   lune: { nom: 'Réveil sans aiguilles', icone: 'reveilcasse', effet: 'Sa lune est croissante et pleine à la fois.', blague: 'Il sonne à la bonne heure. On ne sait pas laquelle.', mods: { soin: .12, pv: .08 } },
-  cavalier: { nom: 'Carotte de concours', icone: 'carotte', effet: 'La Joute repart aussitôt si sa cible tombe.', blague: 'Tonnerre la sent à trois lieues. Il ne l’aura jamais.', mods: { force: .12, pv: .1 } },
+  cavalier: { nom: 'Carotte de concours', icone: 'carottedor', effet: 'La Joute repart aussitôt si sa cible tombe.', blague: 'Tonnerre la sent à trois lieues. Il ne l’aura jamais.', mods: { force: .12, pv: .1 } },
   paysan: { nom: 'Cahier de doléances', icone: 'cahier', effet: 'Un navet géant pousse tous les 12 ennemis, au lieu de 20.', blague: 'Tome quatre. Il en est à la lettre A.', mods: { pv: .12, sorts: .1 } },
   roi: { nom: 'Contrat de Sire Mené', icone: 'contratsire', effet: 'À bout, Sire Mené ne s’assoit plus que 2 s.', blague: 'Deux pages. Dont une de dérogations.', mods: { force: .12, or: .1 } },
   arcaniste: { nom: 'Grimoire sans fin', icone: 'grimoireinfini', effet: 'Deux runes suffisent pour que le sort parte deux fois.', blague: 'La dernière page renvoie à la première. La première s’excuse.', mods: { sorts: .15 } },

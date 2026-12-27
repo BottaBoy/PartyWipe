@@ -236,7 +236,7 @@ export function etatsC(g: Game, pi: number, hi: number, h: Hero, p: Party, w: Wo
   // il mâche : ceux qu'il a avalés suivent, puis repartent d'un coup
   const l = g.mobs.filter((m) => m.hp > 0 && q.ids!.includes(m.id)); for (const m of l) { m.x = h.x; m.y = h.y; m.kx = m.ky = 0; m.stun = .2; m.born = .12; }
   if (q.t > 0) return true; h.ac = undefined; let b: Mob | null = null, bs = 0; for (const m of mobsIn(g, h.x, h.y, 300)) if (vrai(m) && !q.ids!.includes(m.id)) { const s = mobsIn(g, m.x, m.y, 80).length + (MOBS[m.k].boss ? 4 : 0); if (s > bs) { bs = s; b = m; } } const o = b ?? { x: h.x + h.face * 120, y: h.y };
-  fx(g, 'crache', h.x, h.y, Math.round(vers(h, o) * 100)); l.forEach((m, i) => { m.born = 0; m.x = o.x + Math.cos(i * 2.1) * 20; m.y = o.y + Math.sin(i * 2.1) * 16; bounds(m, w, MOBS[m.k].r * .6); hurtMob(g, m, q.d, pi, { h: hi, kx: Math.cos(i * 2.1), ky: Math.sin(i * 2.1), k: 160 }); if (m.hp > 0) fige(g, m, .8); });
+  fx(g, 'recrache', h.x, h.y, Math.round(vers(h, o) * 100)); l.forEach((m, i) => { m.born = 0; m.x = o.x + Math.cos(i * 2.1) * 20; m.y = o.y + Math.sin(i * 2.1) * 16; bounds(m, w, MOBS[m.k].r * .6); hurtMob(g, m, q.d, pi, { h: hi, kx: Math.cos(i * 2.1), ky: Math.sin(i * 2.1), k: 160 }); if (m.hp > 0) fige(g, m, .8); });
   for (const m of mobsIn(g, o.x, o.y, q.r)) if (!q.ids!.includes(m.id)) { hurtMob(g, m, q.d * (.8 + .12 * l.length), pi, { h: hi, kx: m.x - o.x, ky: m.y - o.y, k: 260 }); fige(g, m, .5); } g.ev.push({ e: 'boom', k: 'choc', x: Math.round(o.x), y: Math.round(o.y), r: q.r }); return true;
 }
 
@@ -253,7 +253,7 @@ export function zoneCour(g: Game, z: Zone): boolean {
     case 'galopade': { const q = g.players[z.w]; if (!q) { z.t = z.dur; return true; } z.x = q.x; z.y = q.y; if (tic()) for (const m of mobsIn(g, z.x, z.y, z.r)) hurtMob(g, m, z.dmg, z.p, { h: z.h, kx: m.x - z.x + q.ix * 60, ky: m.y - z.y + q.iy * 60, k: 330 }); return true; }
     case 'navet': {
       for (const p of g.players) for (const o of p.heroes) if (o.dead <= 0 && dist(o, z) < z.r + 14 && (z.w === 2 ? p.heroes.some((q) => q.dead <= 0 && q.hp < q.max * .97) : o.hp < o.max * .95)) { z.t = z.dur; if (z.w === 2) for (const q of p.heroes) healHero(g, q, 6 + q.max * .09, false, h); else healHero(g, o, z.a + o.max * .05, false, h); fx(g, 'croque', z.x, z.y, z.w); return true; }
-      if (z.w === 1 && z.t > .4) for (const m of mobsIn(g, z.x, z.y, z.r)) if (vrai(m) && !lourd(m)) { z.t = z.dur; hurtMob(g, m, z.dmg, z.p, { h: z.h }); if (m.hp > 0) fige(g, m, 1.2); fx(g, 'trebuche', z.x, z.y); return true; } return true;
+      if (z.w === 1 && z.t > .4) for (const m of mobsIn(g, z.x, z.y, z.r)) if (vrai(m) && !lourd(m)) { z.t = z.dur; hurtMob(g, m, z.dmg, z.p, { h: z.h }); if (m.hp > 0) fige(g, m, 1.2); fx(g, 'navetchute', z.x, z.y); return true; } return true;
     }
     case 'epouvantail': {
       for (const m of mobsIn(g, z.x, z.y, z.r)) { if (!vrai(m)) continue; if (costaud(m)) { m.slow = Math.max(m.slow, .2); continue; } if (m.st) calm(g, m); const l = dist(m, z) || 1, v = 235 * ALLURE * DT; m.x += (m.x - z.x) / l * v; m.y += (m.y - z.y) / l * v; m.atk = Math.max(m.atk, .35); } if (tic()) for (const m of mobsIn(g, z.x, z.y, z.r + 14)) hurtMob(g, m, z.dmg, z.p, { h: z.h, quiet: true }); return true;

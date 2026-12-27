@@ -2,10 +2,10 @@
 import { L, P, at, bean, circ, feet, g, hand, shade } from './figures.js';
 import { oeil } from './monstres';
 const I = '#2B1840', PAGE = '#FFF6E3', OR = '#FFC933', ACIER = '#DCE6F2', GRIS = '#B9BDC4', BRUN = '#8A5230', BRUN2 = '#5A341D', LIE = '#8E2418', ROUGE = '#C5341F', CUIVRE = '#C97A2E', NOIR = '#2A2230', NOIR2 = '#46405A';
-const pt = (x: number, y: number, r: number, c: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`, lis = (d: string, c: string, o = 1) => `<path d="${d}" fill="${c}" opacity="${o}"/>`, tige = (d: string, c: string, w: number) => L(d, I, w + 6) + L(d, c, w);
-const joue = (x: number, y: number, c = '#E2907A') => `<ellipse cx="${x}" cy="${y}" rx="5.500" ry="3.600" fill="${c}" opacity=".75"/>`;
+export const pt = (x: number, y: number, r: number, c: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`, lis = (d: string, c: string, o = 1) => `<path d="${d}" fill="${c}" opacity="${o}"/>`, tige = (d: string, c: string, w: number) => L(d, I, w + 6) + L(d, c, w);
+export const joue = (x: number, y: number, c = '#E2907A') => `<ellipse cx="${x}" cy="${y}" rx="5.500" ry="3.600" fill="${c}" opacity=".75"/>`;
 const PALE = '#DDE3EA', MARTIEN = '#7CC9A8', MARTIEN2 = '#4E9A7C', LAINE = '#FBF3DF', LAINE2 = '#D8CBAA', FAUX = '#6B6F7C', FAUX2 = '#474A57', INDIGO = '#3B4A9C', INDIGO2 = '#27336F', ORC = '#8FA843', ORC2 = '#66802B', JADE = '#2F9C8C', JADE2 = '#1E6E66', VENTRE = '#F3E2A6', PEAU = '#E8B98A', MORT = '#A81E1E', MORT2 = '#6E1216', ARDENT = '#8A4BD0';
-const plume = (c: string) => P('M0,0C-9,-8 -10,-24 -2,-36C8,-28 9,-10 0,0Z', c, { w: 2.8 }) + L('M0,-2L-1,-26', I, 2);
+export const plume = (c: string) => P('M0,0C-9,-8 -10,-24 -2,-36C8,-28 9,-10 0,0Z', c, { w: 2.8 }) + L('M0,-2L-1,-26', I, 2);
 const pansement = (x: number, y: number, a: number, k = 1) => g(`translate(${x} ${y}) rotate(${a}) scale(${k})`, P('M-11,-4.500H11Q14,-4.500 14,0Q14,4.500 11,4.500H-11Q-14,4.500 -14,0Q-14,-4.500 -11,-4.500Z', '#F0CFA0', { w: 2.6 }) + lis('M-4,-3H4V3H-4Z', '#D9A96C') + pt(-8, 0, 1, '#B9803F') + pt(8, 0, 1, '#B9803F'));
 /** Poche de sang, pleine de 0 à 1 */
 export const poche = (v = .7): string => P('M-13,-20H13V8C13,18 -13,18 -13,8Z', '#F2E6E0', { w: 3.4 }) + (v > 0 ? lis(`M-10.500,${(9 - 24 * v).toFixed(1)}Q-5,${(6 - 24 * v).toFixed(1)} 0,${(9 - 24 * v).toFixed(1)}T10.500,${(9 - 24 * v).toFixed(1)}V8C10.500,14.500 -10.500,14.500 -10.500,8Z`, ROUGE) : '') + P('M-6,-26H6V-20H-6Z', GRIS, { w: 2.6 }) + P('M-7,-12H7V-3H-7Z', '#fff', { w: 2 }) + lis('M0,-11C2.500,-8 3,-7 3,-6A3,2.600 0 0 1 -3,-6C-3,-7 -2.500,-8 0,-11Z', ROUGE);
@@ -133,9 +133,9 @@ Object.assign(HEROS_R, POSES_R, {
 });
 
 // ---------- tenues épiques
-const cape = (c: string, bord: string) => P('M-26,-60C-54,-44 -64,-14 -58,2C-40,10 42,10 60,2C66,-14 56,-44 32,-60Z', c) + `<path d="M-57,-7C-40,2 42,2 59,-7L60,2C42,10 -40,10 -58,2Z" fill="${bord}"/>` + P('M-26,-60C-54,-44 -64,-14 -58,2C-40,10 42,10 60,2C66,-14 56,-44 32,-60Z', 'none');
-const eclat = (x: number, y: number, r: number, c = '#fff') => `<path d="M${x},${y - r}Q${x + r * .16},${y - r * .16} ${x + r},${y}Q${x + r * .16},${y + r * .16} ${x},${y + r}Q${x - r * .16},${y + r * .16} ${x - r},${y}Q${x - r * .16},${y - r * .16} ${x},${y - r}Z" fill="${c}"/>`;
-const etoile = (x: number, y: number, r: number, c = OR, w = 2.6) => P(`${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; return `${i ? 'L' : 'M'}${(x + Math.cos(a) * q).toFixed(1)},${(y + Math.sin(a) * q).toFixed(1)}`; }).join('')}Z`, c, { w });
+export const cape = (c: string, bord: string) => P('M-26,-60C-54,-44 -64,-14 -58,2C-40,10 42,10 60,2C66,-14 56,-44 32,-60Z', c) + `<path d="M-57,-7C-40,2 42,2 59,-7L60,2C42,10 -40,10 -58,2Z" fill="${bord}"/>` + P('M-26,-60C-54,-44 -64,-14 -58,2C-40,10 42,10 60,2C66,-14 56,-44 32,-60Z', 'none');
+export const eclat = (x: number, y: number, r: number, c = '#fff') => `<path d="M${x},${y - r}Q${x + r * .16},${y - r * .16} ${x + r},${y}Q${x + r * .16},${y + r * .16} ${x},${y + r}Q${x - r * .16},${y + r * .16} ${x - r},${y}Q${x - r * .16},${y - r * .16} ${x},${y - r}Z" fill="${c}"/>`;
+export const etoile = (x: number, y: number, r: number, c = OR, w = 2.6) => P(`${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; return `${i ? 'L' : 'M'}${(x + Math.cos(a) * q).toFixed(1)},${(y + Math.sin(a) * q).toFixed(1)}`; }).join('')}Z`, c, { w });
 export const EPI_R: Record<HeroR, { c: Record<string, string>; dos: () => string; face: () => string }> = {
   // sang bleu
   vampire: { c: { '#C5341F': '#2F6FD6', '#2A2230': '#1D2750', '#7A7490': '#8FA8E0', '#5A1030': '#14204A' }, dos: () => cape('#1D2750', OR), face: () => L('M-14,-34L-4,-16M22,-34L12,-16', OR, 3) + etoile(4, -12, 8) + eclat(-40, -72, 6) + eclat(45, -72, 6) },
@@ -155,9 +155,9 @@ export const EPI_R: Record<HeroR, { c: Record<string, string>; dos: () => string
 };
 
 // ---------- formes ultimes
-const rep = (n: number, f: (i: number, u: number) => string) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n - 1) * 2 - 1 : 0)).join('');
-const miroir = (s: string, x = 3) => s + g(`translate(${2 * x} 0) scale(-1 1)`, s);
-const eventail = (n: number, a: number, f: (i: number) => string, y = -34) => rep(n, (i, u) => g(`translate(3 ${y}) rotate(${(u * a).toFixed(1)})`, f(i)));
+export const rep = (n: number, f: (i: number, u: number) => string) => Array.from({ length: n }, (_, i) => f(i, n > 1 ? i / (n - 1) * 2 - 1 : 0)).join('');
+export const miroir = (s: string, x = 3) => s + g(`translate(${2 * x} 0) scale(-1 1)`, s);
+export const eventail = (n: number, a: number, f: (i: number) => string, y = -34) => rep(n, (i, u) => g(`translate(3 ${y}) rotate(${(u * a).toFixed(1)})`, f(i)));
 const flamme = (s: number, c = '#3A1A5E', c2 = '#B06AF0') => P(`M0,${-46 * s}C${18 * s},${-26 * s} ${20 * s},${-6 * s} 0,0C${-20 * s},${-6 * s} ${-14 * s},${-22 * s} ${-6 * s},${-26 * s}C${-6 * s},${-34 * s} ${-4 * s},${-40 * s} 0,${-46 * s}Z`, c) + `<path d="M0,${-22 * s}C${9 * s},${-13 * s} ${8 * s},${-4 * s} 0,${-2 * s}C${-8 * s},${-4 * s} ${-7 * s},${-11 * s} 0,${-22 * s}Z" fill="${c2}"/>`;
 const membrane = (c: string, c2: string) => P('M-12,-50C-34,-104 -84,-122 -112,-112C-100,-96 -104,-84 -112,-70C-96,-72 -88,-62 -90,-46C-74,-54 -62,-46 -60,-30C-46,-40 -26,-38 -12,-28Z', c) + L('M-14,-46C-44,-80 -80,-100 -108,-110M-16,-42C-48,-62 -74,-64 -106,-72M-16,-38C-42,-46 -60,-42 -86,-48', c2, 3.6);
 export const ULT_R: Record<HeroR, { c: number; dos: () => string; tete: (x: number, y: number) => string }> = {
@@ -173,7 +173,7 @@ export const ULT_R: Record<HeroR, { c: number; dos: () => string; tete: (x: numb
   prince: { c: 0xf2c54b, dos: () => miroir(membrane('#D9922B', '#A3602A')) + P('M-96,6C-84,-16 -62,-14 -54,-24C-40,-20 -30,-10 -24,4H30C36,-10 46,-20 60,-24C68,-14 90,-16 102,6Z', OR) + rep(8, (i, u) => P(circ(3 + u * 84, -2 - (i % 2) * 7, 6), '#F2C54B', { w: 2.4 })),
     tete: (x, y) => at(x - 2, y + 4, 1.5, P('M-20,6L-25,-20L-11,-8L0,-27L11,-8L25,-20L20,6Z', OR) + P('M-20,2H20V9H-20Z', CUIVRE, { w: 3 }) + pt(0, -10, 4, ROUGE) + pt(-13, -5, 2.8, '#2F5AAE') + pt(13, -5, 2.8, '#2F5AAE')) },
 };
-const papier = (c = PAGE) => P('M-22,-27H15L23,-18V27H-22Z', c, { w: 4 }) + P('M15,-27V-18H23Z', '#D9C79A', { w: 3 });
+export const papier = (c = PAGE) => P('M-22,-27H15L23,-18V27H-22Z', c, { w: 4 }) + P('M15,-27V-18H23Z', '#D9C79A', { w: 3 });
 export const LEG_R: Record<string, () => string> = {
   cartesang: () => g('rotate(-9)', P('M-29,-19H29V19H-29Z', '#fff', { w: 4 }) + P('M-29,-19H29V-9H-29Z', ROUGE, { w: 3 }) + lis('M-17,-5C-11,2 -10,5 -10,8A7,6.500 0 0 1 -24,8C-24,5 -23,2 -17,-5Z', ROUGE) + L('M-3,-1H21M-3,6H21M-3,13H12', '#8E8878', 3)) + etoile(20, -19, 9),
   bouleneige: () => P(circ(0, -5, 23), '#D6F0F8', { w: 4 }) + P('M-10,12V-6H-6V-11H-2V-6H2V-18L7,-24L12,-18V12Z', '#CFC7B2', { w: 2.8 }) + [[-13, -14], [-4, -20], [14, -2], [-15, 2], [17, -12]].map(([x, y]) => pt(x, y, 2, '#fff')).join('') + P('M-21,13H21L25,27H-25Z', '#2F5AAE', { w: 4 }) + L('M-12,20H12', OR, 3.4),
