@@ -283,6 +283,12 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - Base : migration n° 8. Les escargots et les coffres à jambes déjà vaincus comptent, et ceux qui ont déjà battu le Maître reçoivent l'arcaniste.
 - Code : `cour.ts` (règles), `art/cour.ts` et `art/courtenues.ts` (dessins), `render/cour.ts` (effets). Essais : `tools/attaques.mts` (une capture par attaque), `MORCEAU=3`, `4` et `5` de `tools/duo-renfort.mts` (à deux joueurs).
 
+## Livré : V1.18.1 (27/12/2026), une mise à jour ne bloque plus personne
+- **Le défaut** : une page ouverte pendant une mise à jour ne trouvait plus les fichiers du combat. « Lancer la partie » ne faisait plus rien, et chaque clic créait une partie vide dans la base (85 en trois minutes le 26/12).
+- **Le remède** : les fichiers du combat se chargent dès les menus ; la page se recharge seule quand le serveur annonce une autre version, sauf en partie, dans une fenêtre ou pendant qu'on écrit ; si un fichier manque au moment de lancer, la page se recharge puis lance la partie demandée. Une seule partie part, même en cliquant dix fois.
+- Les fichiers de la version d'avant restent deux semaines sur le serveur (`deploy/installer.sh`).
+- Code : `ui/maj.ts`. Essai : `MORCEAU=1|2 npx tsx tools/maj.mts`, qui joue une vraie mise à jour.
+
 ## Prévu : trois cartes à scénario (validées le 27/12/2026)
 - **1.19, le village de Sainte-Méfiance** : un loup-garou parmi huit villageois, à démasquer avec des indices. Ouvert par les trois boss de la plaine.
 - **1.20, le Grand Déménagement** : escorter Dame Coquille, l'escargot géant qui porte la taverne. Ouvert par trois victoires sur le Roi Escargot.
