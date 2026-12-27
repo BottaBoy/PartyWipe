@@ -6,6 +6,7 @@ import * as B from '../art/archives';
 import type { Outils } from './talents';
 import { tx, type Tx } from './tex';
 import { cadran } from './village';
+import { tr } from '../i18n/tr';
 const INK = 0x3a2010, CREAM = 0xfffbef, RED = 0xc5341f, GOLD = 0xf2c54b, C = PAS_A;
 const auHasard = (l: string[]) => l[Math.floor(Math.random() * l.length)];
 
@@ -27,7 +28,7 @@ export function parquet(w: World, s: Seeded): Container {
   // le nom du rayon, peint par terre
   for (let r = 0; r < 6; r++) { const l: [number, number][] = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (quartier(i, j) === r && Math.hypot(i - (N - 1) / 2, j - (N - 1) / 2) > 2.4 && !(i >= k.i - 1 && i < k.i + k.l + 1 && j >= k.j - 1 && j < k.j + k.h + 1)) l.push([i, j]);
     const pris: [number, number][] = []; for (let t = 0; t < 80 && pris.length < 7; t++) { const e = l[Math.floor(rand(s) * l.length)]; if (pris.every((p) => Math.abs(p[0] - e[0]) + Math.abs(p[1] - e[1]) > 2)) pris.push(e); }
-    for (const [i, j] of pris) { const n = new BitmapText({ text: RAYONS[A.ray[r]], style: { fontFamily: 'pwK', fontSize: 40 } }); n.anchor.set(.5); n.position.set(centreDe(i), centreDe(j) + 14); n.alpha = .34; root.addChild(n); } }
+    for (const [i, j] of pris) { const n = new BitmapText({ text: tr(RAYONS[A.ray[r]]), style: { fontFamily: 'pwK', fontSize: 40 } }); n.anchor.set(.5); n.position.set(centreDe(i), centreDe(j) + 14); n.alpha = .34; root.addChild(n); } }
   return root;
 }
 /** L'eau du roman-fleuve : elle monte, elle clapote, elle emporte les marque-pages */

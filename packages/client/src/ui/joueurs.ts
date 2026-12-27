@@ -1,5 +1,5 @@
 // La page « Joueurs », pour l'administrateur : tous les comptes, qui est venu, quand, et combien de temps.
-import { clock, h, nb } from './dom';
+import { brut, clock, h, nb } from './dom';
 export interface Known { id: number; name: string; role: string; best: number; runs: number; seen: number; created: number; gold: number; /** Il a choisi son mot de passe */ ouvert: boolean; jours: number; temps: number; multi: number; heros: number; on: boolean; play: boolean; avec: number }
 export interface Comptes { users: Known[]; jour: number; semaine: number; mois: number; online: number; games: number }
 export type Tri = 'vu' | 'neuf' | 'temps';
@@ -19,7 +19,7 @@ export function joueurs(c: Comptes | null, tri: Tri, cherche: string, o: { tri: 
     h('section.sheet', null, h('div.jtri', { role: 'group', 'aria-label': 'Trier' }, ...([['vu', 'Dernière visite'], ['neuf', 'Inscription'], ['temps', 'Temps de jeu']] as const).map(([k, n]) => h(`button.btn.sm${k === tri ? '.on' : ''}`, { 'aria-pressed': String(k === tri), onclick: () => o.tri(k) }, n))),
       c.users.length > 8 ? h('input', { id: 'jq', 'aria-label': 'Chercher un pseudo', placeholder: 'Chercher un pseudo', value: cherche, autocomplete: 'off', oninput: (e: Event) => o.cherche((e.target as HTMLInputElement).value) }) : null,
       h('ul.joueurs', null, ...l.map((u) => h(`li${u.on ? '.on' : ''}`, null,
-        h('div.jn', null, h('b', null, u.name), u.role === 'admin' ? h('span.tag', null, 'Admin') : null, h('span.jo', null, u.on ? u.play ? `en partie${u.avec ? ` avec ${u.avec} autre${s(u.avec)}` : ''}` : 'en ligne' : '')),
+        h('div.jn', null, h('b', null, brut(u.name)), u.role === 'admin' ? h('span.tag', null, 'Admin') : null, h('span.jo', null, u.on ? u.play ? `en partie${u.avec ? ` avec ${u.avec} autre${s(u.avec)}` : ''}` : 'en ligne' : '')),
         h('p', null, h('b', null, u.on ? 'Là maintenant. ' : `Dernière visite ${quand(u.seen)}. `), u.jours > 1 ? `${u.jours} jours de visite.` : ''),
         h('p', null, u.runs ? `${nb(u.runs)} partie${s(u.runs)}${u.multi ? `, dont ${nb(u.multi)} à plusieurs` : ''}, ${duree(u.temps)} de jeu, record ${clock(u.best)}.` : 'N’a encore fini aucune partie.'),
         h('p.hint', null, `Compte créé ${quand(u.created)}. ${u.heros} héros${u.role === 'admin' ? '' : `, ${nb(u.gold)} or`}.${u.ouvert ? '' : ' Mot de passe pas encore choisi.'}`),

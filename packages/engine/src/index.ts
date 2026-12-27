@@ -29,4 +29,4 @@ export * from './taverne';
 export * from './tuto';
 export * from './snap';
 export * from './rng';
-export const VERSION = '1.20.1';
+export const VERSION = '1.20.2';

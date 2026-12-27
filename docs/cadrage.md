@@ -330,6 +330,14 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - **Affichage plus léger** : les ombres et les barres de vie sont des particules, dessinées en une fois, au lieu de formes redécoupées à chaque image. La page n'est mesurée que lorsqu'elle change. Sur un processeur ralenti cinq fois, à la dixième minute, le calcul d'une image passe de 48,6 à 26,9 ms.
 - **Code** : `packages/engine/src/tuto.ts` (règles de la leçon), `packages/client/src/ui/tuto.ts` (la bulle), `packages/client/src/render/calque.ts` (ombres et barres). Essai de la leçon entière : `tools/tuto.mts`.
 
+## Livré : V1.20.2 (27/12/2026), le jeu en anglais
+- **Tout le jeu en anglais** : menus, combat, répliques, règles, bestiaire, carte de défaite, e-mails. Environ 4 600 textes, avec des noms et des blagues refaits pour l'anglais (Sir Dentsalot, Arrowyn, Much Suspicion…), pas du mot à mot.
+- **Choix de la langue** : celle du navigateur à la première visite ; un appareil qui jouait déjà reste en français. On change en bas de la page de connexion, ou dans les réglages. Le choix vaut pour l'appareil.
+- **À plusieurs**, chacun lit dans sa langue : le serveur envoie le français, l'appareil traduit au moment d'afficher. Les pseudos et les messages des joueurs ne sont jamais traduits.
+- **Le français reste la source.** On écrit en français dans le code ; `packages/client/src/i18n/tr.ts` cherche la phrase, puis un modèle à trous, puis les phrases une par une. Le dictionnaire (130 ko) n'est chargé que par ceux qui jouent en anglais.
+- **Ajouter un texte** : `npm run textes` dit ce qui manque ; `npm run textes -- liste f.txt`, traduire en `numéro|anglais`, `npm run textes -- pose f.txt`. Un pseudo se passe avec `brut(nom)` ; un texte changé sur place avec `ecrit(e, texte)`.
+- **Contrôles** : `packages/client/test/langue.test.ts` refuse un texte sans traduction et rejoue une partie dans chaque région ; `tools/anglais.mts` parcourt le jeu dans un navigateur anglais et liste tout mot français resté à l'écran.
+
 ## Prévu : la dernière carte à scénario (validée le 27/12/2026)
 - **1.21, les Archives sans fin** : retrouver quatre chapitres dans un labyrinthe d'étagères. Ouvert en finissant la Bibliothèque interdite.
 

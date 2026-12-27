@@ -1,7 +1,7 @@
 // Temps de calcul par image, partie lancée. Usage : node tools/mesure.mjs URL LIEN_ADMIN|- [minute] [lent ×]
 import puppeteer from 'puppeteer-core';
 const [url, lien, minute = '0', lent = '1'] = process.argv.slice(2), wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--accept-lang=fr-FR', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 }); p.on('pageerror', (e) => console.log('[erreur]', String(e.stack).slice(0, 500)));
 const click = (t) => p.evaluate((t) => { const e = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(t) && !x.disabled); e?.click(); return !!e; }, t);
 await p.goto(url, { waitUntil: 'networkidle0' }); await p.type('#n', 'Mes' + Math.floor(Math.random() * 1e6)); await p.type('#p', 'motdepasse1'); await click('Rejoindre'); await wait(1000);

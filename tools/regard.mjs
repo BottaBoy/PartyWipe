@@ -1,7 +1,7 @@
 // Regarde le jeu dans un vrai navigateur et fait des captures. Usage : node tools/regard.mjs URL DOSSIER [largeur hauteur]
 import puppeteer from 'puppeteer-core'; import fs from 'node:fs';
 const [url, out, W = 390, H = 844] = process.argv.slice(2), w = +W, ht = +H, tel = w < 700; fs.mkdirSync(out, { recursive: true });
-const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--accept-lang=fr-FR', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage(); await p.setViewport({ width: w, height: ht, deviceScaleFactor: tel ? 2 : 1, hasTouch: tel, isMobile: tel });
 p.on('console', (m) => { if (['error', 'warn'].includes(m.type())) console.log('[console]', m.type(), m.text().slice(0, 300)); }); p.on('pageerror', (e) => console.log('[erreur]', String(e.stack ?? e).slice(0, 600)));
 const shot = async (n) => { await p.screenshot({ path: `${out}/${n}.png` }); console.log('capture', n); }, wait = (ms) => new Promise((r) => setTimeout(r, ms));

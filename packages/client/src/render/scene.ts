@@ -1,6 +1,7 @@
 // Affichage du combat (PixiJS) : la page de parchemin, les personnages, les effets.
 import { Application, BitmapFont, BitmapText, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { HERO_IDS, ABRI, ABRI_C, ARENE_A, ARENE_C, DONJONS, F, GENS, HEROES, HF, MOBS, PASSIVES, PRES, PRES_CLOCHE, PRES_GENS, PRES_PANNEAU, PRES_ROI, PRES_TRACE, SAUTE, SIZE, orbCount, orbPos, rand, worldOf, type DonjonId, type Ev, type HeroId, type MobId, type Seeded, type Snap, type World } from '@pw/engine';
+import { tr } from '../i18n/tr';
 import * as A from '../art/art';
 import { CADRE_TOUPIE, cadreTrone } from '../art/trone';
 import { DonjonVue } from './donjon';
@@ -39,7 +40,7 @@ export class Scene {
     this.app.ticker.stop(); this.host.append(this.app.canvas); this.app.canvas.setAttribute('aria-hidden', 'true');
     this.resize(); setRes(Math.min(2, window.devicePixelRatio || 1) * this.zoom * .62);
     await document.fonts.load("40px 'Uncial Antiqua'").catch(() => []);
-    for (const [name, fill] of [['pwK', '#3A2010'], ['pwR', '#C5341F'], ['pwG', '#2F6B1E'], ['pwO', '#A8660F'], ['pwJ', '#FFD21F']] as const) if (!Scene.fonts) BitmapFont.install({ name, style: { fontFamily: "'Uncial Antiqua', serif", fontSize: 44, fill, stroke: { color: name === 'pwJ' ? '#3A2010' : '#FFFDF5', width: 11, join: 'round' } }, chars: [['0', '9'], ['a', 'z'], ['A', 'Z'], '+-−%!?,. ’éèàêçùûîïôÉÈÀÊ:…'], resolution: 1, padding: 8 });
+    for (const [name, fill] of [['pwK', '#3A2010'], ['pwR', '#C5341F'], ['pwG', '#2F6B1E'], ['pwO', '#A8660F'], ['pwJ', '#FFD21F']] as const) if (!Scene.fonts) BitmapFont.install({ name, style: { fontFamily: "'Uncial Antiqua', serif", fontSize: 44, fill, stroke: { color: name === 'pwJ' ? '#3A2010' : '#FFFDF5', width: 11, join: 'round' } }, chars: [['0', '9'], ['a', 'z'], ['A', 'Z'], '+-−%!?,. ’“”éèàêçùûîïôÉÈÀÊ:…'], resolution: 1, padding: 8 });
     await document.fonts.load("800 30px 'Grenze Gotisch'").catch(() => []);
     if (!Scene.fonts) BitmapFont.install({ name: 'pwN', style: { fontFamily: "'Grenze Gotisch', serif", fontWeight: '800', fontSize: 34, fill: '#FFFDF5', stroke: { color: '#3A2010', width: 9, join: 'round' } }, chars: [['0', '9'], '/'], resolution: 1, padding: 6 });
     Scene.fonts = true;
@@ -223,7 +224,7 @@ export class Scene {
       if (R) { const c = kind === 'nid' ? 0xd99a1c : 0x8a5bc0, q = R + Math.sin(now * 2.6) * 3; low.circle(x, y, q).fill({ color: c, alpha: .13 }).stroke({ color: c, width: 3.5, alpha: .85 }); }
       if (kind === 'autelm' && pr > 0) { low.circle(x, y, R * pr / 100).fill({ color: 0x8a5bc0, alpha: .35 }); high.moveTo(x, y - 128).arc(x, y - 128, 17, -Math.PI / 2, -Math.PI / 2 + pr / 100 * 6.283).closePath().fill(0x8a5bc0); high.circle(x, y - 128, 17).stroke({ color: INK, width: 3.5 }); }
       if (pte) { // ouverte : son titre au-dessus, et le cercle où toute l'équipe doit se tenir
-        if (st) { if (!e.pv) { e.pv = new BitmapText({ text: DONJONS[hero as DonjonId].nom, style: { fontFamily: 'pwK', fontSize: 25, align: 'center', wordWrap: true, wordWrapWidth: 230 } }); e.pv.anchor.set(.5, 1); this.nums.addChild(e.pv); }
+        if (st) { if (!e.pv) { e.pv = new BitmapText({ text: tr(DONJONS[hero as DonjonId].nom), style: { fontFamily: 'pwK', fontSize: 25, align: 'center', wordWrap: true, wordWrapWidth: 230 } }); e.pv.anchor.set(.5, 1); this.nums.addChild(e.pv); }
           const m = this.w / this.zoom / 2 - e.pv.width / 2 - 6, haut = this.cy + (190 - this.h * this.fy) / this.zoom; e.pv.position.set(x, Math.max(y - 196, haut + e.pv.height)); e.pv.alpha = Math.max(0, Math.min(1, (m - Math.abs(x - this.cx)) / 30, (y - 40 - haut - e.pv.height) / 30)); // le titre ne se lit qu'en entier, au-dessus de sa porte : au bord de l'écran, c'est l'étiquette qui guide
           const q = PRES + Math.sin(now * 2.6) * 3; low.circle(x, y, q).fill({ color: GOLD, alpha: .13 }).stroke({ color: 0xd99a1c, width: 4, alpha: .9 }); if (pr > 0) low.circle(x, y, PRES * pr / 100).fill({ color: GOLD, alpha: .34 }); }
         const moi = b.pl.find((p) => p.id === this.me), der = !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < 84 && h[1] < y + 2 && h[1] > y - 180); e.sp.alpha += ((der ? .5 : 1) - e.sp.alpha) * Math.min(1, dt * 8); // on voit toujours ses héros
@@ -246,7 +247,7 @@ export class Scene {
   /** Sainte-Méfiance : la cloche, les gens, les portes, les traces, le bâton */
   private bourg([id, kind, cx, cy, st, pr, nom]: Snap['c'][number], a: Snap, b: Snap, k: number, dt: number, low: Calque, high: Graphics, inV: (x: number, y: number, r: number) => boolean): void {
     const now = this.tick, m = this.choseM as never, u = pr / 100, moi = b.pl.find((p) => p.id === this.me), der = (l: number, h: number) => !!moi?.h.some((q) => !q[3] && Math.abs(q[0] - cx) < l && q[1] < cy - 2 && q[1] > cy - h);
-    const mot = (e: Ent, t: string, y: number, al: number) => { if (!e.pv) { e.pv = new BitmapText({ text: '', style: { fontFamily: 'pwK', fontSize: 17 } }); e.pv.anchor.set(.5, 1); this.nums.addChild(e.pv); } if (e.pv.text !== t) e.pv.text = t; e.pv.position.set(e.x, y); e.pv.alpha = al; e.pv.visible = al > .02 && e.root.visible; };
+    const mot = (e: Ent, t: string, y: number, al: number) => { if (!e.pv) { e.pv = new BitmapText({ text: '', style: { fontFamily: 'pwK', fontSize: 17 } }); e.pv.anchor.set(.5, 1); this.nums.addChild(e.pv); } { const d = tr(t); if (e.pv.text !== d) e.pv.text = d; } e.pv.position.set(e.x, y); e.pv.alpha = al; e.pv.visible = al > .02 && e.root.visible; };
     if (kind === 'cloche') {
       const S = 1, t = tx('c:cloche', () => A.border(A.poseBody('cloche'), 'neutre', .8), [-66, -146, 132, 170], 1.2), e = this.ent(m, id, t, 'cloche', S); e.root.visible = inV(cx, cy, 170); if (!e.root.visible) return; if (!e.extra.length) { const s = new Sprite(); this.bind(s, tx('c:bourdon', () => A.poseBody('bourdon'), [-34, -14, 68, 82], 1.2), S); s.position.y = -90; e.root.addChild(s); this.setExtra(e, [s]); }
       this.pose(e, cx, cy, 1, 0, dt, false, 0, 0, S, t); const am = Math.max(this.branle, u) * (this.reduced ? .15 : .62); e.extra[0].rotation = Math.sin(now * 8) * am; const cache = der(56, 140); e.sp.alpha += ((cache ? .5 : 1) - e.sp.alpha) * Math.min(1, dt * 8); e.extra[0].alpha = e.sp.alpha; low.ellipse(cx, cy + 6, 58, 17).fill({ color: INK, alpha: .24 });
@@ -292,7 +293,7 @@ export class Scene {
     if (kind === 'panneau') { // on va se placer à côté
       const c = st ? RED : 0x5c9a3a, S = 1.15, t = tx(`c:panneau${st}`, () => A.border(A.routeBody(`panneau${st}`), 'neutre', .8), [-56, -112, 116, 128], 1.3), e = this.ent(m, id, t, `panneau${st}`, S); e.root.visible = inV(cx, cy, 160); if (e.pv) e.pv.visible = e.root.visible; if (!e.root.visible) return; this.pose(e, cx, cy, 1, 0, dt, false, 0, 0, S, t); low.ellipse(cx, cy + 3, 26, 9).fill({ color: INK, alpha: .24 });
       const q = PRES_PANNEAU + Math.sin(now * 2.8) * 3; low.circle(cx, cy, q).fill({ color: c, alpha: .16 }).stroke({ color: c, width: 4.5, alpha: .95 }); if (u > 0) { low.circle(cx, cy, PRES_PANNEAU * u).fill({ color: c, alpha: .34 }); cadran(high, cx, cy - 168, 17, u, c); }
-      if (!e.pv) { e.pv = new BitmapText({ text: st ? 'Coffres, et ennuis' : 'Route tranquille', style: { fontFamily: st ? 'pwR' : 'pwG', fontSize: 21 } }); e.pv.anchor.set(.5, 1); this.nums.addChild(e.pv); } e.pv.position.set(cx, cy - 116); return;
+      if (!e.pv) { e.pv = new BitmapText({ text: tr(st ? 'Coffres, et ennuis' : 'Route tranquille'), style: { fontFamily: st ? 'pwR' : 'pwG', fontSize: 21 } }); e.pv.anchor.set(.5, 1); this.nums.addChild(e.pv); } e.pv.position.set(cx, cy - 116); return;
     }
     const t = tx(`c:malle${st}`, () => A.border(A.routeBody(`malle${st}`), 'neutre', .8), [-50, -70, 100, 86], 1.3), e = this.ent(m, id, t, `malle${st}`, 1.05); e.root.visible = inV(cx, cy, 90); if (!e.root.visible) return; this.pose(e, cx, cy, 1, st ? 0 : -Math.max(0, Math.sin(now * 5 + id)) * 2, dt, false, 0, 0, 1.05, t); low.ellipse(cx, cy + 2, 40, 12).fill({ color: INK, alpha: .24 }); if (!st) { const q = 50 + Math.sin(now * 2.4) * 3; low.ellipse(cx, cy, q, q * .55).stroke({ color: 0xd99a1c, width: 3.5, alpha: .9 }); }
   }
@@ -458,7 +459,7 @@ export class Scene {
   pop(x: number, y: number, s: string, font: string, size: number, d = .7, vy = 26): Pop | undefined {
     if (Math.abs(x - this.cx) > this.w / this.zoom || Math.abs(y - this.cy) > this.h / this.zoom) return;
     let p = this.pops.find((q) => !q.busy); if (!p) { if (this.pops.length >= 46) p = this.pops.reduce((m, q) => q.t / q.d > m.t / m.d ? q : m); else { const o = new BitmapText({ text: '', style: { fontFamily: 'pwK', fontSize: 20 } }); o.anchor.set(.5); this.texts.addChild(o); p = { t: 0, d: 1, o, x: 0, y: 0, vy: 0, busy: false, n: 0, c: false }; this.pops.push(p); } }
-    p.o.style.fontFamily = font; p.o.style.fontSize = size; p.o.text = s; p.o.visible = true; p.o.alpha = 1; p.o.rotation = (Math.random() - .5) * .14; Object.assign(p, { t: 0, d, x: x + (Math.random() - .5) * 14, y, vy, busy: true, n: 0, c: false, j: undefined });
+    p.o.style.fontFamily = font; p.o.style.fontSize = size; p.o.text = tr(s); p.o.visible = true; p.o.alpha = 1; p.o.rotation = (Math.random() - .5) * .14; Object.assign(p, { t: 0, d, x: x + (Math.random() - .5) * 14, y, vy, busy: true, n: 0, c: false, j: undefined });
     return p;
   }
   /** Expérience en plus, en jaune : les gains voisins s'additionnent */
