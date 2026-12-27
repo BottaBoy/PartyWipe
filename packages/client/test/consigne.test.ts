@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { REGIONS, REGION_IDS, essaiVillage, graineDe, newGame, snapshot, step, type Game, type RegionId, type Snap } from '@pw/engine';
+import { consigne, suspects } from '../src/game/consigne';
+const partie = (r: RegionId) => newGame(graineDe(r, 7), [{ id: 'a', name: 'Zoé', owned: ['chevalier'], pity: 0, heroes: [{ id: 'chevalier', up: { pv: 20, force: 20, cadence: 20 }, items: [] }] }]);
+const vue = (g: Game): Snap => snapshot(g, 'a', []), run = (g: Game, s: number) => { for (let i = 0; i < s * 30; i++) { for (const h of g.players[0].heroes) { h.dead = 0; h.hp = h.max; } step(g); g.ev = []; } }, dit = (g: Game) => consigne(vue(g), 0);
+describe('ce qu’il faut faire maintenant', () => {
+  it('chaque carte dit son but, en une phrase et trois étapes', () => { for (const k of REGION_IDS) { const r = REGIONS[k]; expect(r.but.length).toBeLessThan(100); expect(r.etapes).toHaveLength(3); for (const e of r.etapes) expect(e.length).toBeLessThan(110); } });
+  it('rien à dire de plus à la plaine ni aux cimes', () => { for (const r of ['plaine', 'montagne'] as const) { const g = partie(r); run(g, 1); expect(dit(g)).toBe(''); } });
+  it('au village : les traces, puis la nuit, l’Ombre, le matin, la cloche, le procès', () => {
+    const g = partie('village'); run(g, 1); expect(dit(g)).toMatch(/^Trois traces/); g.choses = g.choses!.filter((c) => c.k !== 'trace' || c.id === g.vil!.vrai); expect(dit(g)).toMatch(/dernière trace/); g.choses = g.choses!.filter((c) => c.k !== 'trace'); expect(dit(g)).toMatch(/^Attendez la nuit/);
+    g.vil!.t = .02; run(g, .2); expect(dit(g)).toMatch(/^Chassez l’Ombre/); g.mobs.find((m) => m.k === 'ombre')!.hp = 0; g.mobs = g.mobs.filter((m) => m.k !== 'ombre'); run(g, .2); expect(dit(g)).toMatch(/jusqu’au matin/);
+    g.vil!.t = .02; run(g, .2); for (let i = 0; i < 3; i++) essaiVillage(g, 'indice'); expect(dit(g)).toMatch(/^Sonnez la cloche/); essaiVillage(g, 'proces'); run(g, .2); expect(dit(g)).toMatch(/deux secondes à côté/);
+  });
+  it('les huit : quatre suspects après un indice, un seul après trois, et les partis ne comptent plus', () => {
+    const g = partie('village'), n = () => suspects(vue(g)).filter((q) => q.etat === 'suspect'); run(g, .2); expect(n()).toHaveLength(8); essaiVillage(g, 'indice'); expect(n()).toHaveLength(4); essaiVillage(g, 'indice'); expect(n()).toHaveLength(2); essaiVillage(g, 'indice'); expect(n().map((q) => q.i)).toEqual([g.vil!.loup]);
+    const p = (g.vil!.loup + 1) % 8; g.choses = g.choses!.filter((c) => c.k !== 'gens' || Number(c.nom) !== p); expect(suspects(vue(g))[p].etat).toBe('parti');
+  });
+  it('sur la route : manger, porter, choisir, tenir', () => {
+    const g = partie('convoi'); run(g, 1); const v = g.conv!; expect(dit(g)).toMatch(/bientôt faim/); v.faim = 40; expect(dit(g)).toMatch(/^Escortez/); v.faim = 0; expect(dit(g)).toMatch(/a faim/); v.port = [1]; expect(dit(g)).toMatch(/^Apportez/); v.ph = 'choix'; expect(dit(g)).toMatch(/panneau/); v.ph = 'coquille'; expect(dit(g)).toMatch(/ressorte/);
+  });
+  it('aux Archives : le catalogue, l’étagère, le retour', () => {
+    const g = partie('archives'); run(g, .2); const v = g.arch!; expect(dit(g)).toMatch(/près du catalogue/); v.ouv = true; v.ch[0].st = 1; expect(dit(g)).toMatch(/^Trouvez l’étagère/); v.ch[1].st = 1; expect(dit(g)).toMatch(/^Trouvez les étagères/); v.ch[0].st = 2; v.ch[0].par = 0; expect(dit(g)).toMatch(/^Rapportez/); v.ch[0].st = 3; expect(dit(g)).toMatch(/^Ramassez/); v.ch[0].st = 4; v.ch[1].st = 0; expect(dit(g)).toMatch(/fiche suivante/); v.ph = 'complet'; expect(dit(g)).toMatch(/Auteur arrive/);
+  });
+  it('au trône : les pylônes, puis le roi', () => { const g = partie('trone'); run(g, .5); expect(dit(g)).toBe('Brisez les pylônes, encore 3'); for (const c of g.choses!) if (c.k === 'pilone') c.st = 1; g.mobs = []; expect(dit(g)).toMatch(/réveiller/); });
+});

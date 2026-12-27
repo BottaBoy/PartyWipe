@@ -367,6 +367,16 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - **Difficulté** : contre le Maître joué par le jeu, deux robots gagnent à peu près deux fois sur trois, un seul une fois sur six (`npx tsx tools/robots.mts PARTIES ROBOTS [région]`).
 - **Code** : `server/src/robots.ts` (comment ils jouent), places de robot dans `rooms.ts` (`Seat.bot`, numéro négatif, pas de compte). Essai : `MORCEAU=4 npx tsx tools/duo-contre.mts`.
 
+## Livré : V1.24.0 (27/12/2026), savoir quoi faire
+
+Retours de jeu : les grands messages cachaient le combat sur ordinateur, le but des Archives n'était pas clair, et au village on ne savait plus quoi faire après trois traces.
+
+- **Annonces sur ordinateur** : elles glissent depuis le bord droit, sous le bouton pause, en 340 px de large au plus (à gauche pour qui a mis les attaques à gauche, et du côté libre pour le Maître). Les petits messages aussi. Au téléphone, rien ne change.
+- **Le but de la carte** : une phrase à côté du bouton de départ, visible par tous les joueurs du salon, et trois étapes. Elles sont affichées sur un grand écran, et se déplient avec « Comment faire ? » ailleurs. Le même texte est dans la pause. Tout est dans `regions.ts` (`but`, `etapes`) ; « Contre le Maître » a ses propres textes dans `ui/objectif.ts`.
+- **Quoi faire maintenant** : une ligne sous le chrono, au trône, au village, sur la route et aux Archives (`game/consigne.ts`). Elle suit la partie : « Encore deux traces, une seule est vraie », « Rapportez le chapitre au catalogue »…
+- **Au village** : la première annonce dit qu'une seule trace sur trois est vraie. La vraie trace lue, les fausses s'effacent et la nuit vient en 30 secondes au plus : on n'attend plus pour rien. Chaque indice dit combien il en manque. Un appui sur le bandeau ouvre la liste des huit, avec ceux que les indices écartent.
+- Essais : `packages/client/test/consigne.test.ts`, et des contrôles de place et de texte dans `PARTIE=village npm run essai`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

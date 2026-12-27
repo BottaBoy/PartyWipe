@@ -15,6 +15,8 @@ export const JOUR = 120, NUIT = 60, SEUL = 900;
 export const ARENE_V = 390, PRES_CLOCHE = 74, PRES_TRACE = 78, PRES_GENS = 66, SONNE = 2, LIRE = 1.2, ACCUSE = 2, PROCES = 40;
 /** Une porte tient ce temps-là, en secondes */
 export const PORTE = 40;
+/** Plus rien à suivre avant ce soir : la nuit vient au plus tard dans ce délai, en secondes. On n'attend jamais pour rien. */
+export const COURT = 30;
 /** Boss plus fort à chaque erreur : vie et dégâts */
 export const RANCUNE = [.18, .08] as const;
 export interface Habitant { nom: string; metier: string; mot: string; /** Accusé à tort, ou sa porte est tombée */ part: string }
@@ -64,7 +66,7 @@ function traces(g: Game, V: Village): void {
 }
 /** On apprend quelque chose de plus sur le coupable */
 export function indice(g: Game): void {
-  const V = etat(g), l = [0, 1, 2].filter((t) => V.su[t] < 0); if (!l.length) return; const t = pick(g, l), v = bit(V.loup, t); V.su[t] = v; annonce(g, `indice:${t}:${v}`, `${DIT[t][v]}${saitTout(V) ? ' Une seule personne correspond : sonnez la cloche.' : ''}`);
+  const V = etat(g), l = [0, 1, 2].filter((t) => V.su[t] < 0); if (!l.length) return; const t = pick(g, l), v = bit(V.loup, t); V.su[t] = v; annonce(g, `indice:${t}:${v}`, `${DIT[t][v]}${l.length === 1 ? ' Une seule personne correspond : sonnez la cloche.' : l.length === 2 ? ' Il en manque encore un.' : ' Il en manque encore deux.'}`);
   if (saitTout(V)) { for (const c of (g.choses ?? []).filter((q) => q.k === 'trace')) fx(g, 'pouf', c.x, c.y); ote(g, (c) => c.k === 'trace'); }
 }
 /** Il est parti chez sa sœur. Ils y vont tous. */
@@ -76,19 +78,24 @@ export const fouleV = (g: Game): number => !g.vil ? 1 : g.vil.ph === 'jour' ? .7
 /** À chaque pas, dehors */
 export function villageStep(g: Game): void {
   if (!enVillage(g)) return; const V = etat(g), P = up(g);
-  if (!V.mot && g.t > 5) { V.mot = true; annonce(g, 'village', 'Suivez les traces autour du village. Trois indices suffisent. Puis sonnez la cloche, et accusez.'); }
+  if (!V.mot && g.t > 5) { V.mot = true; annonce(g, 'village', 'Il faut trois indices pour l’accuser. Chaque jour, trois traces, mais une seule est vraie. Chaque nuit, chassez l’Ombre : elle laisse un indice.'); }
   const jour = V.ph !== 'nuit'; for (const c of gens(g)) { const i = qui(c), s = seuil(g, i); c.st = jour ? 0 : 1; c.x = Math.round(s.x + (jour ? Math.sin(g.t * .33 + i * 2.1) * 46 : 0)); c.y = Math.round(s.y + (jour ? 22 + Math.cos(g.t * .26 + i * 1.3) * 12 : 0)); }
   if (V.ph === 'fete') return; V.t -= DT; if (jour) enquete(g, V); else veillee(g, V); if (g.lieu) return;
   if (g.t >= SEUL && !V.seul) { V.seul = true; demasque(g, 'Il en avait assez d’attendre qu’on l’accuse. Il s’est accusé tout seul.'); return; }
   if (jour) { if (!V.dit && V.t < 15) { V.dit = true; say(g, 'La nuit tombe dans 15 secondes. Rentrez au village !', 'boss'); } if (V.t <= 0) tombeNuit(g, V, P.length); }
   else if (V.t <= 0) leveJour(g, V);
 }
+/** La vraie trace est lue : les fausses s'effacent, et la nuit n'attend pas */
+function finTraces(g: Game, V: Village): void {
+  if (saitTout(V)) return; for (const c of g.choses ?? []) if (c.k === 'trace') fx(g, 'pouf', c.x, c.y); ote(g, (c) => c.k === 'trace'); if (V.t > COURT) V.t = COURT;
+  say(g, 'Plus de vraie trace aujourd’hui. La nuit vient, et l’Ombre laissera un indice.', 'info');
+}
 function enquete(g: Game, V: Village): void {
   const P = up(g);
   for (const c of [...(g.choses ?? [])]) {
     if (c.k === 'trace') {
       const n = P.filter((p) => dist(p, c) < PRES_TRACE).length; c.pr = Math.max(0, c.pr + (n ? DT / LIRE : -DT / 2)); c.st = n; if (c.pr < 1) continue; ote(g, (q) => q.id === c.id); fx(g, 'loupe', c.x, c.y);
-      const min = age(g) / 60; if (c.id === V.vrai) indice(g); else { say(g, pick(g, RIEN), 'info'); pluie(g, c.x, c.y, 8, 2 + Math.round(min * .7), 2 + Math.round(min * .7)); }
+      const min = age(g) / 60; if (c.id === V.vrai) { indice(g); finTraces(g, V); } else { say(g, pick(g, RIEN), 'info'); pluie(g, c.x, c.y, 8, 2 + Math.round(min * .7), 2 + Math.round(min * .7)); }
     } else if (c.k === 'cloche') {
       const n = P.filter((p) => dist(p, c) < PRES_CLOCHE).length; if (!n && P.every((p) => dist(p, c) > PRES_CLOCHE + 26)) V.pret = true;
       c.st = V.pret ? n : -1; c.pr = Math.max(0, Math.min(1, c.pr + (n && V.pret ? DT / SONNE : -DT))); if (c.pr >= 1) { c.pr = 0; c.st = 0; V.pret = false; proces(g); return; }

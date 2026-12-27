@@ -18,6 +18,7 @@ export class PlayMaitre extends Play {
   /** Rempli par build(), que le constructeur de Play appelle : surtout pas de valeur de départ ici */
   declare private T: Etat; declare private zoomI: number;
   private get net(): Net { return this.src as Net; }
+  protected override get camp(): 'maitre' { return 'maitre'; }
   protected build(): void {
     super.build(); const e = this.hud; this.zoomI = 1; this.scene.loupe = LOUPES[1]; this.net.oeil = { x: SIZE / 2, y: SIZE / 2 }; this.root.classList.add('mj');
     this.T = { choix: null, suit: '', but: { x: SIZE / 2, y: SIZE / 2 }, cartes: new Map(), doigts: new Map(), glisse: false, ecart: 0, envoi: 0, fl: new Map(), aide: 0, duel: false, ecarte: 0, tombes: -1 };

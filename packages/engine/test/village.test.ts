@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENE_V, DT, GENS, JOUR, MOBS, NUIT, PORTE, REGIONS, SEUL, SIZE, addMob, essaiVillage, fouleV, graineDe, hurtMob, lance, maisons, newGame, ouvertes, poidsDe, regionDe, restent, saitTout, snapshot, step, tousLes, worldOf, type Arene, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index.ts';
+import { ARENE_V, COURT, DT, GENS, JOUR, MOBS, NUIT, PORTE, REGIONS, SEUL, SIZE, addMob, essaiVillage, fouleV, graineDe, hurtMob, lance, maisons, newGame, ouvertes, poidsDe, regionDe, restent, saitTout, snapshot, step, tousLes, worldOf, type Arene, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index.ts';
 
 const V = (n: number) => graineDe('village', n), C = SIZE / 2;
 const setup = (id: string, heroes: HeroId[] = ['chevalier']): PlayerSetup => ({ id, name: id, owned: [...heroes], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
@@ -30,8 +30,13 @@ describe('Sainte-Méfiance : l’enquête', () => {
     const g = partie(4), v = g.vil!; expect(v.ph).toBe('jour'); expect(de(g, 'gens')).toHaveLength(8); expect(de(g, 'trace')).toHaveLength(3); expect(fouleV(g)).toBeLessThan(1);
     const [f, b] = [de(g, 'trace').find((c) => c.id !== v.vrai)!, de(g, 'trace').find((c) => c.id === v.vrai)!]; g.ev = []; run(g, 1.5, () => va(g, f.x, f.y)); expect(v.su).toEqual([-1, -1, -1]); expect(g.ev.some((e) => e.e === 't' && e.t.startsWith('Fausse piste'))).toBe(true); expect(de(g, 'trace')).toHaveLength(2);
     run(g, 1.5, () => va(g, b.x, b.y)); const t = v.su.findIndex((x) => x >= 0); expect(t).toBeGreaterThanOrEqual(0); expect(v.su[t]).toBe(v.loup >> t & 1); expect(dits(g, `indice:${t}:${v.su[t]}`)).toHaveLength(1);
-    run(g, .5, () => va(g, C + 300, C)); expect(de(g, 'trace')).toHaveLength(1); expect(v.su.filter((x) => x >= 0)).toHaveLength(1);
+    run(g, .5, () => va(g, C + 300, C)); expect(de(g, 'trace')).toHaveLength(0); expect(v.su.filter((x) => x >= 0)).toHaveLength(1);
   });
+  it('la vraie trace lue, la nuit vient plus tôt : on n’attend jamais pour rien', () => {
+    const g = partie(4), v = g.vil!, b = de(g, 'trace').find((c) => c.id === v.vrai)!; g.ev = []; run(g, 1.5, () => va(g, b.x, b.y)); expect(de(g, 'trace')).toHaveLength(0); expect(v.t).toBeLessThanOrEqual(COURT); expect(v.t).toBeGreaterThan(COURT - 2); expect(g.ev.some((e) => e.e === 't' && e.t.startsWith('Plus de vraie trace'))).toBe(true);
+    v.t = 9; v.vrai = 7e6; g.choses!.push({ id: 7e6, k: 'trace', x: C + 400, y: C, st: 0, pr: 0 }); run(g, 1.5, () => va(g, C + 400, C)); expect(v.t).toBeLessThan(9); // le soir tombait déjà : il ne recule pas
+  });
+  it('quand on sait tout, le jour garde sa durée : on choisit quand sonner', () => { const g = partie(4), v = g.vil!, b = de(g, 'trace').find((c) => c.id === v.vrai)!; v.su = [v.loup & 1, v.loup >> 1 & 1, -1]; run(g, 1.5, () => va(g, b.x, b.y)); expect(saitTout(v)).toBe(true); expect(v.t).toBeGreaterThan(COURT + 40); });
   it('trois indices désignent une seule personne, et les traces s’arrêtent', () => { const g = partie(5), v = g.vil!; for (let i = 0; i < 3; i++) essaiVillage(g, 'indice'); expect(saitTout(v)).toBe(true); expect(GENS.map((_, i) => i).filter((i) => v.su.every((x, t) => (i >> t & 1) === x))).toEqual([v.loup]); expect(de(g, 'trace')).toHaveLength(0); });
   it('la nuit : l’Ombre s’en prend à un innocent ; chassée, elle laisse un indice', () => {
     const g = partie(6), v = g.vil!; v.t = .05; run(g, .2); expect(v.ph).toBe('nuit'); expect(fouleV(g)).toBeGreaterThan(1); const m = g.mobs.find((q) => q.k === 'ombre')!, c = de(g, 'maison')[0]; expect(Number(c.nom)).not.toBe(v.loup); expect(g.mobs.filter((q) => q.k === 'louveteau').length).toBeGreaterThan(5); expect(de(g, 'trace')).toHaveLength(0);

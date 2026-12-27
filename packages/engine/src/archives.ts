@@ -46,7 +46,7 @@ export function bati(g: Game, w: World): World { if (!w.murs) return w; const A 
 const murs = (g: Game): Murs => bati(g, worldOf(g.seed)).murs!;
 
 /** Ce que dit la fiche */
-export const fiche = (e: Etagere): string => `Rayon ${RAYONS[e.r]} : sur l’étagère, ${DESSUS[e.o]}.`;
+export const fiche = (e: Etagere): string => `Au rayon ${RAYONS[e.r]}, trouvez l’étagère où ${DESSUS[e.o]}.`;
 function etat(g: Game): Arch {
   if (g.arch) return g.arch; const A = worldOf(g.seed).arch!; chose(g, 'catalogue', MI, MI - 20);
   return g.arch = { ph: 'cherche', ch: [0, 1, 2, 3].map((k) => { const e = A.et.findIndex((q) => q.q === `c${k}`); return { e, st: 0, par: -1, x: A.et[e].x, y: A.et[e].y, rang: -1 }; }), n: 0, lus: 0, pr: g.players.map(() => [-1, 0]), ouv: false, tour: 0, gl: GLISSE, bas: [], tb: [], noir: 0, crue: 0, fiche: 0, cens: 8, t: 0, ord: [], page: 0, pt: 16, inv: 0, mauvais: 0 };
@@ -59,7 +59,7 @@ export const fouleB = (g: Game): number => !g.arch ? 1 : g.arch.ph === 'complet'
 // ---------- à chaque pas, dehors
 export function archStep(g: Game): void {
   if (!enArchives(g)) return; const V = etat(g), P = up(g), C = lutrin(g);
-  if (!V.mot && g.t > 4) { V.mot = true; annonce(g, 'archives', 'Quatre chapitres du grand roman sont mal rangés. Le catalogue, au milieu, sait à peu près où. Restez à côté pour lire ses fiches.'); }
+  if (!V.mot && g.t > 4) { V.mot = true; annonce(g, 'archives', 'Retrouvez les quatre chapitres du roman, cachés dans les étagères, et rapportez-les au catalogue. Pour savoir où chercher, restez à côté de lui, au milieu.'); }
   if (V.noir > 0) V.noir -= DT; if (V.crue > 0) { V.crue -= DT; for (const p of g.players) p.eau = V.crue > 0 ? .3 : 0; }
   tombent(g, V); glisse(g, V);
   if (V.ph === 'fete') { for (const p of P) if (dist(p, C) < 210) for (const h of p.heroes) if (h.dead <= 0) healHero(g, h, h.max * .011 * DT, true); fouilles(g, V, P); return; }
