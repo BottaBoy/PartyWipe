@@ -21,11 +21,14 @@ export const COMBAT: Record<MobId, string> = {
   goule: 'Rapide, arrive par trois.', banshee: 'Crie de loin.', recousu: 'Un crochet de 390 px ramène ceux qu’il attrape. Vaincu, il se découd en trois goules.', ossidraga: 'Souffle glacé en cône (268 px), douze os en cercle, une bourrasque qui repousse, et des pics.',
   bloc: 'Un héros est enfermé dedans. Le casser le libère.', pilone: 'Ne bouge pas. À moins de 430 px : deux averses de pics, puis deux anneaux. Appelle des goules à chaque tiers de vie perdu. Il faut briser les trois pour réveiller le roi.',
   lichen: 'Trois phases (100, 70 et 36 % de vie), et il se rassoit 11 s entre chacune. Épée en cône, pics, goules, glissade, lichen au sol, blocs de glace, herses, toupie. Après une glissade ou une toupie, son genou se bloque : c’est le moment.',
+  citrouille: 'Saute vers le héros le plus proche.', corbeau: 'Vole vite, arrive en groupe.', cane: 'Lance des rumeurs de loin.', louveteau: 'Arrive en meute, la nuit et quand Jean-Loup hurle.', epouvantard: 'Un costaud qui se vante. Frappe le sol autour de lui.',
+  ombre: 'Ne bouge pas : elle gratte à une porte, qui tient 40 s. Qui s’approche prend un coup de patte, annoncé. Chassée, elle laisse un indice.',
+  garou: 'Griffe en cône, bond, charge, poils en cercle, et un hurlement qui appelle des louveteaux. Chaque villageois sauvé peut lui lancer un bâton : il le mâche 3,2 s et reçoit 30 % de dégâts en plus. Chaque accusation fausse lui donne 18 % de vie et 8 % de dégâts.',
   maitre: 'Lance un dé et fait ce qu’il dit. Derrière son paravent, il ne reçoit que 60 % des dégâts. Sur un 1, le paravent tombe.',
 };
 /** D'où sort un monstre qui n'arrive pas tout seul */
 export const VIENT: Partial<Record<MobId, string>> = {
-  coffre: 'Faux coffre', pouledor: 'Événement', geolier: 'Événement', tombeau: 'Événement', pelerin: 'Événement', tresorier: 'Événement', dragonne: 'Événement', fantome: 'Tombe d’un ami', feufollet: 'Autel maudit', demonmoyen: 'Autel maudit', belze: 'Autel maudit', gardien: 'Porte de donjon', tete: 'Bonhomme vaincu', bloc: 'Combat du roi', pilone: 'Trône givré', lichen: 'Trône givré', maitre: 'Toutes les cartes',
+  coffre: 'Faux coffre', pouledor: 'Événement', geolier: 'Événement', tombeau: 'Événement', pelerin: 'Événement', tresorier: 'Événement', dragonne: 'Événement', fantome: 'Tombe d’un ami', feufollet: 'Autel maudit', demonmoyen: 'Autel maudit', belze: 'Autel maudit', gardien: 'Porte de donjon', tete: 'Bonhomme vaincu', bloc: 'Combat du roi', pilone: 'Trône givré', lichen: 'Trône givré', ombre: 'La nuit, au village', louveteau: 'La nuit, au village', garou: 'Le procès', maitre: 'Toutes les cartes',
 };
 export const REGLE_EVT: Record<EvtId, [string, string]> = {
   poule: ['Elle fuit. Chaque coup lui fait perdre une pièce.', 'De l’or, et 12 pièces de plus si on l’attrape'], cage: ['Battre les geôliers (5 à 9, plus un par joueur en plus).', 'Un héros combat une minute avec l’équipe. 30 % de chance de le garder'],
@@ -35,6 +38,7 @@ export const REGLE_EVT: Record<EvtId, [string, string]> = {
 export const NOM_PIEGE: Record<PiegeKind, string> = { etagere: 'étagères qui tombent', encre: 'flaques d’encre (vitesse −40 %)', jet: 'jets de feu', boule: 'boules qui roulent', toile: 'toiles (vitesse −52 %)', trappe: 'trappes', eboulis: 'éboulis', wagon: 'wagons lancés', grisou: 'poches de gaz, qui explosent quand on marche dedans' };
 export const NOTE_REGION: Record<RegionId, string> = {
   plaine: 'La carte de départ. Pas de météo.', montagne: 'Lacs gelés : on y glisse, 14 % plus vite. Tempêtes : il faut se serrer autour d’un feu.', trone: 'Des pics tombent du ciel : ils fondent près d’un feu. Trois pylônes gardent le Roi Lichen.',
+  village: 'Un loup-garou parmi huit villageois, différent à chaque partie. Jour de 2 minutes, avec trois traces dont une vraie ; nuit d’une minute, avec une porte à défendre. Trois indices (chapeau, barbe, sabots) désignent une seule personne. On sonne la cloche 2 s, puis on reste 2 s à côté de la personne accusée. Une erreur : elle s’en va, des tomates volent, et le boss est plus fort.',
 };
 export const NOTE_DONJON: Record<DonjonId, string> = { biblio: 'Partout', volcan: 'Partout', arachnides: 'Partout', mine: 'Surtout en montagne, parfois au trône' };
 
@@ -69,6 +73,7 @@ A('donjon', 'butin de donjon', 'r < .1 ? 2 : r < .45 ? 1 : 0');
 A('meteo', 'tempêtes', 'Math.max(20, 75 - g.t)', '(T ? 9 : 18) + Math.min(10, g.t / 60)', 'between(g, 52, 80) : between(g, 100, 140)', 'h.max * .03', 'vx * 1.14');
 A('maitre', 'le dé du Maître', "? .76 : .9) ? 20", 'r < .16', 'PARAVENT = .6', '1 + .24 *', '1 + .16 *', 'givesLevels(g, p, 2)', 'c >= 3 || rand(g) < .4 ? 2 : 1');
 A('trone', 'le roi et ses pylônes', 'givesLevels(g, p, 3)', 'r: 2 })', 'SEUILS = [.7, .36], PAUSE = 11', '[120, 255]', 'm.stT = 3.3', '3 + l.length', 'givesLevels(g, p, 1)');
+A('village', 'l’enquête et Jean-Loup Garou', 'JOUR = 120, NUIT = 60, SEUL = 900', 'SONNE = 2', 'ACCUSE = 2', 'PORTE = 40', 'RANCUNE = [.18, .08]', 'm.stT = 3.2', 'givesLevels(g, p, 2)', 'r: 2 })', 'r: 1 })');
 A('ultimes', 'formes ultimes', 'ULT_PV = .25, ULT_FORCE = .2');
 A('contrats', 'primes des contrats', 'or: 400, objet: 2', 'or: 300');
 A('tombes', 'tombes d’amis', 'PRES_TOMBE = 105', '40 + 8 * Math.min(15');
