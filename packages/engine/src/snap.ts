@@ -35,7 +35,7 @@ export function rangs(heroes: Game['players'][number]['heroes']): Map<object, nu
   return new Map(l.sort((a, b) => a.t - b.t).map(({ s }, i) => [s, i + 1]));
 }
 const GESTE = { nuee: HF.nuee, planifie: HF.prepare, reunion: HF.prepare, visite: HF.visite, envol: HF.vol, charge: 0 } as const;
-const GESTE_C = { cache: HF.cache, placard: HF.range, piste: 0, sandales: HF.sandales, avale: HF.avale } as const;
+const GESTE_C = { cache: HF.cache, placard: HF.range, piste: HF.dash | HF.sandales, sandales: HF.sandales, avale: HF.avale } as const;
 const gestes = (h: Hero): number => (h.act ? GESTE[h.act.k] : 0) | ((h.masq ?? 0) > 0 ? HF.masque : 0) | ((h.agon ?? 0) > 0 ? HF.agonie : 0) | ((h.gn ?? 0) > 0 ? HF.noire : 0) | (h.ac ? GESTE_C[h.ac.k] : 0) | ((h.creme ?? 0) > 0 ? HF.creme : 0) | (midi(h) ? HF.midi : 0) | ((h.eq ?? 0) > 0 ? HF.equilibre : 0);
 /** Ce que montre la jauge d'un héros, s'il en a une */
 const jauge = (p: Party, h: Hero): [] | [number] => h.id === 'vampire' ? [R((h.jg ?? 0) * 100)] : h.id === 'touriste' ? [especes(p)] : h.id === 'faucheuse' || h.id === 'prince' ? [h.jg ?? 0] : jaugeC(p, h);

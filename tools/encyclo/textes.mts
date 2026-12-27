@@ -47,7 +47,7 @@ A('game', 'costauds : premier à 1:44, un de plus toutes les 4 minutes, toutes l
 A('game', 'boss : un de plus à la fois tous les trois boss', '1 + Math.floor(g.bossN / 3)', "mal === 'horaires' ? 140 : BOSS_EVERY", 'cran >= 4 ? 30 : 0');
 A('game', 'rythme d’apparition', 'Math.max(.13, .62 - min * .045)', '(act.length - 1) * .7', 'Math.min(132, cap');
 A('game', 'monstres plus rapides : jusqu’à +40 %', 'Math.min(.4, age(g) / 2400)');
-A('game', 'vitesse de l’équipe', '122 * ALLURE', 'Math.min(.6, teamMod', '? 1.25 : 1) * (p.lent', '? .72 : 1) * (p.vent ? .84 : 1)');
+A('game', 'vitesse de l’équipe', '122 * ALLURE', 'Math.min(.6, teamMod', '? 1.25 : 1) * ((p.selle', '? 1.7 : 1) * (p.lent', '? .72 : 1) * (p.vent ? .84 : 1)');
 A('game', 'rangs de l’équipe et laisse', '{ tank: 58, melee: 48, tireur: -14, soutien: -66 }', "d.role === 'tank' ? 105 : 150", '(h.repli ? .6 : .32)', 'h.max * .035');
 A('game', 'retour des héros', 'RESPAWN * (1 - Math.min(.6, h.m.reveil)) * (aCran(g, 5) ? 1.3 : 1)', 'h.hp = h.max * .7; h.x = p.x');
 A('game', 'ramassage', "(k.k === 'dinde' ? 62 : 88)", 'healHero(g, h, h.max * .35)');

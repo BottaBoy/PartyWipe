@@ -97,6 +97,13 @@ export function humeurC(low: Graphics, high: Graphics, x: number, y: number, e: 
   else if (e === 'g') low.ellipse(x, y, 44, 18).stroke({ color: INK, width: 6 }).ellipse(x, y, 44, 18).stroke({ color: BLUE, width: 3.4 });
 }
 
+/** Le tour de piste : un anneau de sable foulé, bordé comme au cirque, et le sillage du poney */
+export function pisteC(low: Graphics, cx: number, cy: number, x: number, y: number, t: number): void {
+  low.ellipse(cx, cy, 112, 90).stroke({ color: POUSSIERE, width: 36, alpha: .4 }); for (const [a, b] of [[132, 106], [92, 74]]) low.ellipse(cx, cy, a, b).stroke({ color: INK, width: 6, alpha: .55 }).ellipse(cx, cy, a, b).stroke({ color: RED, width: 3.4 });
+  for (let i = 0; i < 16; i++) { const q = i * .3927; low.circle(cx + Math.cos(q) * 132, cy + Math.sin(q) * 106, 3.6).fill({ color: (i + Math.floor(t * 6)) % 2 ? CREAM : GOLD }).stroke({ color: INK, width: 1.2 }); }
+  const a = Math.atan2((y - cy) / .8, x - cx); for (let i = 1; i < 8; i++) { const q = a - i * .16; low.ellipse(cx + Math.cos(q) * 112, cy + Math.sin(q) * 90, 13 - i, 6 - i * .5).fill({ color: CREAM, alpha: .7 * (1 - i / 8) }); }
+}
+
 interface Coup { id: string; x: number; y: number; x2: number; y2: number; r: number; p: number }
 /** L'attaque part. Rend faux si elle n'est pas d'ici. */
 export function coupC(o: Outils, e: Coup): boolean {
@@ -161,7 +168,7 @@ export function petitC(o: Outils, k: string, x: number, y: number, p: number): b
     case 'reparait': o.ring(x, y, 46, LUNE, .5, 7); pluie('gemme', 6, 90, .36, LUNE); break;
     // le galop, les navets
     case 'pousse': o.ring(x, y, 54, LEAF, .7, 8); for (let i = 0; i < 8; i++) o.bit('gemme', x, y, BOIS, .42, .6, (Math.random() - .5) * 150, -90 - Math.random() * 70, 360); o.pop(x, y - 84, auHasard(['Un navet !', 'Quel navet !', 'Il est mûr !']), 'pwG', 23, 1.4, 22); break;
-    case 'croque': o.ring(x, y, p > 1 ? 84 : 34, LEAF, .55, p > 1 ? 10 : 6); pluie('navetin', p > 1 ? 7 : 3, p > 1 ? 130 : 70, p > 1 ? .5 : .32); o.pop(x, y - 50, p > 1 ? 'Croc, croc, croc !' : 'Croc !', 'pwG', p > 1 ? 26 : 17, .9, 20); break;
+    case 'croque': o.ring(x, y, p > 1 ? 84 : 34, LEAF, .55, p > 1 ? 10 : 6); pluie('navetin', p > 1 ? 7 : 3, p > 1 ? 130 : 70, p > 1 ? .5 : .32); if (p > 1 || Math.random() < .3) o.pop(x, y - 50, p > 1 ? 'Croc, croc, croc !' : 'Croc !', 'pwG', p > 1 ? 26 : 17, .9, 20); break;
     case 'navetchute': o.bit('navetin', x, y, 0xffffff, .5, .7, 40, -170, 420); o.pop(x, y - 46, auHasard(['Oups !', 'Zwip !']), 'pwK', 17, .7, 18); break;
     // le roi et son chevalier
     case 'ordre': o.fx(.45, (g, q) => { for (let i = 0; i < 3; i++) { const R = 20 + q * 34 + i * 12; arc(g, x + 14, y - 44, R, -.55, .45).stroke({ color: i % 2 ? GOLD : INK, width: 5 * (1 - q), alpha: 1 - q, cap: 'round' }); } }); break;

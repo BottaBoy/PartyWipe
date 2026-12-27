@@ -43,6 +43,9 @@ CREATE TABLE cadeaux(id INTEGER PRIMARY KEY, user INTEGER NOT NULL REFERENCES us
 CREATE INDEX cadeaux_user ON cadeaux(user, vu);
 CREATE TABLE codes(id INTEGER PRIMARY KEY, cle TEXT NOT NULL UNIQUE, texte TEXT NOT NULL, hero TEXT, tpl TEXT, r INTEGER, max INTEGER, n INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
 CREATE TABLE codes_pris(code INTEGER NOT NULL REFERENCES codes ON DELETE CASCADE, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, at INTEGER NOT NULL, PRIMARY KEY(code, user)) WITHOUT ROWID;
+`, `
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('escargot','coffre');
+INSERT OR IGNORE INTO heroes(user,hero) SELECT id,'arcaniste' FROM users WHERE maitres > 0;
 `];
 export type Db = Database.Database;
 export function openDb(dir: string): Db {

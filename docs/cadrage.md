@@ -261,11 +261,38 @@ Aucun ne se trouve dans un coffre. À la taverne et au salon, une silhouette et 
 - Base : migration n° 7, tables `cadeaux`, `codes` et `codes_pris`.
 - Code : `trone.ts` (pylônes), `art/trone.ts`, `render/trone.ts`, `ui/cadeaux.ts`, `db.ts` et `api.ts`. Essai : `tools/cadeaux.mts` (`ECRAN=pc` ou `tel`).
 
+## Livré : V1.18.0 (27/12/2026), dix héros de plus
+Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais la réponse. L'administrateur les a tous. 36 héros en tout.
+
+| Héros | Son don | Attaques (départ, puis en carte) |
+| --- | --- | --- |
+| Râ Dieuse, prêtresse du soleil | Son soleil monte en 40 s ; à midi, ses tirs traversent tout 6 s | Coup de soleil, Midi pile, Crème solaire (protège) |
+| Claire Delune, somnambule | Sa lune change toutes les 12 s : croissant, dégâts ; pleine, soins | Croissant (part et revient), Marée (repousse), Face cachée (disparaît) |
+| Sieur Galopin, cavalier | Ne s'arrête jamais, traverse les ennemis ; l'élan fait les dégâts | Tour de piste, Joute, En selle ! (toute l'équipe +70 % de vitesse) |
+| Jacques Rie, paysan en colère | Un navet géant tous les 20 ennemis vaincus, qui soigne l'équipe | Semis, Jacquerie (quatre paysans), Épouvantail (belle-maman attire tout) |
+| Sa Suffisance Égo Iᵉʳ, roi pédant | Or +10 %. Il n'attaque jamais : Sire Mené, son chevalier fatigué, se bat pour lui et s'assoit quand il est à bout | Au travail !, Plus vite que ça !, Protégez-moi ! |
+| Perlin Pinpin, arcaniste | Toutes les trois attaques actives, le sort part deux fois | Poudre de perlimpinpin (canards), Missiles perdus, Contretemps |
+| La Fée Néante | Elle dort ; plus elle s'est reposée, plus son attaque suivante est forte | Coup de baguette (de pain), Debout, toi (relève un tombé), Sieste générale |
+| Nain Porte-Quoi, porteur | Chaque coffre ouvert : dégâts +4 %, vingt fois au plus | Enclume (parfois un piano), Vide-grenier, Ça peut servir |
+| Norman Darmoire, armoire normande | Toutes les 40 s, range un héros qui allait tomber | Grincement, Portes battantes, Rangement (avale les petits, puis les recrache) |
+| Frère Tatane, moine bagarreur | Chaque coup fait monter son combo ; touché, il en perd la moitié | Mille sandales, Retourné, Équilibre (esquive tout) |
+
+- **Comment les gagner (à ne pas écrire dans le jeu)** : prêtresse, 8 tempêtes de la montagne ; somnambule, tenir 8 minutes avec « Nuit noire » ; cavalier, toucher les quatre bords de la carte en moins de 4 minutes ; paysan, 500 escargots ; roi, 10 lions pédants dans une partie ; arcaniste, battre le Maître du Donjon ; fée, 45 secondes sans bouger avec des ennemis autour ; porteur, 12 coffres dans une partie ; armoire, 8 coffres à jambes ; moine, 5 000 points de vie rendus par Frère Tisane dans une partie. À plusieurs, tout le monde y gagne.
+- Chacun a sa tenue épique, son contrat, sa forme ultime, son objet légendaire, ses répliques et ses bruits (28 bruits nouveaux).
+- **Équilibre** mesuré au robot, chevalier + mage + le héros testé, entraînement 3, six ou sept parties chacun : de 5:04 à 12:11 pour les nouveaux, de 5:46 à 9:38 pour neuf anciens. L'arcaniste et la prêtresse sont dans le bas, le paysan dans le haut (12:11, puis 8:07 sur d'autres cartes). Peu de parties : à confirmer en jouant.
+- Base : migration n° 8. Les escargots et les coffres à jambes déjà vaincus comptent, et ceux qui ont déjà battu le Maître reçoivent l'arcaniste.
+- Code : `cour.ts` (règles), `art/cour.ts` et `art/courtenues.ts` (dessins), `render/cour.ts` (effets). Essais : `tools/attaques.mts` (une capture par attaque), `MORCEAU=3`, `4` et `5` de `tools/duo-renfort.mts` (à deux joueurs).
+
+## Prévu : trois cartes à scénario (validées le 27/12/2026)
+- **1.19, le village de Sainte-Méfiance** : un loup-garou parmi huit villageois, à démasquer avec des indices. Ouvert par les trois boss de la plaine.
+- **1.20, le Grand Déménagement** : escorter Dame Coquille, l'escargot géant qui porte la taverne. Ouvert par trois victoires sur le Roi Escargot.
+- **1.21, les Archives sans fin** : retrouver quatre chapitres dans un labyrinthe d'étagères. Ouvert en finissant la Bibliothèque interdite.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
 ## Plus tard
-L'arcaniste, d'autres boss, e-mail pour le mot de passe oublié.
+D'autres boss, e-mail pour le mot de passe oublié.
 
 ## Technique
 - Solo calculé sur l'appareil. À plusieurs, le serveur fait foi et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.
