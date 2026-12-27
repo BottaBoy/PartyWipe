@@ -80,6 +80,7 @@ A('donjon', 'portes de donjon', 'between(g, 165, 195)', 'between(g, 165, 200)', 
 A('donjon', 'butin de donjon', 'r < .1 ? 2 : r < .45 ? 1 : 0');
 A('meteo', 'tempêtes', 'Math.max(20, 75 - g.t)', '(T ? 9 : 18) + Math.min(10, g.t / 60)', 'between(g, 52, 80) : between(g, 100, 140)', 'h.max * .03', 'vx * 1.14');
 A('maitre', 'le dé du Maître', "? .76 : .9) ? 20", 'r < .16', 'PARAVENT = .6', '1 + .24 *', '1 + .16 *', 'givesLevels(g, p, 2)', 'c >= 3 || rand(g) < .4 ? 2 : 1');
+A('table', 'contre le Maître', 'if (n === 1)', 'if (n < 8)', 'if (n < 14)', 'if (n < 20)', 'h.max * .3', '.2 + .29 * n', "'maitre' ? 1.1 : .75");
 A('trone', 'le roi et ses pylônes', 'givesLevels(g, p, 3)', 'r: 2 })', 'SEUILS = [.7, .36], PAUSE = 11', '[120, 255]', 'm.stT = 3.3', '3 + l.length', 'givesLevels(g, p, 1)');
 A('village', 'l’enquête et Jean-Loup Garou', 'JOUR = 120, NUIT = 60, SEUL = 900', 'SONNE = 2', 'ACCUSE = 2', 'PORTE = 40', 'RANCUNE = [.18, .08]', 'm.stT = 3.2', 'givesLevels(g, p, 2)', 'r: 2 })', 'r: 1 })');
 A('convoi', 'l’escorte et Dame Barrière', 'SALADE = 17, VENTRE = 60, PORTE_S = 3, SEUL_C = 960', 'ABRI_C = 210, SOIN_C = .011', 'CHAINE = 158, TIRE = .013, FOND = 30, CHOIX = 30', '4 + Math.round(age(g) / 60)', '16 + fonds * 6', 'h.max * .09', 'm.stT = 3.4', '? 7 : 11', '< m.max * .4 ? 3 : 2', 'givesLevels(g, p, 2)', 'r: 2 })', 'r: 1 })');

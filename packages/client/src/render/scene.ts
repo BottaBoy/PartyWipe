@@ -38,7 +38,7 @@ export class Scene {
   async init(): Promise<void> {
     await this.app.init({ background: 0x4a2e1a, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, resizeTo: this.host, preference: 'webgl', powerPreference: 'high-performance' });
     this.app.ticker.stop(); this.host.append(this.app.canvas); this.app.canvas.setAttribute('aria-hidden', 'true');
-    this.resize(); setRes(Math.min(2, window.devicePixelRatio || 1) * this.zoom * .62);
+    this.resize(); setRes(Math.min(2, window.devicePixelRatio || 1) * this.zoom / this.loupe * .62);
     await document.fonts.load("40px 'Uncial Antiqua'").catch(() => []);
     for (const [name, fill] of [['pwK', '#3A2010'], ['pwR', '#C5341F'], ['pwG', '#2F6B1E'], ['pwO', '#A8660F'], ['pwJ', '#FFD21F']] as const) if (!Scene.fonts) BitmapFont.install({ name, style: { fontFamily: "'Uncial Antiqua', serif", fontSize: 44, fill, stroke: { color: name === 'pwJ' ? '#3A2010' : '#FFFDF5', width: 11, join: 'round' } }, chars: [['0', '9'], ['a', 'z'], ['A', 'Z'], '+-−%!?,. ’“”éèàêçùûîïôÉÈÀÊ:…'], resolution: 1, padding: 8 });
     await document.fonts.load("800 30px 'Grenze Gotisch'").catch(() => []);
