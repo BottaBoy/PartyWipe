@@ -97,7 +97,7 @@ function ouvre(g: Game, V: Arch, e: Etagere, p: Party, i: number): void {
   if (q === 'or') { pluie(g, x, y, 12, 3 + Math.round(min * .8), 0, 60); fx(g, 'bonlivre', e.x, e.y, i); say(g, t, 'bien'); return; }
   if (q === 'savoir') { pluie(g, x, y, 14, 1, 5 + Math.round(min * 2), 60); fx(g, 'bonlivre', e.x, e.y, i); say(g, t, 'bien'); return; }
   if (q === 'conte') { for (const o of up(g)) if (dist(o, p) < 420) for (const h of o.heroes) if (h.dead <= 0) healHero(g, h, h.max * .4); fx(g, 'bonlivre', e.x, e.y, i); say(g, t, 'bien'); return; }
-  V.mauvais++; annonce(g, `livre:${q}`, t); fx(g, `m-${q}`, e.x, e.y, i);
+  V.mauvais++; if (q === 'emploi') say(g, t, 'evt'); else annonce(g, `livre:${q}`, t); // celui-là, on n'a pas le temps de le lire fx(g, `m-${q}`, e.x, e.y, i);
   if (q === 'horreur') { V.noir = NOIR; for (const o of up(g)) cercle(g, o, Math.round(5 + min * .6), 250); }
   else if (q === 'fleuve') V.crue = CRUE;
   else if (q === 'cuisine') { const n = Math.round(9 + min * 1.1); for (const o of up(g)) for (let j = 0; j < n; j++) { const s = spawnPos(g, o, j / n * 6.283, 400); addMob(g, 'rat', s.x, s.y); } }

@@ -1,6 +1,7 @@
 // Les Archives sans fin à l'écran : le parquet, les étagères qui glissent, ce qui dort dessus, et tout ce qui sort des livres.
 import { BitmapText, Container, Graphics, Sprite } from 'pixi.js';
-import { CASES, MARGE, PAS_A, PREVU, PRES_ET, RAYONS, SIZE, between, centreDe, dansCercle, debout, glissades, murA, mursDe, quartier, rand, type Seeded, type Snap, type World } from '@pw/engine';
+import { CASES, HF, MARGE, PAS_A, PREVU, PRES_CAT, PRES_ET, PRES_POINT, RAYONS, SIZE, centreDe, dansCercle, debout, glissades, murA, mursDe, quartier, rand, type Seeded, type Snap, type World } from '@pw/engine';
+import * as A from '../art/art';
 import * as B from '../art/archives';
 import type { Outils } from './talents';
 import { tx, type Tx } from './tex';
@@ -36,7 +37,7 @@ export function crue(g: Graphics, cx: number, cy: number, vw: number, vh: number
 }
 
 // ---------- les étagères
-interface Rang { s: Sprite; x: number; y: number; face: boolean; id: number; o?: Sprite; /** Enfoncée dans le sol, de 0 à 1 */ bas: number; /** Trajet en cours */ de?: { x: number; y: number; t: number } }
+interface Rang { s: Sprite; x: number; y: number; face: boolean; id: number; o?: Sprite; /** Enfoncée dans le sol, de 0 à 1 */ bas: number; /** Transparence : ses héros sont derrière */ voit: number; /** Trajet en cours */ de?: { x: number; y: number; t: number } }
 /** Durée d'un glissement à l'écran */
 const DUREE = .85;
 export class Rayonnage {
@@ -48,8 +49,8 @@ export class Rayonnage {
     const i = (a.x - MARGE) / C, j = Math.min(CASES - 1, Math.round((a.y - MARGE) / C)), k = this.et.get(id), r = this.w.arch!.ray[quartier(i, j)], f = k !== undefined, lue = f && !!(this.lus & 1 << k!); return tx(`et:f${r}${v}${f ? lue ? 'l' : 'f' : ''}`, () => B.etagereFace(r, v, f, lue), B.CADRE_F, 1.05);
   }
   private ajoute(id: number): Rang {
-    const a = murA(id), s = new Sprite(), x = a.face ? a.x + C / 2 : a.x, q: Rang = { s, x, y: a.y, face: a.face, id, bas: 0 }; this.bind(s, this.tex(id), 1); s.position.set(x, a.y); s.zIndex = a.face ? a.y : a.y + 1; this.ents.addChild(s);
-    const k = this.et.get(id); if (k !== undefined) { const e = this.w.arch!.et[k], o = new Sprite(); this.bind(o, tx(`ob:${e.o}`, B.OBJETS[e.o], B.CADRE_O, 1.3), .98); o.position.set(x + (k % 2 ? 62 : -62), a.y - 44); o.zIndex = a.y + .5; this.ents.addChild(o); q.o = o; }
+    const a = murA(id), s = new Sprite(), x = a.face ? a.x + C / 2 : a.x, q: Rang = { s, x, y: a.y, face: a.face, id, bas: 0, voit: 1 }; this.bind(s, this.tex(id), 1); s.position.set(x, a.y); s.zIndex = a.face ? a.y : a.y + 1; this.ents.addChild(s);
+    const k = this.et.get(id); if (k !== undefined) { const e = this.w.arch!.et[k], o = new Sprite(); this.bind(o, tx(`ob:${e.o}`, () => A.objetBody(e.o), B.CADRE_O, 1.3), .98); o.position.set(x + (k % 2 ? 62 : -62), a.y - 44); o.zIndex = a.y + .5; this.ents.addChild(o); q.o = o; }
     this.l.set(id, q); return q;
   }
   private ote(q: Rang): void { q.s.destroy(); q.o?.destroy(); this.l.delete(q.id); }
@@ -62,14 +63,20 @@ export class Rayonnage {
     this.tour = tour; for (const id of bas) if (!this.tombees.has(id)) { this.tombees.add(id); this.debris(id); }
     for (const q of [...this.l.values()]) if (!la.has(q.id)) this.ote(q); for (const id of la) if (!this.l.has(id)) this.ajoute(id); this.ring = L ? dansCercle(m, { x: L[1], y: L[2], r: L[3] }) : [];
   }
+  /** Quelqu'un est-il debout sur une étagère ? Celui qui rattrape son équipe passe par-dessus. */
+  sur(x: number, y: number): boolean {
+    const i = Math.floor((x - MARGE) / C), j = Math.floor((y - MARGE) / C), I = Math.round((x - MARGE) / C), J = Math.round((y - MARGE) / C), N = CASES;
+    return (y - MARGE - J * C > -20 && y - MARGE - J * C < 15 && this.l.has(J * N + i)) || (Math.abs(x - MARGE - I * C) < 16 && this.l.has(1000 + j * (N + 1) + I));
+  }
   /** Ce qui reste d'une étagère montée sans le mode d'emploi */
   private debris(id: number): void { const a = murA(id); for (let i = 0; i < 4; i++) { const s = new Sprite(); this.bind(s, tx('pile3', B.DECOR_B.pile3, [-52, -128, 104, 142], 1.1), .7); s.position.set(a.x + 34 + i * 58, a.y + (i % 2 ? 18 : -10)); if (i % 2) s.scale.x *= -1; this.ground.addChild(s); } }
   frame(b: Snap, me: string, low: Graphics, high: Graphics, now: number, dt: number, inV: (x: number, y: number, r: number) => boolean, calme: boolean): void {
-    this.range(b); const A = b.arch, bouge = A && !b.lieu && A.g <= PREVU ? new Map(glissades(this.w, this.seed, A.o + 1)) : null, ecarte = new Set(this.ring);
+    this.range(b); const A = b.arch, bouge = A && !b.lieu && A.g <= PREVU ? new Map(glissades(this.w, this.seed, A.o + 1)) : null, ecarte = new Set(this.ring), miens = b.pl.find((p) => p.id === me)?.h.filter((h) => !h[3] && !(h[4] & HF.vol)) ?? [];
     for (const q of this.l.values()) {
       const v = ecarte.has(q.id) ? 1 : 0; if (q.bas !== v) q.bas = Math.max(0, Math.min(1, q.bas + (v ? dt : -dt) * 2.4)); let x = q.x, y = q.y; if (q.de) { q.de.t += dt / DUREE; if (q.de.t >= 1) q.de = undefined; else { const u = q.de.t, k = u * u * (3 - 2 * u); x = q.de.x + (q.x - q.de.x) * k; y = q.de.y + (q.y - q.de.y) * k; if (!calme && Math.random() < dt * 10) low.circle(x + (Math.random() - .5) * 200, y + 14, 10).fill({ color: 0xd9c8a0, alpha: .5 }); } }
       const vu = q.bas < 1 && inV(x, y + (q.face ? 0 : C / 2), q.face ? 150 : 190); q.s.visible = vu; if (q.o) q.o.visible = vu; if (!vu) continue; const t = bouge?.has(q.id) && !calme ? Math.sin(now * 46 + q.id) * 2.2 : 0;
-      q.s.position.set(x + t, y + q.bas * 40); q.s.alpha = 1 - q.bas; q.s.zIndex = q.face ? y : y + 1; if (q.o) { q.o.position.set(x + (q.o.x > q.x ? 62 : -62) + t, y - 44 + q.bas * 40); q.o.alpha = 1 - q.bas; }
+      const der = q.face && miens.some((h) => Math.abs(h[0] - x) < C / 2 + 14 && h[1] < y - 8 && h[1] > y - 66); q.voit += ((der ? .5 : 1) - q.voit) * Math.min(1, dt * 9); // on voit toujours ses héros derrière
+      q.s.position.set(x + t, y + q.bas * 40); q.s.alpha = (1 - q.bas) * q.voit; q.s.zIndex = q.face ? y : y + 1; if (q.o) { q.o.position.set(x + (q.o.x > q.x ? 62 : -62) + t, y - 44 + q.bas * 40); q.o.alpha = 1 - q.bas; }
       const to = bouge?.get(q.id); if (to !== undefined) { const n = murA(to), al = .5 + (calme ? 0 : Math.sin(now * 8) * .2); if (n.face) low.roundRect(n.x + 4, n.y - 20, C - 8, 38, 6); else low.roundRect(n.x - 18, n.y + 4, 36, C - 8, 6); low.fill({ color: RED, alpha: .2 }).stroke({ color: RED, width: 4, alpha: al }); const dx = Math.sign(n.x - murA(q.id).x), dy = Math.sign(n.y - murA(q.id).y), cx = n.face ? n.x + C / 2 : n.x, cy = n.face ? n.y : n.y + C / 2; for (const e of [-26, 0, 26]) low.moveTo(cx + dx * e - dx * 9 - dy * 11, cy + dy * e - dy * 9 - dx * 11).lineTo(cx + dx * e, cy + dy * e).lineTo(cx + dx * e - dx * 9 + dy * 11, cy + dy * e - dy * 9 + dx * 11); low.stroke({ color: RED, width: 5, alpha: al, cap: 'round', join: 'round' }); }
     }
     if (!A || b.lieu) return; const moi = b.pl.find((p) => p.id === me);
@@ -78,6 +85,16 @@ export class Rayonnage {
       low.circle(e.x, e.y + 6, r).fill({ color: 0xffe08a, alpha: d < 240 ? .24 : .12 }).stroke({ color: 0xd99a1c, width: 4, alpha: al }); if (u > 0) { low.circle(e.x, e.y + 6, r * u).fill({ color: GOLD, alpha: .4 }); cadran(high, e.x, e.y - 128, 17, u, 0xd99a1c); }
     }
   }
+}
+
+/** Autour du catalogue : le rond où lire, plus net quand on a quelque chose à y faire */
+export function rondCat(low: Graphics, high: Graphics, x: number, y: number, u: number, utile: boolean, t: number, calme: boolean): void {
+  const r = PRES_CAT - 8 + (calme ? 0 : Math.sin(t * (utile ? 4 : 2.2)) * 3); low.circle(x, y, r).fill({ color: GOLD, alpha: utile ? .2 : .07 }).stroke({ color: 0xd99a1c, width: utile ? 5 : 3, alpha: utile ? .95 : .45 }); if (u > 0) { low.circle(x, y, r * u).fill({ color: GOLD, alpha: .36 }); cadran(high, x, y - 132, 18, u, 0xd99a1c); }
+}
+/** Un point d'encre. Celui qui reste dessus assez longtemps en fait un point final. */
+export function rondPoint(low: Graphics, high: Graphics, x: number, y: number, u: number, reste: number, t: number, calme: boolean): void {
+  const r = PRES_POINT + (calme ? 0 : Math.sin(t * 4) * 3), a = -Math.PI / 2; low.circle(x, y, r).fill({ color: GOLD, alpha: .24 }).stroke({ color: 0xd99a1c, width: 5, alpha: .95 }); if (u > 0) low.circle(x, y, r * u).fill({ color: GOLD, alpha: .45 });
+  if (u > 0) cadran(high, x, y - 78, 18, u, 0xd99a1c); else if (reste < 1) low.moveTo(x + Math.cos(a) * (r + 9), y + Math.sin(a) * (r + 9)).arc(x, y, r + 9, a, a + 6.283 * Math.max(.01, reste)).stroke({ color: INK, width: 5, alpha: .55 });
 }
 
 // ---------- l'arène de l'Auteur
@@ -111,6 +128,7 @@ export function petitB(o: Outils, k: string, x: number, y: number, p: number): b
     case 'tournepage': o.secoue(.5); o.fx(.8, (g, q) => { const a = q * 3.1416, w = Math.cos(a) * 190, h = Math.sin(a) * 60, al = q > .8 ? (1 - q) / .2 : 1; g.poly([x, y - 40, x + w, y - 40 - h, x + w, y - 250 - h, x, y - 250]).fill({ color: CREAM, alpha: .9 * al }).stroke({ color: INK, width: 4, alpha: al, join: 'round' }); }); eclats(o, x, y - 120, 16, 0xffffff, 300); break;
     case 'gouttepoint': o.ring(x, y, 60, INK, .5, 9); o.pop(x, y - 40, 'Ploc', 'pwK', 24, 1, 20); break;
     case 'pointfinal': o.secoue(.9); o.ring(x, y, 240, GOLD, .8, 16); o.pop(x, y - 70, 'POINT FINAL !', 'pwO', 46, 1.9, 28); break;
+    case 'moulinet': { const a = p / 100 - 7; o.secoue(.35); o.fx(.24, (g, q) => { const X = x - Math.cos(a) * 110, Y = y - Math.sin(a) * 110, s = a - .8 + q * .5, n = a + .8; g.moveTo(X + Math.cos(s) * 226, Y + Math.sin(s) * 226).arc(X, Y, 226, s, n).quadraticCurveTo(X + Math.cos(a) * 120, Y + Math.sin(a) * 120, X + Math.cos(s) * 226, Y + Math.sin(s) * 226).fill({ color: CREAM, alpha: .9 * (1 - q * .6) }).stroke({ color: INK, width: 4, alpha: 1 - q, join: 'round' }); }); o.pop(x, y - 60, auHasard(['Et zou !', 'Taille !', 'Moulinet !']), 'pwR', 24, .9, 20); break; }
     case 'larmes': o.pop(x, y - 224, auHasard(['Ô rage !', 'Hélas !', 'Quelle plume !']), 'pwR', 26, 1.2, 22); break;
     case 'estoc': o.pop(x, y - 224, auHasard(['En garde !', 'Touché !', 'Et toc !']), 'pwR', 26, 1.1, 22); break;
     case 'soupira': o.pop(x, y - 224, auHasard(['Soupir…', 'Mon amour !', 'Embrassez-moi !']), 'pwR', 26, 1.2, 22); break;
@@ -119,4 +137,3 @@ export function petitB(o: Outils, k: string, x: number, y: number, p: number): b
   }
   return true;
 }
-void between;

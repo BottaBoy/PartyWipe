@@ -73,7 +73,7 @@ export const DECOR_B: Record<string, () => string> = {
 };
 
 // ---------- ses monstres
-export const CADRE_B: Record<string, [number, number, number, number]> = { rat: [-68, -96, 138, 112], avion: [-62, -86, 126, 96], chut: [-66, -128, 138, 142], dico: [-92, -152, 188, 168], censeur: [-88, -136, 190, 152], auteur: [-124, -226, 276, 246] };
+export const CADRE_B: Record<string, [number, number, number, number]> = { rat: [-68, -96, 138, 112], avion: [-80, -86, 146, 98], chut: [-66, -128, 138, 142], dico: [-92, -152, 188, 168], censeur: [-88, -136, 216, 152], auteur: [-124, -226, 276, 246], auteurasec: [-158, -238, 300, 284] };
 /** L'Auteur : robe de chambre, plume de combat, et rien dormi depuis le chapitre trois. `bras` : ce qu'il fait de ses mains, `yeux`, `b` : la bouche */
 const robe = (bras: string, yeux: string, b: string) => P('M-38,6C-46,-22 -38,-62 -28,-80H30C40,-62 48,-22 40,6C16,12 -14,12 -38,6Z', '#8A2F3A') + ombre('M-38,5C-45,-22 -36,-60 -28,-79H-12C-22,-50 -22,-20 -14,9C-24,9 -32,7 -38,5Z') + P('M-10,-80L2,-34L14,-80Z', PAGE, { w: 3 }) + L('M-10,-80L0,-34V8M14,-80L4,-34V8', '#F2C54B', 3.6) + P('M-40,-30H42V-20H-40Z', '#F2C54B', { w: 3.4 }) + P('M8,-20L22,4L12,6L4,-20Z', '#F2C54B', { w: 2.8 }) + pt(-22, -52, 5, I) + pt(-16, -44, 2.6, I) + pt(28, -8, 4, I) + P('M-28,8C-30,-2 -8,-2 -6,8ZM8,8C10,-2 32,-2 34,8Z', '#4F7FB0', { w: 3 })
   // la tête : des cheveux qui ont relu trois fois le manuscrit
