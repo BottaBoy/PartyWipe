@@ -324,6 +324,12 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - Base : pas de migration, le compteur du Roi Escargot date de la 1.19.
 - Code : `convoi.ts` (règles), `grandroute` dans `map.ts` (route et carrefours), `art/convoi.ts` (dessins), `render/convoi.ts` (route, arène, chaînes, effets), quatre bruits nouveaux. Essais : `PARTIE=convoi npm run essai`, `tools/duo-convoi.mts` (à deux joueurs), `npx tsx tools/boss.mts barriere` (combat seul au robot), `REGION=convoi npx tsx tools/robot.mts`.
 
+## Livré : V1.20.1 (27/12/2026), la première leçon et un jeu plus fluide
+- **Première leçon** : une petite partie guidée par Dom Robusta, en huit étapes (marcher, frapper, le cercle, le niveau, le coffre, la zone rouge, la fête, la fin). Elle est proposée à la première partie d'un joueur seul, jamais imposée, et se refait dans les réglages. Le temps s'arrête pendant les explications importantes. Pas de défaite possible, pas de donjon, 40 pièces d'or à la fin, une seule fois.
+- **Suivi** : l'étape la plus loin atteinte est gardée ; les statistiques montrent combien de nouveaux joueurs commencent la leçon et combien la finissent.
+- **Affichage plus léger** : les ombres et les barres de vie sont des particules, dessinées en une fois, au lieu de formes redécoupées à chaque image. La page n'est mesurée que lorsqu'elle change. Sur un processeur ralenti cinq fois, à la dixième minute, le calcul d'une image passe de 48,6 à 26,9 ms.
+- **Code** : `packages/engine/src/tuto.ts` (règles de la leçon), `packages/client/src/ui/tuto.ts` (la bulle), `packages/client/src/render/calque.ts` (ombres et barres). Essai de la leçon entière : `tools/tuto.mts`.
+
 ## Prévu : la dernière carte à scénario (validée le 27/12/2026)
 - **1.21, les Archives sans fin** : retrouver quatre chapitres dans un labyrinthe d'étagères. Ouvert en finissant la Bibliothèque interdite.
 
