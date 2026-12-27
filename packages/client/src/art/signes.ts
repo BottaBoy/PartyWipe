@@ -1,7 +1,7 @@
 // Petits dessins des missions : dans l'annonce, dans le bandeau sous le chrono et sur les étiquettes du bord de l'écran.
 import type { MobId, RegionId } from '@pw/engine';
 import * as A from './art';
-import { P, circ, feet, bean, shade } from './figures';
+import { P, at, circ, feet, bean, shade } from './figures';
 import { picTombe } from './trone';
 const C = (body: string, vb: string, k = .7) => A.svgWrap(A.border(body, 'neutre', k), vb), T = (d: string, f: string, w = 3.6) => `<path d="${d}" fill="${f}" stroke="${A.K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 /** Le Roi Lichen, de près */
@@ -14,6 +14,7 @@ const mob = (id: MobId) => () => A.mobFull(id), dessins: Record<string, () => st
   maitre: mob('maitre'), paravent: () => C(A.choseBody('paravent'), '-98 -152 196 180'), battu: () => C(A.maitreChute(), '-116 -230 232 264'), cran: () => C(A.de(26), '-36 -36 72 72', .6),
   boss: () => C(A.recol(A.orb.cranes()), '-24 -24 48 48', .4),
   presse: () => C(T('M-26,-44H26V-34H-26ZM-26,34H26V44H-26Z', '#8A4A2E') + T('M-20,-34H20C20,-12 6,-6 4,0C6,6 20,12 20,34H-20C-20,12 -6,6 -4,0C-6,-6 -20,-12 -20,-34Z', '#DCEAF0') + T('M-13,-20H13C10,-10 3,-6 0,-3C-3,-6 -10,-10 -13,-20Z', '#F2C54B', 2.4) + T('M-15,31C-12,16 -3,12 0,8C3,12 12,16 15,31Z', '#C5341F', 2.4) + `<g fill="none" stroke="${A.K}" stroke-width="4.200" stroke-linecap="round"><path d="M36,-22H54M34,0H60M36,22H52M-36,-22H-54M-34,0H-60M-36,22H-52"/></g>`, '-66 -54 132 108', .6),
+  convoi: () => C(A.dameBody('marche'), '-150 -314 340 326', .5), coquille: () => C(A.dameBody('fond'), '-150 -314 260 326', .5), dame: () => C(A.dameBody('marche'), '74 -188 92 104', .5), livree: () => C(A.dameBody('mange'), '-150 -314 340 326', .5), carrefour: () => C(at(-34, 0, 1, A.recol(A.routeBody('panneau0'))) + at(42, 10, 1, A.recol(A.routeBody('panneau1'))), '-80 -108 176 130'), panneau0: () => C(A.routeBody('panneau0'), '-46 -104 98 116'), panneau1: () => C(A.routeBody('panneau1'), '-46 -104 98 116'), salade: () => C(A.routeBody('salade0'), '-40 -46 80 62'), embuscade: mob('percepteur'), percepteur: mob('percepteur'), peage: mob('barriere'), charrette: () => C(A.routeBody('charrette'), '-64 -106 128 114'),
   village: () => C(A.decor.maison7(), '-92 -176 204 190', .5), nuit: mob('ombre'), parti: () => C(A.recol(A.poseBody('partie')), '-40 -76 80 80'), aube: () => C(soleil, '-44 -44 88 88', .6), jour: () => C(soleil, '-44 -44 88 88', .6), lune: () => C(lune, '-40 -44 84 88', .6), proces: () => C(A.poseBody('bourdon'), '-40 -18 80 90'), demasque: mob('garou'), tort: () => C(A.shotArt.tomate(), '-24 -24 48 48', .5), garoubattu: () => C(A.garouCroque(), '-108 -196 224 218'), trace: () => C(A.poseBody('loupe'), '-26 -26 54 54', .6), maisonv: () => C(A.decor.maison0(), '-92 -176 204 190', .5),
   tempete: () => C(T('M-34,4C-52,2 -52,-24 -32,-25C-32,-46 -2,-52 6,-34C24,-44 42,-28 34,-14C50,-10 46,6 32,4Z', '#C9DCE6') + `<g fill="none" stroke="${A.K}" stroke-width="7.600" stroke-linecap="round"><path d="M-30,18H14C26,18 26,34 14,33M-18,32H-2"/></g><g fill="none" stroke="#5F9CC4" stroke-width="3.600" stroke-linecap="round"><path d="M-30,18H14C26,18 26,34 14,33M-18,32H-2"/></g>`, '-60 -60 120 108'),
 };

@@ -179,7 +179,7 @@ function franchit(g: Game): void {
 /** Dame Coquille klaxonne. Dame Barrière lève tout, par réflexe : trente ans de métier. */
 function klaxon(g: Game, V: Convoi, m: Mob): void {
   if (m.st === 'chute') return; V.aide -= DT; if (V.aide > 0 || m.st) return; V.aide = klaxonne(V.fonds); fx(g, 'klaxon', V.x, V.y); g.ev.push({ e: 'dit', t: pick(g, ['POUËT !', 'POUËT ! J’ai de la vaisselle !', 'POUËT ! Et je recommence quand je veux.']), c: 1 });
-  g.zones = g.zones.filter((z) => z.mob !== m.id); V.vo = undefined; V.bt = 7; m.st = 'chute'; m.stT = 3.4; m.kx = m.ky = 0; fx(g, 'leve', m.x, m.y); g.ev.push({ e: 'dit', m: m.id, t: pick(g, ['Passez, pass… NON !', 'Bonne route ! Zut.', 'C’est nerveux !']) });
+  g.zones = g.zones.filter((z) => z.mob !== m.id); V.vo = undefined; V.bt = 7; m.st = 'chute'; m.stT = 3.4; m.kx = m.ky = 0; fx(g, 'bras', m.x, m.y); g.ev.push({ e: 'dit', m: m.id, t: pick(g, ['Passez, pass… NON !', 'Bonne route ! Zut.', 'C’est nerveux !']) });
 }
 /** Les bras en l'air, avec la barrière. C'est le moment. Vrai : elle est occupée. */
 export function barriere(_g: Game, m: Mob): boolean { if (m.st !== 'chute') return false; m.stT -= DT; m.vuln = Math.max(m.vuln, .1); if (m.stT <= 0) { m.st = ''; m.stT = .8; } return true; }
