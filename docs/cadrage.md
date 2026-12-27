@@ -251,6 +251,16 @@ Aucun ne se trouve dans un coffre. À la taverne et au salon, une silhouette et 
 - Base : migration n° 6, qui compte ce que chacun avait déjà fait (donjons finis, loups, chevaliers noirs, Sire Aubergine).
 - Code : `renfort.ts` (règles), `acces.ts` (indices et conditions), `art/renfort.ts` (dessins), `render/renfort.ts` (effets).
 
+## Livré : V1.17.0 (27/12/2026), les pylônes du roi, les cadeaux et les codes secrets
+- **Trois pylônes** bleu et noir sur la carte du trône givré, un par côté, loin du trône et des feux. Tant qu'il en reste un, le Roi Lichen dort : on ne peut pas le réveiller, et il ne se lève pas seul. Le dernier tombé, on le réveille comme avant (3 secondes à côté de lui), sinon il se lève à 10 minutes, ou 45 secondes après le dernier pylône s'il est déjà plus tard.
+- Un pylône se défend quand on est à moins de 430 pixels : deux averses de pics, puis des anneaux au sol, et des goules à chaque tiers de vie perdu. Sa vie suit l'heure de la partie et le nombre de héros. Brisé, il laisse de l'or, de l'expérience, une dinde et un niveau pour chaque joueur.
+- **Tallina Damuga** porte les couleurs de l'Estonie : bleu, noir et blanc, forme ultime comprise.
+- **Cadeaux** : dans la page des joueurs, l'administrateur offre un héros ou un objet. C'est reçu tout de suite, et une fenêtre l'annonce au salon.
+- **Codes secrets** : l'administrateur choisit le code, le lot (héros ou objet) et le nombre d'utilisations. Le joueur l'entre dans ses réglages. Une fois par compte ; majuscules, accents, espaces et tirets ne comptent pas ; un code pour un héros déjà possédé n'est pas consommé. Les essais sont limités par minute.
+- **Tableau du jeu** : `npm run encyclo` fabrique une page avec tous les héros (attaques niveau par niveau), monstres, objets, cartes et règles. Les chiffres sont mesurés avec le vrai moteur. L'outil s'arrête si une règle écrite à la main n'est plus dans le code : la corriger dans `tools/encyclo/textes.mts`. **À refaire et à republier à chaque version.**
+- Base : migration n° 7, tables `cadeaux`, `codes` et `codes_pris`.
+- Code : `trone.ts` (pylônes), `art/trone.ts`, `render/trone.ts`, `ui/cadeaux.ts`, `db.ts` et `api.ts`. Essai : `tools/cadeaux.mts` (`ECRAN=pc` ou `tel`).
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

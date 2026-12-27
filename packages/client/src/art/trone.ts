@@ -58,7 +58,18 @@ export const CADRE_ROI: [number, number, number, number] = [-134, -262, 278, 316
 // ---------- ses gens
 const PEAU = '#A9C09C', PEAU2 = '#7E9A76';
 const pantoufle = (x: number, r = 0) => g(`translate(${x} 0) rotate(${r})`, P('M4,-7C4,-20 12,-20 11,-7ZM12,-6C14,-18 22,-16 18,-4Z', '#F2A9B8', { w: 2.8 }) + P('M-14,3C-18,-8 -4,-12 8,-10C20,-9 24,0 19,4C10,7 -8,7 -14,3Z', '#F2A9B8') + pt(12, -3, 1.8, I) + pt(19, -1, 1.7, '#C0607E') + L('M-9,-3C-6,-7 0,-8 3,-7', '#FFDFE6', 2.6));
-export const CADRE_T: Record<string, [number, number, number, number]> = { goule: [-66, -118, 142, 134], banshee: [-76, -124, 156, 144], recousu: [-112, -178, 226, 200], ossidraga: [-184, -226, 372, 252], bloc: [-60, -112, 120, 128], lichen: CADRE_ROI };
+export const CADRE_T: Record<string, [number, number, number, number]> = { goule: [-66, -118, 142, 134], banshee: [-76, -124, 156, 144], recousu: [-112, -178, 226, 200], ossidraga: [-184, -226, 372, 252], bloc: [-60, -112, 120, 128], pilone: [-84, -268, 168, 290], lichen: CADRE_ROI };
+// ---------- les pylônes : pierre noire, lumière bleue, et trois Z gravés, parce qu'ils font dormir
+const NU = '#1C2233', NU2 = '#343F5E', BL = '#2A86E4', BL2 = '#8FE4FF';
+const zed = (x: number, y: number, s: number, c = BL2) => { const d = `M${x - s},${y - s}H${x + s}L${x - s},${y + s}H${x + s}`; return L(d, '#1B62B8', s * .5 + 6) + L(d, c, s * .3 + 1.6); };
+const socle = () => pointe(-50, 4, 40, 9, -20) + pointe(52, 4, 34, 8, 22) + P('M-60,8L-52,-14H52L60,8C40,16 -40,16 -60,8Z', NU2) + plat('M10,-14H52L60,8C44,13 26,14 10,14Z', NU, .75) + P('M-42,-12L-36,-30H36L42,-12Z', NU) + L('M-39,-19H39', BL, 4.4) + pointe(-38, 9, 24, 7, -8, G1) + pointe(36, 10, 20, 6, 10, G1);
+/** Debout, ou brisé */
+export const pyloneArt = (brise = false): string => brise
+  ? socle() + P('M-31,-28L-27,-78L-14,-66L-6,-92L6,-70L18,-84L25,-60L31,-28Z', NU) + plat('M8,-70L18,-84L25,-60L31,-28H10Z', NU2) + L('M-28,-44H-6M8,-44H28', '#1B62B8', 5) + L('M-6,-88L-2,-62L-10,-50L0,-34', '#5F7FA8', 3)
+    + g('translate(58 2) rotate(74)', P('M-17,8L-13,-52L0,-84L13,-52L17,8L6,-4L-4,10Z', NU) + P('M-13,-52L0,-84L13,-52Z', '#1B62B8', { w: 4 }) + zed(0, -26, 7, '#5F9CD0')) + P('M-66,14L-60,-2L-46,0L-42,14Z', NU2, { w: 4 }) + P('M-22,18L-16,6L-4,8L-2,18Z', NU, { w: 4 })
+  : socle() + P('M-24,-150L-54,-190L-44,-122L-27,-104ZM24,-150L54,-190L44,-122L27,-104Z', NU2) + plat('M-46,-172L-41,-134L-30,-120L-32,-146ZM46,-172L41,-134L30,-120L32,-146Z', BL) + P('M-31,-28L-21,-172H21L31,-28Z', NU) + plat('M6,-170H19L28.500,-31H10Z', NU2) + L('M-22,-48L-16,-158', '#56658F', 3.6)
+    + P('M-28.500,-46L-27.500,-60H27.500L28.500,-46Z', BL, { w: 4 }) + P('M-22,-152L-21,-164H21L22,-152Z', BL, { w: 4 }) + zed(-4, -76, 9) + zed(3, -104, 11.500) + zed(-1, -136, 8)
+    + P('M-25,-170L0,-218L25,-170Z', BL) + plat('M-17,-174L-1,-208V-174Z', BL2, .85) + P('M0,-262L13,-240L0,-220L-13,-240Z', BL2, { w: 4.4 }) + plat('M-2,-254L-8,-240L-2,-230Z', '#fff', .9);
 const BLOC = 'M-34,4L-40,-54L-22,-88L26,-92L42,-58L36,2Z';
 /** On voit à travers : le bord de couleur n'est qu'un trait */
 export const blocBord = (c: string): string => `<path d="${BLOC}" fill="none" stroke="${c}" stroke-width="17" stroke-linejoin="round"/><path d="${BLOC}" fill="none" stroke="#FFFBEF" stroke-width="10" stroke-linejoin="round"/>`;
@@ -93,6 +104,7 @@ export const MONSTRES_T: Record<string, () => string> = {
       + P('M74,-172C82,-186 120,-190 134,-174C142,-170 62,-164 58,-172C62,-178 68,-176 74,-172Z', '#7A4E9C') + P('M80,-176C80,-200 118,-206 124,-178C110,-184 94,-182 80,-176Z', '#8E62C8', { w: 4 }) + L('M81,-180C94,-187 110,-188 123,-182', '#FFC933', 5) + P('M88,-186C70,-196 62,-212 74,-210C84,-210 96,-200 98,-190Z', '#F2A9B8', { w: 3.4 }) + P(circ(92, -186, 6.5), '#C5341F', { w: 3 }); },
   // le client est dedans
   bloc: () => `<path d="${BLOC}" fill="${G2}" fill-opacity=".42" stroke="${I}" stroke-width="5" stroke-linejoin="round"/>` + plat('M-22,-88L26,-92L8,-60L-40,-54Z', '#fff', .5) + plat('M8,-60L26,-92L42,-58L36,2L12,3Z', G3, .35) + L('M8,-60L12,3M8,-60L-40,-54M8,-60L26,-92', G4, 2.6) + L('M-28,-44L-25,-16M-19,-46L-17,-32M22,-50L25,-30', '#fff', 5) + glacon(-28, 2, 10, 5) + glacon(22, 1, 11, 5) + L('M-6,-26L4,-18L-2,-8L8,2', '#fff', 2.6),
+  pilone: () => pyloneArt(),
   lichen: debout,
 };
 export const ROI_ART: Record<string, () => string> = { dort: () => assis(true), assis: () => assis(false), chute, toupie };

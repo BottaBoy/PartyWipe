@@ -38,7 +38,7 @@ export class Scene {
     Scene.fonts = true;
     this.map = worldOf(this.seed); this.buildGround();
     this.world.addChild(this.ground, this.boite, this.low, this.flat, this.ents, this.bars, this.nums, this.shots, this.high, this.texts); this.ents.sortableChildren = true; this.app.stage.addChild(this.world);
-    for (const id of ['geolier', 'tombeau', 'pelerin', ...(this.map.trone ? ['goule', 'banshee', 'recousu', 'glacon', 'manchot', 'loup', 'yeti'] : this.map.glace ? ['bonhomme', 'tete', 'manchot', 'loup', 'glacon', 'sapin', 'yeti'] : ['escargot', 'gelee', 'lapin', 'poule', 'geleeroyale']), 'belier', 'squelette', 'gargouille', 'gobelin', 'coffre', 'taupe', 'troll', 'noir', 'lion', 'dragonneau', 'pigeon'] as MobId[]) this.mobTx(id, false);
+    for (const id of ['geolier', 'tombeau', 'pelerin', ...(this.map.trone ? ['pilone', 'goule', 'banshee', 'recousu', 'glacon', 'manchot', 'loup', 'yeti'] : this.map.glace ? ['bonhomme', 'tete', 'manchot', 'loup', 'glacon', 'sapin', 'yeti'] : ['escargot', 'gelee', 'lapin', 'poule', 'geleeroyale']), 'belier', 'squelette', 'gargouille', 'gobelin', 'coffre', 'taupe', 'troll', 'noir', 'lion', 'dragonneau', 'pigeon'] as MobId[]) this.mobTx(id, false);
     for (const s of Object.keys(A.shotArt)) this.shotTx(s); for (const s of ['ours', 'demon', 'tourelle', 'diablotin', 'baril']) this.autreTx(s, 'moi');
     await ready();
   }
@@ -86,7 +86,7 @@ export class Scene {
   }
   private camp = (id: string): A.Camp => id === this.me ? 'moi' : 'allie';
   heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return x === 'epi' || x === 'ult' || x === 'nu' || s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), v.includes('ult') ? BU : A.large(id) ? A.cadreHero(id) : BOX, v.includes('ult') ? 1.15 : 1); }
-  private mobTx(id: MobId, chef: boolean, camp: A.Camp = 'ennemi'): Tx { const big = MOBS[id].boss; return tx(`m:${id}:${chef ? 1 : 0}:${camp}`, () => { if (id === 'bloc') return A.blocBody('ennemi'); const b = A.mobBody(id) + (chef ? A.chef(id) : ''); return A.border(b, camp, big ? .6 : MOBS[id].semi ? .8 : 1); }, A.CADRE[id] ?? (MOBS[id].semi || MOBS[id].coup ? MG : MB), big ? 2 : MOBS[id].semi ? 1.5 : 1); }
+  private mobTx(id: MobId, chef: boolean, camp: A.Camp = 'ennemi'): Tx { const big = MOBS[id].boss; return tx(`m:${id}:${chef ? 1 : 0}:${camp}`, () => { if (id === 'bloc') return A.blocBody('ennemi'); const b = A.mobBody(id) + (chef ? A.chef(id) : ''); return A.border(b, camp, big ? .6 : MOBS[id].semi || id === 'pilone' ? .8 : 1); }, A.CADRE[id] ?? (MOBS[id].semi || MOBS[id].coup ? MG : MB), big ? 2 : MOBS[id].semi || id === 'pilone' ? 1.5 : 1); }
   private fantomeTx = (h: HeroId): Tx => tx(`m:fantome:${h}`, () => A.border(A.fantomeBody(h), 'ennemi', 1), BOX, 1.2);
   private shotTx = (k: string) => tx(`s:${k}`, () => A.border(A.shotArt[k] ? A.shotArt[k]() : '', k === 'os' || k === 'flammeche' || k === 'cri' ? 'ennemi' : 'neutre', .5), k === 'vache' ? BV : [-40, -32, 80, 64]);
 
@@ -178,8 +178,17 @@ export class Scene {
     const now = this.tick;
     if (this.trone && this.trone.s.visible) { const q = this.trone, der = b.pl.some((p) => p.id === this.me && p.h.some((h) => !h[3] && Math.abs(h[0] - q.x) < 110 && h[1] < q.y + 6 && h[1] > q.y - 250)); q.s.alpha += ((der ? .4 : 1) - q.s.alpha) * Math.min(1, dt * 8); } // le dossier est haut : on voit ses héros derrière
     for (const [id, kind, cx, cy, st, pr, hero] of b.c) {
+      if (kind === 'pilone') { // debout, c'est un monstre comme un autre ; brisé, ou pendant une arène, c'est du décor
+        const la = !st; if (!inV(cx, cy, 270)) { const v = this.choseM.get(id as never); if (v) { v.root.visible = false; v.seen = now; } continue; }
+        if (la) { const q = 1 + Math.sin(now * 2.1 + id) * .08; low.ellipse(cx, cy, 92 * q, 40 * q).fill({ color: 0x2a86e4, alpha: .2 }).stroke({ color: 0x8fe4ff, width: 3, alpha: .6 }); if (b.m.some((m) => m[1] === 'pilone' && Math.abs(m[2] - cx) < 4 && Math.abs(m[3] - cy) < 4)) continue; }
+        const t = la ? this.mobTx('pilone', false) : tx('c:ruine', () => A.border(A.ruineBody(), 'neutre', .7), [-96, -112, 260, 146], 1.4), e = this.ent(this.choseM as never, id, t, `pilone${st}`, 1); e.root.visible = true; this.pose(e, cx, cy, 1, 0, dt, false, 0, 0, 1, t); if (!la) low.ellipse(cx, cy + 4, 62, 20).fill({ color: INK, alpha: .22 }); continue;
+      }
       if (kind === 'roi') { // il dort. Pour l'instant.
         const t = tx('c:roi', () => A.border(A.roiBody('dort'), 'ennemi', .6), A.CADRE.lichen!, 1.6), e = this.ent(this.choseM as never, id, t, 'roi', .94); e.root.visible = inV(cx, cy, 260); if (!e.root.visible) continue; this.pose(e, cx, cy, 1, 0, dt, false, 0, 0, .94, t); if (!this.reduced && t.ready) e.sp.scale.y *= 1 + Math.sin(now * 1.6) * .008; e.sp.alpha = this.trone && this.trone.s.alpha < .7 ? .55 : 1;
+        if (st < 0) { // gardé : une bulle bleue, et au-dessus de lui les pylônes qui restent
+          const n = b.c.filter((c) => c[1] === 'pilone' && !c[4]).length, q = 128 + Math.sin(now * 1.6) * 3; low.circle(cx, cy - 30, q).fill({ color: 0x2a86e4, alpha: .16 }).stroke({ color: 0x2a86e4, width: 5, alpha: .9 }); high.ellipse(cx, cy - 96, 104, 134).fill({ color: 0x8fe4ff, alpha: .13 }).stroke({ color: 0x8fe4ff, width: 3.5, alpha: .6 });
+          for (let i = 0; i < 3; i++) { const u = cx - 30 + i * 30, v = cy - 262; high.poly([u, v - 15, u + 10, v, u, v + 15, u - 10, v]).fill(i < n ? 0x2a86e4 : CREAM).stroke({ color: INK, width: 3.5, join: 'round' }); }
+          if (Math.random() < dt * .7) this.pop(cx + 44, cy - 178, 'z z z', 'pwK', 18, 1.6, 30); continue; }
         const q = PRES_ROI + Math.sin(now * 2.2) * 3; low.circle(cx, cy - 30, q).fill({ color: 0x2b3f66, alpha: .1 }).stroke({ color: st ? RED : 0x35557f, width: 4, alpha: .85 }); if (pr > 0) { low.circle(cx, cy - 30, PRES_ROI * pr / 100).fill({ color: RED, alpha: .24 }); high.circle(cx, cy - 266, 19).fill(CREAM); high.moveTo(cx, cy - 266).arc(cx, cy - 266, 19, -Math.PI / 2, -Math.PI / 2 + pr / 100 * 6.283).closePath().fill(RED); high.circle(cx, cy - 266, 19).stroke({ color: INK, width: 3.5 }); }
         if (Math.random() < dt * .7) this.pop(cx + 44, cy - 178, pr > 50 ? 'Hmm ?' : 'z z z', 'pwK', pr > 50 ? 22 : 18, 1.6, 30); continue;
       }
@@ -222,7 +231,7 @@ export class Scene {
       this.pose(e, x, y, roi === 'assis' ? 1 : roi === 'toupie' && !this.reduced ? Math.sin(this.tick * 17) > 0 ? 1 : -1 : fl & F.gauche && mk !== 'nain' ? -1 : 1, roi && roi !== 'toupie' ? 0 : fl & (F.stun | F.dort) || !d.vitesse ? 0 : fl & F.arme ? Math.sin(this.tick * 50) * 1.6 : jump, dt, q[6] !== 0 || q[7] !== 0, q[6], q[7], S, t);
       if (fl & F.air || (e.vol ?? 0) > .5) { const la = !!(fl & F.air); e.vol = Math.max(0, (e.vol ?? 0) + ((la ? 74 : 0) - (e.vol ?? 0)) * Math.min(1, dt * (la ? 4 : 18))); e.sp.position.y -= e.vol; e.sp.rotation = la && !this.reduced ? Math.sin(this.tick * 5 + e.ph * 6) * .5 : 0; } // soulevé par la soucoupe
       // un gros devant l'équipe devient transparent : on voit toujours ses héros
-      const cache = (d.boss || mk === 'dragonne') && !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < 78 * S && h[1] < y - 4 && h[1] > y - 175 * S);
+      const cache = (d.boss || mk === 'dragonne' || mk === 'pilone') && !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < (mk === 'pilone' ? 54 : 78) * S && h[1] < y - 4 && h[1] > y - (mk === 'pilone' ? 235 : 175) * S);
       e.sp.alpha += ((born ? .25 : calme && !pieux ? .72 : cache ? .55 : mk === 'fantome' ? .86 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun && !tombe ? 0x9fd0f2 : fl & F.vuln && !(fl & F.fier) ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : calme && !pieux ? 0xb9a9b4 : 0xffffff;
       low.ellipse(x, y + 1, d.r * (el ? 1.3 : 1) * 1.15, d.r * (el ? 1.3 : 1) * .42).fill({ color: INK, alpha: born ? .1 : .26 });
       if (fl & F.stun) for (let i = 0; i < 3; i++) { const g = this.tick * 4 + i * 2.1; bars.star(x + Math.cos(g) * 14 * S * 2, y - 96 * S + Math.sin(g) * 4, 5, 4.5).fill(GOLD).stroke({ color: INK, width: 1.2 }); }
@@ -232,7 +241,7 @@ export class Scene {
       }
       if (fl & (F.duel | F.retard | F.peur)) etatMonstre(low, bars, x, y, d.r * (el ? 1.3 : 1), 92 * S, fl, this.tick);
       if (mk === 'pouledor' && Math.random() < dt * 7 && !this.reduced) this.bit('piece', x, y - 20, 0xffffff, .3, .5, (Math.random() - .5) * 80, -60 - Math.random() * 50, 260);
-      if (hp < 100 && !d.boss && !calme) { const w = d.semi ? 54 : el ? 38 : 26; bars.roundRect(x - w / 2, y + 5, w, 5.5, 2.5).fill(INK); bars.roundRect(x - w / 2 + 1.4, y + 6.4, (w - 2.8) * hp / 100, 2.7, 1.2).fill(0xe0533a); }
+      if ((hp < 100 || mk === 'pilone') && !d.boss && !calme) { const w = mk === 'pilone' ? 84 : d.semi ? 54 : el ? 38 : 26; bars.roundRect(x - w / 2, y + 5, w, 5.5, 2.5).fill(INK); bars.roundRect(x - w / 2 + 1.4, y + 6.4, (w - 2.8) * hp / 100, 2.7, 1.2).fill(0xe0533a); }
     }
     for (const [id, e] of this.mobs) if (e.seen !== this.tick) { e.root.destroy({ children: true }); this.mobs.delete(id); }
   }
@@ -354,7 +363,7 @@ export class Scene {
       case 'd': this.dmg(e.x, e.y - 40, e.v, !!e.c); break;
       case 'o': this.pop(e.x, e.y - 52, `−${e.v}`, 'pwR', 15, .6, 18); break;
       case 'h': this.pop(e.x, e.y - 50, `+${e.v}`, 'pwG', 18, .8); break;
-      case 'k': for (let i = 0; i < (e.b ? 14 : 5); i++) this.bit('gemme', e.x, e.y - 14, ['bonhomme', 'tete', 'glacon', 'yeti', 'bloc', 'lichen'].includes(e.k) ? 0xe6f3fa : e.k === 'loup' ? 0xffffff : e.k === 'sapin' ? 0x7fae62 : 0xe8d3a0, .35, .5, (Math.random() - .5) * 170, -40 - Math.random() * 110, 300); if (e.b) { this.shake = 1; this.ring(e.x, e.y, 110, GOLD, .7, 10); } break;
+      case 'k': for (let i = 0; i < (e.b ? 14 : 5); i++) this.bit('gemme', e.x, e.y - 14, e.k === 'pilone' ? 0x2a86e4 : ['bonhomme', 'tete', 'glacon', 'yeti', 'bloc', 'lichen'].includes(e.k) ? 0xe6f3fa : e.k === 'loup' ? 0xffffff : e.k === 'sapin' ? 0x7fae62 : 0xe8d3a0, .35, .5, (Math.random() - .5) * 170, -40 - Math.random() * 110, 300); if (e.b) { this.shake = 1; this.ring(e.x, e.y, 110, GOLD, .7, 10); } break;
       case 'boom': if (boumGel(this.outils, e.k, e.x, e.y, e.r)) break; this.shake = Math.max(this.shake, e.r > 60 ? .7 : .1); if (e.k === 'rhume' || e.k === 'givre') { this.ring(e.x, e.y, e.r, 0x6fb7dd, .55, 14); this.ring(e.x, e.y, e.r * .7, 0xffffff, .4, 9); for (let i = 0; i < 12; i++) this.bit('gemme', e.x, e.y - 10, 0xdff2fb, .5, .6, Math.cos(i * .52) * 200, Math.sin(i * .52) * 150 - 40, 160); break; } { const c = e.k === 'choc' ? INK : 0xd4481f, n = 11, a0 = Math.random() * 6; if (e.k === 'souffle') { this.ring(e.x, e.y, e.r, c, .5, 14); break; } this.fx.push({ t: 0, d: e.r > 50 ? .42 : .24, f: (g, k) => { const r = e.r * (.45 + .6 * (1 - (1 - k) ** 2)), pts: number[] = []; for (let i = 0; i < n * 2; i++) { const a = a0 + i / n * Math.PI, q = i % 2 ? r * .66 : r; pts.push(e.x + Math.cos(a) * q, e.y + Math.sin(a) * q); } g.poly(pts).fill({ color: e.k === 'choc' ? 0xc9a867 : 0xe8602c, alpha: .8 * (1 - k) }).stroke({ color: INK, width: 3, alpha: 1 - k }); g.circle(e.x, e.y, r * .42).fill({ color: GOLD, alpha: .9 * (1 - k) }); } }); } break;
       case 'zap': this.shake = Math.max(this.shake, .4); { const p = e.pts, j = p.map(() => (Math.random() - .5) * 20); this.fx.push({ t: 0, d: .32, f: (g, k) => { const draw = (c: number, w: number) => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) { const mx = (p[i] + p[i - 2]) / 2 + j[i], my = (p[i + 1] + p[i - 1]) / 2 + j[i + 1]; g.lineTo(mx, my).lineTo(mx + 9, my - 7).lineTo(p[i], p[i + 1] - 14); } g.stroke({ color: c, width: w, alpha: 1 - k, join: 'miter' }); }; draw(INK, 9); draw(0xffe05c, 5); } }); } break;
       case 'rayon': this.shake = Math.max(this.shake, .3); this.fx.push({ t: 0, d: .4, f: (g, k) => { const a = 1 - k, y0 = -18 * (1 - Math.min(1, k * 2)); for (const [c, w] of [[INK, 22], [RED, 16], [GOLD, 9], [CREAM, 4]]) g.moveTo(e.x, e.y + y0).lineTo(e.x2, e.y2).stroke({ color: c, width: w * (.4 + .6 * a), alpha: a, cap: 'round' }); } }); break;

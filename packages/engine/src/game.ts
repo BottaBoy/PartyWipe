@@ -17,7 +17,7 @@ import { GLOIRE, adversaire, arrete, chute, etats, fuit, laser, lectrice, murs, 
 import { OR_CRAN, CRAN_TEMPS, abriPar, aCran, maitre, maitreBattu, maitreLa, maitreStep, objetsCran, suiteCoups, suiteVie, type Maitre } from './maitre';
 import { ULT_FORCE, ULT_PV, apres, deborde, gerard, pouls, tombeLegende, transperce, ultime, zoneUltime } from './ultimes';
 import { RENFORT, bonusR, calmeR, certifie, decouvre, elanR, encaisse, envieR, etatsR, note, sursis, touche, tresor, zoneRenfort, type Acte } from './renfort';
-import { assis, crochet, roi, roiBattu, roiStep, zoneTrone, type Roi } from './trone';
+import { assis, crochet, piloneCasse, roi, roiBattu, roiStep, zoneTrone, type Roi } from './trone';
 import { ANNONCES, cause } from './texts';
 import { lieuChute, prepare, tombes, type EtatTombe, type Tombe } from './tombes';
 import type { BeteId } from './bestiaire';
@@ -32,7 +32,7 @@ export interface Hero { id: HeroId; x: number; y: number; hp: number; max: numbe
 export interface Card { h: HeroId | null; k: 's' | 'p'; id: SkillId | PassiveId; lvl: number }
 export interface Item { tpl: string; r: Rarity }
 export interface Party { id: string; name: string; x: number; y: number; ix: number; iy: number; dx: number; dy: number; tx: number; ty: number; heroes: Hero[]; team: Partial<Record<PassiveId, number>>; lvl: number; xp: number; gold: number; pend: number; cards: Card[] | null; reroll: number; kills: number; bosses: number; owned: HeroId[]; fresh: HeroId[]; pity: number; chests: number; items: Item[]; on: boolean; lent?: number; /** Ritournelle : l'équipe marche plus vite, en secondes */ elan?: number; /** Contrats du tavernier */ ct?: EtatContrat[]; /** Un héros est déjà tombé */ chute?: boolean; /** Montagne : pris dans la tempête, froid de 0 à 1, prochain coup de froid */ vent?: boolean; froid?: number; gelT?: number; /** Gelé par un monstre : marche au ralenti, en secondes */ gel?: number; /** Vitesse sur la glace */ gx?: number; gy?: number; /** Dernière attaque active de l'équipe, pour le mime */ der?: { id: SkillId; l: number }; /** Expérience en plus, pas encore affichée */ xpb?: number; /** Héros dont il a déjà l'objet légendaire */ leg?: HeroId[]; /** Régions ouvertes, celles ouvertes pendant la partie, compteurs, et part de vie gardée quand un joueur est trop pressé */ zo?: RegionId[]; zn?: RegionId[]; fa?: Faits; malus?: number; /** Il tourne en rond : direction, angle parcouru, demi-tour, arrêt, départ */ ron?: { a: number; s: number; v: number; t: number; x: number; y: number }; /** Monstres vaincus, sorte par sorte, pour le bestiaire */ be?: Partial<Record<MobId, number>> }
-export interface Mob { id: number; k: MobId; x: number; y: number; hp: number; max: number; dmg: number; atk: number; born: number; stun: number; slow: number; vuln: number; elite: boolean; face: number; hit: number; swing: number; hop: number; kx: number; ky: number; st: string; stT: number; ax: number; ay: number; n: number; small?: boolean; ox?: number; oy?: number; tp?: number; fixe?: boolean; dort?: boolean; cafe?: number; /** Point d'arrivée du pigeon */ ex?: number; ey?: number; /** Sans armure, effrayé, en retard de prêt : secondes restantes */ nu?: number; peur?: number; du?: number; duL?: number; /** En duel avec ce héros (équipe, rang) */ dp?: number; dh?: number; /** Dernier jet de dé du Maître */ de?: number; /** Fantôme : le héros qu'il était, et sa tombe */ fh?: HeroId; tb?: number; /** Phase du Roi Lichen */ ph?: number; /** Bloc de glace : le héros dedans (équipe, rang) */ cap?: [number, number]; /** Soulevé par une soucoupe, en secondes */ air?: number }
+export interface Mob { id: number; k: MobId; x: number; y: number; hp: number; max: number; dmg: number; atk: number; born: number; stun: number; slow: number; vuln: number; elite: boolean; face: number; hit: number; swing: number; hop: number; kx: number; ky: number; st: string; stT: number; ax: number; ay: number; n: number; small?: boolean; ox?: number; oy?: number; tp?: number; fixe?: boolean; dort?: boolean; cafe?: number; /** Point d'arrivée du pigeon */ ex?: number; ey?: number; /** Sans armure, effrayé, en retard de prêt : secondes restantes */ nu?: number; peur?: number; du?: number; duL?: number; /** En duel avec ce héros (équipe, rang) */ dp?: number; dh?: number; /** Dernier jet de dé du Maître */ de?: number; /** Fantôme : le héros qu'il était, et sa tombe ; pylône : sa place sur la carte */ fh?: HeroId; tb?: number; /** Phase du Roi Lichen */ ph?: number; /** Bloc de glace : le héros dedans (équipe, rang) */ cap?: [number, number]; /** Soulevé par une soucoupe, en secondes */ air?: number }
 export interface Shot { id: number; k: ShotKind; x: number; y: number; vx: number; vy: number; ttl: number; r: number; dmg: number; p: number; h: number; pierce: number; boom: number; hits: number[]; crit: boolean; slow: number; big: boolean; src?: MobId; /** Rebonds restants */ reb?: number }
 export interface Zone { id: number; k: 'pluie' | 'ebouillante' | 'rage' | 'bave' | 'flammes' | 'alerte' | 'ligne' | 'cone' | 'fil' | 'portail' | 'fumee' | 'mine' | 'sainte' | 'givre' | 'marmite' | 'balai' | 'miroirs' | 'ikoa' | 'lecture' | 'botte' | 'mur' | 'ult' | 'cheval' | 'pic' | 'anneau' | 'rang' | 'lichen' | 'soucoupe' | 'crop' | 'troupeau' | 'rocher' | 'musee' | 'hache' | 'feunoir' | 'feuami' | 'moisson' | 'souffle'; x: number; y: number; r: number; a: number; w: number; t: number; dur: number; dmg: number; next: number; every: number; p: number; h: number; foe: boolean; mob: number; /** Une alerte qui laisse des flammes, en secondes */ suite?: number; /** Hache : où elle se plante. Et qui a déjà pris ce coup. */ px?: number; py?: number; vus?: number[] }
 export interface Pick { id: number; k: 'xp' | 'or' | 'dinde'; x: number; y: number; v: number; to: number }
@@ -168,10 +168,10 @@ export const fige = (g: Game, m: Mob, s: number) => { if (MOBS[m.k].solide) clan
 function killMob(g: Game, m: Mob, pi: number, hi?: number): void {
   const d = MOBS[m.k], min = age(g) / 60, p = g.players[pi];
   if (p) { p.kills++; compte(g, p, 'tue', 1, m.k); if (d.semi || m.elite) compte(g, p, 'gros'); const h = hi !== undefined ? p.heroes[hi] : undefined; if (h) { h.kills++; compte(g, p, 'par', 1, h.id); certifie(g, h); if (h.id === 'demoniste') healHero(g, h, h.max * (d.boss ? .3 : d.semi || m.elite ? .12 : .03) * (1 + .35 * (h.pa.clause ?? 0)), true, h); } }
-  if (pi >= 0) for (const q of g.players) if (q === p || d.boss || d.semi) { const b = (q.be ??= {}), neuf = !b[m.k]; b[m.k] = (b[m.k] ?? 0) + 1; if (neuf) decouvre(g, q); } // les gros comptent pour toute l'équipe
+  if (pi >= 0) for (const q of g.players) if (q === p || d.boss || d.semi || m.k === 'pilone') { const b = (q.be ??= {}), neuf = !b[m.k]; b[m.k] = (b[m.k] ?? 0) + 1; if (neuf) decouvre(g, q); } // les gros comptent pour toute l'équipe
   if (pi >= 0) tombeLegende(g, m, pi, hi);
   for (const id of heroDe(m.k)) for (const q of g.players) if (!q.owned.includes(id)) { q.owned.push(id); q.fresh.push(id); g.ev.push({ e: 'coffre', to: q.id, quoi: 'neuf', hero: id, or: 0 }); } // le démoniste connaissait bien Belzé ; d'autres attendaient au fond d'un donjon
-  g.ev.push({ e: 'k', k: m.k, x: m.x, y: m.y, b: d.boss || d.semi || m.elite ? 1 : 0 }); if (pi >= 0 || d.boss) retient(g, m.k);
+  g.ev.push({ e: 'k', k: m.k, x: m.x, y: m.y, b: d.boss || d.semi || m.elite || m.k === 'pilone' ? 1 : 0 }); if (pi >= 0 || d.boss) retient(g, m.k);
   const xp = m.small ? 1 : Math.round(d.xp * (m.elite ? 4 : 1) * (1 + min * .05));
   drop(g, 'xp', m.x, m.y, xp + chute(g, m, xp));
   if (rand(g) < d.or) drop(g, 'or', m.x, m.y, Math.max(1, Math.round((d.semi ? 9 : m.elite ? 6 : 1) * (1 + min * .16))));
@@ -187,7 +187,7 @@ function killMob(g: Game, m: Mob, pi: number, hi?: number): void {
   if (m.k === 'saucisse') zone(g, { k: 'flammes', x: m.x, y: m.y, r: 36, dur: 2.2, every: .5, dmg: m.dmg * .3, foe: true, mob: m.id });
   if (g.mal === 'haricots' && !d.boss && !m.small && pi >= 0 && rand(g) < .4 && g.zones.length < 26) zone(g, { k: 'alerte', x: m.x, y: m.y, r: d.semi || m.elite ? 74 : 50, dur: 1.05, dmg: m.dmg * .8, foe: true, mob: -1, w: 1 });
   if (m.k === 'recousu') { g.ev.push({ e: 'x', k: 'decoud', x: Math.round(m.x), y: Math.round(m.y), p: -1 }); for (let i = 0; i < 3; i++) { const b = addMob(g, 'goule', m.x + Math.cos(i * 2.1) * 24, m.y + Math.sin(i * 2.1) * 18); b.born = .2; b.kx = Math.cos(i * 2.1) * 170; b.ky = Math.sin(i * 2.1) * 130; } } // il y avait du monde dedans
-  if (m.k === 'lichen') roiBattu(g, m); if (m.k === 'maitre') maitreBattu(g, m);
+  if (m.k === 'pilone') piloneCasse(g, m); if (m.k === 'lichen') roiBattu(g, m); if (m.k === 'maitre') maitreBattu(g, m);
   else if (d.grand) g.zones = g.zones.filter((z) => z.mob !== m.id);
   else if (d.boss) {
     for (const q of g.players) { q.bosses++; compte(g, q, 'boss'); }
@@ -321,9 +321,14 @@ export function shoot(g: Game, pi: number, hi: number, k: ShotKind, a: number, v
 }
 
 // ---------- monstres
-export function addMob(g: Game, k: MobId, x: number, y: number, elite = false): Mob {
+/** Points de vie d'un monstre qui arriverait maintenant. Les boss et les pylônes comptent les héros. */
+export function vieDe(g: Game, k: MobId): number {
   const d = MOBS[k], min = age(g) / 60, team = g.players.reduce((a, p) => a + p.heroes.length, 0);
-  const R = REGIONS[regionDe(g.seed)], boss = d.boss ? (.55 + .16 * team) : 1, hp = d.pv * viesA(k === 'lichen' ? Math.max(8, min) : min) * (R.vie ?? 1) * suiteVie(g) * (aCran(g, 1) ? 1.15 : 1) * (elite ? 3.6 : 1) * boss, dmg = d.degats * coupsA(k === 'lichen' ? Math.max(8, min) : min) * (R.coups ?? 1) * suiteCoups(g) * (aCran(g, 6) ? 1.15 : 1) * (elite ? 1.45 : 1);
+  return d.pv * viesA(k === 'lichen' ? Math.max(8, min) : min) * (REGIONS[regionDe(g.seed)].vie ?? 1) * suiteVie(g) * (aCran(g, 1) ? 1.15 : 1) * (d.boss || k === 'pilone' ? .55 + .16 * team : 1);
+}
+export function addMob(g: Game, k: MobId, x: number, y: number, elite = false): Mob {
+  const d = MOBS[k], min = age(g) / 60;
+  const R = REGIONS[regionDe(g.seed)], hp = vieDe(g, k) * (elite ? 3.6 : 1), dmg = d.degats * coupsA(k === 'lichen' ? Math.max(8, min) : min) * (R.coups ?? 1) * suiteCoups(g) * (aCran(g, 6) ? 1.15 : 1) * (elite ? 1.45 : 1);
   const m: Mob = { id: g.next++, k, x: Math.max(30, Math.min(SIZE - 30, x)), y: Math.max(40, Math.min(SIZE - 20, y)), hp, max: hp, dmg, atk: between(g, .3, 1), born: d.boss ? 1 : .55, stun: 0, slow: 0, vuln: 0, elite, face: 1, hit: 0, swing: 0, hop: rand(g) * 2, kx: 0, ky: 0, st: '', stT: d.boss ? 4 : d.coup ? between(g, .3, 1.5) : 0, ax: 0, ay: 0, n: 0 };
   g.mobs.push(m); return m;
 }
@@ -344,8 +349,8 @@ function director(g: Game): void {
   if (!act.length) return;
   const duel = maitreLa(g), trop = g.mal === 'famille' ? 1.34 : 1, cap = fouleA(min, team) * trop * (duel ? .4 : 1), max = Math.min(132, cap * (1 + (act.length - 1) * .7));
   g.spawn -= DT;
-  if (g.spawn <= 0 && g.mobs.length < max) {
-    const p = pick(g, act), near = g.mobs.filter((m) => d2(m, p) < 760 * 760).length;
+  if (g.spawn <= 0 && g.mobs.length - (g.roi?.pil ?? 0) < max) {
+    const p = pick(g, act), near = g.mobs.filter((m) => m.k !== 'pilone' && d2(m, p) < 760 * 760).length;
     g.spawn = Math.max(.13, .62 - min * .045) / Math.sqrt(act.length) / trop * (duel ? 2 : 1);
     if (near < cap * 1.15) {
       const list = unlocked(g); const P = (d: (typeof list)[0]) => poidsDe(regionDe(g.seed), d.id) * poidsA(min, d.depuis); let r = rand(g) * list.reduce((a, d) => a + P(d), 0), k = list[0];

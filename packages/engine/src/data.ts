@@ -254,7 +254,7 @@ export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'l
   | 'fantome' | 'pouledor' | 'geolier' | 'tombeau' | 'pelerin' | 'tresorier' | 'dragonne' | 'feufollet' | 'demonmoyen' | 'belze'
   | 'taupe' | 'gardien' | 'livre' | 'encrier' | 'plume' | 'moine' | 'saucisse' | 'braisette' | 'gril' | 'golem' | 'arachnee' | 'sauteuse' | 'cocon' | 'aragne'
   | 'bonhomme' | 'tete' | 'manchot' | 'loup' | 'glacon' | 'sapin' | 'yeti' | 'mammouth' | 'enrhume' | 'nain' | 'chauvesouris' | 'wagonnet' | 'balourd'
-  | 'goule' | 'banshee' | 'recousu' | 'ossidraga' | 'bloc' | 'lichen'
+  | 'goule' | 'banshee' | 'recousu' | 'ossidraga' | 'bloc' | 'pilone' | 'lichen'
   | 'maitre';
 /** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi, crochet qui ramène */
 export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce' | 'crochet';
@@ -328,6 +328,7 @@ export const MOBS: Record<MobId, MobDef> = {
   recousu: { id: 'recousu', nom: 'Le Recousu', pv: 430, degats: 30, vitesse: 52, portee: 46, cadence: 1.4, r: 29, xp: 18, or: 1, depuis: 100, poids: 0, semi: true, coup: 'crochet', taille: .88 },
   ossidraga: { id: 'ossidraga', nom: 'Dame Ossidraga', pv: 1450, degats: 29, vitesse: 62, portee: 68, cadence: 1.4, r: 48, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, taille: 1.04 },
   bloc: { id: 'bloc', nom: 'Bloc de glace', pv: 62, degats: 10, vitesse: 0, portee: 0, cadence: 9, r: 24, xp: 0, or: 0, depuis: 1e9, poids: 0, solide: true, taille: .8 },
+  pilone: { id: 'pilone', nom: 'Pylône du sommeil', pv: 420, degats: 15, vitesse: 0, portee: 0, cadence: 9, r: 34, xp: 40, or: 1, depuis: 1e9, poids: 0, armure: 2, solide: true, taille: 1 },
   lichen: { id: 'lichen', nom: 'Arthrose, le Roi Lichen', pv: 2150, degats: 23, vitesse: 62, portee: 66, cadence: 1.5, r: 44, xp: 120, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: .94 },
   // la fin de partie longue : ses règles sont dans maitre.ts
   maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },

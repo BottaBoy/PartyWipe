@@ -42,6 +42,7 @@ export const FICHES: Record<BeteId, Fiche> = {
   banshee: ['Elle annonce les morts en hurlant. Elle est enrouée. On apprend tout en retard.', 'Miel, citron, repos. Elle a hurlé que non. Enfin, elle a essayé.', 'Son pot de miel est vide. Il lui reste le pot. Elle vise bien.'],
   recousu: ['Fait de plusieurs personnes. Elles ne sont pas d’accord.', 'Il lui manque un bouton. Et une hanche. Il accepte les dons.', 'Le bras gauche m’a salué. Le droit m’a repris mon sandwich.'],
   ossidraga: ['Une dragonne sans la viande. Elle dit qu’elle fait attention.', 'Ses côtes font xylophone. J’ai joué deux notes. J’ai couru.', 'Tous les chiens du royaume l’aiment. Ce n’est pas réciproque.'],
+  pilone: ['Un très grand caillou bleu et noir. Il y en a trois. Ils font la nuit, et ils la font bien.', 'Il est gravé dessus : « Ne pas déranger ». En onze langues. Et un dessin.', 'J’ai collé l’oreille. Il ronfle. C’est le roi qu’on entend, à l’autre bout de la carte.'],
   bloc: ['De la glace, avec un ami dedans. Tapez. Plus fort. Pas là.', 'Conserve très bien. On sort de là avec dix ans de moins.', 'Il m’a servi de table. Je ne savais pas. Pardon, Hubert.'],
   lichen: ['Assis depuis onze siècles. Le lichen a commencé par le bas. Il s’est installé.', 'Son épée parle. Elle dit « Coin ». Il l’écoute beaucoup.', 'Le royaume est tombé. Pas lui. Il aurait fallu qu’il se lève.'],
   // ---------- les donjons
@@ -78,12 +79,12 @@ export const FICHES: Record<BeteId, Fiche> = {
 export const PAGES: { titre: string; intro: string; l: BeteId[] }[] = [
   { titre: 'La plaine', intro: 'Observés depuis un buisson. Le buisson a peu apprécié.', l: ['escargot', 'gelee', 'lapin', 'poule', 'belier', 'squelette', 'gargouille', 'gobelin', 'taupe', 'coffre', 'pigeon', 'dragonneau', 'lion', 'geleeroyale', 'troll', 'noir', 'roiescargot', 'roilapin', 'dragon'] },
   { titre: 'La montagne', intro: 'Page écrite avec des moufles. Pardon pour les g.', l: ['bonhomme', 'tete', 'manchot', 'loup', 'glacon', 'sapin', 'yeti', 'mammouth', 'enrhume'] },
-  { titre: 'Le trône givré', intro: 'Écrit très vite, et de dos. Je courais.', l: ['goule', 'banshee', 'recousu', 'bloc', 'ossidraga', 'lichen'] },
+  { titre: 'Le trône givré', intro: 'Écrit très vite, et de dos. Je courais.', l: ['goule', 'banshee', 'recousu', 'bloc', 'ossidraga', 'pilone', 'lichen'] },
   { titre: 'Les donjons', intro: 'J’y suis entré par conscience. J’en suis sorti par la fenêtre.', l: ['gardien', 'livre', 'encrier', 'plume', 'moine', 'saucisse', 'braisette', 'gril', 'golem', 'arachnee', 'sauteuse', 'cocon', 'aragne', 'nain', 'chauvesouris', 'wagonnet', 'balourd'] },
   { titre: 'Les occasions', intro: 'Ceux qui ne viennent pas tous les jours. Remercions-les.', l: ['pouledor', 'geolier', 'tombeau', 'pelerin', 'tresorier', 'feufollet', 'demonmoyen', 'belze', 'fantome', 'maitre'] },
 ];
 /** Combien en vaincre pour chaque sceau */
-export const sceauxDe = (k: BeteId): [number, number, number] => k === 'lichen' ? [1, 2, 5] : MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon', 'recousu', 'bloc'].includes(k) ? [1, 10, 40] : [1, 50, 300];
+export const sceauxDe = (k: BeteId): [number, number, number] => k === 'lichen' ? [1, 2, 5] : MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon', 'recousu', 'bloc', 'pilone'].includes(k) ? [1, 10, 40] : [1, 50, 300];
 /** Ce que le moine paie pour chaque sceau */
 export const OR_SCEAU = [20, 80, 250] as const;
 /** Sceaux gagnés, de 0 à 3 */

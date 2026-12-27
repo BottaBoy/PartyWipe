@@ -23,4 +23,4 @@ export * from './bestiaire';
 export * from './taverne';
 export * from './snap';
 export * from './rng';
-export const VERSION = '1.16.0';
+export const VERSION = '1.17.0';

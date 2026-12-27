@@ -4,7 +4,7 @@ import { ABRI, MOBS, ROULE, boulePos, feuProche, choose, estDonjon, guide, place
 /** Où aller pendant un événement */
 export const but = (g: Game, pi: number): { x: number; y: number } | null => {
   if (g.meteo?.ph && !g.lieu && !process.env.SANSF) { const f = feuProche(worldOf(g.seed), g.players[pi]); if (f) return f.d < ABRI * .6 ? g.players[pi] : f.f; } // tempête : vers le feu le plus proche. SANSF=1 : il la brave
-  const f = (k: string) => g.choses?.find((c) => c.k === k), e = g.evt; if (g.lieu || process.env.SANS) return null; const porte = f('porte'); if (porte && !process.env.SANSD) return porte.st ? porte : { x: porte.x, y: porte.y + 120 }; if (!e?.k) return null; // SANS=1 : il ignore les événements
+  const f = (k: string) => g.choses?.find((c) => c.k === k), e = g.evt; if (g.lieu || process.env.SANS) return null; const porte = f('porte'); if (porte && !process.env.SANSD) return porte.st ? porte : { x: porte.x, y: porte.y + 120 }; if (!e?.k) { const p = g.players[pi], l = g.t < Number(process.env.PYL ?? 150) ? [] : (g.choses ?? []).filter((c) => c.k === 'pilone' && !c.st).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); return l[0] ? { x: l[0].x, y: l[0].y + 125 } : null; } // SANS=1 : il ignore les événements. Au trône, il va casser les pylônes à partir de 150 s (PYL=…)
   if (e.k === 'oeuf') return e.par === pi ? f('nid') ?? null : e.par < 0 ? f('oeuf') ?? null : null;
   if (e.k === 'cage') return f('cage') ?? null; if (e.k === 'autel') return f('autelm') ?? null; if (e.k === 'tombes') return { x: e.px, y: e.py };
   if (e.k === 'procession') { const m = g.mobs.find((q) => q.k === 'tresorier' && q.fixe); return m ? { x: m.x - Math.cos(e.a) * 40, y: m.y - Math.sin(e.a) * 40 } : null; }
@@ -17,7 +17,7 @@ export const pilote = (g: Game, id: string, skill: number, bain = false) => {
       let x = 0, y = 0;
       if (bain) { const m = g.mobs.filter((q) => q.hp > 0).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (m) { const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; if (d > 24) { x = (m.x - p.x) / d; y = (m.y - p.y) / d; } } setInput(g, id, x, y); }
       else {
-        for (const m of g.mobs) { if (m.k === 'pouledor' || m.k === 'tombeau') continue; const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; if (d < 190) { x -= (m.x - p.x) / d * (190 - d) / 190; y -= (m.y - p.y) / d * (190 - d) / 190; } }
+        for (const m of g.mobs) { if (m.k === 'pouledor' || m.k === 'tombeau' || m.k === 'pilone') continue; const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; if (d < 190) { x -= (m.x - p.x) / d * (190 - d) / 190; y -= (m.y - p.y) / d * (190 - d) / 190; } }
         for (const z of g.zones) if (z.foe) {
           if (z.k === 'anneau') { const d = Math.hypot(p.x - z.x, p.y - z.y) || 1, e = d - z.r; if (Math.abs(e) < z.w + 42) { const k = e >= 0 ? 1.5 : -1.5; x += (p.x - z.x) / d * k; y += (p.y - z.y) / d * k; } continue; } // anneaux du roi : le bord le plus proche
           if (z.k === 'ligne' || z.k === 'rang') { const c = Math.cos(z.a), s = Math.sin(z.a), dx = p.x - z.x, dy = p.y - z.y, l = dx * c + dy * s, q = dy * c - dx * s; if (l > -30 && l < z.r + 30 && Math.abs(q) < z.w + 45) { const k = q >= 0 ? 1.4 : -1.4; x -= s * k; y += c * k; } continue; }

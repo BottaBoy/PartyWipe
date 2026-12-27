@@ -9,7 +9,7 @@ export function quand(t: number, maintenant = Date.now()): string { const d = Ma
 /** « 3 h 12 », « 48 min » */
 export const duree = (s: number): string => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 const s = (n: number) => n > 1 ? 's' : '';
-export function joueurs(c: Comptes | null, tri: Tri, cherche: string, o: { tri: (t: Tri) => void; cherche: (v: string) => void; lien: (u: Known) => void; relit: () => void; url: string }): HTMLElement[] {
+export function joueurs(c: Comptes | null, tri: Tri, cherche: string, o: { tri: (t: Tri) => void; cherche: (v: string) => void; lien: (u: Known) => void; offre: (u: Known) => void; relit: () => void; url: string }): HTMLElement[] {
   if (!c) return [h('section.sheet', null, h('p', null, 'Le moine compte les comptes…'))];
   const q = cherche.trim().toLowerCase(), l = [...c.users].filter((u) => !q || u.name.toLowerCase().includes(q)).sort((a, b) => tri === 'vu' ? Number(b.on) - Number(a.on) || b.seen - a.seen : tri === 'neuf' ? b.created - a.created : b.temps - a.temps), neufs = c.users.filter((u) => u.created > Date.now() - 7 * J).length;
   const cas = (n: number, t: string) => h('div', null, h('b', null, nb(n)), h('span', null, t));
@@ -23,5 +23,5 @@ export function joueurs(c: Comptes | null, tri: Tri, cherche: string, o: { tri: 
         h('p', null, h('b', null, u.on ? 'Là maintenant. ' : `Dernière visite ${quand(u.seen)}. `), u.jours > 1 ? `${u.jours} jours de visite.` : ''),
         h('p', null, u.runs ? `${nb(u.runs)} partie${s(u.runs)}${u.multi ? `, dont ${nb(u.multi)} à plusieurs` : ''}, ${duree(u.temps)} de jeu, record ${clock(u.best)}.` : 'N’a encore fini aucune partie.'),
         h('p.hint', null, `Compte créé ${quand(u.created)}. ${u.heros} héros${u.role === 'admin' ? '' : `, ${nb(u.gold)} or`}.${u.ouvert ? '' : ' Mot de passe pas encore choisi.'}`),
-        h('button.btn.sm', { onclick: () => o.lien(u) }, 'Lien pour changer son mot de passe'))), l.length ? null : h('li', null, h('p', null, 'Aucun pseudo ne correspond.'))))].filter((e) => e !== null);
+        h('div.jb', null, u.role === 'admin' ? null : h('button.btn.sm.go', { onclick: () => o.offre(u) }, 'Offrir un cadeau'), h('button.btn.sm', { onclick: () => o.lien(u) }, 'Lien pour changer son mot de passe')))), l.length ? null : h('li', null, h('p', null, 'Aucun pseudo ne correspond.'))))].filter((e) => e !== null);
 }

@@ -7,7 +7,7 @@ import { habille, tavernier } from './epiques';
 import { CADRE_MAITRE, MAITRE_ART, de20 } from './maitre';
 import { DICO, LEG_ICONES, MARTEAU, METEORE, ULT, cheval, pattes, vache } from './ultimes';
 import { CADRE_M, DECOR_M, MONSTRES_M, TIRS_M } from './montagne';
-import { CADRE_T, DECOR_T, MONSTRES_T, ROI_ART, TIRS_TR, blocBord } from './trone';
+import { CADRE_T, DECOR_T, MONSTRES_T, ROI_ART, TIRS_TR, blocBord, pyloneArt } from './trone';
 import { COIFFE, HEROS, TIRS_H, TOURNE, arme } from './heros';
 import { ame, spectre, stele, traine } from './tombes';
 import { CHOSES, MONSTRES } from './monstres';
@@ -139,6 +139,8 @@ export const tavernierFull = () => svgWrap(border(recol(tavernier()), 'neutre', 
 export const mobFull = (id: MobId, camp: Camp = 'neutre') => svgWrap(border(mobBody(id), camp), CADRE[id]?.join(' ') ?? '-66 -120 132 130', 'full');
 /** Le Maître du Donjon quand son paravent est tombé, et son dé */
 /** Le Roi Lichen assis, endormi, genou bloqué ou en toupie */
+/** Pylône brisé */
+export const ruineBody = () => recol(pyloneArt(true));
 export const roiBody = (k: string) => recol(ROI_ART[k]());
 /** Le bloc de glace : on voit le héros à travers */
 export const blocBody = (camp: Exclude<Camp, 'aucun'>) => blocBord(CAMP[camp]) + mobBody('bloc');

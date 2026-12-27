@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ABRI, ARENE_FIN, ARENE_ROI, BASE_HEROES, COUPS_ROI, DT, LEVE, MOBS, REGIONS, addMob, appelleRoi, choose, contrat, estDonjon, feux, graineDe, horsZone, hurtMob, newGame, ouvertes, poidsDe, regionDe, setInput, snapshot, step, tempete, tireDonjon, worldOf, type Game, type HeroId, type Mob, type MobId, type PlayerSetup } from '../src';
+import { ABRI, ARENE_FIN, ARENE_ROI, BASE_HEROES, COUPS_ROI, DT, LEVE, MOBS, PYLONES, REGIONS, REPIT, SIZE, pylones, addMob, appelleRoi, arene, lance, choose, contrat, estDonjon, feux, graineDe, horsZone, hurtMob, newGame, ouvertes, poidsDe, regionDe, setInput, snapshot, step, tempete, tireDonjon, worldOf, type Game, type HeroId, type Mob, type MobId, type PlayerSetup } from '../src';
 const setup = (id: string, team: HeroId[] = ['chevalier', 'archere']): PlayerSetup => ({ id, name: id, heroes: team.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })), owned: BASE_HEROES, pity: 0 });
 const T = (n: number) => graineDe('trone', n);
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s / DT && !g.over; i++) { f?.(); for (const p of g.players) if (p.cards) choose(g, p.id, 0); step(g); } };
 const calme = (g: Game) => { g.mobs = []; g.shots = []; g.spawn = g.semi = g.wave = g.bossT = 1e9; g.evt = { next: 1e9, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 }; g.porte = { next: 1e9, t: 0, id: 0, d: '', garde: 0, last: '', pres: 0 }; g.meteo = { ph: 0, t: 1e9, d: 1, a: 0, n: 0 }; };
 const soigne = (g: Game) => { for (const p of g.players) for (const h of p.heroes) { h.hp = h.max; h.dead = 0; } };
+/** Les trois pylônes tombent d'un coup */
+const casse = (g: Game, n = 3) => { for (const m of g.mobs.filter((q) => q.k === 'pilone').slice(0, n)) { m.born = 0; hurtMob(g, m, 1e9, 0, { h: 0 }); } };
 /** Le combat, avec le roi debout devant l'équipe */
 const duel = (ids = ['a']) => { const g = newGame(T(3), ids.map((i) => setup(i))); calme(g); appelleRoi(g); run(g, 4, () => soigne(g)); const m = g.mobs.find((q) => q.k === 'lichen')!; return { g, m }; };
 
@@ -23,11 +25,33 @@ describe('le trône givré', () => {
     const g = newGame(T(3), [setup('a')]), w = worldOf(g.seed), p = g.players[0]; calme(g); const loin = () => { soigne(g); Object.assign(p, { x: 700, y: 700 }); while (feux(w).some((f) => Math.hypot(f.x - p.x, f.y - p.y) < ABRI + 260)) p.x += 90; }; loin(); tempete(g, .1); run(g, 1, loin); expect(g.meteo!.ph).toBe(2); g.meteo!.t = 20; let n = 0; run(g, 6, () => { loin(); n = Math.max(n, g.zones.filter((z) => z.k === 'pic').length); }); expect(n).toBeGreaterThanOrEqual(2);
     const f = feux(w)[1]; g.zones = []; g.meteo!.t = 20; let pres = 0; run(g, 5, () => { soigne(g); Object.assign(p, { x: f.x + 40, y: f.y + 40 }); for (const z of g.zones) if (z.k === 'pic' && Math.hypot(z.x - f.x, z.y - f.y) < ABRI) pres++; }); expect(pres).toBe(0);
   });
-  it('on le réveille en restant trois secondes, ou il se lève à dix minutes', () => {
-    const g = newGame(T(3), [setup('a')]), p = g.players[0], c = worldOf(g.seed).places[1]; calme(g); run(g, .2); expect(g.choses!.some((q) => q.k === 'roi')).toBe(true); expect(g.lieu).toBeUndefined();
+  it('on le réveille en restant trois secondes une fois les pylônes tombés, ou il se lève à dix minutes', () => {
+    const g = newGame(T(3), [setup('a')]), p = g.players[0], c = worldOf(g.seed).places[1]; calme(g); run(g, .2); casse(g); g.mobs = []; expect(g.choses!.some((q) => q.k === 'roi')).toBe(true); expect(g.lieu).toBeUndefined();
     const la = () => { soigne(g); Object.assign(p, { x: c.x + 60, y: c.y + 90 }); }; run(g, 2, la); expect(g.lieu).toBeFalsy(); expect(g.choses!.find((q) => q.k === 'roi')!.pr).toBeGreaterThan(.5); run(g, 2, la); expect(g.lieu?.k).toBe('arene'); expect(g.choses!.some((q) => q.k === 'roi')).toBe(false);
-    const h = newGame(T(4), [setup('a')]); calme(h); h.t = LEVE - 25; const dits: string[] = []; run(h, 30, () => { soigne(h); for (const e of h.ev) if (e.e === 't' && e.k) dits.push(e.k); }); expect(dits).toContain('roileve'); expect(h.lieu?.k).toBe('arene');
+    const h = newGame(T(4), [setup('a')]); calme(h); run(h, .2); casse(h); h.mobs = []; h.t = LEVE - 25; const dits: string[] = []; run(h, 30, () => { soigne(h); for (const e of h.ev) if (e.e === 't' && e.k) dits.push(e.k); }); expect(dits).toContain('roileve'); expect(h.lieu?.k).toBe('arene');
   });
+});
+
+describe('les pylônes', () => {
+  it('trois par carte, toujours aux mêmes endroits, loin du trône et entre eux, hors des rochers', () => {
+    for (let n = 1; n < 40; n++) { const g = T(n * 613), l = pylones(g), w = worldOf(g); expect(l).toEqual(pylones(g)); expect(l.length).toBe(PYLONES); const d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+      l.forEach((q, i) => { expect(Math.min(q.x, q.y, SIZE - q.x, SIZE - q.y)).toBeGreaterThanOrEqual(330); expect(d(q, w.places[1])).toBeGreaterThan(700); expect(d(q, w.places[0])).toBeGreaterThan(900); for (const o of l.slice(i + 1)) expect(d(q, o)).toBeGreaterThan(1000); for (const o of w.places) expect(d(q, o)).toBeGreaterThan(150); for (const o of w.rocks) expect(d(q, o)).toBeGreaterThan(o.r + 30); }); }
+  });
+  it('tant qu’il en reste un, on ne réveille pas le roi, et il ne se lève pas non plus', () => {
+    const g = newGame(T(3), [setup('a')]), p = g.players[0], c = worldOf(g.seed).places[1]; calme(g); run(g, .2); expect(g.mobs.filter((m) => m.k === 'pilone').length).toBe(3); casse(g, 2); g.mobs = g.mobs.filter((m) => m.k === 'pilone'); expect(g.roi!.pil).toBe(1); const dits: string[] = [], la = () => { soigne(g); Object.assign(p, { x: c.x + 60, y: c.y + 90 }); for (const e of g.ev) if (e.e === 't' && e.k) dits.push(e.k); g.ev = []; };
+    run(g, 6, la); expect(g.lieu).toBeFalsy(); expect(g.choses!.find((q) => q.k === 'roi')).toMatchObject({ st: -1, pr: 0 }); expect(dits).toContain('roivu'); g.t = LEVE + 60; run(g, 25, la); expect(g.lieu).toBeFalsy(); expect(dits).not.toContain('roileve');
+    casse(g); expect(g.roi!.pil).toBe(0); la(); expect(dits).toContain('pilonefin'); const loin = () => { soigne(g); Object.assign(p, { x: 2100, y: 2100 }); for (const e of g.ev) if (e.e === 't' && e.k) dits.push(e.k); g.ev = []; g.mobs = []; }; run(g, REPIT - 3, loin); expect(g.lieu).toBeFalsy(); expect(dits).toContain('roileve'); run(g, 5, loin); expect(g.lieu?.k).toBe('arene');
+  });
+  it('il se défend : pics, anneaux annoncés, puis des goules à chaque tiers perdu ; brisé, il paie', () => {
+    const g = newGame(T(3), [setup('a')]), p = g.players[0]; calme(g); run(g, .2); const m = g.mobs.find((q) => q.k === 'pilone')!, x = m.x, vus = new Set<string>(); let court = 9; const la = () => { soigne(g); Object.assign(p, { x: m.x, y: m.y + 150 }); for (const h of p.heroes) for (const k of h.sk) k.cd = 9; for (const z of g.zones) if (z.mob === m.id) { vus.add(z.k); court = Math.min(court, z.dur); } };
+    m.hp = m.max = 1e7; run(g, 12, la); expect([...vus].sort()).toEqual(['anneau', 'pic']); expect(court).toBeGreaterThanOrEqual(1.3); m.hp = m.max * .6; run(g, .3, la); expect(g.mobs.filter((q) => q.k === 'goule').length).toBeGreaterThanOrEqual(4); m.kx = 400; m.x += 80; run(g, .1, la); expect(m.x).toBe(x);
+    const lv = p.lvl; hurtMob(g, m, 1e9, 0, { h: 0 }); expect(p.lvl).toBe(lv + 1); expect(g.zones.some((z) => z.mob === m.id)).toBe(false); run(g, 1, () => soigne(g)); expect(g.mobs.filter((q) => q.k === 'pilone').length).toBe(2); expect(snapshot(g, 'a', []).c.filter((c) => c[1] === 'pilone' && c[4] === 1).length).toBe(1); expect(p.be?.pilone).toBe(1);
+  });
+  it('sa vie suit l’heure, à la même proportion, et il reste planté là pendant une arène', () => {
+    const g = newGame(T(5), [setup('a')]); calme(g); run(g, .2); const m = g.mobs.find((q) => q.k === 'pilone')!, v = m.max; m.hp = m.max / 2; g.t = 300; run(g, .1, () => soigne(g)); expect(m.max).toBeGreaterThan(v * 1.5); expect(m.hp / m.max).toBeCloseTo(.5, 3);
+    const { x, y } = m; arene(g, { x: x + 90, y }, 'feufollet'); run(g, 3, () => soigne(g)); g.mobs = []; run(g, 4, () => soigne(g)); expect(g.lieu).toBeFalsy(); const l = g.mobs.filter((q) => q.k === 'pilone'); expect(l.length).toBe(3); expect(l.some((q) => q.x === x && q.y === y && q.hp / q.max < .51)).toBe(true);
+  });
+  it('à la fin d’un événement, ils restent ; le bouton d’essai du roi les efface', () => { const g = newGame(T(6), [setup('a')]); calme(g); run(g, .2); lance(g, 'poule'); g.evt!.t = .05; run(g, .3, () => soigne(g)); expect(g.evt!.k).toBe(''); expect(g.mobs.filter((q) => q.k === 'pilone' && q.fixe).length).toBe(3); expect(g.choses!.filter((q) => q.k === 'pilone').length).toBe(3); appelleRoi(g); expect(g.choses!.some((q) => q.k === 'pilone')).toBe(false); });
 });
 
 describe('Arthrose, le Roi Lichen', () => {

@@ -3,18 +3,24 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
 import { makeLink } from './auth';
-import type { HeroRow, ItemRow } from './db';
+import { cleCode, type HeroRow, type ItemRow, type Lot } from './db';
 const Hero = z.enum(HERO_IDS as [HeroId, ...HeroId[]]), Id = z.coerce.number().int().positive();
+/** Ce qu'offre un cadeau ou un code : un héros, ou un objet. Un objet légendaire n'existe qu'en légendaire. */
+const Offert: z.ZodType<Lot> = z.union([z.object({ hero: Hero }).strict(), z.object({ tpl: z.string().refine((t) => Object.hasOwn(ITEM, t)), r: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }).strict().refine((i) => (i.r === 3) === !!ITEM[i.tpl]?.pour)]);
 const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), move: z.enum(['clavier', 'souris']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), calm: z.boolean(), bulles: z.boolean(), team: z.array(Hero).max(6), seen: z.boolean() }).partial();
 const Offer = z.object({ to: z.string().max(40), give: z.array(Id).max(8), want: z.array(Id).max(8), giveGold: z.number().int().min(0).max(1e6), wantGold: z.number().int().min(0).max(1e6) });
 const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(12), items: z.array(z.object({ tpl: z.string().refine((t) => Object.hasOwn(ITEM, t)), r: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }).refine((i) => (i.r === 3) === !!ITEM[i.tpl]?.pour)).max(30), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional(), maitre: z.number().int().min(0).max(20).optional(), betes: z.record(z.string().max(20), z.number().int().min(0).max(1e6)).optional(), venges: z.array(z.number().int().positive()).max(3).optional().catch(undefined), ou: z.tuple([z.number(), z.number()]).optional(), faits: z.record(z.string().max(20), z.number().int().min(0).max(1e6)).optional() }) });
 
 export function apiRoutes(app: FastifyInstance): void {
   const { store, hub } = app, db = store.db, no = (r: FastifyReply, error: string, c = 400) => r.code(c).send({ error }), out = (id: number) => ({ me: store.profile(id) });
-  const on = (m: 'GET' | 'POST' | 'DELETE', url: string, f: (id: number, q: FastifyRequest, r: FastifyReply) => unknown, admin = false) => app.route({ method: m, url, handler: async (q, r) => { if (!q.uid) return no(r, 'Connecte-toi d’abord.', 401); if (admin && store.user(q.uid)?.role !== 'admin') return no(r, 'Réservé à l’administrateur.', 403); return f(q.uid, q, r); } });
+  const on = (m: 'GET' | 'POST' | 'DELETE', url: string, f: (id: number, q: FastifyRequest, r: FastifyReply) => unknown, admin = false, config: object = {}) => app.route({ method: m, url, config, handler: async (q, r) => { if (!q.uid) return no(r, 'Connecte-toi d’abord.', 401); if (admin && store.user(q.uid)?.role !== 'admin') return no(r, 'Réservé à l’administrateur.', 403); return f(q.uid, q, r); } });
   const P = (q: FastifyRequest) => q.params as Record<string, string>, B = (q: FastifyRequest) => (q.body ?? {}) as Record<string, unknown>;
   on('GET', '/api/me', (id) => out(id));
   on('POST', '/api/settings', (id, q, r) => { const s = Settings.safeParse(q.body); if (!s.success) return no(r, 'Réglage inconnu.'); db.prepare('UPDATE users SET settings=? WHERE id=?').run(JSON.stringify({ ...store.profile(id).settings, ...s.data }), id); return out(id); });
+
+  // ---------- cadeaux et codes secrets
+  on('POST', '/api/code', (id, q, r) => { const l = store.utilise(id, String(B(q).code ?? '').slice(0, 60)); if (typeof l === 'string') return no(r, l); hub.refresh(id); return { ...out(id), lot: l }; }, false, { rateLimit: { max: app.conf.tries, timeWindow: '1 minute' } });
+  on('POST', '/api/cadeaux/vus', (id, q) => { db.prepare('UPDATE cadeaux SET vu=1 WHERE user=? AND id<=?').run(id, Number(B(q).jusqua) || 0); return out(id); });
 
   // ---------- taverne
   on('POST', '/api/slot', (id, _q, r) => { const u = store.user(id)!; if (u.slots >= 6) return no(r, 'Toutes les places sont déjà ouvertes.'); if (!store.pay(id, SLOT_COST[u.slots])) return no(r, 'Pas assez d’or.'); db.prepare('UPDATE users SET slots=slots+1 WHERE id=?').run(id); hub.refresh(id); return out(id); });
@@ -85,5 +91,13 @@ export function apiRoutes(app: FastifyInstance): void {
   on('POST', '/api/admin/contrats', (id) => { for (const c of store.contrats(id)) db.prepare('UPDATE contrats SET n=? WHERE user=? AND place=?').run(contrat(c.id)!.but, id, c.place); return out(id); }, true);
   on('POST', '/api/admin/bestiaire', (id) => { for (const k of Object.keys(FICHES) as BeteId[]) db.prepare('INSERT INTO betes(user,mob,n) VALUES(?,?,?) ON CONFLICT(user,mob) DO UPDATE SET n=max(n,excluded.n)').run(id, k, sceauxDe(k)[Math.floor(Math.random() * 3)]); return out(id); }, true);
   on('GET', '/api/admin/users', () => ({ users: store.comptes().map((u) => { const w = hub.where(u.id); return { ...u, ouvert: !!u.ouvert, on: hub.online(u.id), play: hub.online(u.id) && !!w?.play, avec: w && w.n > 1 ? w.n - 1 : 0 }; }), jour: store.venus(0), semaine: store.venus(6), mois: store.venus(29), ...hub.stats() }), true);
+  on('GET', '/api/admin/joueur/:u', (_id, q, r) => { const u = store.user(Number(P(q).u)); return u ? { heros: store.heroes(u.id).map((h) => h.hero) } : no(r, 'Joueur inconnu.', 404); }, true);
+  on('POST', '/api/admin/cadeau/:u', (id, q, r) => { const u = store.user(Number(P(q).u)), l = Offert.safeParse(q.body); if (!u) return no(r, 'Joueur inconnu.', 404); if (!l.success) return no(r, 'Ce cadeau n’existe pas.'); if (!store.offre(u.id, store.user(id)!.name, l.data)) return no(r, `${u.name} a déjà ce héros.`); hub.refresh(u.id); hub.tell(u.id, { t: 'profil' }); return { ok: true }; }, true);
+  on('GET', '/api/admin/codes', () => ({ codes: store.codes() }), true);
+  on('POST', '/api/admin/codes', (_id, q, r) => {
+    const b = B(q), l = Offert.safeParse(b.lot), t = String(b.code ?? '').trim().replace(/\s+/g, ' ').toUpperCase(), k = cleCode(t), max = b.max === null ? null : z.number().int().min(1).max(10000).safeParse(b.max).data; if (!l.success) return no(r, 'Choisis un héros ou un objet.'); if (k.length < 5 || t.length > 30) return no(r, 'Un code fait au moins 5 lettres ou chiffres, et 30 caractères au plus.'); if (max === undefined) return no(r, 'Nombre d’utilisations inconnu.');
+    return store.creeCode(t, l.data, max) ? { codes: store.codes() } : no(r, 'Ce code existe déjà.', 409);
+  }, true);
+  on('DELETE', '/api/admin/codes/:c', (_id, q) => { db.prepare('DELETE FROM codes WHERE id=?').run(Number(P(q).c)); return { codes: store.codes() }; }, true);
   on('POST', '/api/admin/link/:u', (_id, q, r) => { const u = store.user(Number(P(q).u)); if (!u) return no(r, 'Joueur inconnu.', 404); return { link: `${app.conf.url}/lien/${makeLink(db, u.id, 48)}` }; }, true);
 }

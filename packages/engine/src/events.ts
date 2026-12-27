@@ -8,7 +8,7 @@ import { retient } from './acces';
 import { fantome } from './tombes';
 import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
-import { areneRoi, averse as pics, bloc } from './trone';
+import { areneRoi, averse as pics, bloc, pilone } from './trone';
 
 export type EvtId = 'poule' | 'cage' | 'oeuf' | 'autel' | 'tombes' | 'procession';
 export const EVTS: EvtId[] = ['poule', 'cage', 'oeuf', 'autel', 'tombes', 'procession'];
@@ -24,9 +24,9 @@ const RATE: Record<EvtId, string> = {
   autel: 'L’autel s’est lassé d’attendre.', tombes: 'Les tombes se sont rendormies.', procession: 'La procession est passée. Elle arrivera jeudi.',
 };
 /** Objets posés sur le terrain. `pr` : progression de 0 à 1. `st` : état. */
-export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele' | 'roi';
+export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele' | 'roi' | 'pilone';
 /** Posés là pour une autre raison qu'un événement : la fin d'un événement ne les enlève pas */
-const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi'];
+const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi', 'pilone'];
 export interface Chose { id: number; k: ChoseKind; x: number; y: number; st: number; pr: number; hero?: HeroId; d?: DonjonId; /** Stèle : l'ami */ nom?: string }
 /** Compte à rebours du prochain, événement en cours, temps qui lui reste, équipe qui porte l'œuf, avancée de la procession */
 export interface Evt { next: number; k: EvtId | ''; last: EvtId | ''; t: number; par: number; s: number; px: number; py: number; a: number }
@@ -92,7 +92,7 @@ export function lance(g: Game, id?: EvtId): boolean {
 function fin(g: Game, t = '', s: 'info' | 'bien' = 'info'): void {
   const e = g.evt!; e.k = ''; e.t = 0; for (const p of g.players) delete p.lent; if (t) say(g, t, s);
   for (const c of g.choses ?? []) if (!A_PART.includes(c.k) && (c.k !== 'nid' || !t)) fx(g, 'pouf', c.x, c.y);
-  g.choses = (g.choses ?? []).filter((c) => A_PART.includes(c.k)); g.neutres = []; g.mobs = g.mobs.filter((m) => { if (m.k === 'dragonne' || (m.k === 'tresorier' && m.fixe)) { if (m.k === 'dragonne') fx(g, 'pouf', m.x, m.y); return false; } if (m.fixe && m.k !== 'gardien' && m.k !== 'fantome') { m.fixe = m.dort = false; } return true; });
+  g.choses = (g.choses ?? []).filter((c) => A_PART.includes(c.k)); g.neutres = []; g.mobs = g.mobs.filter((m) => { if (m.k === 'dragonne' || (m.k === 'tresorier' && m.fixe)) { if (m.k === 'dragonne') fx(g, 'pouf', m.x, m.y); return false; } if (m.fixe && m.k !== 'gardien' && m.k !== 'fantome' && m.k !== 'pilone') { m.fixe = m.dort = false; } return true; });
 }
 const SUITE_N = 9, ECART = 54, LONG = 1120;
 /** À cette distance de l'équipe, le trésorier devient une cible. Plus loin, on le laisse passer. */
@@ -150,7 +150,7 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
 
 // ---------- comportements à part
 export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | void>> = {
-  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m),
+  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m),
   /** En procession, il marche au pas et ne se bat pas */
   tresorier: (g, m) => !!m.fixe,
   /** Le gardien ne s'éloigne pas de sa porte : il y retourne, et se repose */
@@ -194,7 +194,7 @@ export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | 
 // ---------- arène de l'autel maudit
 export function arene(g: Game, c: { x: number; y: number }, demon: MobId | '' = '', rayon = RAYON): void {
   g.lieu = { k: 'arene', x: c.x, y: c.y, r: rayon, t: 0, ph: 0, mob: 0, demon }; g.dehors = { mobs: g.mobs }; g.mobs = []; g.shots = []; g.zones = g.zones.filter((z) => !z.foe);
-  for (const m of g.dehors.mobs) { const dx = m.x - c.x, dy = m.y - c.y, l = Math.hypot(dx, dy) || 1, r = rayon + 34 + MOBS[m.k].r + (m.id % 5) * 9; if (l < r) { m.x = c.x + dx / l * r; m.y = c.y + dy / l * r; } m.st = ''; m.kx = m.ky = 0; m.stun = 0; m.face = c.x > m.x ? 1 : -1; }
+  for (const m of g.dehors.mobs) { if (m.k === 'pilone') continue; const dx = m.x - c.x, dy = m.y - c.y, l = Math.hypot(dx, dy) || 1, r = rayon + 34 + MOBS[m.k].r + (m.id % 5) * 9; if (l < r) { m.x = c.x + dx / l * r; m.y = c.y + dy / l * r; } m.st = ''; m.kx = m.ky = 0; m.stun = 0; m.face = c.x > m.x ? 1 : -1; }
   // toutes les équipes sont appelées dans l'arène, chacune de son côté
   g.players.forEach((p, i) => { const a = g.players.length === 1 ? Math.atan2(p.y - c.y, p.x - c.x) : i / g.players.length * 6.283 + 1.57, ici = d2(p, c) < 100 * 100; if (!ici) { fx(g, 'appel', p.x, p.y, i); move(p, c.x + Math.cos(a) * 130, c.y + Math.sin(a) * 105); fx(g, 'appel', p.x, p.y, i); } });
   for (const q of g.minions) { const p = g.players[q.p]; q.x = p.x + 20; q.y = p.y + 20; }
@@ -218,7 +218,7 @@ export function areneStep(g: Game): void {
 }
 /** Fin de l'arène : le public se disperse avant de se souvenir qu'il est fâché */
 export function fermeArene(g: Game, L: Arene): void {
-  const back = g.dehors?.mobs ?? []; for (const m of back) { if (MOBS[m.k].boss) continue; m.stun = Math.max(m.stun, 1.6); for (const p of up(g)) { const l = dist(m, p) || 1; if (l < 300) { m.x = p.x + (m.x - p.x) / l * 300; m.y = p.y + (m.y - p.y) / l * 300; } } }
+  const back = g.dehors?.mobs ?? []; for (const m of back) { if (MOBS[m.k].boss || m.k === 'pilone') continue; m.stun = Math.max(m.stun, 1.6); for (const p of up(g)) { const l = dist(m, p) || 1; if (l < 300) { m.x = p.x + (m.x - p.x) / l * 300; m.y = p.y + (m.y - p.y) / l * 300; } } }
   g.mobs = [...back, ...g.mobs.filter((m) => m.hp > 0)]; g.lieu = null; g.dehors = null; fx(g, 'arenefin', L.x, L.y);
 }
 /** Temps qui compte pour la difficulté : le séjour dans une arène ou un donjon n'en fait pas partie */

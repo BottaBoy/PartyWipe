@@ -1,20 +1,24 @@
-// Le trône givré : les pics de glace qui tombent du ciel, et Arthrose, le Roi Lichen, assis au milieu de la carte jusqu'à ce qu'on le dérange.
+// Le trône givré : les pics de glace qui tombent du ciel, trois pylônes, et Arthrose, le Roi Lichen, assis sur son trône jusqu'à ce qu'on le dérange. Tant qu'un pylône est debout, on ne peut pas.
 import { ALLURE, MOBS, type MobId } from './data';
-import { DT, addMob, dist, givesLevels, hurtHero, inLine, openChest, rollItem, spawnPos, strike, worldOf, zone, type Game, type Hero, type Mob, type Zone } from './game';
+import { DT, addMob, dist, drop, givesLevels, hurtHero, inLine, openChest, rollItem, spawnPos, strike, vieDe, worldOf, zone, type Game, type Hero, type Mob, type Zone } from './game';
 import { age, annonce, arene, chose, fermeArene, find, fx, nearest, offre, pluie, say, up, type Arene } from './events';
 import { coupsA } from './courbe';
 import { compte } from './contrats';
 import { disent } from './repliques';
+import { ABRI } from './meteo';
 import { regionDe } from './regions';
-import { between, pick, rand } from './rng';
+import { SIZE } from './map';
+import { between, pick, rand, type Seeded } from './rng';
 
 /** Le combat : rayon de l'arène, et ce qu'il en reste à la fin */
 export const ARENE_ROI = 430, ARENE_FIN = 305;
-/** Il se lève tout seul à cette heure-là (en secondes, donjons et arènes compris) ; avant, il faut rester près de lui */
+/** Sans pylône, il se lève tout seul à cette heure-là (en secondes, donjons et arènes compris) ; avant, il faut rester près de lui */
 export const LEVE = 600, REVEIL = 3, PRES_ROI = 165;
 const PREVIENT = 20;
-/** ph : 0 assis, 1 le combat, 2 battu. vu : on l'a présenté. dit : il a prévenu qu'il se levait. bas : l'arène a rétréci */
-export interface Roi { ph: 0 | 1 | 2; vu: boolean; dit: boolean; bas: boolean }
+/** Trois pylônes gardent son sommeil. À cette distance, ils se défendent. Le dernier tombé, le roi laisse au moins ce répit avant de se lever tout seul. */
+export const PYLONES = 3, PRES_PYLONE = 430, REPIT = 45;
+/** ph : 0 assis, 1 le combat, 2 battu. vu : on l'a présenté. dit : il a prévenu qu'il se levait. bas : l'arène a rétréci. pil : pylônes encore debout. mot : on a parlé d'eux. leve : l'heure où il se lève tout seul */
+export interface Roi { ph: 0 | 1 | 2; vu: boolean; dit: boolean; bas: boolean; pil?: number; mot?: boolean; leve?: number }
 const etat = (g: Game): Roi => (g.roi ??= { ph: 0, vu: false, dit: false, bas: false });
 /** Assis sur son trône, rien ne le touche */
 export const assis = (m: Mob): boolean => m.st === 'assis';
@@ -46,19 +50,62 @@ export function pluiePics(g: Game, abri: (p: { x: number; y: number }) => boolea
   for (const p of up(g)) { if (abri(p)) continue; const a = rand(g) * 6.283, l = rand(g) < .3 ? 0 : between(g, 40, 190), x = p.x + Math.cos(a) * l + p.ix * 90, y = p.y + Math.sin(a) * l + p.iy * 90; if (!abri({ x, y })) pic(g, x, y, 50, 1.25, 15 * coupsA(age(g) / 60)); }
 }
 
+// ---------- les pylônes
+/** Où ils sont plantés : un par côté de la carte, loin du trône, entre eux et des feux où l'on s'abrite, toujours au même endroit pour une même graine */
+export function pylones(seed: number): { x: number; y: number }[] {
+  const w = worldOf(seed), s: Seeded = { rs: (seed ^ 0x5f3a91) | 0 }, c = SIZE / 2, t = w.places[1], a0 = Math.atan2(t.y - c, t.x - c), l: { x: number; y: number }[] = [];
+  for (let i = 0; i < PYLONES; i++) {
+    let best = { x: c, y: c }, bs = -1e9;
+    for (let j = 0; j < 160; j++) {
+      const a = a0 + (i + .5) / PYLONES * 6.283 + between(s, -.46, .46), r = between(s, 980, 1500), x = Math.round(c + Math.cos(a) * r), y = Math.round(c + Math.sin(a) * r); if (x < 330 || y < 330 || x > SIZE - 330 || y > SIZE - 330) continue;
+      let n = -j * .004 - (dist(t, { x, y }) < 760 ? 10 : 0); for (const q of w.places) { const d = dist(q, { x, y }); if (d < 210) n -= 15; else if (q.k === 'feu' && d < PRES_PYLONE + ABRI) n -= 1 + (PRES_PYLONE + ABRI - d) / 100; } for (const q of w.rocks) { const d = dist(q, { x, y }); if (d < q.r + 62) n -= 4; else if (d < q.r + 130) n -= .5; }
+      if (n > bs) { bs = n; best = { x, y }; }
+    }
+    l.push(best);
+  }
+  return l;
+}
+const debouts = (g: Game) => (g.choses ?? []).filter((q) => q.k === 'pilone' && !q.st);
+/** Un pylône, à chaque pas : il ne bouge pas, mais il n'aime pas qu'on s'appuie dessus. Deux averses de pics, puis des anneaux ; et des goules à chaque tiers de vie perdu. */
+export function pilone(g: Game, m: Mob): boolean {
+  const q = g.choses?.find((o) => o.id === m.tb); if (q) { m.x = q.x; m.y = q.y; } const l = up(g).filter((p) => dist(p, m) < PRES_PYLONE); m.stT -= DT; if (!l.length) { m.stT = Math.max(m.stT, 1); return true; }
+  const perdus = 2 - Math.floor(m.hp / m.max * 3 - 1e-6); if (perdus > (m.ph ?? 0)) { m.ph = perdus; const n = 3 + l.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand(g) * .5, o = addMob(g, 'goule', m.x + Math.cos(a) * 92, m.y + Math.sin(a) * 70); o.born = .7; fx(g, 'terre', o.x, o.y); } fx(g, 'leves', m.x, m.y); }
+  if (m.stT > 0) return true; const i = m.n++; m.stT = 3.3; m.swing = .3; m.ax = 0; m.ay = 0; fx(g, 'pilonetire', m.x, m.y);
+  if (i % 3 === 2) for (const r of [120, 255]) zone(g, { k: 'anneau', x: m.x, y: m.y, r, w: 30, dur: 1.55, dmg: m.dmg, foe: true, mob: m.id });
+  else for (const p of l) for (let j = 0; j < 3; j++) { const a = rand(g) * 6.283, d = j ? between(g, 70, 190) : 0; pic(g, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 52, 1.35 + j * .15, m.dmg, m.id); }
+  return true;
+}
+/** Un de moins. Le roi le sent. */
+export function piloneCasse(g: Game, m: Mob): void {
+  const q = g.choses?.find((o) => o.id === m.tb), R = etat(g), min = age(g) / 60; if (q) { q.st = 1; q.pr = 0; } R.pil = debouts(g).length; g.zones = g.zones.filter((z) => z.mob !== m.id);
+  fx(g, 'pilonecasse', m.x, m.y); pluie(g, m.x, m.y + 26, 14, 3 + Math.round(min * .9), 4 + Math.round(min), 90); drop(g, 'dinde', m.x, m.y + 46, 1); for (const p of g.players) givesLevels(g, p, 1);
+  if (R.pil) annonce(g, 'pilone', R.pil > 1 ? 'Encore deux. Sur son trône, le roi a remué une oreille.' : 'Encore un. Sur son trône, le roi a changé de côté.');
+  else { R.leve = Math.max(LEVE, g.t + REPIT); R.vu = true; annonce(g, 'pilonefin', 'Plus rien ne garde le roi. Restez trois secondes à côté de lui, ou attendez qu’il se lève. Il sera de mauvaise humeur dans les deux cas.'); }
+}
+
 // ---------- le roi, avant le combat
-/** À chaque pas, dehors : il est sur son trône. On le réveille, ou il se lève tout seul. */
+/** À chaque pas, dehors : il est sur son trône. Les pylônes tombés, on le réveille, ou il se lève tout seul. */
 export function roiStep(g: Game): void {
   if (regionDe(g.seed) !== 'trone') return; const R = etat(g); if (R.ph) return;
   const c = worldOf(g.seed).places[1], t = find(g, 'roi') ?? chose(g, 'roi', c.x, c.y + 30), n = up(g).filter((p) => dist(p, c) < PRES_ROI).length;
-  if (!R.vu && up(g).some((p) => dist(p, c) < 430)) { R.vu = true; annonce(g, 'roivu', 'Restez trois secondes à côté pour le réveiller. Rien ne presse. Enfin, jusqu’à 10 minutes.'); }
-  if (!R.dit && g.t >= LEVE - PREVIENT) { R.dit = true; annonce(g, 'roileve', 'Il se lève dans 20 secondes, et il vous fait venir. On entend déjà ses genoux.'); }
-  t.pr = Math.max(0, Math.min(1, t.pr + (n ? DT / REVEIL : -DT / 2))); t.st = n; if (t.pr < 1 && g.t < LEVE) return;
+  if (R.pil === undefined) { for (const q of pylones(g.seed)) chose(g, 'pilone', q.x, q.y, { pr: 1 }); R.pil = PYLONES; }
+  const l = debouts(g), vu = !R.vu && up(g).some((p) => dist(p, c) < 430);
+  for (const q of l) { // leur vie suit l'heure qu'il est, à la même proportion
+    let m = g.mobs.find((o) => o.k === 'pilone' && o.tb === q.id); const v = vieDe(g, 'pilone'); if (!m) { m = addMob(g, 'pilone', q.x, q.y); m.tb = q.id; m.fixe = true; m.born = 0; m.stT = 1; m.hp = m.max * q.pr; m.ph = 2 - Math.floor(q.pr * 3 - 1e-6); }
+    q.pr = m.hp / m.max; m.max = v; m.hp = v * q.pr;
+  }
+  if (l.length) { // il dort, et personne n'y peut rien
+    t.st = -1; t.pr = 0; if (!R.mot && g.t > 7) { R.mot = true; annonce(g, 'pilones', 'Tant qu’ils sont debout, le roi dort, et personne ne peut le réveiller. Brisez-les tous les trois.'); }
+    if (vu) { R.vu = true; annonce(g, 'roivu', `Rien à faire, il dort trop bien. ${l.length > 1 ? `${l.length === 2 ? 'Deux' : 'Trois'} pylônes gardent` : 'Un pylône garde'} encore son sommeil.`); } return;
+  }
+  const leve = R.leve ?? LEVE; if (vu) { R.vu = true; annonce(g, 'roivu', 'Restez trois secondes à côté pour le réveiller. Rien ne presse. Enfin, jusqu’à 10 minutes.'); }
+  if (!R.dit && g.t >= leve - PREVIENT) { R.dit = true; annonce(g, 'roileve', 'Il se lève dans 20 secondes, et il vous fait venir. On entend déjà ses genoux.'); }
+  t.pr = Math.max(0, Math.min(1, t.pr + (n ? DT / REVEIL : -DT / 2))); t.st = n; if (t.pr < 1 && g.t < leve) return;
   combat(g);
 }
 /** Le combat commence : tout le monde dans l'arène, autour du trône */
 export function combat(g: Game): void {
-  if (g.lieu || g.over) return; const R = etat(g), c = worldOf(g.seed).places[1]; R.ph = 1; R.bas = false; g.choses = (g.choses ?? []).filter((q) => q.k !== 'roi');
+  if (g.lieu || g.over) return; const R = etat(g), c = worldOf(g.seed).places[1]; R.ph = 1; R.bas = false; R.pil = 0; g.choses = (g.choses ?? []).filter((q) => q.k !== 'roi' && (q.k !== 'pilone' || q.st)); g.mobs = g.mobs.filter((m) => m.k !== 'pilone');
   arene(g, { x: c.x, y: c.y }, 'lichen', ARENE_ROI);
 }
 const trone = (g: Game): { x: number; y: number } => { const c = worldOf(g.seed).places[1]; return { x: c.x, y: c.y + 30 }; };

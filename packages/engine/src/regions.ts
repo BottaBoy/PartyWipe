@@ -12,7 +12,7 @@ export const REGIONS: Record<RegionId, Region> = {
     mobs: { bonhomme: 10, manchot: 9, loup: 9, glacon: 7, belier: 5, sapin: 7, taupe: 3, gargouille: 4, squelette: 3, gobelin: 7, pigeon: 6, dragonneau: 5, lion: 4 },
   },
   trone: {
-    id: 'trone', nom: 'Le trône givré', effet: 'Des pics qui tombent, des goules, et un roi assis. Or +40 %.', blague: 'Le roi reçoit sans rendez-vous. Il a du mal à se lever.', or: .4, vie: 1.3, coups: 1.15, sortie: 'sort de derrière le trône', bosses: ['ossidraga', 'mammouth', 'enrhume'], semis: ['recousu', 'yeti', 'noir'],
+    id: 'trone', nom: 'Le trône givré', effet: 'Des pics qui tombent, des goules, et un roi que gardent trois pylônes. Or +40 %.', blague: 'Le roi reçoit sans rendez-vous. Il a du mal à se lever.', or: .4, vie: 1.3, coups: 1.15, sortie: 'sort de derrière le trône', bosses: ['ossidraga', 'mammouth', 'enrhume'], semis: ['recousu', 'yeti', 'noir'],
     mobs: { goule: 12, squelette: 7, banshee: 6, glacon: 6, manchot: 4, loup: 5, gargouille: 5, taupe: 3, belier: 3, gobelin: 4, pigeon: 5, dragonneau: 5, lion: 4 },
   },
 };

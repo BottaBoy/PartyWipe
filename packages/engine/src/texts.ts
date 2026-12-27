@@ -64,6 +64,7 @@ const CAUSES: Record<Killer, string[]> = {
   banshee: ['la banshee a perdu sa voix. {h} l’a retrouvée, en pleine tête.', '{h} a proposé une pastille à la banshee.', 'elle voulait hurler. C’est sorti autrement. Sur {h}.'],
   recousu: ['le Recousu a ramené {h} à lui. Il manquait un morceau.', '{h} a tiré sur le fil qui dépassait.', 'il restait une place, entre l’épaule et la hanche. {h} a la bonne taille.'],
   ossidraga: ['{h} a demandé à Dame Ossidraga son âge. Puis son poids.', 'Dame Ossidraga n’a plus que la peau sur les os. Sans la peau.', '{h} a lancé un os à la dragonne. C’était le sien.'],
+  pilone: ['{h} a voulu lire ce qui était écrit sur le pylône. C’était « Attention ».', 'le pylône n’a pas bougé. {h} non plus, du coup.', '{h} s’est adossé au pylône. Trois minutes trop tôt.'],
   bloc: ['{h} a été servi avec un glaçon. Dedans.', '{h} restera très bien conservé.', 'à consommer de préférence avant {h}.'],
   lichen: ['le Roi Lichen s’est levé. {h} aurait dû se coucher.', '{h} a posé un pied sur le lichen du roi.', '{h} a demandé au roi si ce trône était libre.', 'Arthrose a mal partout. Maintenant, {h} aussi.', '{h} a ri quand le genou a craqué. Le genou s’est débloqué.'],
   pic: ['{h} a regardé en l’air pour voir. Il a vu.', 'un pic de glace. La météo l’avait dit.', '{h} cherchait un peu de fraîcheur.'],

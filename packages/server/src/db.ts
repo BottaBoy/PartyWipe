@@ -38,6 +38,11 @@ CREATE INDEX tombes_user ON tombes(user, vengeur);
 `, `
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user, CASE hero WHEN 'bibliothecaire' THEN 'biblio' WHEN 'cuisiniere' THEN 'volcan' ELSE 'arachnides' END, 1 FROM heroes WHERE hero IN ('bibliothecaire','cuisiniere','mime');
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('noir','gardien','loup');
+`, `
+CREATE TABLE cadeaux(id INTEGER PRIMARY KEY, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, de TEXT NOT NULL, hero TEXT, tpl TEXT, r INTEGER, at INTEGER NOT NULL, vu INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX cadeaux_user ON cadeaux(user, vu);
+CREATE TABLE codes(id INTEGER PRIMARY KEY, cle TEXT NOT NULL UNIQUE, texte TEXT NOT NULL, hero TEXT, tpl TEXT, r INTEGER, max INTEGER, n INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
+CREATE TABLE codes_pris(code INTEGER NOT NULL REFERENCES codes ON DELETE CASCADE, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, at INTEGER NOT NULL, PRIMARY KEY(code, user)) WITHOUT ROWID;
 `];
 export type Db = Database.Database;
 export function openDb(dir: string): Db {
@@ -53,6 +58,14 @@ export interface ContratRow { place: 0 | 1 | 2; id: string; n: number; prec: str
 export interface TombeRow { id: number; user: number; partie: string; region: string; x: number; y: number; t: number; par: string; team: string; at: number; vengeur: string | null; nom: string }
 /** Une tombe reste une semaine ; chacun n'en garde que quelques-unes */
 const TOMBE_DUREE = 7 * 864e5, TOMBES_GARDEES = 5;
+/** Ce qu'offre un cadeau ou un code secret : un héros, ou un objet et sa rareté */
+export type Lot = { hero: HeroId } | { tpl: string; r: Item['r'] };
+interface LotRow { hero: HeroId | null; tpl: string | null; r: number | null }
+const lotDe = (l: LotRow): Lot => l.hero ? { hero: l.hero } : { tpl: l.tpl!, r: l.r as Item['r'] }, colonnes = (l: Lot): [string | null, string | null, number | null] => 'hero' in l ? [l.hero, null, null] : [null, l.tpl, l.r];
+/** max : nombre d'utilisations, null pour illimité */
+export interface CodeRow extends LotRow { id: number; cle: string; texte: string; max: number | null; n: number; at: number }
+/** « Tartine-7K4 mq » et « TARTINE7K4MQ » sont le même code */
+export const cleCode = (t: string) => nameKey(t).replace(/[^a-z0-9]/g, '');
 export interface ItemRow { id: number; user: number; tpl: string; r: number; hero: HeroId | null }
 export const sha = (t: string) => crypto.createHash('sha256').update(t).digest('hex');
 export const token = () => crypto.randomBytes(32).toString('base64url');
@@ -73,9 +86,25 @@ export class Store {
   /** Un administrateur a tous les héros. Appelé à chaque démarrage : ceux d'une nouvelle version arrivent donc tout seuls. */
   unlockAdmins = () => this.db.transaction(() => { for (const { id } of this.db.prepare("SELECT id FROM users WHERE role='admin'").all() as { id: number }[]) for (const h of HERO_IDS) this.unlock(id, h); })();
   give = (id: number, it: Item) => Number(this.db.prepare('INSERT INTO items(user,tpl,r,at) VALUES(?,?,?,?)').run(id, it.tpl, it.r, Date.now()).lastInsertRowid);
+  // ---------- cadeaux et codes secrets
+  /** Un héros ou un objet, donné pour de bon. Faux : ce héros est déjà là. */
+  recoit = (id: number, l: Lot): boolean => 'hero' in l ? this.unlock(id, l.hero) : this.give(id, l) > 0;
+  /** Le cadeau arrive tout de suite ; la fenêtre qui l'annonce attend le retour au salon */
+  offre = (id: number, de: string, l: Lot): boolean => this.db.transaction(() => { if (!this.recoit(id, l)) return false; this.db.prepare('INSERT INTO cadeaux(user,de,hero,tpl,r,at) VALUES(?,?,?,?,?,?)').run(id, de, ...colonnes(l), Date.now()); return true; })();
+  cadeaux = (id: number) => (this.db.prepare('SELECT id,de,hero,tpl,r FROM cadeaux WHERE user=? AND vu=0 ORDER BY id LIMIT 20').all(id) as ({ id: number; de: string } & LotRow)[]).map((c) => ({ id: c.id, de: c.de, lot: lotDe(c) }));
+  codes = () => (this.db.prepare('SELECT * FROM codes ORDER BY id DESC').all() as CodeRow[]).map((c) => ({ id: c.id, texte: c.texte, lot: lotDe(c), max: c.max, n: c.n, at: c.at, qui: (this.db.prepare('SELECT u.name FROM codes_pris p JOIN users u ON u.id=p.user WHERE p.code=? ORDER BY p.at DESC LIMIT 12').all(c.id) as { name: string }[]).map((u) => u.name) }));
+  /** Faux : ce code existe déjà */
+  creeCode = (texte: string, l: Lot, max: number | null): boolean => this.db.prepare('INSERT OR IGNORE INTO codes(cle,texte,hero,tpl,r,max,at) VALUES(?,?,?,?,?,?,?)').run(cleCode(texte), texte, ...colonnes(l), max, Date.now()).changes > 0;
+  /** Une fois par compte. Un code qui n'apporterait rien n'est pas consommé. Rend le lot, ou la raison du refus. */
+  utilise = (id: number, texte: string): Lot | string => this.db.transaction((): Lot | string => {
+    const c = this.db.prepare('SELECT * FROM codes WHERE cle=?').get(cleCode(texte)) as CodeRow | undefined; if (!c) return 'Ce code n’ouvre rien. Relis-le, une lettre à la fois.';
+    if (this.db.prepare('SELECT 1 FROM codes_pris WHERE code=? AND user=?').get(c.id, id)) return 'Tu as déjà utilisé ce code.'; if (c.max !== null && c.n >= c.max) return 'Ce code a déjà servi. Quelqu’un a couru plus vite.';
+    const l = lotDe(c); if (!this.recoit(id, l)) return `${HEROES[c.hero!].nom} est déjà dans ta taverne. Le code n’est pas perdu : donne-le à quelqu’un.`;
+    this.db.prepare('UPDATE codes SET n=n+1 WHERE id=?').run(c.id); this.db.prepare('INSERT INTO codes_pris(code,user,at) VALUES(?,?,?)').run(c.id, id, Date.now()); return l;
+  })();
   profile(id: number) {
     const u = this.user(id)!; let settings: Record<string, unknown> = {}; try { settings = JSON.parse(u.settings); } catch { /* réglages illisibles : valeurs de départ */ }
-    return { id: u.id, name: u.name, admin: u.role === 'admin', gold: u.gold, slots: u.slots, nextSlot: u.slots < 6 ? SLOT_COST[u.slots] : null, settings, best: u.best, runs: u.runs, kills: u.kills, bosses: u.bosses, cran: this.cran(u), maitres: u.maitres, taverne: u.taverne, betes: Object.fromEntries(this.betes(id).map((b) => [b.mob, [b.n, b.pris]])) as Partial<Record<BeteId, [number, number]>>, vengeances: this.vengeances(id), zones: this.zones(id), faits: this.faits(id), heroes: Object.fromEntries(this.heroes(id).map((h) => [h.hero, { pv: h.pv, force: h.force, cadence: h.cadence, spent: h.spent, epi: !!h.epi, tenue: !!h.tenue }])), contrats: this.contrats(id).map((c) => ({ id: c.id, n: c.n })), items: this.items(id).map(({ id: i, tpl, r, hero }) => ({ id: i, tpl, r, hero })), trades: (this.db.prepare("SELECT count(*) n FROM trades WHERE b=? AND state='attente'").get(id) as { n: number }).n + (this.db.prepare('SELECT count(*) n FROM friends WHERE b=? AND ok=0').get(id) as { n: number }).n };
+    return { id: u.id, name: u.name, admin: u.role === 'admin', gold: u.gold, slots: u.slots, nextSlot: u.slots < 6 ? SLOT_COST[u.slots] : null, settings, best: u.best, runs: u.runs, kills: u.kills, bosses: u.bosses, cran: this.cran(u), maitres: u.maitres, taverne: u.taverne, betes: Object.fromEntries(this.betes(id).map((b) => [b.mob, [b.n, b.pris]])) as Partial<Record<BeteId, [number, number]>>, vengeances: this.vengeances(id), cadeaux: this.cadeaux(id), zones: this.zones(id), faits: this.faits(id), heroes: Object.fromEntries(this.heroes(id).map((h) => [h.hero, { pv: h.pv, force: h.force, cadence: h.cadence, spent: h.spent, epi: !!h.epi, tenue: !!h.tenue }])), contrats: this.contrats(id).map((c) => ({ id: c.id, n: c.n })), items: this.items(id).map(({ id: i, tpl, r, hero }) => ({ id: i, tpl, r, hero })), trades: (this.db.prepare("SELECT count(*) n FROM trades WHERE b=? AND state='attente'").get(id) as { n: number }).n + (this.db.prepare('SELECT count(*) n FROM friends WHERE b=? AND ok=0').get(id) as { n: number }).n };
   }
   /** Compteurs gardés d'une partie à l'autre */
   faits = (id: number): Faits => Object.fromEntries((this.db.prepare('SELECT k,n FROM faits WHERE user=?').all(id) as { k: string; n: number }[]).map((x) => [x.k, x.n]));

@@ -1,7 +1,7 @@
 {
   "name": "party-wipe",
   "private": true,
-  "version": "1.16.0",
+  "version": "1.17.0",
   "type": "module",
   "workspaces": [
     "packages/engine",
@@ -15,6 +15,7 @@
     "test": "vitest run --testTimeout=20000",
     "essai": "node tools/essai-ecran.mjs",
     "build": "npm run build -w @pw/client",
+    "encyclo": "tsx tools/encyclo.mts",
     "admin": "tsx packages/server/src/admin.ts"
   },
   "devDependencies": {
