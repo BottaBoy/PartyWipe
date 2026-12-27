@@ -289,8 +289,20 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - Les fichiers de la version d'avant restent deux semaines sur le serveur (`deploy/installer.sh`).
 - Code : `ui/maj.ts`. Essai : `MORCEAU=1|2 npx tsx tools/maj.mts`, qui joue une vraie mise à jour.
 
-## Prévu : trois cartes à scénario (validées le 27/12/2026)
-- **1.19, le village de Sainte-Méfiance** : un loup-garou parmi huit villageois, à démasquer avec des indices. Ouvert par les trois boss de la plaine.
+## Livré : V1.19.0 (27/12/2026), le village de Sainte-Méfiance
+- **Quatrième zone**, première carte à enquête. Ouverte en battant le Roi Escargot, Sa Majesté Lapin et le Dragon, en plusieurs parties si besoin. Les victoires passées comptent. Mêmes règles que les autres zones pour emmener des amis. Or +30 %.
+- **L'enquête** : huit villageois, un loup-garou tiré au sort. Trois traits à trouver : chapeau ou non, barbe ou non, sabots ou bottes. Chaque villageois a sa propre combinaison, donc trois indices désignent une seule personne. Le bandeau du haut garde ce qu'on sait, barré en rouge quand c'est « non ».
+- **Le jour, 2 minutes** : trois traces autour du village, une seule est vraie. On reste dessus un peu plus d'une seconde.
+- **La nuit, 1 minute** : l'Ombre gratte à une porte, qui tient 40 secondes. Chassée, elle laisse un indice. Sinon la personne part vivre chez sa sœur. Des louveteaux arrivent en meute.
+- **Le procès** : rester 2 secondes près de la cloche, de jour, quand on veut, même sans tous les indices. Puis 2 secondes à côté de la personne accusée. Une erreur : tomates, un villageois en moins, et un boss plus fort (vie +18 %, dégâts +8 % à chaque fois). Personne d'accusé en 40 secondes : tout le monde rentre.
+- **Jean-Loup Garou** : coup de griffes, bond, hurlement (louveteaux ou averse), ruée tout droit, et il se gratte (des poils partout). Les villageois sauvés lui lancent un bâton ; il court le chercher, le mâche 3 secondes et prend alors plus de dégâts. Plus il reste de monde, plus ça arrive. À 15 minutes, il se montre tout seul.
+- **Récompense** : un objet épique, un objet rare, deux niveaux par joueur et un coffre. La partie continue ensuite.
+- **Ennemis** : louveteau, épouvantard, l'Ombre, et des habitués de la plaine. Sires de passage : épouvantard, troll, chevalier noir.
+- **Difficulté** mesurée au robot, combat seul. Quatre héros bien équipés de niveau 19 : 4 victoires sur 8, en moins de 2 minutes (1 sur 8 avec deux erreurs au procès). Deux joueurs, six héros : 6 sur 6. Trois héros peu équipés : 0 sur 8. Le Roi Lichen, dans les mêmes conditions, n'est jamais battu : le village est bien le plus facile des deux. À confirmer en jouant.
+- Base : migration n° 9, qui compte les boss de la plaine déjà battus. Elle compte aussi le Roi Escargot, pour la carte suivante.
+- Code : `village.ts` (règles), `art/village.ts` (dessins), `render/village.ts` (sol, nuit, effets), sept bruits nouveaux. Essais : `PARTIE=village npm run essai`, `tools/duo-village.mts` (à deux joueurs), `tools/boss.mts` (combat seul au robot), `REGION=village npx tsx tools/robot.mts`.
+
+## Prévu : les deux autres cartes à scénario (validées le 27/12/2026)
 - **1.20, le Grand Déménagement** : escorter Dame Coquille, l'escargot géant qui porte la taverne. Ouvert par trois victoires sur le Roi Escargot.
 - **1.21, les Archives sans fin** : retrouver quatre chapitres dans un labyrinthe d'étagères. Ouvert en finissant la Bibliothèque interdite.
 

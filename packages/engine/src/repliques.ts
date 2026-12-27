@@ -169,7 +169,9 @@ export function dit(g: Game, q: Quand, pi: number, hi = -1): void {
 }
 /** Toutes les équipes : chacune a son mot à dire */
 export const disent = (g: Game, q: Quand): void => g.players.forEach((_, i) => dit(g, q, i));
-export const vante = (g: Game, id: number): void => { g.ev.push({ e: 'dit', m: id, t: choix(bla(g), VANTARD) }); };
+/** L'Épouvantard aussi, mais lui, c'est faux */
+const PAILLE = ['J’ai battu un dragon. Avec un bras. Le gauche.', 'Vous êtes mon millième. Enfin, bientôt.', 'J’étais général. Dans un autre champ.', 'Les corbeaux m’appellent « Maître ».', 'Je ne dors jamais. J’ai les yeux cousus.', 'Le roi me demande conseil. Par écrit.', 'Je pourrais vous battre assis. Si je pliais.', 'Personne n’a jamais volé ce champ. Il est vide.'];
+export const vante = (g: Game, id: number, paille = false): void => { g.ev.push({ e: 'dit', m: id, t: choix(bla(g), paille ? PAILLE : VANTARD) }); };
 /** Bavardages en chemin, et le premier mot de la partie */
 export function bavarde(g: Game): void {
   const b = bla(g);

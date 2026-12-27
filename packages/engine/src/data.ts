@@ -8,7 +8,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId; /** Jamais dans un coffre non plus : il vient quand ces compteurs sont atteints (voir acces.ts) */ faut?: [string, number][]; /** Ce qui le rend unique, en une phrase */ don?: string }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri' | 'rayonvert' | 'faucille' | 'dard' | 'rayonsoleil' | 'lunule' | 'etincelle' | 'missile' | 'pollen' | 'chope' | 'godasse' | 'buste' | 'commode';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri' | 'rayonvert' | 'faucille' | 'dard' | 'rayonsoleil' | 'lunule' | 'etincelle' | 'missile' | 'pollen' | 'chope' | 'godasse' | 'buste' | 'commode' | 'tomate' | 'rumeur' | 'poils';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
@@ -335,6 +335,7 @@ export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'l
   | 'taupe' | 'gardien' | 'livre' | 'encrier' | 'plume' | 'moine' | 'saucisse' | 'braisette' | 'gril' | 'golem' | 'arachnee' | 'sauteuse' | 'cocon' | 'aragne'
   | 'bonhomme' | 'tete' | 'manchot' | 'loup' | 'glacon' | 'sapin' | 'yeti' | 'mammouth' | 'enrhume' | 'nain' | 'chauvesouris' | 'wagonnet' | 'balourd'
   | 'goule' | 'banshee' | 'recousu' | 'ossidraga' | 'bloc' | 'pilone' | 'lichen'
+  | 'citrouille' | 'corbeau' | 'cane' | 'louveteau' | 'epouvantard' | 'ombre' | 'garou'
   | 'maitre';
 /** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi, crochet qui ramène */
 export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce' | 'crochet';
@@ -410,6 +411,14 @@ export const MOBS: Record<MobId, MobDef> = {
   bloc: { id: 'bloc', nom: 'Bloc de glace', pv: 62, degats: 10, vitesse: 0, portee: 0, cadence: 9, r: 24, xp: 0, or: 0, depuis: 1e9, poids: 0, solide: true, taille: .8 },
   pilone: { id: 'pilone', nom: 'Pylône du sommeil', pv: 420, degats: 15, vitesse: 0, portee: 0, cadence: 9, r: 34, xp: 40, or: 1, depuis: 1e9, poids: 0, armure: 2, solide: true, taille: 1 },
   lichen: { id: 'lichen', nom: 'Arthrose, le Roi Lichen', pv: 2150, degats: 23, vitesse: 62, portee: 66, cadence: 1.5, r: 44, xp: 120, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: .94 },
+  // Sainte-Méfiance : ses règles sont dans village.ts
+  citrouille: { id: 'citrouille', nom: 'Citrouille ricaneuse', pv: 48, degats: 12, vitesse: 84, portee: 26, cadence: 1.15, r: 16, xp: 2, or: .22, depuis: 0, poids: 0, armure: 1, taille: .56 },
+  corbeau: { id: 'corbeau', nom: 'Corbeau de mauvais augure', pv: 16, degats: 7, vitesse: 122, portee: 23, cadence: .95, r: 12, xp: 1, or: .13, depuis: 0, poids: 0, groupe: 3, taille: .5 },
+  cane: { id: 'cane', nom: 'Cane cancanière', pv: 42, degats: 12, vitesse: 62, portee: 175, cadence: 2.4, r: 14, xp: 3, or: .26, depuis: 90, poids: 0, shot: 'rumeur', taille: .56 },
+  louveteau: { id: 'louveteau', nom: 'Louveteau stagiaire', pv: 20, degats: 8, vitesse: 116, portee: 23, cadence: .95, r: 12, xp: 1, or: .11, depuis: 1e9, poids: 0, groupe: 3, taille: .5 },
+  epouvantard: { id: 'epouvantard', nom: 'L’Épouvantard', pv: 410, degats: 30, vitesse: 56, portee: 44, cadence: 1.4, r: 26, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'choc', taille: .88 },
+  ombre: { id: 'ombre', nom: 'L’Ombre', pv: 520, degats: 16, vitesse: 0, portee: 0, cadence: 9, r: 30, xp: 24, or: 1, depuis: 1e9, poids: 0, solide: true, taille: .92 },
+  garou: { id: 'garou', nom: 'Jean-Loup Garou', pv: 2250, degats: 25, vitesse: 84, portee: 58, cadence: 1.25, r: 38, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .96 },
   // la fin de partie longue : ses règles sont dans maitre.ts
   maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },
 };

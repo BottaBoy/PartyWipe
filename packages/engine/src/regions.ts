@@ -1,9 +1,11 @@
 // Régions : où l'équipe part à l'aventure. La région voyage dans la graine de la carte (deux milliards de cartes chacune) : aucun message ne change.
 import { MOBS, type MobId } from './data';
-export type RegionId = 'plaine' | 'montagne' | 'trone';
-const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone'];
+export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village';
+const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village'];
 export const regionDe = (seed: number): RegionId => ORDRE[Math.max(0, Math.min(ORDRE.length - 1, Math.floor(seed / TAILLE)))];
 export const graineDe = (r: RegionId, n: number): number => Math.floor(n) % TAILLE + ORDRE.indexOf(r) * TAILLE;
+/** Là où il neige : tempêtes, feux de camp et lacs gelés */
+export const froid = (r: RegionId): boolean => r === 'montagne' || r === 'trone';
 export interface Region { id: RegionId; nom: string; effet: string; blague: string; /** Or en plus, en proportion */ or: number; /** Vie et dégâts des monstres, en multiple */ vie?: number; coups?: number; /** D'où sortent ses boss */ sortie: string; bosses: MobId[]; semis: MobId[]; /** Poids au tirage ; sans cette liste, ceux des monstres eux-mêmes */ mobs?: Partial<Record<MobId, number>> }
 export const REGIONS: Record<RegionId, Region> = {
   plaine: { id: 'plaine', nom: 'La plaine du château', effet: 'Des prés, des sources, des escargots.', blague: 'Le moine la dessine très bien. Il ne sait dessiner que ça.', or: 0, sortie: 'sort du château', bosses: ['roiescargot', 'roilapin', 'dragon'], semis: ['geleeroyale', 'troll', 'noir'] },
@@ -14,6 +16,10 @@ export const REGIONS: Record<RegionId, Region> = {
   trone: {
     id: 'trone', nom: 'Le trône givré', effet: 'Des pics qui tombent, des goules, et un roi que gardent trois pylônes. Or +40 %.', blague: 'Le roi reçoit sans rendez-vous. Il a du mal à se lever.', or: .4, vie: 1.3, coups: 1.15, sortie: 'sort de derrière le trône', bosses: ['ossidraga', 'mammouth', 'enrhume'], semis: ['recousu', 'yeti', 'noir'],
     mobs: { goule: 12, squelette: 7, banshee: 6, glacon: 6, manchot: 4, loup: 5, gargouille: 5, taupe: 3, belier: 3, gobelin: 4, pigeon: 5, dragonneau: 5, lion: 4 },
+  },
+  village: {
+    id: 'village', nom: 'Sainte-Méfiance', effet: 'Huit villageois, un loup-garou, et une enquête à mener. Or +30 %.', blague: 'Tout le monde se connaît. C’est bien le problème.', or: .3, vie: 1.15, coups: 1.08, sortie: 'sort du moulin', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['epouvantard', 'troll', 'noir'],
+    mobs: { citrouille: 11, corbeau: 8, cane: 7, escargot: 4, poule: 5, belier: 5, squelette: 4, gobelin: 7, taupe: 4, gargouille: 3, pigeon: 6, dragonneau: 5, lion: 4 },
   },
 };
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];

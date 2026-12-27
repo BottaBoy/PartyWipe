@@ -47,6 +47,8 @@ CREATE TABLE codes_pris(code INTEGER NOT NULL REFERENCES codes ON DELETE CASCADE
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('escargot','coffre');
 INSERT OR IGNORE INTO heroes(user,hero) SELECT id,'arcaniste' FROM users WHERE maitres > 0;
 `, `
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('roiescargot','roilapin','dragon');
+`, `
 ALTER TABLE users ADD COLUMN mail TEXT;
 ALTER TABLE users ADD COLUMN mail_ok INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN mail_neuf TEXT;
