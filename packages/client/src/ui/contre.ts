@@ -7,12 +7,18 @@ import { art, brut, h } from './dom';
 import type { Me, Room } from './net';
 export const leMaitre = (r: Room | null) => r?.seats.find((s) => s.mj);
 /** Au salon : qui tient l'encrier, et le bouton pour le prendre ou le rendre */
-export function salonContre(me: Me, r: Room | null, prend: (v: boolean) => void): HTMLElement {
-  const M = leMaitre(r), moi = M?.id === me.id, seul = (r?.seats.length ?? 1) < 2, sait = (me.maitres ?? 0) > 0, f = me.faits ?? {}, gh = f.mjh ?? 0, gm = f.mjm ?? 0, S = (n: number) => `${n} victoire${n > 1 ? 's' : ''}`;
+export function salonContre(me: Me, r: Room | null, prend: (v: boolean) => void, robot: (mj: boolean) => void): HTMLElement {
+  const M = leMaitre(r), moi = M?.id === me.id, seul = (r?.seats.length ?? 1) < 2, sait = (me.maitres ?? 0) > 0 || me.admin, f = me.faits ?? {}, gh = f.mjh ?? 0, gm = f.mjm ?? 0, S = (n: number) => `${n} victoire${n > 1 ? 's' : ''}`;
   const dit = moi ? 'Tu tiens l’encrier. Les autres amènent les héros, toi les ennuis.' : M ? [brut(M.name), ' tient l’encrier. Les autres amènent les héros.'] : 'Un joueur prend la place du Maître du Donjon. Les autres essaient de lui survivre, puis de le battre.';
   return h('section.sheet.contre', null, h('div.shead', null, h('h2', null, 'Contre le Maître'), h('button.btn.sm', { onclick: regles, 'aria-haspopup': 'dialog' }, 'Les règles')),
     h('div.vctl', null, art(M ? A.mobFull('maitre') : signe('paravent'), 'vcti'), h('div.vctt', null, h('p', null, ...(Array.isArray(dit) ? dit : [dit])), gh + gm ? h('p.hint', null, `Avec les héros : ${S(gh)}. À la place du Maître : ${S(gm)}.`) : null)),
-    r?.play ? null : moi ? h('button.btn', { onclick: () => prend(false) }, 'Rendre l’encrier') : M ? null : !sait ? h('p.hint.vctf', null, 'Bats le Maître du Donjon une fois pour pouvoir prendre sa place. Un ami qui l’a battu peut déjà le faire contre toi.') : seul ? h('p.hint', null, 'Sa place t’est ouverte. Il manque un ami en face : invite-le plus bas.') : h('button.btn.go', { onclick: () => prend(true) }, 'Jouer le Maître du Donjon'));
+    r?.play ? null : moi ? h('button.btn', { onclick: () => prend(false) }, 'Rendre l’encrier') : M ? null : !sait ? h('p.hint.vctf', null, 'Bats le Maître du Donjon une fois pour pouvoir prendre sa place. Un ami qui l’a battu peut déjà le faire contre toi.') : seul ? h('p.hint', null, 'Sa place t’est ouverte. Il manque un ami en face : invite-le plus bas.') : h('button.btn.go', { onclick: () => prend(true) }, 'Jouer le Maître du Donjon'),
+    me.admin && r && !r.play && r.seats.find((s) => s.id === me.id)?.host ? robots(r, robot) : null);
+}
+/** Pour l'administrateur : des robots, quand personne n'est là pour essayer */
+function robots(r: Room, robot: (mj: boolean) => void): HTMLElement {
+  const plein = r.seats.length >= 6; return h('div.vctb', null, h('b', null, 'Personne sous la main ? (admin)'), h('p.hint', null, 'Des robots prennent les places vides. Ils jouent honnêtement, sans plus. L’or reste, les victoires ne comptent pas.'),
+    h('div.row', null, h('button.btn.sm', { disabled: plein || r.seats.filter((s) => s.bot && !s.mj).length >= 5, onclick: () => robot(false) }, 'Ajouter un robot avec des héros'), leMaitre(r) ? null : h('button.btn.sm', { disabled: plein, onclick: () => robot(true) }, 'Confier l’encrier à un robot')));
 }
 export function regles(): void {
   const ferme = () => d.remove(), P = (t: string, x: string) => h('p', null, h('b', null, t), ' ', x);

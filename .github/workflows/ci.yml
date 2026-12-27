@@ -56,6 +56,7 @@ jobs:
           - { nom: contre le Maître 1, outil: duo-contre, morceau: "1" }
           - { nom: contre le Maître 2, outil: duo-contre, morceau: "2" }
           - { nom: contre le Maître en anglais, outil: duo-contre, morceau: "3" }
+          - { nom: seul avec des robots, outil: duo-contre, morceau: "4" }
           - { nom: formes ultimes 1, outil: duo-ultimes, morceau: "1" }
           - { nom: formes ultimes 2, outil: duo-ultimes, morceau: "2" }
           - { nom: taverne et bestiaire, outil: duo-tombes, morceau: "1" }

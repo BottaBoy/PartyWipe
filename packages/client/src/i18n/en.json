@@ -4990,5 +4990,20 @@
 "Le dernier villageois a fait une collecte.": "The last villager took up a collection.",
 "Un objet épique, un objet rare et deux niveaux par personne. {0}": "An epic item, a rare item and two levels each. {0}",
 "L’Auteur, chapitre {0} : {1}": "The Author, chapter {0}: {1}",
-"Contre le Maître, depuis le début : {0} partie{1}, {2} gagnées par les héros.": "Versus the Master, all time: {0} game{1}, {2} won by the heroes."
+"Contre le Maître, depuis le début : {0} partie{1}, {2} gagnées par les héros.": "Versus the Master, all time: {0} game{1}, {2} won by the heroes.",
+"Robot": "Robot",
+"Ranger le robot": "Put the robot away",
+"Les robots se serrent si tu en ajoutes.": "The robots will squeeze up if you add some.",
+"Personne sous la main ? (admin)": "Nobody around? (admin)",
+"Des robots prennent les places vides. Ils jouent honnêtement, sans plus. L’or reste, les victoires ne comptent pas.": "Robots fill the empty seats. They play decently, no more. You keep the gold, but wins don’t count.",
+"Ajouter un robot avec des héros": "Add a robot with heroes",
+"Confier l’encrier à un robot": "Hand the inkwell to a robot",
+"Boulon": "Boulon",
+"Cliquet": "Cliquet",
+"Rivet": "Rivet",
+"Ressort": "Ressort",
+"Escabeau": "Escabeau",
+"Automaître": "Automaître",
+"Il n’y a plus de robot en réserve.": "There are no spare robots left.",
+"Les robots ne jouent que « Contre le Maître ». Prends l’encrier, ou confie-le à l’un d’eux.": "Robots only play “Versus the Master”. Take the inkwell, or hand it to one of them."
 }

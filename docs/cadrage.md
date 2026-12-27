@@ -360,6 +360,13 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - **Où c'est** : `engine/src/table.ts` (règles et coûts), `client/src/game/mj.ts` (l'écran du Maître, qui hérite de `Play`), `client/src/ui/contre.ts` (salon, règles, fin). Le serveur n'envoie la main du Maître (`Snap.mm`) qu'à lui.
 - **Équilibrage** : `npx tsx tools/contre.mts PARTIES [équipes]`, des robots contre le Maître joué par le jeu. Les héros gagnent à peu près une partie sur deux avec quatre héros un peu améliorés, une sur huit à deux héros débutants. Un humain derrière le paravent sera plus malin : à régler après de vraies parties.
 
+## Livré : V1.23.0 (27/12/2026), des robots pour essayer « Contre le Maître »
+- **L'administrateur** a l'encrier d'office, sans avoir battu le Maître. Les autres joueurs doivent toujours l'avoir battu une fois.
+- **Robots de salon**, posés par l'administrateur seul, quand il est hôte : jusqu'à cinq robots avec des héros, ou un robot à la place du Maître (il joue comme le Maître quand il perd la connexion). Un robot est toujours prêt, laisse les objets aux humains, et partage les places de héros avec eux. Un vrai ami peut entrer dans le même salon.
+- **Rien de faussé** : l'or et les objets restent, mais aucune victoire n'est comptée dès qu'un robot joue. Les robots ne jouent que ce mode. Sans humain, la partie et le salon s'arrêtent.
+- **Difficulté** : contre le Maître joué par le jeu, deux robots gagnent à peu près deux fois sur trois, un seul une fois sur six (`npx tsx tools/robots.mts PARTIES ROBOTS [région]`).
+- **Code** : `server/src/robots.ts` (comment ils jouent), places de robot dans `rooms.ts` (`Seat.bot`, numéro négatif, pas de compte). Essai : `MORCEAU=4 npx tsx tools/duo-contre.mts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
