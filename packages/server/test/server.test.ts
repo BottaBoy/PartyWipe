@@ -20,6 +20,14 @@ class Bot { cookie = ''; ws!: WebSocket; msgs: any[] = []; id = 0; constructor(p
 beforeAll(async () => { app = await buildApp(loadConfig({ data: ':memory:', web: null, url: 'http://x', tries: 100 })); await app.listen({ port: 0, host: '127.0.0.1' }); port = (app.server.address() as { port: number }).port; });
 afterAll(() => app.close());
 
+describe('la première leçon', () => {
+  it('l’or du coffre n’est donné qu’une fois, à la fin, et l’étape ne recule pas', async () => {
+    const p = await new Bot('Novice').signup(), or = async (e: unknown) => { const r = await p.call('POST', '/api/tuto', { e }); return [r.code, r.or, r.me?.gold, r.me?.settings.tuto]; };
+    expect(await or(3)).toEqual([200, 0, 0, 3]); expect(await or(1)).toEqual([200, 0, 0, 3]); expect(await or(8)).toEqual([200, 40, 40, 8]); expect(await or(8)).toEqual([200, 0, 40, 8]); expect(await or(0)).toEqual([200, 0, 40, 8]); expect((await or(9))[0]).toBe(400); expect((await or('8'))[0]).toBe(400);
+    // les réglages ne permettent pas de la recommencer pour l'or
+    const r = await p.call('POST', '/api/settings', { tuto: 0, calm: true }); expect(r.me.settings).toMatchObject({ tuto: 8, calm: true, seen: true }); expect((await or(8))[1]).toBe(0);
+  });
+});
 describe('comptes', () => {
   it('inscription sans e-mail, connexion, mauvais mot de passe, requête d’un autre site', async () => {
     const a = await new Bot('Alix').signup(); expect(a.cookie).toContain('pw_session'); const me = (await a.call('GET', '/api/me')).me; expect(Object.keys(me.heroes).sort()).toEqual(['archere', 'chevalier', 'mage']); expect(me.slots).toBe(2); expect(JSON.stringify(me)).not.toContain('argon');

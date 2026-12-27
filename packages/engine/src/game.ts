@@ -16,6 +16,7 @@ import { TALENTS, adieu, estOurs, forceOurs, formeDe, sbire } from './talents';
 import { GLOIRE, adversaire, arrete, chute, etats, fuit, laser, lectrice, murs, pare, zoneTroupe } from './troupe';
 import { OR_CRAN, CRAN_TEMPS, abriPar, aCran, maitre, maitreBattu, maitreLa, maitreStep, objetsCran, suiteCoups, suiteVie, type Maitre } from './maitre';
 import { ULT_FORCE, ULT_PV, apres, deborde, gerard, pouls, tombeLegende, transperce, ultime, zoneUltime } from './ultimes';
+import { tutoStep, type Tuto } from './tuto';
 import { RENFORT, bonusR, calmeR, certifie, decouvre, elanR, encaisse, envieR, etatsR, note, sursis, touche, tresor, zoneRenfort, type Acte } from './renfort';
 import { COUR, apresC, auContact, bonusC, calmeC, canard, charge, elanC, encaisseC, envieC, envieSire, etatsC, eveil, galope, grince, heurt, lenteur, mortsDe, objet, recolte, sursisC, tireC, toucheC, vassal, vise, zoneCour, type ActeC, type Galop } from './cour';
 import { assis, crochet, piloneCasse, roi, roiBattu, roiStep, zoneTrone, type Roi } from './trone';
@@ -44,7 +45,7 @@ export type Ev = { e: 'd' | 'o' | 'h'; x: number; y: number; v: number; c?: numb
 /** Ce qu'un coffre contient : héros neuf, héros déjà connu, bourse, grimoire, festin ou objet. « butin » : objet gagné sans coffre. */
 export type ChestKind = 'neuf' | 'doublon' | 'or' | 'exp' | 'festin' | 'objet' | 'butin';
 export interface Over { killer: string; hero: HeroId | null; cause: string; t: number }
-export interface Game { v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null }; semi?: number; evt?: Evt; choses?: Chose[]; neutres?: Mob[]; lieu?: Lieu | null; dehors?: Dehors | null; hors?: number; porte?: Porte; /** Malédiction de la partie */ mal?: MalId; bla?: Bla; /** Costauds déjà présentés */ vus?: MobId[]; /** Montagne : le temps qu'il fait */ meteo?: Meteo; /** Cran de difficulté, 0 sans */ cran?: number; /** Joueurs qui n'ont pas encore ouvert cette région */ presse?: string[]; /** Le Maître du Donjon : prochaine visite, défaites */ maitre?: Maitre; /** Tombes d'amis de cette partie, et celles qu'on a vengées */ tombes?: EtatTombe[]; venges?: number[]; /** Le trône givré : son roi */ roi?: Roi; /** Sainte-Méfiance : l'enquête */ vil?: Village; /** Heure de Paris au départ, en minutes, donnée par l'appelant ; secondes jouées tard la nuit ; héros tombés */ mn?: number; nuit?: number; chutes?: number; /** Lions battus, et faits déjà retenus dans cette partie */ lions?: number; dej?: string[] }
+export interface Game { /** La première leçon */ tuto?: Tuto; v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null }; semi?: number; evt?: Evt; choses?: Chose[]; neutres?: Mob[]; lieu?: Lieu | null; dehors?: Dehors | null; hors?: number; porte?: Porte; /** Malédiction de la partie */ mal?: MalId; bla?: Bla; /** Costauds déjà présentés */ vus?: MobId[]; /** Montagne : le temps qu'il fait */ meteo?: Meteo; /** Cran de difficulté, 0 sans */ cran?: number; /** Joueurs qui n'ont pas encore ouvert cette région */ presse?: string[]; /** Le Maître du Donjon : prochaine visite, défaites */ maitre?: Maitre; /** Tombes d'amis de cette partie, et celles qu'on a vengées */ tombes?: EtatTombe[]; venges?: number[]; /** Le trône givré : son roi */ roi?: Roi; /** Sainte-Méfiance : l'enquête */ vil?: Village; /** Heure de Paris au départ, en minutes, donnée par l'appelant ; secondes jouées tard la nuit ; héros tombés */ mn?: number; nuit?: number; chutes?: number; /** Lions battus, et faits déjà retenus dans cette partie */ lions?: number; dej?: string[] }
 
 const worlds = new Map<number, World>();
 export function worldOf(seed: number): World {
@@ -106,7 +107,7 @@ export function setInput(g: Game, id: string, x: number, y: number): void {
 export function tap(g: Game, id: string, hi: number, si: number, q?: number): void {
   const pi = g.players.findIndex((p) => p.id === id), h = g.players[pi]?.heroes[hi], s = h?.sk[si];
   if (!h || !s || h.dead > 0 || s.ring <= 0) return;
-  const at = q !== undefined && Number.isFinite(q) ? q : s.ring / RING;
+  const at = q !== undefined && Number.isFinite(q) ? q : s.ring / RING; if (g.tuto) g.tuto.gel = false;
   cast(g, pi, hi, s, at >= SWEET[0] && at <= SWEET[1]);
 }
 export function choose(g: Game, id: string, i: number): void {
@@ -632,16 +633,16 @@ export function orbPos(h: { x: number; y: number }, id: string, i: number, n: nu
 // ---------- un pas de jeu
 const lourd = (m: Mob) => !!MOBS[m.k].boss || !MOBS[m.k].vitesse || !!m.dort;
 export function step(g: Game): void {
-  if (g.over) return;
+  if (g.over || g.tuto?.gel) return;
   g.t += DT;
-  if (estDonjon(g.lieu)) donjonStep(g); else if (g.lieu) areneStep(g); else { director(g); evenements(g); portes(g); tombes(g); }
+  if (g.tuto) g.wave = g.t + 60; else if (estDonjon(g.lieu)) donjonStep(g); else if (g.lieu) areneStep(g); else { director(g); evenements(g); portes(g); tombes(g); }
   meteo(g); const w = placeOf(g);
   for (let i = 0; i < g.players.length; i++) moveParty(g, i, w);
   for (const m of g.mobs) if (m.hp > 0) moveMob(g, m, w);
   if (g.over) return; murs(g);
   // les monstres ne se marchent pas dessus
   const ms = g.mobs; for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) { const a = ms[i], b = ms[j], dx = b.x - a.x, dy = b.y - a.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue; const R = (MOBS[a.k].r + MOBS[b.k].r) * .92, l = Math.hypot(dx, dy) || 1; if (l < R) { const k = (R - l) * .25, wa = lourd(a) ? 0 : lourd(b) ? 2 : 1, wb = 2 - wa; a.x -= dx / l * k * wa; a.y -= dy / l * k * wa; b.x += dx / l * k * wb; b.y += dy / l * k * wb; } }
-  bavarde(g); chrono(g); acces(g); shots(g, w); zones(g); minions(g, w); if (!g.lieu) places(g, w); pickups(g); loots(g);
+  bavarde(g); chrono(g); if (!g.tuto) acces(g); shots(g, w); zones(g); minions(g, w); if (!g.lieu && !g.tuto) places(g, w); pickups(g); loots(g); if (g.tuto) tutoStep(g);
   g.mobs = g.mobs.filter((m) => m.hp > 0);
 }
 function shots(g: Game, w: World): void {
