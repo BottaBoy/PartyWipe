@@ -9,6 +9,7 @@ import { fantome } from './tombes';
 import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
 import { areneRoi, averse as pics, bloc, pilone } from './trone';
+import { areneConvoi, barriere, percepteur } from './convoi';
 import { areneGarou, garou, ombre, rentre } from './village';
 
 export type EvtId = 'poule' | 'cage' | 'oeuf' | 'autel' | 'tombes' | 'procession';
@@ -25,12 +26,12 @@ const RATE: Record<EvtId, string> = {
   autel: 'L’autel s’est lassé d’attendre.', tombes: 'Les tombes se sont rendormies.', procession: 'La procession est passée. Elle arrivera jeudi.',
 };
 /** Objets posés sur le terrain. `pr` : progression de 0 à 1. `st` : état. */
-export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele' | 'roi' | 'pilone' | 'cloche' | 'gens' | 'maison' | 'trace' | 'baton';
+export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele' | 'roi' | 'pilone' | 'cloche' | 'gens' | 'maison' | 'trace' | 'baton' | 'coquille' | 'salade' | 'panneau' | 'malle';
 /** Posés là pour une autre raison qu'un événement : la fin d'un événement ne les enlève pas */
-const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi', 'pilone', 'cloche', 'gens', 'maison', 'trace', 'baton'];
+const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi', 'pilone', 'cloche', 'gens', 'maison', 'trace', 'baton', 'coquille', 'salade', 'panneau', 'malle'];
 /** Plantés là : ni une arène ni la fin d'un événement ne les déplacent */
-const PLANTES: MobId[] = ['pilone', 'ombre'];
-export interface Chose { id: number; k: ChoseKind; x: number; y: number; st: number; pr: number; hero?: HeroId; d?: DonjonId; /** Stèle : l'ami ; à Sainte-Méfiance : le numéro du villageois */ nom?: string }
+const PLANTES: MobId[] = ['pilone', 'ombre', 'percepteur'];
+export interface Chose { id: number; k: ChoseKind; x: number; y: number; st: number; pr: number; hero?: HeroId; d?: DonjonId; /** Stèle : l'ami ; à Sainte-Méfiance : le numéro du villageois ; salade : sa sorte ; Dame Coquille : son côté */ nom?: string }
 /** Compte à rebours du prochain, événement en cours, temps qui lui reste, équipe qui porte l'œuf, avancée de la procession */
 export interface Evt { next: number; k: EvtId | ''; last: EvtId | ''; t: number; par: number; s: number; px: number; py: number; a: number }
 export interface Arene { k: 'arene'; x: number; y: number; r: number; t: number; ph: number; mob: number; demon: MobId | '' }
@@ -153,7 +154,7 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
 
 // ---------- comportements à part
 export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | void>> = {
-  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m), ombre: (g, m) => ombre(g, m), garou: (g, m, w) => garou(g, m, w),
+  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m), ombre: (g, m) => ombre(g, m), garou: (g, m, w) => garou(g, m, w), percepteur: (g, m) => percepteur(g, m), barriere: (g, m) => barriere(g, m),
   /** En procession, il marche au pas et ne se bat pas */
   tresorier: (g, m) => !!m.fixe,
   /** Le gardien ne s'éloigne pas de sa porte : il y retourne, et se repose */
@@ -207,7 +208,7 @@ export function arene(g: Game, c: { x: number; y: number }, demon: MobId | '' = 
 export function move(p: Party, x: number, y: number): void { const dx = x - p.x, dy = y - p.y; p.x = x; p.y = y; for (const h of p.heroes) { h.x += dx; h.y += dy; if (Math.hypot(h.x - x, h.y - y) > 120) { h.x = x; h.y = y; } } }
 export const enArene = (g: Game): boolean => g.lieu?.k === 'arene';
 export function areneStep(g: Game): void {
-  const L = g.lieu as Arene; L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT; if (L.demon === 'lichen') return areneRoi(g, L); if (L.demon === 'garou') return areneGarou(g, L);
+  const L = g.lieu as Arene; L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT; if (L.demon === 'lichen') return areneRoi(g, L); if (L.demon === 'garou') return areneGarou(g, L); if (L.demon === 'barriere') return areneConvoi(g, L);
   if (L.ph === 0 && L.t > 1.8) {
     const r = rand(g), k = L.demon || (r < .2 ? 'feufollet' : r < .8 ? 'demonmoyen' : 'belze'); L.demon = k; const p = nearest(g, L), a = Math.atan2(L.y - p.y, L.x - p.x), m = addMob(g, k, L.x + Math.cos(a) * 60, L.y + Math.sin(a) * 60 + 10); L.mob = m.id; L.ph = 1; if (k !== 'feufollet') disent(g, 'boss'); fx(g, 'demon', m.x, m.y);
     say(g, k === 'feufollet' ? 'Un mini feu follet ! L’autel s’excuse.' : k === 'demonmoyen' ? 'Un démon moyen. Il a eu 12 sur 20.' : k === 'belze' ? 'Belzé Ki Buth, roi des démons, daigne se déplacer.' : `${MOBS[k].nom} entre dans l’arène !`, 'boss');
@@ -288,6 +289,13 @@ export const GRANDS: Partial<Record<MobId, Grand[]>> = {
     { dur: 0, repos: 2.1, vise: (g, m) => { fx(g, 'hurle', m.x, m.y); if (ofKind(g, 'louveteau').length > 8 + g.players.length * 2) return averse(g, m, 4, 56, 1.3, 1); const n = 4 + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + m.n, L = g.lieu, R = L?.k === 'arene' ? L.r - 40 : 330, q = addMob(g, 'louveteau', (L?.k === 'arene' ? L.x : m.x) + Math.cos(a) * R, (L?.k === 'arene' ? L.y : m.y) + Math.sin(a) * R); q.fixe = true; } } },
     { dur: .95, repos: 2, roule: { v: 520, t: .66, r: 50, k: 1.35 }, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'ligne', x: m.x, y: m.y, r: 378, w: 44, a: Math.atan2(s, c), dur: .95, foe: true, mob: m.id }); } },
     { dur: .75, repos: 1.9, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'puce', m.x, m.y); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax), n = m.hp < m.max * .4 ? 16 : 12; for (let i = 0; i < n; i++) lancer(g, m, 'poils', a + i / n * 6.283, 195, 10, .95); } }, // il se gratte : il y en a partout
+  ],
+  // --- le péage : elle fait ses heures, puis elle fait les vôtres
+  barriere: [
+    { dur: .78, repos: 1.7, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'cone', x: m.x, y: m.y, r: 228, w: .7, a: Math.atan2(s, c), dur: .78, foe: true, mob: m.id }); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax); strike(g, m, (h) => { let e = Math.atan2(h.y - m.y, h.x - m.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return dist(h, m) < 234 && Math.abs(e) < .72; }, m.dmg * 1.3); m.swing = .25; fx(g, 'balaie', m.x, m.y, Math.round((a + 7) * 100)); } },
+    { dur: .6, repos: 1.8, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'verbalise', m.x, m.y); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax), n = m.hp < m.max * .4 ? 9 : 7; for (let i = 0; i < n; i++) lancer(g, m, 'amende', a + (i - (n - 1) / 2) * .22, 200, 10, .7); } },
+    { dur: 0, repos: 2.1, vise: (g, m) => { averse(g, m, 4, 56, 1.3, 1); fx(g, 'tamponne', m.x, m.y); } },
+    { dur: 0, repos: 2.2, vise: (g, m) => { if (ofKind(g, 'douanier').length > 3 + g.players.length) return averse(g, m, 4, 56, 1.3, 1); fx(g, 'renfort', m.x, m.y); const n = 1 + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + m.n, L = g.lieu, R = L?.k === 'arene' ? L.r - 44 : 330, q = addMob(g, 'douanier', (L?.k === 'arene' ? L.x : m.x) + Math.cos(a) * R, (L?.k === 'arene' ? L.y : m.y) + Math.sin(a) * R); q.fixe = true; } } },
   ],
   belze: [
     { dur: 1, repos: 2, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'cone', x: m.x, y: m.y, r: 250, w: .62, a: Math.atan2(s, c), dur: 1, foe: true, mob: m.id }); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax); strike(g, m, (h) => { let e = Math.atan2(h.y - m.y, h.x - m.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return dist(h, m) < 256 && Math.abs(e) < .64; }, m.dmg * 1.5); g.ev.push({ e: 'boom', k: 'choc', x: m.x + m.ax * 150, y: m.y + m.ay * 150, r: 105 }); fx(g, 'tapette', m.x + m.ax * 150, m.y + m.ay * 150); } },

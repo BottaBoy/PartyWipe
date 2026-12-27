@@ -84,9 +84,9 @@ describe('contrats du tavernier', () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig8-')); let db = openDb(d, 7); db.prepare("INSERT INTO users(name,key,created,seen,maitres) VALUES('Ancien','ancien',1,1,2),('Neuf','neuf',1,1,0)").run(); db.prepare("INSERT INTO betes(user,mob,n) VALUES(1,'escargot',612),(1,'coffre',3),(1,'gobelin',90)").run(); db.close();
     db = openDb(d); const s = new Store(db); expect(s.faits(1)).toEqual({ escargot: 612, coffre: 3 }); expect(s.heroes(1).map((h) => h.hero)).toEqual(['arcaniste']); expect(s.heroes(2)).toHaveLength(0); db.close(); fs.rmSync(d, { recursive: true, force: true });
   });
-  it('mise à jour 9 : les boss déjà battus comptent pour ouvrir le village', () => {
+  it('mise à jour 9 : les boss déjà battus comptent pour ouvrir le village et le Grand Déménagement', () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig9-')); let db = openDb(d, 8); db.prepare("INSERT INTO users(name,key,created,seen) VALUES('Ancien','ancien',1,1),('Neuf','neuf',1,1)").run(); db.prepare("INSERT INTO betes(user,mob,n) VALUES(1,'roiescargot',4),(1,'roilapin',1),(1,'dragon',2),(2,'dragon',1)").run(); db.close();
-    db = openDb(d); const s = new Store(db); expect(s.faits(1)).toEqual({ roiescargot: 4, roilapin: 1, dragon: 2 }); expect(s.zones(1)).toEqual(['plaine', 'village']); expect(s.zones(2)).toEqual(['plaine']); db.close(); fs.rmSync(d, { recursive: true, force: true });
+    db = openDb(d); const s = new Store(db); expect(s.faits(1)).toEqual({ roiescargot: 4, roilapin: 1, dragon: 2 }); expect(s.zones(1)).toEqual(['plaine', 'village', 'convoi']); expect(s.zones(2)).toEqual(['plaine']); db.close(); fs.rmSync(d, { recursive: true, force: true });
   });
   it('une base d’avant les contrats se met à jour sans rien perdre', () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig-')); let db = openDb(d, 1); db.prepare("INSERT INTO users(name,key,created,seen,gold) VALUES('Vieux','vieux',1,1,42)").run(); db.prepare("INSERT INTO heroes(user,hero,pv) VALUES(1,'mage',4),(1,'mime',0)").run(); db.prepare("INSERT INTO runs(id,user,start,solo,t,done) VALUES('r1',1,1000,1,700,1)").run(); db.close();

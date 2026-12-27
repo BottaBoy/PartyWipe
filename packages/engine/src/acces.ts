@@ -34,6 +34,7 @@ export interface Cle { texte: string; blague: string; ok: (record: number, f: Fa
 export const CLES: Partial<Record<RegionId, Cle>> = {
   montagne: { texte: 'Tiens 10 minutes dans une partie pour l’ouvrir.', blague: 'Le guide de montagne ne prend que les gens qui reviennent.', ok: (r) => r >= TENIR },
   trone: { texte: 'Bats le Balourd, au fond de la Mine de Rien, pour l’ouvrir.', blague: 'La clé du trône est dans sa poche. Il l’a oublié.', ok: (_r, f) => (f.balourd ?? 0) >= 1 },
+  convoi: { texte: 'Bats le Roi Escargot trois fois pour l’ouvrir. En plusieurs parties, si tu veux.', blague: 'Sa tante a entendu parler de vous. Trois fois.', ok: (_r, f) => (f.roiescargot ?? 0) >= 3 },
   village: { texte: 'Bats le Roi Escargot, Sa Majesté Lapin et le Dragon pour l’ouvrir. En plusieurs parties, si tu veux.', blague: 'Le village n’ouvre qu’aux gens recommandés. Par trois boss, au moins.', ok: (_r, f) => (['roiescargot', 'roilapin', 'dragon'] as const).every((k) => (f[k] ?? 0) >= 1) },
 };
 export const ouvertes = (record: number, f: Faits = {}): RegionId[] => REGION_IDS.filter((k) => CLES[k]?.ok(record, f) ?? true);

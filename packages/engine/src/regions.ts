@@ -1,7 +1,7 @@
 // Régions : où l'équipe part à l'aventure. La région voyage dans la graine de la carte (deux milliards de cartes chacune) : aucun message ne change.
 import { MOBS, type MobId } from './data';
-export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village';
-const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village'];
+export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village' | 'convoi';
+const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi'];
 export const regionDe = (seed: number): RegionId => ORDRE[Math.max(0, Math.min(ORDRE.length - 1, Math.floor(seed / TAILLE)))];
 export const graineDe = (r: RegionId, n: number): number => Math.floor(n) % TAILLE + ORDRE.indexOf(r) * TAILLE;
 /** Là où il neige : tempêtes, feux de camp et lacs gelés */
@@ -20,6 +20,10 @@ export const REGIONS: Record<RegionId, Region> = {
   village: {
     id: 'village', nom: 'Sainte-Méfiance', effet: 'Huit villageois, un loup-garou, et une enquête à mener. Or +30 %.', blague: 'Tout le monde se connaît. C’est bien le problème.', or: .3, vie: 1.15, coups: 1.08, sortie: 'sort du moulin', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['epouvantard', 'troll', 'noir'],
     mobs: { citrouille: 11, corbeau: 8, cane: 7, escargot: 4, poule: 5, belier: 5, squelette: 4, gobelin: 7, taupe: 4, gargouille: 3, pigeon: 6, dragonneau: 5, lion: 4 },
+  },
+  convoi: {
+    id: 'convoi', nom: 'Le Grand Déménagement', effet: 'Un escargot géant à escorter, des salades à porter, et un péage au bout. Or +35 %.', blague: 'Elle a dit « c’est juste à côté ». C’était il y a trois siècles.', or: .35, vie: 1.2, coups: 1.1, sortie: 'sort de la guérite', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['demenageur', 'troll', 'noir'],
+    mobs: { carton: 12, limace: 8, douanier: 7, lapin: 5, gelee: 4, belier: 5, squelette: 4, gobelin: 7, taupe: 4, gargouille: 3, pigeon: 6, dragonneau: 5, lion: 4 },
   },
 };
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];

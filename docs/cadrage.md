@@ -312,8 +312,19 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - **Plus léger** : chaque personnage ne regarde plus que les rochers voisins, et non les 300 de la carte. Un pas de calcul coûte deux fois moins cher, avec exactement le même résultat (essai `rochers`). Mesurer : `tools/perf.mts` (calcul, photos envoyées) et `tools/perf-ecran.mts` (coût d'une image, processeur ralenti).
 - **Correctif** : les pseudos Véronique, Dominique ou Monique étaient refusés par le filtre à gros mots.
 
-## Prévu : les deux autres cartes à scénario (validées le 27/12/2026)
-- **1.20, le Grand Déménagement** : escorter Dame Coquille, l'escargot géant qui porte la taverne. Ouvert par trois victoires sur le Roi Escargot.
+## Livré : V1.20.0 (27/12/2026), le Grand Déménagement
+- **Cinquième zone**, première escorte. Ouverte en battant le Roi Escargot trois fois, en plusieurs parties si besoin (les victoires passées comptent). Or +35 %, monstres un peu plus solides (vie +20 %, dégâts +10 %). On part du bord ouest de la carte, pas du centre.
+- **Dame Coquille** : escargot géant, tante du Roi Escargot, la taverne sur le dos. Près d'elle, l'équipe se soigne lentement. Elle n'avance que le ventre plein : des salades poussent autour de la route, on les ramasse en passant (trois au plus par équipe) et on les donne en passant.
+- **Les percepteurs** ne regardent qu'elle. Une chaîne accrochée : elle s'arrête et perd de la vie. Battre le percepteur casse la chaîne. À bout, elle rentre dans sa coquille 30 secondes, la taverne ferme et des cartons à pattes arrivent en nombre. Ce n'est jamais une défaite.
+- **Trois carrefours** : l'équipe se place à côté d'un panneau. Route tranquille (plus longue, moins de monstres, aucun percepteur), ou route des coffres (deux coffres, deux embuscades). Personne ne choisit en 30 secondes : la route tranquille.
+- **Le péage de Dame Barrière** : elle coupe l'arène en voies, puis siffle, et des charrettes passent dans toutes les voies sauf une. La voie libre n'est jamais à plus d'une barrière. Franchir une barrière coûte quelques pièces, ou un peu de vie sans argent. Dame Coquille klaxonne de temps en temps : Dame Barrière lève les bras par réflexe et prend alors plus de dégâts. Moins Dame Coquille s'est cachée en route, plus elle klaxonne. À 16 minutes, le péage vient tout seul.
+- **Récompense** : un objet épique, un objet rare, deux niveaux par joueur, un coffre, et de l'or en plus pour chaque route à coffres. Dame Coquille reste là ensuite, et soigne toujours.
+- **Ennemis** : carton à pattes, limace expulsée, douanier tatillon, percepteur. Costauds : le Déménageur (il porte un piano), troll, chevalier noir.
+- **Difficulté** mesurée au robot. Une escorte dure 8 à 10 minutes. Combat seul, quatre héros bien équipés : 2 victoires sur 16 (Jean-Loup : 8 sur 16 dans les mêmes conditions ; le Roi Lichen : jamais). Dame Barrière se place donc entre les deux. À confirmer en jouant.
+- Base : pas de migration, le compteur du Roi Escargot date de la 1.19.
+- Code : `convoi.ts` (règles), `grandroute` dans `map.ts` (route et carrefours), `art/convoi.ts` (dessins), `render/convoi.ts` (route, arène, chaînes, effets), quatre bruits nouveaux. Essais : `PARTIE=convoi npm run essai`, `tools/duo-convoi.mts` (à deux joueurs), `npx tsx tools/boss.mts barriere` (combat seul au robot), `REGION=convoi npx tsx tools/robot.mts`.
+
+## Prévu : la dernière carte à scénario (validée le 27/12/2026)
 - **1.21, les Archives sans fin** : retrouver quatre chapitres dans un labyrinthe d'étagères. Ouvert en finissant la Bibliothèque interdite.
 
 ## Idées proposées (26/12/2026)
