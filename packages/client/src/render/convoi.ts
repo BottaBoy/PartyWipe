@@ -72,7 +72,7 @@ export function petitD(o: Outils, k: string, x: number, y: number, p: number): b
     case 'sifflet': o.pop(x, y - 214, 'Pfuiiiit !', 'pwR', 28, 1.2, 24); ondes(o, x + 24, y - 104, 90, CREAM); break;
     case 'peage': o.ring(x, y, 50, GOLD, .4, 7); o.pop(x, y - 84, `−${p % 1000} or`, 'pwO', 24, 1.2, 26); for (let i = 0; i < 4; i++) o.bit('piece', x, y - 30, 0xffffff, .5, .6, (Math.random() - .5) * 130, -110 - Math.random() * 60, 420); break;
     case 'impaye': o.ring(x, y, 60, RED, .5, 9); o.secoue(.3); o.pop(x, y - 84, 'Impayé !', 'pwR', 26, 1.3, 26); break;
-    case 'klaxon': o.secoue(.9); ondes(o, x + 70, y - 90, 330, GOLD); o.pop(x + 40, y - 246, 'POUËËËT !', 'pwO', 46, 1.7, 26); break;
+    case 'klaxon': o.secoue(.9); ondes(o, x + 70, y - 90, 330, GOLD); o.pop(x + 30, y + 62, 'POUËËËT !', 'pwO', 44, 1.7, 16); break;
     case 'bras': o.ring(x, y, 130, GOLD, .7, 12); break;
     case 'balaie': { const a = p / 100 - 7; o.secoue(.4); o.pop(x + Math.cos(a) * 120, y + Math.sin(a) * 120 - 46, auHasard(['Circulez !', 'Suivant !', 'On recule !']), 'pwR', 21, 1, 22);
       o.fx(.32, (g, q) => { const b = a - .7 + 1.4 * Math.min(1, q * 1.35), al = q > .7 ? (1 - q) / .3 : 1, X = x + Math.cos(b) * 226, Y = y - 20 + Math.sin(b) * 226, L = (l: number): [number, number] => [x + (X - x) * l, y - 20 + (Y - y + 20) * l]; g.moveTo(x, y - 20).arc(x, y - 20, 222, a - .7, b).closePath().fill({ color: CREAM, alpha: .3 * al }); for (const [c, w] of [[INK, 21], [CREAM, 14]] as const) g.moveTo(...L(.16)).lineTo(X, Y).stroke({ color: c, width: w, alpha: al, cap: 'round' }); for (let l = .22; l < .95; l += .2) g.moveTo(...L(l)).lineTo(...L(l + .1)); g.stroke({ color: RED, width: 14, alpha: al }); }); break; }
