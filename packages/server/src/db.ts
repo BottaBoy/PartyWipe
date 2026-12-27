@@ -209,8 +209,8 @@ export class Store {
   pay(id: number, n: number): boolean { const u = this.user(id)!; if (u.role === 'admin') return true; return this.db.prepare('UPDATE users SET gold=gold-? WHERE id=? AND gold>=?').run(n, id, n).changes > 0; }
   earn = (id: number, n: number) => this.db.prepare('UPDATE users SET gold=gold+? WHERE id=?').run(n, id);
   startRun(id: number, solo: boolean, cran = 0, region = 'plaine'): string { const run = token().slice(0, 22); this.db.prepare('INSERT INTO runs(id,user,start,solo,cran,region) VALUES(?,?,?,?,?,?)').run(run, id, Date.now(), solo ? 1 : 0, cran, region); return run; }
-  /** « Contre le Maître » : une victoire de plus (mjh avec ses héros, mjm derrière le paravent), et l'or de celui qui tenait l'encrier */
-  compte(id: number, k: 'mjh' | 'mjm'): void { this.db.prepare('INSERT INTO faits(user,k,n) VALUES(?,?,1) ON CONFLICT(user,k) DO UPDATE SET n=n+1').run(id, k); }
+  /** « Contre le Maître » : une victoire de plus (mjh avec ses héros, mjm derrière le paravent), une défaite du Maître (mjd), et l'or de celui qui tenait l'encrier */
+  compte(id: number, k: 'mjh' | 'mjm' | 'mjd'): void { this.db.prepare('INSERT INTO faits(user,k,n) VALUES(?,?,1) ON CONFLICT(user,k) DO UPDATE SET n=n+1').run(id, k); }
   pourboire(id: number, or: number): void { this.db.prepare('UPDATE users SET gold=gold+?, seen=? WHERE id=?').run(Math.max(0, Math.round(or)), Date.now(), id); }
   /** Fin de partie : or, héros trouvés, objets, records. Une partie ne se compte qu'une fois. */
   endRun(run: string, id: number, r: Result): Result | null {

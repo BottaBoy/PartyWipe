@@ -4640,7 +4640,6 @@
 "+{0} or": "+{0} gold",
 "un": "one",
 "Le plus motivé : {0}": "Most eager: {0}",
-
 "de survie": "survival",
 "Bande": "Mob",
 "Un groupe de monstres, là où tu veux.": "A bunch of monsters, wherever you like.",
@@ -4756,7 +4755,6 @@
 "à la place du Maître": "as the Master",
 "contre le Maître": "against the Master",
 "pris !": "nabbed!",
-"de survie": "survival",
 "Bats Dom Robusta, au fond de la Bibliothèque interdite, pour l’ouvrir.": "Beat Dom Robusta, at the bottom of the Forbidden Library, to open them.",
 "Il a la clé des Archives. Il remue son café avec.": "He has the key to the Archives. He stirs his coffee with it.",
 "cape et épée": "swashbuckling",
@@ -4991,6 +4989,6 @@
 "Les {0} villageois sauvés ont fait une collecte.": "The {0} villagers you saved took up a collection.",
 "Le dernier villageois a fait une collecte.": "The last villager took up a collection.",
 "Un objet épique, un objet rare et deux niveaux par personne. {0}": "An epic item, a rare item and two levels each. {0}",
-"L’Auteur, chapitre {0} : {1}": "The Author, chapter {0}: {1}"
-
+"L’Auteur, chapitre {0} : {1}": "The Author, chapter {0}: {1}",
+"Contre le Maître, depuis le début : {0} partie{1}, {2} gagnées par les héros.": "Versus the Master, all time: {0} game{1}, {2} won by the heroes."
 }
