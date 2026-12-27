@@ -1,7 +1,7 @@
 // Textes drôles : causes de décès selon le tueur, conseils du moine copiste.
 import type { HeroId, MobId } from './data';
 import { HEROES } from './data';
-type Killer = MobId | 'zone' | 'pic' | 'piege' | 'abandon';
+type Killer = MobId | 'zone' | 'pic' | 'piege' | 'foule' | 'abandon';
 // {h} = le dernier héros tombé
 const CAUSES: Record<Killer, string[]> = {
   escargot: ['un escargot. Un seul.', 'rattrapés par un escargot. En ligne droite.', '{h} a défié un escargot à la course. Et a perdu.', 'l’escargot avait pris de l’élan depuis mardi.', '{h} a dit « ce n’est qu’un escargot ».'],
@@ -67,6 +67,14 @@ const CAUSES: Record<Killer, string[]> = {
   pilone: ['{h} a voulu lire ce qui était écrit sur le pylône. C’était « Attention ».', 'le pylône n’a pas bougé. {h} non plus, du coup.', '{h} s’est adossé au pylône. Trois minutes trop tôt.'],
   bloc: ['{h} a été servi avec un glaçon. Dedans.', '{h} restera très bien conservé.', 'à consommer de préférence avant {h}.'],
   lichen: ['le Roi Lichen s’est levé. {h} aurait dû se coucher.', '{h} a posé un pied sur le lichen du roi.', '{h} a demandé au roi si ce trône était libre.', 'Arthrose a mal partout. Maintenant, {h} aussi.', '{h} a ri quand le genou a craqué. Le genou s’est débloqué.'],
+  citrouille: ['la citrouille ricanait. {h} a voulu savoir pourquoi.', '{h} a proposé une soupe à une citrouille.', 'une citrouille. Hors saison, en plus.'],
+  corbeau: ['les corbeaux avaient un mauvais pressentiment. À propos de {h}.', '{h} a dit au corbeau « et alors ? ».', 'le corbeau l’avait annoncé. Personne n’écoute les corbeaux.'],
+  cane: ['on raconte que {h} est tombé. La cane l’a su avant tout le monde.', '{h} est victime d’une rumeur. Elle était fondée.', 'la cane a dit que {h} avait mauvaise mine. Maintenant, c’est vrai.'],
+  louveteau: ['un louveteau en stage. Le rapport de stage sera excellent.', '{h} a lancé « assis ! ». Le louveteau est encore débutant.', '{h} a caressé le plus petit. Les autres ont été jaloux.'],
+  epouvantard: ['l’Épouvantard raconte déjà qu’ils étaient douze. {h} était seul.', '{h} a dit à l’Épouvantard qu’il sentait le foin.', 'l’Épouvantard fait peur aux oiseaux. Et à {h}, maintenant.'],
+  ombre: ['{h} a marché sur une ombre. L’ombre a mal pris la chose.', 'l’Ombre voulait entrer. {h} tenait la porte.', '{h} avait peur de son ombre. Ce n’était pas la sienne.'],
+  garou: ['Jean-Loup Garou s’est excusé. Après.', '{h} a oublié de lancer le bâton.', '{h} a demandé à Jean-Loup s’il était vacciné.', 'le coupable était bien celui-là. {h} avait raison. Un instant.', 'Jean-Loup promet que c’est la dernière fois. {h} en est sûr aussi.'],
+  foule: ['une tomate. Bien mûre. En pleine erreur judiciaire.', '{h} a accusé sans preuve. Le village avait des tomates.', 'le village n’a pas aimé la plaidoirie de {h}.'],
   pic: ['{h} a regardé en l’air pour voir. Il a vu.', 'un pic de glace. La météo l’avait dit.', '{h} cherchait un peu de fraîcheur.'],
   piege: ['{h} a marché exactement là où il ne fallait pas.', 'le piège était signalé. {h} a lu l’autre panneau.', '{h} a déclenché le piège « pour prévenir les autres ».'],
   zone: ['{h} est resté dans le rond rouge pour voir.', 'le rond rouge n’était pas une décoration.', '{h} trouvait le sol très joli à cet endroit.'],
@@ -123,10 +131,15 @@ export const CONSEILS = [
   'Le Roi Lichen se lève tout seul à dix minutes. Avant, il faut insister trois secondes.',
   'Quand le genou du roi se bloque, frappez. Il vous dira « pouce ». Il ment.',
   'Un ami pris dans la glace ne sort pas tout seul. Cassez le bloc. Pas l’ami.',
+  'À Sainte-Méfiance, trois indices suffisent. Un seul villageois correspond aux trois.',
+  'La nuit, l’Ombre gratte toujours à la porte d’un innocent. Le coupable, lui, n’a pas besoin d’ouvrir.',
+  'N’accusez pas au hasard. Les tomates du village sont fermes.',
+  'Jean-Loup Garou court après tous les bâtons. Quand il mâche, frappez.',
   'Le Maître du Donjon passe vers la douzième minute. Il dit que c’est lui qui a inventé la minute.',
   'Quand le Maître fait 1, son paravent tombe. Frappez, il ne regarde pas les règles à ce moment-là.',
   'Battre le Maître ouvre le cran suivant. Il faut du cran pour y retourner.',
   'Le bord de la page est le bord du monde. Le moine n’avait plus de parchemin.',
 ];
 export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins attaquent !', escargot: 'Charge d’escargots ! Prenez votre temps.', squelette: 'Le cimetière se vide !', gobelin: 'Des gobelins font les poches !', gelee: 'Dessert surprise !', poule: 'Des poules très en retard !', geleeroyale: 'Une gelée royale ! Pas pour les tartines.', troll: 'Un troll réclame le péage !', noir: 'Le chevalier noir vous barre la route !', lion: 'Un lion pédant ! Surtout, ne l’applaudissez pas.', dragonneau: 'Un dragonneau ! Il fait ses flammes.', pigeon: 'Un pigeon déterminé ! Il a une lettre pour vous.',
-  bonhomme: 'Des bonshommes de neige ! Ils veulent leur carotte.', manchot: 'Un gala de manchots ! Ils sont en retard.', loup: 'Des loups ! En doudoune.', glacon: 'Un service de glaçons, sans le verre.', sapin: 'La forêt avance. Littéralement.', yeti: 'Un yéti frileux ! Il cherche une écharpe. La vôtre.', goule: 'Des goules ! En pantoufles, pour ne pas réveiller le roi.', banshee: 'Une banshee ! Elle a perdu sa voix. Bouchez-vous quand même les oreilles.', recousu: 'Le Recousu ! Il lui manque un bouton. Et une hanche.' };
+  bonhomme: 'Des bonshommes de neige ! Ils veulent leur carotte.', manchot: 'Un gala de manchots ! Ils sont en retard.', loup: 'Des loups ! En doudoune.', glacon: 'Un service de glaçons, sans le verre.', sapin: 'La forêt avance. Littéralement.', yeti: 'Un yéti frileux ! Il cherche une écharpe. La vôtre.', goule: 'Des goules ! En pantoufles, pour ne pas réveiller le roi.', banshee: 'Une banshee ! Elle a perdu sa voix. Bouchez-vous quand même les oreilles.', recousu: 'Le Recousu ! Il lui manque un bouton. Et une hanche.',
+  citrouille: 'Des citrouilles ! Elles ricanent. C’est la saison.', corbeau: 'Une nuée de corbeaux ! Ils avaient dit qu’ils viendraient.', cane: 'Des canes cancanières ! Tout va se savoir.', epouvantard: 'L’Épouvantard ! Il dit qu’il a déjà gagné.' };

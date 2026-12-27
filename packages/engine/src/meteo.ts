@@ -2,7 +2,7 @@
 import { annonce, fx, say } from './events';
 import { DT, d2, dist, worldOf, type Game } from './game';
 import { surGlace, type Place, type World } from './map';
-import { regionDe } from './regions';
+import { froid, regionDe } from './regions';
 import { pluiePics } from './trone';
 import { disent } from './repliques';
 import { retient } from './acces';
@@ -19,9 +19,9 @@ export const newMeteo = (t: number): Meteo => ({ ph: 0, t, d: t, a: 0, n: 0 });
 export const feux = (w: World): Place[] => w.places.filter((p) => p.k === 'feu' || p.k === 'camp');
 export const abrite = (w: World, p: { x: number; y: number }): boolean => feux(w).some((f) => d2(f, p) < ABRI * ABRI);
 /** Déclenche une tempête tout de suite (essais) */
-export function tempete(g: Game, preavis = PREAVIS): boolean { const r = regionDe(g.seed); if (r === 'plaine' || g.over) return false; const m = (g.meteo ??= newMeteo(0)); Object.assign(m, { ph: 1, t: preavis, d: preavis, a: rand(g) * 6.283 }); annonce(g, r === 'trone' ? 'pics' : 'tempete', pick(g, r === 'trone' ? PICS : ARRIVE)); return true; }
+export function tempete(g: Game, preavis = PREAVIS): boolean { const r = regionDe(g.seed); if (!froid(r) || g.over) return false; const m = (g.meteo ??= newMeteo(0)); Object.assign(m, { ph: 1, t: preavis, d: preavis, a: rand(g) * 6.283 }); annonce(g, r === 'trone' ? 'pics' : 'tempete', pick(g, r === 'trone' ? PICS : ARRIVE)); return true; }
 export function meteo(g: Game): void {
-  const region = regionDe(g.seed), T = region === 'trone'; if (region === 'plaine') return;
+  const region = regionDe(g.seed), T = region === 'trone'; if (!froid(region)) return;
   const m = (g.meteo ??= newMeteo(Math.max(20, 75 - g.t)));
   // sous terre ou dans une arène, le temps qu'il fait attend
   if (g.lieu) { for (const p of g.players) { delete p.vent; p.froid = 0; } return; }

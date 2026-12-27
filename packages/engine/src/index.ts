@@ -17,6 +17,7 @@ export * from './acces';
 export * from './meteo';
 export * from './maitre';
 export * from './trone';
+export * from './village';
 export * from './legendes';
 export * from './ultimes';
 export * from './tombes';

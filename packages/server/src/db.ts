@@ -46,6 +46,8 @@ CREATE TABLE codes_pris(code INTEGER NOT NULL REFERENCES codes ON DELETE CASCADE
 `, `
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('escargot','coffre');
 INSERT OR IGNORE INTO heroes(user,hero) SELECT id,'arcaniste' FROM users WHERE maitres > 0;
+`, `
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('roiescargot','roilapin','dragon');
 `];
 export type Db = Database.Database;
 export function openDb(dir: string): Db {

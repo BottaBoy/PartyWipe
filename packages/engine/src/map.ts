@@ -1,19 +1,21 @@
 // Carte générée : la même graine donne la même carte sur l'appareil et sur le serveur.
-import { regionDe } from './regions';
+import { froid, regionDe } from './regions';
 import { between, pick, rand, type Seeded } from './rng';
 export const SIZE = 4200;
 export type PlaceKind = 'camp' | 'chateau' | 'coffre' | 'mimique' | 'source' | 'autel' | 'feu';
 export interface Place { id: number; k: PlaceKind; x: number; y: number }
-export type RockKind = 'arbre' | 'colline' | 'rocher' | 'puits';
+export type RockKind = 'arbre' | 'colline' | 'rocher' | 'puits' | 'maison';
+/** v : variante du dessin ; pour une maison, le numéro de celui qui y habite */
 export interface Rock { k: RockKind; x: number; y: number; s: number; r: number; v: number }
 export interface Blob { x: number; y: number; r: number; pts: number[] }
 export interface Rect { x: number; y: number; w: number; h: number }
-/** `trone` : la nuit du trône givré, cristaux et colonnes à la place des sapins. `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). `glace` : les prés sont des lacs gelés. */
-export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean }
+/** `trone` : la nuit du trône givré, cristaux et colonnes à la place des sapins. `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). `glace` : les prés sont des lacs gelés. `village` : huit maisons autour d'une cloche, et les prés sont des champs. */
+export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean; village?: boolean }
 const far = (a: { x: number; y: number }[], x: number, y: number, d: number) => a.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > d * d);
 
 export function makeWorld(seed: number): World {
-  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed), mont = region !== 'plaine', c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [];
+  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (region === 'village') return bourg(s);
+  const mont = froid(region), c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [];
   const add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); };
   add('camp', c, c);
   const a0 = rand(s) * Math.PI * 2;
@@ -62,6 +64,35 @@ export function makeWorld(seed: number): World {
     rocks.push({ k: 'arbre', x: Math.round(x), y: Math.round(y), s: Math.round(between(s, .85, 1.2) * 100) / 100, r: 11, v: Math.floor(rand(s) * 4) }); i++;
   }
   return { places, rocks, blobs, paths };
+}
+/** Distance des maisons à la cloche, et rayon de la rue qui les relie. Rien d'autre ne gêne sur la place. */
+export const MAISONS = [478, 556] as const, RUE = 352;
+/** Sainte-Méfiance : huit maisons autour d'une cloche, des chemins qui sortent entre elles, des champs, et le bois plus loin */
+function bourg(s: Seeded): World {
+  const c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [], add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); };
+  const a0 = rand(s) * 6.283, pas = 6.2832 / 8, qui = [0, 1, 2, 3, 4, 5, 6, 7]; for (let i = 7; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [qui[i], qui[j]] = [qui[j], qui[i]]; }
+  qui.forEach((v, i) => { const a = a0 + i * pas + between(s, -.06, .06), r = between(s, MAISONS[0], MAISONS[1]); rocks.push({ k: 'maison', x: Math.round(c + Math.cos(a) * r), y: Math.round(c + Math.sin(a) * r), s: 1, r: 50, v }); });
+  // les chemins sortent entre deux maisons
+  const trouee = (x: number, y: number) => { const a = Math.atan2(y - c, x - c); return a0 + (Math.round((a - a0) / pas - .5) + .5) * pas; }, am = a0 + (Math.floor(rand(s) * 8) + .5) * pas;
+  add('camp', c, c); add('chateau', c + Math.cos(am) * 1180, c + Math.sin(am) * 1180);
+  const scatter = (k: PlaceKind, n: number, d0: number, gap: number) => { for (let i = 0, t = 0; i < n && t < 400; t++) { const x = between(s, 260, SIZE - 260), y = between(s, 260, SIZE - 260); if (Math.hypot(x - c, y - c) < d0 || !far(places, x, y, gap)) continue; add(k, x, y); i++; } };
+  const a1 = am + Math.PI * between(s, .6, 1.4); add('coffre', c + Math.cos(a1) * 780, c + Math.sin(a1) * 780); scatter('source', 4, 860, 700); scatter('autel', 4, 800, 500); scatter('coffre', 7, 840, 420); scatter('mimique', 4, 860, 380);
+  paths.push(Array.from({ length: 33 }, (_, i) => { const a = i / 32 * 6.2832, r = RUE + Math.sin(a * 5 + a0) * 7; return [c + Math.cos(a) * r, c + Math.sin(a) * r]; }).flat());
+  for (const m of rocks) { const d = Math.hypot(m.x - c, m.y - c), k = m.x > c ? -1 : 1, x0 = c + (m.x - c) / d * RUE, y0 = c + (m.y - c) / d * RUE, haut = m.y < c; paths.push(haut ? [x0, y0, (x0 + m.x) / 2, (y0 + m.y + 58) / 2, m.x, m.y + 58] : [x0, y0, m.x + k * 84, m.y - 30, m.x + k * 76, m.y + 46, m.x, m.y + 66]); }
+  for (const p of places.filter((q) => q.k === 'chateau' || q.k === 'source')) {
+    const a = trouee(p.x, p.y), C = Math.cos(a), S = Math.sin(a), l: number[] = []; for (const r of [RUE, 440, 530, 620]) l.push(c + C * r, c + S * r);
+    const bx = c + C * 620, by = c + S * 620, q = Math.min(420, Math.hypot(p.x - bx, p.y - by) * .5), mx = c + C * (620 + q), my = c + S * (620 + q); for (let i = 1; i <= 24; i++) { const t = i / 24, u = 1 - t, w = Math.sin(t * 12 + a) * 11 * Math.min(1, i / 4); l.push(u * u * bx + 2 * u * t * mx + t * t * p.x + w, u * u * by + 2 * u * t * my + t * t * p.y + w); } paths.push(l);
+  }
+  for (let i = 0, t = 0; i < 22 && t < 400; t++) { // les champs
+    const x = rand(s) * SIZE, y = rand(s) * SIZE, r = between(s, 180, 330); if (Math.hypot(x - c, y - c) < 740 + r || !blobs.every((b) => Math.hypot(b.x - x, b.y - y) > (b.r + r) * .86)) continue;
+    const n = 14, pts: number[] = []; for (let j = 0; j < n; j++) { const a = j / n * 6.2832, q = r * between(s, .84, 1.08); pts.push(Math.round(x + Math.cos(a) * q), Math.round(y + Math.sin(a) * q * .82)); } blobs.push({ x, y, r, pts }); i++;
+  }
+  const onPath = (x: number, y: number, d: number) => paths.some((p) => { for (let i = 0; i < p.length; i += 2) if ((p[i] - x) ** 2 + (p[i + 1] - y) ** 2 < d * d) return true; return false; }), libre = (x: number, y: number, d: number, gap: number) => x > 50 && y > 70 && x < SIZE - 50 && y < SIZE - 40 && Math.hypot(x - c, y - c) > 730 && far(places, x, y, d) && !onPath(x, y, 60) && far(rocks, x, y, gap), champ = (x: number, y: number) => blobs.some((b) => Math.hypot(b.x - x, (b.y - y) / .82) < b.r * .92);
+  const put = (k: RockKind, n: number, r: number, gap: number, d: number, dedans: boolean) => { for (let i = 0, t = 0; i < n && t < n * 24; t++) { const x = between(s, 60, SIZE - 60), y = between(s, 70, SIZE - 40), z = between(s, .85, 1.2); if (!libre(x, y, d, gap) || champ(x, y) !== dedans) continue; rocks.push({ k, x: Math.round(x), y: Math.round(y), s: Math.round(z * 100) / 100, r: r * z, v: Math.floor(rand(s) * 4) }); i++; } };
+  put('colline', 34, 30, 180, 150, true); put('rocher', 30, 17, 130, 110, false); // meules dans les champs, souches et cailloux ailleurs
+  const bois = Array.from({ length: 30 }, () => ({ x: rand(s) * SIZE, y: rand(s) * SIZE, r: between(s, 150, 320) }));
+  for (let i = 0, t = 0; i < 230 && t < 5000; t++) { const b = pick(s, bois), a = rand(s) * 6.283, q = Math.sqrt(rand(s)) * b.r, x = b.x + Math.cos(a) * q, y = b.y + Math.sin(a) * q * .8; if (Math.hypot(x - c, y - c) < 860 || champ(x, y) || !libre(x, y, 105, 74)) continue; rocks.push({ k: 'arbre', x: Math.round(x), y: Math.round(y), s: Math.round(between(s, .85, 1.22) * 100) / 100, r: 11, v: Math.floor(rand(s) * 4) }); i++; }
+  return { places, rocks, blobs, paths, village: true };
 }
 /** Un point est-il sur un lac gelé ? */
 export function surGlace(w: World, x: number, y: number, bord = 0): boolean {
