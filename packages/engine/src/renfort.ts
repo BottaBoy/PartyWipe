@@ -1,6 +1,7 @@
 // Les huit héros secrets arrivés en 1.16 : vampire, touriste venue de loin, mouton déguisé, aventurier, barbare organisé, chevalier noir, mort rouge et prince dragon. Leurs attaques, leurs états, et ce qui les rend uniques.
 import { MOBS, type SkillId } from './data';
 import { DT, bounds, d2, densest, dist, fige, healHero, hurtMob, inLine, mobsIn, refresh, tombeHero, zone, type Game, type Hero, type Mob, type Party, type Zone } from './game';
+import { amisDe } from './ensemble';
 import type { World } from './map';
 import type { Lancer } from './talents';
 
@@ -176,7 +177,7 @@ export function zoneRenfort(g: Game, z: Zone): boolean {
 interface C { g: Game; pi: number; hi: number; h: Hero; p: Party; v: number; pres: Mob[] }
 type Pouls = [number, (c: C) => boolean];
 export const POULS_R: Partial<Record<Hero['id'], Pouls>> = {
-  vampire: [5, (c) => { const { g, h } = c, l = mobsIn(g, h.x, h.y, 260).filter((m) => !MOBS[m.k].invincible && !m.dort).sort((a, b) => b.hp - a.hp).slice(0, 3); if (!l.length) return false; for (const m of l) { fx(g, 'croc', m.x, m.y, c.pi); hurtMob(g, m, 30 * c.v, c.pi, { crit: true, h: c.hi }); } poche(g, h, .1); for (const o of c.p.heroes) if (o.dead <= 0) healHero(g, o, o.max * .035 * (1 + h.m.soin), false, h); return true; }],
+  vampire: [5, (c) => { const { g, h } = c, l = mobsIn(g, h.x, h.y, 260).filter((m) => !MOBS[m.k].invincible && !m.dort).sort((a, b) => b.hp - a.hp).slice(0, 3); if (!l.length) return false; for (const m of l) { fx(g, 'croc', m.x, m.y, c.pi); hurtMob(g, m, 30 * c.v, c.pi, { crit: true, h: c.hi }); } poche(g, h, .1); for (const o of amisDe(g, c.p, h)) healHero(g, o, o.max * .035 * (1 + h.m.soin), false, h); return true; }],
   touriste: [5, (c) => { const m = densest(c.g, c.h, 300, 84); if (!m) return false; vache(c.g, c.pi, c.hi, m, 88, 62 * c.v); return true; }],
   mouton: [5, (c) => { const m = densest(c.g, c.h, 290, 80); if (!m) return false; troupeau(c.g, c.pi, c.hi, c.h, vers(c.h, m), 340, 62, 30 * c.v); return true; }],
   aventurier: [6, (c) => { const m = densest(c.g, c.h, 310, 80); if (!m) return false; rocher(c.g, c.pi, c.hi, c.h, vers(c.h, m), 44, 46 * c.v); return true; }],

@@ -1,4 +1,5 @@
-// La taverne à rebâtir : Pyrus l'a brûlée. Douze travaux, puis des étages sans fin. Rien ne rend plus fort : c'est pour la gloire, et pour les amis du salon.
+// La taverne à rebâtir : Pyrus l'a brûlée. Douze travaux, puis des étages sans fin. Chacun donne un tout petit bonus, pour toujours. Le reste, c'est pour la gloire, et pour les amis du salon.
+import type { Mods } from './data';
 export interface Travail { nom: string; blague: string; or: number }
 const T = (nom: string, or: number, blague: string): Travail => ({ nom, or, blague });
 export const TRAVAUX: Travail[] = [
@@ -31,3 +32,13 @@ export function etat(n: number): string {
   return n <= 0 ? 'Un tas de cendres' : n < 3 ? 'Un chantier' : n < 6 ? 'Une cabane honnête' : n < 9 ? 'Une auberge' : n < 12 ? 'Une belle auberge' : 'La plus belle taverne';
 }
 export const ETAGES_MAX = 99;
+// ---------- le petit plus de chaque travail
+export type Plus = 'pv' | 'force' | 'chance' | 'or' | 'soin' | 'exp';
+export const PLUS_NOM: Record<Plus, string> = { pv: 'points de vie', force: 'dégâts', chance: 'chances d’un bel objet', or: 'or gagné', soin: 'soins', exp: 'expérience' };
+const TOUR: Plus[] = ['pv', 'chance', 'force', 'or', 'soin', 'exp'], PAR_TRAVAIL: Record<Plus, number> = { pv: .005, chance: .003, force: .005, or: .005, soin: .005, exp: .003 }, PAR_ETAGE = .001;
+/** Ce que donne le travail numéro `i` (le premier est 0) : quoi, et de combien */
+export const plusDe = (i: number): [Plus, number] => { const k = TOUR[i % TOUR.length]; return [k, i < TRAVAUX.length ? PAR_TRAVAIL[k] : PAR_ETAGE]; };
+/** Tout ce que donnent `n` travaux finis */
+export function totalPlus(n: number): Record<Plus, number> { const o: Record<Plus, number> = { pv: 0, force: 0, chance: 0, or: 0, soin: 0, exp: 0 }; for (let i = 0; i < Math.min(n, TRAVAUX.length + ETAGES_MAX); i++) { const [k, v] = plusDe(i); o[k] = Math.round((o[k] + v) * 1e4) / 1e4; } return o; }
+/** Le même, prêt pour une partie : bonus de chaque héros, et chance aux objets */
+export function bonusTaverne(n: number): { mods: Partial<Mods>; chance: number } { const { chance, ...o } = totalPlus(n); return { mods: Object.fromEntries(Object.entries(o).filter(([, v]) => v)), chance }; }

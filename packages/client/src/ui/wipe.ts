@@ -13,11 +13,12 @@ import { finCV } from './cv';
 import { art, clock, h, nb, version, brut } from './dom';
 /** 940, 12,4 k, 1,2 M : court, pour tenir sur un téléphone */
 const court = (n: number) => n < 1e4 ? nb(n) : n < 1e6 ? `${(n / 1e3).toFixed(n < 1e5 ? 1 : 0).replace('.', ',')}\u00a0k` : `${(n / 1e6).toFixed(1).replace('.', ',')}\u00a0M`;
-const somme = (l: Bilan[]): Bilan => l.reduce((a, b) => ({ d: a.d + b.d, s: a.s + b.s, p: a.p + b.p }), { d: 0, s: 0, p: 0 });
-/** Dégâts, soins et parfaits de chaque héros, le meilleur de chaque colonne en évidence */
-function bilan(r: Result): HTMLElement | null {
-  const l = r.bilan; if (!l?.length) return null; const t = somme(l), top = (k: keyof Bilan) => Math.max(...l.map((x) => x[k])), td = (x: Bilan, k: keyof Bilan, best = true) => h(`td${best && l.length > 1 && x[k] > 0 && x[k] === top(k) ? '.mieux' : ''}`, null, court(x[k]));
-  return h('section.wcard.bil', null, h('h2', null, 'Bilan des héros'), h('table', null, h('thead', null, h('tr', null, h('th'), h('th', { scope: 'col' }, 'Dégâts'), h('th', { scope: 'col' }, 'Soins'), h('th', { scope: 'col' }, 'Parfaits'))), h('tbody', null, ...r.team.map((id, i) => h('tr', null, h('th', { scope: 'row' }, h('span.pf', { html: A.portrait(id, r.epi?.includes(id) ? ['epi'] : []) }), h('span', null, HEROES[id].nom)), td(l[i], 'd'), td(l[i], 's'), td(l[i], 'p')))), l.length > 1 ? h('tfoot', null, h('tr', null, h('th', { scope: 'row' }, 'Équipe'), td(t, 'd', false), td(t, 's', false), td(t, 'p', false))) : null));
+const somme = (l: Bilan[]): Bilan => l.reduce((a, b) => ({ d: a.d + b.d, s: a.s + b.s, p: a.p + b.p, k: (a.k ?? 0) + (b.k ?? 0) }), { d: 0, s: 0, p: 0, k: 0 });
+/** Dégâts, soins et parfaits de chaque héros, de toutes les équipes : la sienne d'abord. Le meilleur de chaque colonne en évidence. */
+function bilan(all: Result[], me: string): HTMLElement | null {
+  const l = [...all].sort((a, b) => Number(b.id === me) - Number(a.id === me)).flatMap((r) => (r.bilan ?? []).map((x, i) => ({ r, x, id: r.team[i] }))); if (!l.length) return null; const t = somme(l.map((q) => q.x)), multi = all.length > 1, K = l.some((q) => q.x.k !== undefined), C: [keyof Bilan, string][] = [['d', 'Dégâts'], ['s', 'Soins'], ['p', 'Parfaits'], ...(K ? [['k', 'Vaincus'] as [keyof Bilan, string]] : [])];
+  const top = (k: keyof Bilan) => Math.max(...l.map((q) => q.x[k] ?? 0)), td = (x: Bilan, k: keyof Bilan, best = true) => h(`td${best && l.length > 1 && (x[k] ?? 0) > 0 && x[k] === top(k) ? '.mieux' : ''}`, null, court(x[k] ?? 0));
+  return h('section.wcard.bil', null, h('h2', null, 'Bilan des héros'), h('table', null, h('thead', null, h('tr', null, h('th'), ...C.map(([, n]) => h('th', { scope: 'col' }, n)))), h('tbody', null, ...l.map(({ r, x, id }) => h(`tr${multi && r.id === me ? '.moi' : ''}`, null, h('th', { scope: 'row' }, h('span.pf', { html: A.portrait(id, r.epi?.includes(id) ? ['epi'] : []) }), h('span', null, HEROES[id].nom, multi ? h('small', null, brut(r.name)) : null)), ...C.map(([k]) => td(x, k))))), l.length > 1 ? h('tfoot', null, h('tr', null, h('th', { scope: 'row' }, multi ? 'Tous' : 'Équipe'), ...C.map(([k]) => td(t, k, false)))) : null));
 }
 const POS = [[84, 196, -82], [268, 192, 84], [176, 214, -88], [104, 262, -93], [262, 258, 97], [182, 278, 86]];
 /** La scène de fin : le coupable en haut de la colline, l'équipe en tas dessous */
@@ -36,16 +37,24 @@ function pageMaitre(all: Result[], o: { tavern: () => void; again: () => void; m
   const r = all[0], M = r.mj!, g = M.gagne === 'maitre', perdu = M.gagne === 'heros', st = (a: string, b: string) => h('div', null, h('b', null, a), h('span', null, b)), tas: Result = { ...r, killer: 'maitre', team: all.flatMap((x) => x.team).slice(0, 6), epi: all.flatMap((x) => x.epi ?? []) };
   return h('main.wipe', null, h('div.vignes', { 'aria-hidden': 'true' }), h('div.wbody', null, g ? titre('Tous', 'KO !') : perdu ? titre('Tu es', 'battu !') : titre('Partie', 'arrêtée'), h('div.wscene', { 'aria-hidden': 'true', html: perdu ? dessinVictoire(all) : dessinFin(tas, GRAND) }),
     h('section.wcard', null, h('p.cause', null, g ? 'La campagne était équilibrée. C’est toi qui l’as écrite.' : perdu ? 'Ce jet ne comptait pas. Le dé a roulé sous la table.' : 'Les héros ont quitté la table. Tu ranges les figurines.'), h('div.wstats', null, st(clock(r.t), 'durée'), st(String(M.chutes), 'au tapis'), st(`+${M.or}`, 'or gagné')), h('p.wsmall', null, bilanMaitre(M))),
-    equipes(all), h('div.wbtns', null, h('button.btn', { onclick: o.tavern }, 'Taverne'), h('button.btn.go', { onclick: o.again }, o.more)), version()));
+    bilan(all, ''), equipes(all), h('div.wbtns', null, h('button.btn', { onclick: o.tavern }, 'Taverne'), h('button.btn.go', { onclick: o.again }, o.more)), version()));
 }
-export function wipePage(all: Result[], me: string, best: number, o: { tavern: () => void; again: () => void; more: string; /** Le bestiaire avant la partie */ livre?: Livre; region?: RegionId }): HTMLElement {
+/** La page de celui qui regardait : comment ça s'est fini, et ce qu'ont fait tous les héros */
+function pageSpectateur(all: Result[], o: { tavern: () => void; again: () => void; more: string }): HTMLElement {
+  const r = all[0], M = r.mj, gagne = M?.gagne === 'heros', st = (a: string, b: string) => h('div', null, h('b', null, a), h('span', null, b)), tas: Result = { ...r, killer: M ? 'maitre' : r.killer, team: all.flatMap((x) => x.team).slice(0, 6), epi: all.flatMap((x) => x.epi ?? []) };
+  return h('main.wipe', null, h('div.vignes', { 'aria-hidden': 'true' }), h('div.wbody', null, gagne ? titre('Les héros', 'ont gagné !') : titre('Party', 'Wipe !'), h('div.wscene', { 'aria-hidden': 'true', html: gagne ? dessinVictoire(all) : dessinFin(tas, tas.killer === 'maitre' ? GRAND : undefined) }),
+    h('section.wcard', null, h('p.cause', null, `Cause du décès : ${r.cause}`), h('div.wstats', null, st(clock(r.t), 'survie'), st(String(all.length), all.length > 1 ? 'équipes' : 'équipe'), st(String(Math.max(...all.map((x) => x.bosses))), 'boss')), h('p.wsmall', null, 'Tu as tout vu, et tu n’as rien pris. Sauf peut-être du pop-corn.')),
+    bilan(all, ''), equipes(all), h('div.wbtns', null, h('button.btn', { onclick: o.tavern }, 'Taverne'), h('button.btn.go', { onclick: o.again }, o.more)), version()));
+}
+export function wipePage(all: Result[], me: string, best: number, o: { tavern: () => void; again: () => void; more: string; /** Le bestiaire avant la partie */ livre?: Livre; region?: RegionId; /** Il regardait, sans jouer */ spec?: boolean }): HTMLElement {
+  if (o.spec) return pageSpectateur(all, o);
   const r = all.find((x) => x.id === me) ?? all[0], M = r.mj, gagne = M?.gagne === 'heros'; if (M && r.id !== me) return pageMaitre(all, o);
   const scene = h('div.wscene', { 'aria-hidden': 'true', html: gagne ? dessinVictoire(all) : dessinFin(r, r.killer === 'maitre' ? GRAND : undefined) });
   const st = (a: string, b: string) => h('div', null, h('b', null, a), h('span', null, b)), rec = !M && r.t > best && r.t > 30;
   return h('main.wipe', null, h('div.vignes', { 'aria-hidden': 'true' }), h('div.wbody', null, gagne ? titre('Bien', 'joué !') : titre('Party', 'Wipe !'), scene, h('section.wcard', null, h('p.cause', null, `Cause du décès : ${r.cause}`), h('div.wstats', null, st(clock(r.t), rec ? 'survie, record !' : 'survie'), st(`Niv. ${r.lvl}`, 'équipe'), st(`+${r.gold}`, 'or gagné')), h('p.wsmall', null, `${r.kills} ${r.kills > 1 ? 'ennemis vaincus' : 'ennemi vaincu'}${r.bosses ? `, ${r.bosses} boss` : ''}${r.best ? `. Le plus motivé : ${HEROES[r.best].nom}` : ''}.`), r.mal ? h('div.wmal', null, art(A.icon(A.malIcon(r.mal)), 'mi'), h('span', null, h('small', null, 'Malédiction'), h('b', null, MALEDICTIONS[r.mal].nom), h('span', null, `${MALEDICTIONS[r.mal].effet} Or +${Math.round(MALEDICTIONS[r.mal].or * 100)} %${r.t >= MAL_TEMPS ? ', et un objet de plus' : ''}.`))) : null, ...finZones(r), finCran(r), finContre(r), finTombes(r),
       r.killer === 'abandon' || gagne ? null : h('button.btn.cpart', { onclick: () => partage({ r, noms: [r.name || 'Notre équipe', ...all.filter((x) => x !== r).map((x) => x.name)], region: o.region ?? 'plaine', record: rec, dessin: dessinFin(r, CADRAGE, ' width="1920" height="1096"') }) }, 'Partager notre défaite')),
     finCV(r),
-    bilan(r),
+    bilan(all, me),
     r.items.length ? h('section.wcard.loot', null, h('h2', null, 'Butin'), ...r.items.map((it) => h(`div.li.r${it.r}`, null, art(A.icon(A.itemIcon(ITEM[it.tpl].icone)), 'gl'), h('span', null, h('b', null, ITEM[it.tpl].nom), h('em', null, detail(it.tpl, it.r))), h('b.nv', null, RARITY[it.r].nom)))) : null,
     finLivre(r, o.livre),
     r.contrats?.length ? h('section.wcard', null, h('h2', null, 'Contrats du tavernier'), ...r.contrats.map(ligne), r.contrats.some(rempli) ? h('p.wsmall', null, 'La prime t’attend à la taverne.') : null) : null,

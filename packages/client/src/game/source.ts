@@ -33,18 +33,20 @@ export class Local implements Source {
 export class Net implements Source {
   solo = false; paused = false; dynamic = true; onEvents: Source['onEvents'] = () => {}; onOver: Source['onOver'] = () => {};
   private buf: Snap[] = []; private lag: number | null = null; private px = 0; private py = 0; private ix = 0; private iy = 0; private init = false; private vx = 0; private vy = 0; private sent = 0; private sx = 9; private sy = 9;
-  /** Celui qui joue le Maître n'a pas d'équipe : il regarde cet endroit, puis le Maître quand il se lève */ oeil: { x: number; y: number } | null = null; private vu = { x: 0, y: 0 };
+  /** La caméra libre : celui qui joue le Maître, celui qui regarde, et celui dont l'équipe est à terre */ oeil: { x: number; y: number } | null = null; /** Il joue le Maître : quand il se lève, la caméra le suit */ maitre = false; private vu = { x: 0, y: 0 }; private att = false; private calme = 0;
   constructor(public me: string, public seed: number, private send: (m: unknown) => void) {}
+  /** Seul humain de la partie : le serveur arrête tout pendant sa pause */
+  attend(v: boolean): void { if (v === this.att) return; this.att = v; this.calme = performance.now() + 1200; this.send({ t: 'pause', v }); }
   carte(k: CarteId | 'jet', x = 0, y = 0): void { this.send({ t: 'carte', k, x: Math.round(x), y: Math.round(y) }); }
-  regarde(x: number, y: number): void { if (Math.hypot(x - this.vu.x, y - this.vu.y) < 14) return; this.vu = { x, y }; this.send({ t: 'mcam', x: Math.round(x), y: Math.round(y) }); }
+  regarde(x: number, y: number, neuf = false): void { if (!neuf && Math.hypot(x - this.vu.x, y - this.vu.y) < 14) return; this.vu = { x, y }; this.send({ t: 'mcam', x: Math.round(x), y: Math.round(y) }); }
   push(s: Snap): void {
     const l = performance.now() / 1000 - s.t; // horloge du serveur vue d'ici : on garde le meilleur retard, qui remonte doucement
-    this.lag = this.lag === null || Math.abs(l - this.lag) > 1.5 ? l : l < this.lag ? l : this.lag + (l - this.lag) * .02;
+    this.lag = this.lag === null || this.att || performance.now() < this.calme || Math.abs(l - this.lag) > 1.5 ? l : l < this.lag ? l : this.lag + (l - this.lag) * .02;
     this.buf.push(s); if (this.buf.length > 24) this.buf.shift(); if (s.ev.length) this.onEvents(s.ev, s);
   }
   view(dt: number): View | null {
     const n = this.buf.length; if (!n) return null; const t = performance.now() / 1000 - this.lag! - .13; let i = n - 1; while (i > 0 && this.buf[i].t > t) i--;
-    const a = this.buf[i], b = this.buf[Math.min(n - 1, i + 1)], k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))); if (this.oeil) { const M = (s: Snap) => s.mj?.[1] === 2 ? s.m.find((q) => q[1] === 'maitre') : undefined, p = M(a), q = M(b); if (q) { this.oeil.x = lerp((p ?? q)[2], q[2], k); this.oeil.y = lerp((p ?? q)[3], q[3], k); } return { a, b, k, off: { x: 0, y: 0 }, cam: this.oeil }; }
+    const a = this.buf[i], b = this.buf[Math.min(n - 1, i + 1)], k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))); if (this.oeil) { const M = (s: Snap) => this.maitre && s.mj?.[1] === 2 ? s.m.find((q) => q[1] === 'maitre') : undefined, p = M(a), q = M(b); if (q) { this.oeil.x = lerp((p ?? q)[2], q[2], k); this.oeil.y = lerp((p ?? q)[3], q[3], k); } return { a, b, k, off: { x: 0, y: 0 }, cam: this.oeil }; }
     const z = this.buf[n - 1], pi = b.pl.findIndex((p) => p.id === this.me), A = a.pl[pi] ?? b.pl[pi], B = b.pl[pi], Z = z.pl[pi]; if (!B) return null;
     const lieu = (s: Snap) => s.lieu?.[0] === 'donjon' ? s.lieu[1] : 0, saut = lieu(a) !== lieu(b), ex = saut ? B.x : lerp(A.x, B.x, k), ey = saut ? B.y : lerp(A.y, B.y, k), up = lieu(z) === lieu(b) && Z.h.some((h) => !h[3]); // on passe une porte : pas de glissade d'un lieu à l'autre
     // le déplacement de ma propre équipe est anticipé : pas d'attente au joystick

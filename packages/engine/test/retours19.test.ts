@@ -21,7 +21,7 @@ describe('bilan de fin de partie', () => {
     const g = jeu(['chevalier', 'pretre', 'necro']), p = g.players[0], [c, t] = p.heroes; calme(g); const m = addMob(g, 'escargot', p.x + 40, p.y); m.born = 0; m.hp = m.max = 60; joue(g, 4); expect((p.heroes.reduce((a, h) => a + (h.deg ?? 0), 0))).toBeCloseTo(60, 3); // jamais plus que la vie du monstre
     c.hp = 50; c.sk = []; t.sk = [{ id: 'the', lvl: 1, cd: 0, max: 9, ring: 1.4 }]; const s0 = t.soi ?? 0; tap(g, 'a', 1, 0); expect((t.soi ?? 0) - s0).toBeGreaterThan(20); expect(t.parf).toBe(1); expect(c.soi ?? 0).toBe(0);
     t.sk = [{ id: 'the', lvl: 1, cd: 0, max: 9, ring: .3 }]; tap(g, 'a', 1, 0); expect(t.parf).toBe(1); const v = t.soi!; healHero(g, c, 10); expect(t.soi).toBe(v); // une dinde n'est à personne
-    abandon(g); const r = results(g)[0]; expect(r.bilan).toHaveLength(3); expect(r.bilan![1]).toEqual({ d: Math.round(t.deg ?? 0), s: Math.round(t.soi!), p: 1 });
+    abandon(g); const r = results(g)[0]; expect(r.bilan).toHaveLength(3); expect(r.bilan![1]).toEqual({ d: Math.round(t.deg ?? 0), s: Math.round(t.soi!), p: 1, k: t.kills });
   });
   it('un à trois objets en fin de partie, selon le temps tenu, et rien pour les boss', () => {
     const n = (t: number, boss = 0) => { const g = jeu(['mage']); g.t = t; g.players[0].bosses = boss; abandon(g); return results(g)[0].items.length; }; expect(OBJETS_FIN).toHaveLength(3); expect([n(100), n(181), n(600), n(730), n(1300), n(1300, 9)]).toEqual([0, 1, 1, 2, 3, 3]);

@@ -58,7 +58,7 @@ export const HEROS_COFFRES: HeroId[] = HERO_IDS.filter((h) => !HEROES[h].via && 
 export const SECRETS: HeroId[] = HERO_IDS.filter((h) => HEROES[h].faut);
 /** Ceux qu'on gagne en battant ce boss une première fois */
 export const heroDe = (k: MobId): HeroId[] => HERO_IDS.filter((h) => HEROES[h].via === k);
-export const MAX_HEROES = 6, MAX_PLAYERS = 6, RESPAWN = 20, MAX_SKILL_LVL = 5, MAX_PASSIVE_LVL = 5;
+export const MAX_HEROES = 6, MAX_PLAYERS = 6, /** Places pour regarder, en plus des six joueurs */ MAX_SPECTATEURS = 4, RESPAWN = 20, MAX_SKILL_LVL = 5, MAX_PASSIVE_LVL = 5;
 
 export type SkillId = 'garde' | 'charge' | 'cloche' | 'tir' | 'pluie' | 'filet' | 'feu' | 'gel' | 'foudre' | 'rage' | 'saut' | 'cri' | 'the' | 'benediction' | 'ebouillante' | 'releve' | 'malediction' | 'drain'
   | 'diablotin' | 'portail' | 'demon' | 'dos' | 'danse' | 'fumigene' | 'tourelle' | 'mines' | 'baril' | 'terresainte' | 'hardi' | 'jugement' | 'ours' | 'seve' | 'racines' | 'ritournelle' | 'bis' | 'berceuse'

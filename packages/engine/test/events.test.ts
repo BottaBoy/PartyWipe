@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, EVTS, MOBS, RAYON, age, arene, hurtMob, lance, newGame, setInput, snapshot, step, type EvtId, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index';
+import { BASE_HEROES, EVTS, MOBS, RAYON, age, arene, hurtMob, lance, newGame, graineDe, objectif, setInput, snapshot, step, type EvtId, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index';
 const setup = (id: string, heroes: HeroId[] = ['chevalier', 'archere']): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const solide = (g: Game) => { for (const p of g.players) for (const h of p.heroes) { h.hp = h.max; h.dead = 0; } };
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s * 30 && !g.over; i++) { f?.(); step(g); } };
@@ -7,13 +7,14 @@ const vide = (g: Game) => { g.spawn = g.wave = g.bossT = 1e9; g.semi = 1e9; g.mo
 const seul = (n: number, k: EvtId, ids = ['a']) => { const g = newGame(n, ids.map((i) => setup(i))); vide(g); lance(g, k); return g; };
 
 describe('événements', () => {
-  it('un premier avant 5 minutes, puis un toutes les 2 minutes environ, jamais collé à un boss ni deux fois le même', () => {
+  it('toujours quelque chose à faire sur la carte : jamais plus de quelques secondes sans événement ni porte', () => {
     for (const seed of [1, 2, 3]) {
-      const g = newGame(seed, [setup('a', ['chevalier', 'archere', 'mage'])]), t: number[] = [], k: string[] = []; let was = '';
-      run(g, 1100, () => { solide(g); const e = g.evt?.k ?? ''; if (e && !was) { t.push(g.t); k.push(e); expect(g.bossT).toBeGreaterThan(30); } was = e; for (const m of g.mobs) if (MOBS[m.k].boss) m.hp = Math.min(m.hp, 40); g.mobs = g.mobs.filter((m) => m.fixe || MOBS[m.k].boss); });
-      expect(t[0]).toBeLessThan(300); expect(t.length).toBeGreaterThan(5); const d = t.slice(1).map((x, i) => x - t[i]), moy = d.reduce((a, b) => a + b, 0) / d.length; expect(moy).toBeGreaterThan(95); expect(moy).toBeLessThan(175); for (let i = 1; i < k.length; i++) expect(k[i]).not.toBe(k[i - 1]);
+      const g = newGame(seed, [setup('a', ['chevalier', 'archere', 'mage'])]), t: number[] = [], k: string[] = []; let was = '', creux = 0, pire = 0;
+      run(g, 700, () => { solide(g); const e = g.evt?.k ?? ''; if (e && !was) { t.push(g.t); k.push(e); } was = e; creux = g.t > 41 && !objectif(g) ? creux + 1 / 30 : 0; pire = Math.max(pire, creux); for (const m of g.mobs) if (MOBS[m.k].boss) m.hp = Math.min(m.hp, 40); g.mobs = g.mobs.filter((m) => m.fixe || MOBS[m.k].boss); });
+      expect(t[0]).toBeLessThan(41); expect(pire).toBeLessThan(8); const d = t.slice(1).map((x, i) => x - t[i]), moy = d.reduce((a, b) => a + b, 0) / d.length; expect(moy).toBeGreaterThan(60); expect(moy).toBeLessThan(105); for (let i = 1; i < k.length; i++) expect(k[i]).not.toBe(k[i - 1]);
     }
-  }, 30_000); // 55 minutes de jeu simulées
+  }, 30_000); // 35 minutes de jeu simulées
+  it('les cartes qui racontent une histoire gardent des événements plus rares', () => { const g = newGame(graineDe('village', 7), [setup('a')]); step(g); expect(g.evt!.next).toBeGreaterThan(65); const h = newGame(7, [setup('a')]); step(h); expect(h.evt!.next).toBeLessThan(41); });
   it('la poule perd de l’or à chaque coup et part au bout de 25 s', () => {
     const g = seul(4, 'poule'), p = g.players[0], m = g.mobs.find((x) => x.k === 'pouledor')!; expect(m).toBeTruthy(); m.hp = m.max = 1e6;
     run(g, 20, () => { solide(g); const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; setInput(g, 'a', (m.x - p.x) / d, (m.y - p.y) / d); }); expect(g.picks.filter((k) => k.k === 'or').length + p.gold).toBeGreaterThan(5); run(g, 6, () => solide(g)); expect(g.mobs.some((x) => x.k === 'pouledor')).toBe(false); expect(g.evt!.k).toBe('');

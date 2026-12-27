@@ -1,6 +1,7 @@
 // Les dix héros arrivés en 1.18 : prêtresse du soleil, somnambule, cavalier, paysan en colère, roi pédant et son chevalier, arcaniste, fée, porteur, armoire normande et moine bagarreur. Leurs attaques, leurs états, et ce qui les rend uniques.
 import { ALLURE, HEROES, MOBS, type ShotKind, type SkillId } from './data';
 import { DT, bounds, calm, d2, densest, dist, effet, fige, healHero, hurtMob, inLine, mobsIn, refresh, shoot, zone, type Game, type Hero, type Minion, type Mob, type Party, type Shot, type SkillState, type Zone } from './game';
+import { amisDe } from './ensemble';
 import { age } from './events';
 import { dit } from './repliques';
 import { between, rand } from './rng';
@@ -207,7 +208,7 @@ export function vise(g: Game, s: Shot): void { let m: Mob | undefined | null = g
 export const lenteur = (l: Zone[], s: Shot): number => s.p < 0 && l.some((z) => (z.x - s.x) ** 2 + (z.y - s.y) ** 2 < z.r * z.r) ? .3 : 1;
 /** À midi, les tirs de Râ Dieuse traversent tout. En pleine lune, ceux de Claire Delune soignent. */
 export function tireC(g: Game, h: Hero, p: Party, dmg: number): number {
-  if (h.id === 'soleil') return midi(h) ? 99 : 0; if (pleine(h)) for (const o of p.heroes.filter((q) => q.dead <= 0 && q.hp < q.max).sort((a, b) => a.hp / a.max - b.hp / b.max).slice(0, 2)) { healHero(g, o, (dmg * PLEINE + o.max * .012) * (1 + h.m.soin), true, h); fx(g, 'rosee', o.x, o.y); } return 0;
+  if (h.id === 'soleil') return midi(h) ? 99 : 0; if (pleine(h)) for (const o of amisDe(g, p, h).filter((q) => q.hp < q.max).sort((a, b) => a.hp / a.max - b.hp / b.max).slice(0, 2)) { healHero(g, o, (dmg * PLEINE + o.max * .012) * (1 + h.m.soin), true, h); fx(g, 'rosee', o.x, o.y); } return 0;
 }
 
 // ---------- états
@@ -272,12 +273,12 @@ interface C { g: Game; pi: number; hi: number; h: Hero; p: Party; v: number; pre
 const onde = (c: C, r: number, dmg: number, k: number, s = 0): void => { for (const m of mobsIn(c.g, c.h.x, c.h.y, r)) { hurtMob(c.g, m, dmg * c.v, c.pi, { h: c.hi, kx: m.x - c.h.x, ky: m.y - c.h.y, k }); if (s && m.hp > 0) fige(c.g, m, s); } fx(c.g, `u-${c.h.id}`, c.h.x, c.h.y, r); };
 export const POULS_C: Partial<Record<Hero['id'], [number, (c: C) => boolean]>> = {
   soleil: [5, (c) => { const m = densest(c.g, c.h, 310, 84); if (!m) return false; zone(c.g, { k: 'insolation', x: m.x, y: m.y, r: 88, dur: 1.6, every: .4, next: .1, dmg: 15 * c.v, p: c.pi, h: c.hi }); fx(c.g, 'u-soleil', m.x, m.y, 88); return true; }],
-  lune: [5, (c) => { onde(c, 185, 15, 0, 1.1); for (const o of c.p.heroes) if (o.dead <= 0) healHero(c.g, o, o.max * .04 * (1 + c.h.m.soin), false, c.h); return true; }],
+  lune: [5, (c) => { onde(c, 185, 15, 0, 1.1); for (const o of amisDe(c.g, c.p, c.h)) healHero(c.g, o, o.max * .04 * (1 + c.h.m.soin), false, c.h); return true; }],
   cavalier: [4, (c) => { onde(c, 135, 27, 280, .4); return true; }],
   paysan: [6, (c) => { vilains(c.g, c.pi, c.hi, c.h, 2, 8, 24 * c.v); fx(c.g, 'u-paysan', c.h.x, c.h.y, 60); return true; }],
   roi: [5, (c) => { const q = sireDe(c.g, c.pi, c.hi); if (!q || (q.repos ?? 0) > 0) return false; q.swing = .3; fx(c.g, 'u-roi', q.x, q.y, 125); for (const m of mobsIn(c.g, q.x, q.y, 125)) hurtMob(c.g, m, 36 * c.v, c.pi, { h: c.hi, kx: m.x - q.x, ky: m.y - q.y, k: 200 }); return true; }],
   arcaniste: [4, (c) => { grele(c.g, c.pi, c.hi, c.h, 5, 20 * c.v, false); fx(c.g, 'u-arcaniste', c.h.x, c.h.y, 60); return true; }],
-  fee: [4, (c) => { onde(c, 150, 13, 60); for (const o of c.p.heroes) if (o.dead <= 0) healHero(c.g, o, o.max * .05 * (1 + c.h.m.soin), false, c.h); return true; }],
+  fee: [4, (c) => { onde(c, 150, 13, 60); for (const o of amisDe(c.g, c.p, c.h)) healHero(c.g, o, o.max * .05 * (1 + c.h.m.soin), false, c.h); return true; }],
   porteur: [5, (c) => { const m = densest(c.g, c.h, 300, 84); if (!m) return false; zone(c.g, { k: 'ult', x: m.x, y: m.y, r: 88, dur: .62, dmg: 64 * c.v, p: c.pi, h: c.hi }); fx(c.g, 'u-porteur', m.x, m.y, 88); return true; }],
   armoire: [5, (c) => { onde(c, 145, 22, 300, .4); provoque(c.g, c.pi, c.hi, c.h, 200, 2.5); return true; }],
   tatane: [4, (c) => { onde(c, 132, 24 * (1 + PAR_COUP * (c.h.jg ?? 0)), 260); return true; }],

@@ -1,10 +1,11 @@
 // Événements au hasard : poule aux œufs d'or, héros en cage, œuf de dragon, autel maudit et son arène, tombes agitées, procession d'escargots.
 import { ALLURE, HEROES, HEROS_COFFRES, MOBS, type HeroId, type MobId, type ShotKind } from './data';
 import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLine, nextFoe, openChest, rollItem, speedOf, strike, worldOf, zone, type Game, type Hero, type Item, type Mob, type Party, type Pick, type Shot, type Zone } from './game';
-import { cocon, type Donjon, type DonjonId } from './donjon';
+import { cocon, estDonjon, type Donjon, type DonjonId } from './donjon';
 import { SIZE, type World } from './map';
 import { compte } from './contrats';
 import { retient } from './acces';
+import { histoire, objectif, porteDe } from './portes';
 import { fantome } from './tombes';
 import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
@@ -74,8 +75,9 @@ export function offre(g: Game, tirage: () => Item): void { for (const p of g.pla
 // ---------- déroulé
 export const newEvt = (next: number): Evt => ({ next, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 });
 export function evenements(g: Game): void {
-  const e = (g.evt ??= newEvt(between(g, 70, 140))); e.next -= DT;
-  if (!e.k) { if (e.next <= 0 && g.bossT > 32 && up(g).length && !g.mobs.some((m) => MOBS[m.k].boss)) lance(g); return; }
+  const e = (g.evt ??= newEvt(histoire(g) ? between(g, 70, 140) : between(g, 25, 40))); e.next -= DT;
+  // un boss occupe déjà bien assez, sauf s'il n'y a plus rien d'autre à faire
+  if (!e.k) { if (e.next <= 0 && up(g).length && (!objectif(g) || !g.mobs.some((m) => MOBS[m.k].boss))) lance(g); return; }
   e.t -= DT; SUITE[e.k](g, e);
   if (g.evt?.k && e.t <= 0) { if (e.k === 'poule' || e.k === 'tombes') for (const m of ofKind(g, 'pouledor', 'tombeau')) { fx(g, 'pouf', m.x, m.y); m.hp = 0; } fin(g, RATE[e.k]); }
 }
@@ -83,7 +85,7 @@ export function evenements(g: Game): void {
 export function lance(g: Game, id?: EvtId): boolean {
   if (g.lieu || g.over) return false; const e = (g.evt ??= newEvt(0)), act = up(g); if (!act.length) return false; if (e.k) { for (const m of ofKind(g, 'pouledor', 'tombeau')) m.hp = 0; fin(g); }
   const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = EVTS.filter((k) => k !== e.last && (k !== 'autel' || !g.mj) && (k !== 'cage' || libres.length) && !(worldOf(g.seed).murs && ALLEES.includes(k))), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
-  const p = pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: between(g, 105, 140), par: -1, s: 0 });
+  const p = pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: histoire(g) ? between(g, 105, 140) : between(g, 65, 90), par: -1, s: 0 });
   if (k === 'poule') { const q = coin(g, p, 190, 250, 40); const m = addMob(g, 'pouledor', q.x, q.y); m.fixe = true; fx(g, 'apparait', q.x, q.y); }
   if (k === 'cage') { const c = coin(g, p, 400, 520, 120), nb = 5 + Math.min(4, Math.floor(min / 3)) + n; chose(g, 'cage', c.x, c.y, { hero: pick(g, libres) }); for (let i = 0; i < nb; i++) { const a = i / nb * 6.283 + .4, m = addMob(g, 'geolier', c.x + Math.cos(a) * 66, c.y + Math.sin(a) * 50); m.fixe = m.dort = true; m.face = Math.cos(a) > 0 ? 1 : -1; } }
   if (k === 'oeuf') {
@@ -99,10 +101,12 @@ export function lance(g: Game, id?: EvtId): boolean {
   annonce(g, k, DEBUT[k]); return true;
 }
 function fin(g: Game, t = '', s: 'info' | 'bien' = 'info'): void {
-  const e = g.evt!; e.k = ''; e.t = 0; for (const p of g.players) delete p.lent; if (t) say(g, t, s);
+  const e = g.evt!; e.k = ''; e.t = 0; souffle(g); for (const p of g.players) delete p.lent; if (t) say(g, t, s);
   for (const c of g.choses ?? []) if (!A_PART.includes(c.k) && (c.k !== 'nid' || !t)) fx(g, 'pouf', c.x, c.y);
   g.choses = (g.choses ?? []).filter((c) => A_PART.includes(c.k)); g.neutres = []; g.mobs = g.mobs.filter((m) => { if (m.k === 'dragonne' || (m.k === 'tresorier' && m.fixe)) { if (m.k === 'dragonne') fx(g, 'pouf', m.x, m.y); return false; } if (m.fixe && m.k !== 'gardien' && m.k !== 'fantome' && !PLANTES.includes(m.k)) { m.fixe = m.dort = false; } return true; });
 }
+/** Le temps de souffler entre deux événements. S'il ne reste rien à faire sur la carte, le suivant arrive aussitôt après. */
+export function souffle(g: Game): void { const e = g.evt; if (e && !histoire(g)) e.next = objectif(g) ? Math.max(e.next, 12) : 7; }
 const SUITE_N = 9, ECART = 54, LONG = 1120;
 /** À cette distance de l'équipe, le trésorier devient une cible. Plus loin, on le laisse passer. */
 export const COFFRE_VISE = 150;
@@ -164,7 +168,7 @@ export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | 
   tresorier: (g, m) => !!m.fixe,
   /** Le gardien ne s'éloigne pas de sa porte : il y retourne, et se repose */
   gardien(g, m, w) {
-    const c = find(g, 'porte'); if (!c || m.st) return false; const p = up(g).some((q) => d2(q, c) < 430 * 430); if (p) return false;
+    const c = porteDe(g, m.id); if (!c || m.st) return false; const p = up(g).some((q) => d2(q, c) < 430 * 430); if (p) return false;
     const dx = c.x - m.x, dy = c.y + 62 - m.y, l = Math.hypot(dx, dy) || 1; if (l > 8) { m.x += dx / l * 90 * DT; m.y += dy / l * 90 * DT; m.face = dx > 0 ? 1 : -1; } m.hp = Math.min(m.max, m.hp + m.max * .03 * DT); bounds(m, w, 12); return true;
   },
   // --- événements
@@ -342,9 +346,11 @@ const CHAPITRES: Grand[][] = [
   ],
 ];
 const RAIS = [0, 1.26, 2.51, -1.26, -2.51];
+/** Sous la moitié de sa vie, un boss de donjon enchaîne : ce que devient son repos entre deux coups spéciaux */
+export const RAGE_DONJON = .58;
 /** Vrai : il est occupé, il ne marche pas */
 export function grand(g: Game, m: Mob, l: number): boolean {
-  const J = m.k === 'auteur' ? joue(g, m) : null, list = J ? CHAPITRES[J.k] : GRANDS[m.k]!, c = list[m.n % list.length], rage = J ? 1.15 - .1 * J.f : (m.hp < m.max * .4 ? .72 : 1) / (1 + .12 * (m.cafe ?? 0)); m.stT -= DT;
+  const J = m.k === 'auteur' ? joue(g, m) : null, list = J ? CHAPITRES[J.k] : GRANDS[m.k]!, c = list[m.n % list.length], rage = J ? 1.15 - .1 * J.f : (estDonjon(g.lieu) ? m.hp < m.max * .5 ? RAGE_DONJON : 1 : m.hp < m.max * .4 ? .72 : 1) / (1 + .12 * (m.cafe ?? 0)); m.stT -= DT;
   const fini = () => { m.st = ''; m.n++; m.stT = c.repos * rage; m.tp = nextFoe(g, m); };
   if (m.st === 'arme') {
     if (m.stT > 0) return true;

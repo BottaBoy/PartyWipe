@@ -7,8 +7,9 @@ import { tr } from '../i18n/tr';
 import { music, play } from './audio';
 import { Play, type Annonce } from './play';
 import type { Net, View } from './source';
+import { borne, gestes } from './survol';
 interface Carton { el: HTMLButtonElement; ic: HTMLElement; n: HTMLElement; rec: HTMLElement; m: string }
-interface Etat { choix: CarteId | null; suit: string | null; but: { x: number; y: number }; cartes: Map<CarteId, Carton>; doigts: Map<number, { x: number; y: number; x0: number; y0: number }>; glisse: boolean; ecart: number; envoi: number; fl: Map<string, HTMLElement>; aide: number; duel: boolean; ecarte: number; tombes: number }
+interface Etat { choix: CarteId | null; suit: string | null; but: { x: number; y: number }; cartes: Map<CarteId, Carton>; envoi: number; fl: Map<string, HTMLElement>; aide: number; duel: boolean; tombes: number }
 /** Au bas d'un téléphone, un seul mot par carte */
 const COURT: Partial<Record<CarteId, string>> = { nuit: 'Bougie', zele: 'Potion' };
 const LOUPES = [.42, .55, .72, 1], vif = (q: Snap['m'][number]) => !!MOBS[q[1] as MobId].boss;
@@ -21,28 +22,16 @@ export class PlayMaitre extends Play {
   protected override get camp(): 'maitre' { return 'maitre'; }
   protected build(): void {
     super.build(); const e = this.hud; this.zoomI = 1; this.scene.loupe = LOUPES[1]; this.net.oeil = { x: SIZE / 2, y: SIZE / 2 }; this.root.classList.add('mj');
-    this.T = { choix: null, suit: '', but: { x: SIZE / 2, y: SIZE / 2 }, cartes: new Map(), doigts: new Map(), glisse: false, ecart: 0, envoi: 0, fl: new Map(), aide: 0, duel: false, ecarte: 0, tombes: -1 };
+    this.T = { choix: null, suit: '', but: { x: SIZE / 2, y: SIZE / 2 }, cartes: new Map(), envoi: 0, fl: new Map(), aide: 0, duel: false, tombes: -1 };
     e.gold.parentElement!.replaceChildren(art(signe('stele'), 'coin'), e.tapis = h('span', null, '0')); e.gold = h('span');
     const cartes = CARTE_IDS.map((k, i) => { const ic = h('span.mjic'), n = h('b.mjn'), rec = h('span.mjrec'), c = CARTES[k], el = h<HTMLButtonElement>(`button.mjc.mjc-${k}`, { onclick: () => this.touche2(k) }, ic, n, rec, h('span.mjcout', null, art(GOUTTE), h('b', null, c.cout ? String(c.cout) : 'Offert')), h('span.mjnom', null, COURT[k] ?? c.nom), h('kbd', { 'aria-hidden': 'true' }, String(i + 1))); this.T.cartes.set(k, { el, ic, n, rec, m: '' }); return el; });
     e.mjpad = h('div.mjpad', { 'aria-hidden': 'true' }); e.pad.after(e.mjpad); e.mjde = h('button.btn.go.mjde', { hidden: true, onclick: () => this.lancer() }, art(dessinCarte('de')), h('span'));
     e.main = h('div.mjmain', null, e.aide = h('p.mjaide', { role: 'status' }), h('div.mjenc', { role: 'img' }, e.enc = h('i'), art(GOUTTE), e.encn = h('b')), h('div.mjcs', { role: 'group', 'aria-label': 'Tes cartes' }, ...cartes)); this.root.append(e.main, e.mjde, h('div.mjz', null, h('button.chip.sq', { 'aria-label': 'Voir de plus près', onclick: () => this.loupe(1) }, '+'), h('button.chip.sq', { 'aria-label': 'Voir de plus haut', onclick: () => this.loupe(-1) }, '−')));
-    e.amis.addEventListener('click', (v) => { const a = (v.target as HTMLElement).closest('.ami'), i = a ? [...e.amis.children].indexOf(a) : -1, p = this.view?.b.pl[i]; if (p) { this.T.suit = p.id; play('clic'); } }); this.ecoute(e.mjpad); this.aide('Touche une carte, puis l’endroit où la poser. Glisse pour te promener.', 9);
+    e.amis.addEventListener('click', (v) => { const a = (v.target as HTMLElement).closest('.ami'), i = a ? [...e.amis.children].indexOf(a) : -1, p = this.view?.b.pl[i]; if (p) { this.T.suit = p.id; play('clic'); } }); gestes(e.mjpad, this.root, { actif: () => !this.menu, glisse: (dx, dy) => { const z = this.scene.zoom, o = this.net.oeil!; this.T.suit = null; o.x = borne(o.x - dx / z); o.y = borne(o.y - dy / z); }, loupe: (d) => this.loupe(d), tape: (x, y) => this.pose(x, y) }); this.aide('Touche une carte, puis l’endroit où la poser. Glisse pour te promener.', 9);
   }
   /** Une phrase au-dessus des cartes */
   private aide(t: string, s = 4): void { ecrit(this.hud.aide, t); this.hud.aide.hidden = !t; this.T.aide = s; }
   private loupe(d: number): void { this.zoomI = Math.max(0, Math.min(LOUPES.length - 1, this.zoomI + d)); this.scene.loupe = LOUPES[this.zoomI]; if (this.scene.app.renderer) this.scene.resize(); }
-  /** Un doigt promène la carte ou pose, deux doigts changent la hauteur */
-  private ecoute(p: HTMLElement): void {
-    const T = this.T, fin = (v: PointerEvent) => { const d = T.doigts.get(v.pointerId); T.doigts.delete(v.pointerId); if (d && !T.glisse && v.type === 'pointerup' && !T.doigts.size) this.pose(v.clientX, v.clientY); if (!T.doigts.size) T.glisse = false; };
-    p.addEventListener('pointerdown', (v) => { v.preventDefault(); p.setPointerCapture(v.pointerId); T.doigts.set(v.pointerId, { x: v.clientX, y: v.clientY, x0: v.clientX, y0: v.clientY }); if (T.doigts.size > 1) { T.glisse = true; T.ecart = 0; } });
-    p.addEventListener('pointermove', (v) => {
-      const d = T.doigts.get(v.pointerId); if (!d) return; const dx = v.clientX - d.x, dy = v.clientY - d.y; if (!T.glisse && Math.hypot(v.clientX - d.x0, v.clientY - d.y0) < 10) return; if (!T.glisse) { T.glisse = true; T.suit = null; } d.x = v.clientX; d.y = v.clientY;
-      if (T.doigts.size > 1) { const [a, b] = [...T.doigts.values()], l = Math.hypot(a.x - b.x, a.y - b.y); if (!T.ecart) T.ecart = l; else if (l > T.ecart * 1.28) { this.loupe(1); T.ecart = l; } else if (l < T.ecart / 1.28) { this.loupe(-1); T.ecart = l; } return; }
-      T.suit = null; const z = this.scene.zoom, o = this.net.oeil!; o.x = this.borne(o.x - dx / z); o.y = this.borne(o.y - dy / z);
-    });
-    p.addEventListener('pointerup', fin); p.addEventListener('pointercancel', fin); p.addEventListener('contextmenu', (v) => v.preventDefault()); this.root.addEventListener('wheel', (v) => { if (this.menu || performance.now() - T.ecarte < 160) return; T.ecarte = performance.now(); this.loupe(v.deltaY < 0 ? 1 : -1); }, { passive: true });
-  }
-  private borne = (v: number): number => Math.max(60, Math.min(SIZE - 60, v));
   /** Pourquoi une carte ne part pas */
   private non(k: CarteId, s: Snap): string { const m = s.mm!, c = CARTES[k]; if (m.c[k][1]) return ''; return m.c[k][0] > 0 ? `${c.nom} : encore ${m.c[k][0]} s.` : m.e < c.cout ? `Il manque ${c.cout - m.e} d’encre.` : k === 'boss' ? 'Un seul boss à la fois.' : 'La table est pleine de monstres.'; }
   private touche2(k: CarteId): void {
@@ -64,7 +53,7 @@ export class PlayMaitre extends Play {
   protected frame(dt: number): void {
     const T = this.T, v = this.view, o = this.net.oeil!; if (T.aide > 0 && (T.aide -= dt) <= 0) this.aide('');
     if (v && !T.duel) {
-      const k = this.keys, x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), y = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); if ((x || y) && !this.menu) { T.suit = null; o.x = this.borne(o.x + x * 820 * dt); o.y = this.borne(o.y + y * 820 * dt); }
+      const k = this.keys, x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), y = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); if ((x || y) && !this.menu) { T.suit = null; o.x = borne(o.x + x * 820 * dt); o.y = borne(o.y + y * 820 * dt); }
       if (T.suit === '') T.suit = v.b.pl[0]?.id ?? null; const p = T.suit ? v.b.pl.find((q) => q.id === T.suit) : null; if (p) { const d = Math.hypot(p.x - o.x, p.y - o.y), q = d > 1500 ? 1 : 1 - Math.exp(-6 * dt); o.x += (p.x - o.x) * q; o.y += (p.y - o.y) * q; }
       T.envoi -= dt; if (T.envoi <= 0) { T.envoi = .16; this.net.regarde(o.x, o.y); }
     }

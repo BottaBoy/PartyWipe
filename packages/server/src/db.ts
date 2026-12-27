@@ -155,7 +155,7 @@ export class Store {
   /** Équipe prête à jouer : améliorations de la taverne et objets portés */
   setup(id: number, team: HeroId[]): PlayerSetup {
     const u = this.user(id)!, own = new Map(this.heroes(id).map((h) => [h.hero, h])), items = this.items(id);
-    return { id: String(id), name: u.name, owned: [...own.keys(), ...this.cv(id)], pity: u.pity, leg: items.flatMap((i) => ITEM[i.tpl]?.pour ?? []), zones: this.zones(id), faits: this.faits(id), contrats: this.contrats(id).map((c): EtatContrat => ({ id: c.id, n: c.n })), heroes: team.filter((h) => own.has(h)).map((h) => { const r = own.get(h)!; return { id: h, up: { pv: r.pv, force: r.force, cadence: r.cadence } as Record<Track, number>, items: items.filter((i) => i.hero === h).map((i) => ({ tpl: i.tpl, r: i.r })), ...(r.epi ? { epi: true, tenue: !!r.tenue } : {}) }; }) };
+    return { id: String(id), name: u.name, owned: [...own.keys(), ...this.cv(id)], pity: u.pity, ...(u.taverne ? { taverne: u.taverne } : {}), leg: items.flatMap((i) => ITEM[i.tpl]?.pour ?? []), zones: this.zones(id), faits: this.faits(id), contrats: this.contrats(id).map((c): EtatContrat => ({ id: c.id, n: c.n })), heroes: team.filter((h) => own.has(h)).map((h) => { const r = own.get(h)!; return { id: h, up: { pv: r.pv, force: r.force, cadence: r.cadence } as Record<Track, number>, items: items.filter((i) => i.hero === h).map((i) => ({ tpl: i.tpl, r: i.r })), ...(r.epi ? { epi: true, tenue: !!r.tenue } : {}) }; }) };
   }
   /** Les trois contrats du tavernier : un facile, un moyen, un dur. Ceux qui manquent, ou qu'une version a retirés, sont écrits ici. */
   contrats(id: number): ContratRow[] {

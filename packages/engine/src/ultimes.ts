@@ -1,6 +1,7 @@
 // Ce que changent les objets légendaires et les formes ultimes. Les textes sont dans legendes.ts.
 import { MOBS, type HeroId, type SkillId } from './data';
 import { DT, d2, densest, dist, drop, effet, fige, healHero, hurtMob, inLine, mobsIn, refresh, zone, type Game, type Hero, type Minion, type Mob, type Party, type SkillState, type Zone } from './game';
+import { amisDe, montre, photo } from './ensemble';
 import { age } from './events';
 import { PAS_LUI_R, POULS_R } from './renfort';
 import { PAS_LUI_C, POULS_C } from './cour';
@@ -25,22 +26,22 @@ const tombe = (c: C, m: { x: number; y: number }, r: number, dmg: number): boole
 const onde = (c: C, r: number, dmg: number, k: number): void => { for (const m of mobsIn(c.g, c.h.x, c.h.y, r)) hurtMob(c.g, m, dmg * c.v, c.pi, { h: c.hi, kx: m.x - c.h.x, ky: m.y - c.h.y, k }); fx(c.g, `u-${c.h.id}`, c.h.x, c.h.y, r); };
 /** Ce que fait chaque forme, toutes les tant de secondes, s'il y a du monde. Faux : elle attend encore un peu. */
 const POULS: Partial<Record<HeroId, [number, (c: C) => boolean]>> = {
-  chevalier: [6, (c) => { for (const o of c.p.heroes) if (o.dead <= 0) { o.sh = Math.max(o.sh, 20 + o.max * .12); o.shT = 4; } fx(c.g, 'u-chevalier', c.p.x, c.p.y, 120); return true; }],
+  chevalier: [6, (c) => { for (const o of amisDe(c.g, c.p, c.h)) { o.sh = Math.max(o.sh, 20 + o.max * .12); o.shT = 4; } fx(c.g, 'u-chevalier', c.p.x, c.p.y, 120); return true; }],
   mage: [4, (c) => { const m = densest(c.g, c.h, 300, 90); return !!m && tombe(c, m, 92, 62); }],
-  pretre: [4, (c) => { let n = 0; for (const o of c.p.heroes) if (o.dead <= 0 && o.hp < o.max) { healHero(c.g, o, o.max * .06 * (1 + c.h.m.soin), false, c.h); n++; } if (n) fx(c.g, 'u-pretre', c.h.x, c.h.y, 150); return n > 0; }],
+  pretre: [4, (c) => { let n = 0; for (const o of amisDe(c.g, c.p, c.h)) if (o.hp < o.max) { healHero(c.g, o, o.max * .06 * (1 + c.h.m.soin), false, c.h); n++; } if (n) fx(c.g, 'u-pretre', c.h.x, c.h.y, 150); return n > 0; }],
   demoniste: [3, (c) => { const g = c.g, h = c.h; g.minions.push({ id: g.next++, p: c.pi, h: c.hi, k: 'diablotin', x: h.x, y: h.y + 10, hp: 60, max: 60, ttl: 3.4, atk: 0, dmg: 46 * c.v, face: 1, swing: 0, boom: 74 } as Minion); return true; }],
   paladine: [4, (c) => { const m = mobsIn(c.g, c.h.x, c.h.y, 290).filter((q) => !MOBS[q.k].invincible && !q.dort).sort((a, b) => b.hp - a.hp)[0]; return !!m && tombe(c, m, 78, 74); }],
-  druide: [5, (c) => { for (const m of mobsIn(c.g, c.h.x, c.h.y, 170)) { hurtMob(c.g, m, 12 * c.v, c.pi, { h: c.hi }); fige(c.g, m, 1.1); } for (const o of c.p.heroes) if (o.dead <= 0) healHero(c.g, o, o.max * .05 * (1 + c.h.m.soin), false, c.h); fx(c.g, 'u-druide', c.h.x, c.h.y, 170); return true; }],
+  druide: [5, (c) => { for (const m of mobsIn(c.g, c.h.x, c.h.y, 170)) { hurtMob(c.g, m, 12 * c.v, c.pi, { h: c.hi }); fige(c.g, m, 1.1); } for (const o of amisDe(c.g, c.p, c.h)) healHero(c.g, o, o.max * .05 * (1 + c.h.m.soin), false, c.h); fx(c.g, 'u-druide', c.h.x, c.h.y, 170); return true; }],
   barde: [3, (c) => { onde(c, 165, 17, 260); return true; }],
   canin: [5, (c) => { for (const m of mobsIn(c.g, c.h.x, c.h.y, 180)) { const d = MOBS[m.k]; if (d.boss || d.solide || d.semi || !d.vitesse) { fige(c.g, m, 1.2); m.vuln = Math.max(m.vuln, 2.5); } else m.peur = Math.max(m.peur ?? 0, 1.6); } onde(c, 180, 16, 0); return true; }],
-  cuisiniere: [9, (c) => { if (c.g.picks.filter((q) => q.k === 'dinde').length < 4) drop(c.g, 'dinde', c.h.x + 30, c.h.y + 20, 1); for (const o of c.p.heroes) if (o.dead <= 0) { o.sh = Math.max(o.sh, 14 + o.max * .08); o.shT = 4; } fx(c.g, 'u-cuisiniere', c.h.x, c.h.y, 120); return true; }],
+  cuisiniere: [9, (c) => { if (c.g.picks.filter((q) => q.k === 'dinde').length < 4) drop(c.g, 'dinde', c.h.x + 30, c.h.y + 20, 1); for (const o of amisDe(c.g, c.p, c.h)) { o.sh = Math.max(o.sh, 14 + o.max * .08); o.shT = 4; } fx(c.g, 'u-cuisiniere', c.h.x, c.h.y, 120); return true; }],
   bibliothecaire: [4, (c) => { const m = densest(c.g, c.h, 290, 80); return !!m && tombe(c, m, 84, 58); }],
 };
 /** Une étape d'une forme ultime, et de ce que portent ceux qui ont leur objet légendaire */
 export function pouls(g: Game, pi: number, hi: number, h: Hero, p: Party): void {
-  if (h.leg && h.id === 'barde' && h.refrain) { for (const o of p.heroes) if (o.dead <= 0) o.haste = Math.max(o.haste, .5); p.elan = Math.max(p.elan ?? 0, .5); }
+  if (h.leg && h.id === 'barde' && h.refrain) { for (const o of amisDe(g, p, h)) o.haste = Math.max(o.haste, .5); p.elan = Math.max(p.elan ?? 0, .5); }
   if (!h.ult) return; h.ultT = (h.ultT ?? 0) - DT; if (h.ultT > 0) return; const q = POULS[h.id] ?? POULS_R[h.id] ?? POULS_C[h.id]; if (!q) { h.ultT = 9; return; }
-  const pres = mobsIn(g, h.x, h.y, 320); h.ultT = pres.length && q[1]({ g, pi, hi, h, p, v: F(h) * vieillit(g), pres }) ? q[0] : .4;
+  const pres = mobsIn(g, h.x, h.y, 320), avant = photo(g), fait = pres.length && q[1]({ g, pi, hi, h, p, v: F(h) * vieillit(g), pres }); h.ultT = fait ? q[0] : .4; if (fait) montre(g, pi, hi, avant);
 }
 /** Le mime ne refait pas ce qui le déplacerait, ni ce qui prendrait la place d'un allié posé */
 const PAS_LUI: SkillId[] = ['ours', 'duel', 'riposte', 'faitlemort', 'dos', 'releve', 'demon', 'tourelle', 'imitation', 'charge', 'saut', 'rapporte', 'bis', 'mur', 'correction', 'purge'];
