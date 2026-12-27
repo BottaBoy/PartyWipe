@@ -6,7 +6,7 @@ import { glisse, meteo, type Meteo } from './meteo';
 import { MALUS, abattu, acces, presses, type Faits } from './acces';
 import { REGIONS, poidsDe, regionDe, type RegionId } from './regions';
 import { donjonStep, estDonjon, guide, mondeDonjon, portes, type Porte } from './donjon';
-import { SIZE, makeWorld, type World } from './map';
+import { SIZE, makeWorld, type Rock, type World } from './map';
 import { between, pick, rand } from './rng';
 import { coupsA, fouleA, poidsA, viesA } from './courbe';
 import { MALEDICTIONS, MAL_TEMPS, type MalId } from './maledictions';
@@ -513,8 +513,14 @@ function boss(g: Game, m: Mob, l: number): boolean {
   }
   return false;
 }
+/** Rochers rangés par case : personne ne regarde les 300 de la carte à chaque pas. Même ordre que la liste, donc même résultat, sur le serveur comme sur l'appareil. */
+const CASE = 128, AUTOUR = 160, rangement = new WeakMap<Rock[], Map<number, Rock[]>>();
+function proches(l: Rock[], x: number, y: number): Rock[] {
+  if (l.length < 16) return l; let m = rangement.get(l); if (!m) rangement.set(l, m = new Map()); const i = Math.floor(x / CASE), j = Math.floor(y / CASE), k = i * 4096 + j; let c = m.get(k);
+  if (!c) { const a = i * CASE - AUTOUR, b = j * CASE - AUTOUR, t = CASE + 2 * AUTOUR; c = l.filter((q) => q.x >= a && q.x <= a + t && q.y >= b && q.y <= b + t); m.set(k, c); } return c;
+}
 export function bounds(o: { x: number; y: number }, w: World, r: number, ghost = false): void {
-  if (!ghost) for (const k of w.rocks) { const dx = o.x - k.x, dy = o.y - k.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue; const l = Math.hypot(dx, dy * 1.5), R = k.r + r; if (l < R && l > .01) { o.x += dx / l * (R - l); o.y += dy * 1.5 / l * (R - l) * .7; } }
+  if (!ghost) for (const k of proches(w.rocks, o.x, o.y)) { const dx = o.x - k.x, dy = o.y - k.y; if (dx > 60 || dx < -60 || dy > 60 || dy < -60) continue; const l = Math.hypot(dx, dy * 1.5), R = k.r + r; if (l < R && l > .01) { o.x += dx / l * (R - l); o.y += dy * 1.5 / l * (R - l) * .7; } }
   if (w.walk) { // donjon : rester dans une pièce ouverte, sinon revenir au bord le plus proche
     const m = r + 5; let bx = o.x, by = o.y, bd = 1e18; for (const q of w.walk) { const x = Math.max(q.x + m, Math.min(q.x + q.w - m, o.x)), y = Math.max(q.y + m + 12, Math.min(q.y + q.h - m, o.y)), e = (x - o.x) ** 2 + (y - o.y) ** 2; if (e < bd) { bd = e; bx = x; by = y; if (!e) break; } } o.x = bx; o.y = by; return;
   }

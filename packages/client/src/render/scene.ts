@@ -450,6 +450,7 @@ export class Scene {
   private outils: Outils = { ring: (...a) => this.ring(...a), bit: (...a) => this.bit(...a), pop: (...a) => this.pop(...a), fx: (d, f, low) => void this.fx.push({ t: 0, d, f, low }), secoue: (v) => { this.shake = Math.max(this.shake, v); },
     tombe: (k, x, y, d, de, z) => { const s = new Sprite(); this.bind(s, this.grandTx(k, 'neutre'), z); s.position.set(x + de, y - 380); this.shots.addChild(s); this.bits.push({ s, t: 0, d, vx: -de / d, vy: 380 / d, g: 0, r: 0, plein: true }); } };
   event(e: Ev, b: Snap): void {
+    if (!this.map) return; // à plusieurs, la partie commence parfois avant la fin du chargement
     switch (e.e) {
       case 'd': this.dmg(e.x, e.y - 40, e.v, !!e.c); break;
       case 'o': this.pop(e.x, e.y - 52, `−${e.v}`, 'pwR', 15, .6, 18); break;

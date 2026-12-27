@@ -10,12 +10,13 @@ import { VERSION } from '@pw/engine';
 import { apiRoutes } from './api';
 import { COOKIE, authRoutes, userOf } from './auth';
 import type { Config } from './config';
+import { Courrier } from './courrier';
 import { Store, openDb } from './db';
 import { Hub } from './rooms';
-declare module 'fastify' { interface FastifyInstance { store: Store; conf: Config; hub: Hub } interface FastifyRequest { uid: number | null } }
+declare module 'fastify' { interface FastifyInstance { store: Store; conf: Config; hub: Hub; courrier: Courrier } interface FastifyRequest { uid: number | null } }
 export async function buildApp(conf: Config, log = false): Promise<FastifyInstance> {
   const app = Fastify({ logger: log ? { level: 'warn' } : false, trustProxy: '127.0.0.1', bodyLimit: 64 * 1024 }), db = openDb(conf.data);
-  app.decorate('store', new Store(db)); app.store.unlockAdmins(); app.decorate('conf', conf); app.decorate('hub', new Hub(app.store, (m) => app.log.warn(m), conf.data === ':memory:' ? null : path.join(conf.data, 'salons.json'))); app.decorateRequest('uid', null);
+  app.decorate('store', new Store(db)); app.store.unlockAdmins(); app.decorate('conf', conf); app.decorate('courrier', new Courrier(db, conf.mail, (m) => app.log.warn(m))); app.decorate('hub', new Hub(app.store, (m) => app.log.warn(m), conf.data === ':memory:' ? null : path.join(conf.data, 'salons.json'))); app.decorateRequest('uid', null);
   await app.register(cookie); await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute', allowList: (q) => !q.url.startsWith('/api/') }); await app.register(websocket, { options: { maxPayload: 16 * 1024, perMessageDeflate: { threshold: 700, zlibDeflateOptions: { level: 3 } } } });
   // toute écriture exige un en-tête que seul notre page envoie : un autre site ne peut pas agir à la place du joueur
   app.addHook('onRequest', async (q, r) => { if (q.method !== 'GET' && q.method !== 'HEAD' && q.headers['x-party-wipe'] !== '1') return r.code(403).send({ error: 'Requête refusée.' }); });
@@ -25,7 +26,7 @@ export async function buildApp(conf: Config, log = false): Promise<FastifyInstan
   authRoutes(app); apiRoutes(app);
   app.get('/ws', { websocket: true }, (ws, q) => { const o = q.headers.origin; if (o && new URL(o).host !== q.headers.host && o !== conf.url) { ws.close(4003); return; } const id = userOf(db, q.cookies[COOKIE]); if (!id) { ws.close(4000); return; } app.store.visite(id); app.hub.open(id, ws); });
   if (conf.web && fs.existsSync(conf.web)) { const web = conf.web; await app.register(serve, { root: web, setHeaders: (r, f) => { r.header('Cache-Control', f.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : f.endsWith('.mp3') ? 'public, max-age=604800' : 'no-cache'); } }); app.setNotFoundHandler((q, r) => q.method === 'GET' && !q.url.startsWith('/api/') && !q.url.startsWith('/assets/') ? r.header('Cache-Control', 'no-cache').type('text/html').send(fs.readFileSync(path.join(web, 'index.html'))) : r.code(404).send({ error: 'Rien ici.' })); }
-  const day = setInterval(() => { const n = Date.now(); db.prepare('DELETE FROM sessions WHERE expires<?').run(n); db.prepare('DELETE FROM links WHERE expires<?').run(n); }, 36e5); day.unref();
+  const day = setInterval(() => { const n = Date.now(); db.prepare('DELETE FROM sessions WHERE expires<?').run(n); db.prepare('DELETE FROM links WHERE expires<?').run(n); db.prepare('DELETE FROM mails WHERE expires<?').run(n); app.courrier.menage(); }, 36e5); day.unref();
   app.addHook('onClose', async () => { clearInterval(day); app.hub.save(); app.hub.stop(); db.close(); });
   return app;
 }
