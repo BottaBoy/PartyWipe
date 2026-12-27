@@ -1,5 +1,6 @@
 // Ce qui s'ouvre en jouant : les régions, ce que le jeu retient d'une partie à l'autre, et le prix à payer quand on est pressé.
-import type { Game, Party } from './game';
+import { d2, type Game, type Party } from './game';
+import { SIZE } from './map';
 import { HEROES, SECRETS, type HeroId, type MobId } from './data';
 import { dit } from './repliques';
 import { REGION_IDS, regionDe, type RegionId } from './regions';
@@ -12,6 +13,7 @@ export type Faits = Record<string, number>;
 export const INDICES: Partial<Record<HeroId, string>> = {
   demoniste: 'Il travaille pour un démon qui attire les mouches. Un très mauvais patron.', cuisiniere: 'Quelqu’un tient un barbecue sous un volcan. Elle attend qu’il ferme.', automate: 'Il attend au fond d’une mine, derrière un très gros maladroit.', bibliothecaire: 'Elle range des livres sous terre. Un moine boit son café juste à côté. Bruyamment.', mime: '(il mime une toile. Puis une très grosse mamie.)',
   vampire: 'Son cabinet ouvre quand les tavernes ferment.', touriste: 'Là-haut, quelqu’un adore les dessins dans les champs.', mouton: 'Dans la meute, il y en a un qui bêle.', aventurier: 'Il visite tous les vieux couloirs. Il a perdu un chapeau dans chacun.', barbare: 'Il prend des cours chez un garde violet.', ecchymose: 'Ses collègues tombent. Lui prend des notes.', faucheuse: 'Elle aime les équipes qui se relèvent. Surtout quand elles retombent.', prince: 'Une mère n’oublie pas qui a ramené son petit.',
+  soleil: 'Après la neige, le beau temps. Après beaucoup de neige, elle.', lune: 'Elle ne sort que si on éteint vraiment tout.', cavalier: 'Il cherche quelqu’un pour faire le tour du propriétaire. Au galop.', paysan: 'Il compte les escargots dans ses salades. Il n’en peut plus.', roi: 'Il ne reçoit que ceux qui ont corrigé plus prétentieux que lui. Plusieurs fois.', arcaniste: 'Il a prêté ses dés à un grand roux. Il aimerait les revoir.', fee: 'Elle admire les gens qui ne font rien. Vraiment rien.', porteur: 'Il passe derrière vous et fouille les coffres. Un jour, il n’a plus rien trouvé.', armoire: 'Son cousin mord quand on l’ouvre. Lui, il range.', tatane: 'Frère Tisane a un frère. Il en parle seulement quand il est débordé.',
 };
 /** Ce qu'il faut pour ce héros est fait ? */
 export const merite = (h: HeroId, f: Faits = {}): boolean => !!HEROES[h].faut?.every(([k, n]) => (f[k] ?? 0) >= n);
@@ -21,6 +23,8 @@ export const TARD = 180, tard = (min: number): boolean => { const m = ((min % 14
 export const minuteParis = (d: Date): number => { const [h, m] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).filter((x) => x.type === 'hour' || x.type === 'minute').map((x) => Number(x.value)); return h * 60 + m; };
 /** Tours à faire dans le même sens, sans s'éloigner, pour dessiner un beau rond ; chutes de héros à atteindre dans une partie */
 export const TOURS = 6, CHUTES = 15;
+/** Pour les héros de la 1.18, dans une seule partie : lions vaincus, coffres ouverts, vie rendue par Frère Tisane, secondes dans la nuit noire, secondes sans bouger, et temps pour toucher les quatre bords de la carte */
+export const LIONS = 10, PILLAGE = 12, TISANES = 5000, NUIT_NOIRE = 480, IMMOBILE = 45, TOUR = 240;
 /** Temps à tenir, en secondes, pour que la montagne s'ouvre */
 export const TENIR = 600;
 /** Vie, dégâts et soins en moins, pour tout le monde, quand un joueur n'a pas ouvert la région */
@@ -51,6 +55,17 @@ function ouvre(g: Game, p: Party): void {
 }
 /** Un fait à retenir vient d'arriver : il compte pour toutes les équipes présentes */
 export function retient(g: Game, k: string, n = 1): void { if (FAITS.includes(k)) for (const p of g.players) { (p.fa ??= {})[k] = (p.fa[k] ?? 0) + n; ouvre(g, p); } }
+/** Un fait qui ne compte qu'une fois par partie */
+function unefois(g: Game, k: string): void { const l = (g.dej ??= []); if (l.includes(k)) return; l.push(k); retient(g, k); }
+/** Un ennemi est tombé sous les coups d'une équipe */
+export function abattu(g: Game, k: MobId): void { retient(g, k); if (k === 'lion' && (g.lions = (g.lions ?? 0) + 1) >= LIONS) unefois(g, 'lions'); }
+/** Il ne bouge plus, alors que des ennemis sont là. Ou il fait le tour de la carte, d'un bord à l'autre. */
+function manies(g: Game, p: Party): void {
+  const debout = p.on && p.heroes.some((h) => h.dead <= 0); p.imm = debout && Math.hypot(p.ix, p.iy) < .1 ? (p.imm ?? 0) + 1 / 30 : 0;
+  if (p.imm >= IMMOBILE && g.mobs.some((m) => m.hp > 0 && m.born <= 0 && d2(m, p) < 420 * 420)) unefois(g, 'immobile');
+  if (g.lieu || !debout) return; const M = 95, b = [p.x < M, p.x > SIZE - M, p.y < M + 20, p.y > SIZE - M]; if (!b.some(Boolean)) return;
+  const l = (p.bords ??= [-1, -1, -1, -1]); b.forEach((v, i) => { if (v) l[i] = g.t; }); if (l.every((t) => t >= 0 && g.t - t < TOUR)) unefois(g, 'quatrebords');
+}
 /** Il tourne en rond dans l'herbe, toujours dans le même sens. Vu de très haut, c'est un dessin. */
 function ronde(g: Game, p: Party): void {
   if (g.lieu || regionDe(g.seed) !== 'plaine' || p.owned.includes('touriste')) return; const r = p.ron, l = Math.hypot(p.ix, p.iy);
@@ -61,8 +76,8 @@ function ronde(g: Game, p: Party): void {
 }
 /** À chaque pas : les ronds dans l'herbe. Une fois par seconde : le temps tenu, l'heure qu'il est, et les héros tombés. */
 export function acces(g: Game): void {
-  for (const p of g.players) ronde(g, p); if (Math.floor(g.t) === Math.floor(g.t - 1 / 30)) return;
+  for (const p of g.players) { ronde(g, p); manies(g, p); } if (Math.floor(g.t) === Math.floor(g.t - 1 / 30)) return;
   if (g.mn !== undefined && tard(g.mn + g.t / 60)) { g.nuit = (g.nuit ?? 0) + 1; if (g.nuit === TARD) retient(g, 'nuit'); }
   if ((g.chutes ?? 0) >= CHUTES && !g.players.every((p) => p.fa?.carnet)) retient(g, 'carnet');
-  for (const p of g.players) ouvre(g, p);
+  if (g.mal === 'nuit' && g.t >= NUIT_NOIRE) unefois(g, 'nuitnoire'); for (const p of g.players) { if (p.chests >= PILLAGE) unefois(g, 'pillage'); if (p.heroes.some((h) => h.id === 'pretre' && (h.soi ?? 0) >= TISANES)) unefois(g, 'tisanes'); ouvre(g, p); }
 }

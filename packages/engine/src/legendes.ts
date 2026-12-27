@@ -33,6 +33,16 @@ export const LEGENDES: Record<HeroId, L> = {
   ecchymose: { nom: 'Certificat de bonne santé', icone: 'certifsante', effet: 'À zéro, il se bat 8 s, et chaque ennemi vaincu lui rend de la vie.', blague: 'Le médecin a signé de loin. De très loin.', mods: { pv: .15 } },
   faucheuse: { nom: 'Le carnet plein', icone: 'carnet', effet: 'C’est l’heure : chaque ennemi achevé recharge ses autres attaques.', blague: 'Toutes les pages sont prises. La tienne est cornée.', mods: { sorts: .15 } },
   prince: { nom: 'Cassette du royaume', icone: 'cassette', effet: 'Chaque pièce ramassée le soigne.', blague: 'Il l’a cachée. Il ne sait plus où. Il est assis dessus.', mods: { pv: .12, or: .1 } },
+  soleil: { nom: 'Cadran solaire de poche', icone: 'cadran', effet: 'Midi dure deux fois plus longtemps.', blague: 'Marche aussi la nuit. Personne n’a vérifié.', mods: { force: .12, sorts: .08 } },
+  lune: { nom: 'Réveil sans aiguilles', icone: 'reveilcasse', effet: 'Sa lune est croissante et pleine à la fois.', blague: 'Il sonne à la bonne heure. On ne sait pas laquelle.', mods: { soin: .12, pv: .08 } },
+  cavalier: { nom: 'Carotte de concours', icone: 'carotte', effet: 'La Joute repart aussitôt si sa cible tombe.', blague: 'Tonnerre la sent à trois lieues. Il ne l’aura jamais.', mods: { force: .12, pv: .1 } },
+  paysan: { nom: 'Cahier de doléances', icone: 'cahier', effet: 'Un navet géant pousse tous les 12 ennemis, au lieu de 20.', blague: 'Tome quatre. Il en est à la lettre A.', mods: { pv: .12, sorts: .1 } },
+  roi: { nom: 'Contrat de Sire Mené', icone: 'contratsire', effet: 'À bout, Sire Mené ne s’assoit plus que 2 s.', blague: 'Deux pages. Dont une de dérogations.', mods: { force: .12, or: .1 } },
+  arcaniste: { nom: 'Grimoire sans fin', icone: 'grimoireinfini', effet: 'Deux runes suffisent pour que le sort parte deux fois.', blague: 'La dernière page renvoie à la première. La première s’excuse.', mods: { sorts: .15 } },
+  fee: { nom: 'Oreiller de phénix', icone: 'oreillerphenix', effet: 'Debout, toi : elle relève tous les héros tombés.', blague: 'Il renaît tous les matins. Pas elle.', mods: { soin: .15, pv: .08 } },
+  porteur: { nom: 'Sac sans fond', icone: 'sacsansfond', effet: 'Il lance deux objets à la fois.', blague: 'Le fond a été vendu, pour alléger.', mods: { force: .06, pv: .1 } },
+  armoire: { nom: 'Boule de naphtaline', icone: 'naphtaline', effet: 'Un héros rangé ressort avec toute sa vie.', blague: 'Sent très fort. C’est ce qui réveille.', mods: { pv: .15, armure: 1 } },
+  tatane: { nom: 'Ceinture arc-en-ciel', icone: 'ceinture', effet: 'Touché, il ne perd plus qu’un dixième de son combo.', blague: 'Toutes les couleurs. Il ne sait pas faire le nœud.', mods: { cadence: .1, pv: .08 } },
 };
 
 /** Forme ultime : elle vient quand une attaque atteint le niveau 5, et reste jusqu'à la fin de la partie */
@@ -63,4 +73,14 @@ export const ULTIMES: Record<HeroId, { nom: string; effet: string; cri: string }
   ecchymose: { nom: 'Sire Ecchymose, comme neuf', effet: 'Toutes les 4 s, une onde de feu noir autour de lui.', cri: 'Je ne sens rien. Littéralement plus rien.' },
   faucheuse: { nom: 'Blasphemouser, heures sup’', effet: 'Toutes les 4 s, une faux tombe sur le plus blessé.', cri: 'J’ai pris de l’avance. Vous aussi.' },
   prince: { nom: 'Dragobert, grand pour de vrai', effet: 'Toutes les 5 s, un cercle de feu autour de lui.', cri: 'JE SUIS GRAND ! Qui a dit « presque » ?' },
+  soleil: { nom: 'Râ Dieuse, canicule', effet: 'Toutes les 5 s, un rayon tombe sur un groupe. Son soleil monte deux fois plus vite.', cri: 'Il est midi. Il est midi PARTOUT.' },
+  lune: { nom: 'Claire Delune, éclipse totale', effet: 'Toutes les 5 s, le noir : les ennemis proches s’arrêtent, et l’équipe se soigne.', cri: '(ronfle. Très fort. La nuit tombe.)' },
+  cavalier: { nom: 'Sieur Galopin, au grand galop', effet: 'Galope plus vite. Toutes les 4 s, un coup de sabot secoue tout autour.', cri: 'Hue, Tonnerre ! Non, l’autre gauche !' },
+  paysan: { nom: 'Jacques Rie, la révolution', effet: 'Toutes les 6 s, deux paysans de plus arrivent en courant.', cri: 'PLUS D’IMPÔTS ! Enfin, moins. Un peu moins !' },
+  roi: { nom: 'Égo Iᵉʳ, monarque absolu', effet: 'Sire Mené est en or : plus de vie, et il frappe tout autour. Toutes les 5 s, il tournoie.', cri: 'L’État, c’est moi. Sire Mené, c’est lui.' },
+  arcaniste: { nom: 'Perlin Pinpin, archimage', effet: 'Toutes les 4 s, cinq missiles partent tout seuls.', cri: 'Abracada… comment, déjà ? BRA !' },
+  fee: { nom: 'La Fée Néante, bien reposée', effet: 'Toutes les 4 s, sa poussière soigne l’équipe et pique les ennemis proches.', cri: 'J’ai dormi. Vous allez voir.' },
+  porteur: { nom: 'Nain Porte-Quoi, déménageur', effet: 'Toutes les 5 s, un piano tombe sur un groupe.', cri: 'Attention dessous ! Trop tard dessous !' },
+  armoire: { nom: 'Norman Darmoire, dressing royal', effet: 'Toutes les 5 s, ses portes claquent et attirent tout. Il range un héros deux fois plus souvent.', cri: 'Il y a de la place pour tout le monde.' },
+  tatane: { nom: 'Frère Tatane, dernier dan', effet: 'Son combo monte jusqu’à 80. Toutes les 4 s, un coup de pied balaie tout autour.', cri: 'Que la paix soit avec toi. TIENS !' },
 };

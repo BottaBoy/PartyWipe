@@ -6,7 +6,7 @@ const n = (g: Game, id: string) => g.players[0].ct!.find((c) => c.id === id)!.n,
 describe('contrats', () => {
   it('chaque contrat se lit : nom, but, blague, récompense ; un code inconnu est refusé', () => {
     for (const k of codesPossibles()) { const c = contrat(k)!; expect(c, k).toBeTruthy(); expect(c.but).toBeGreaterThan(0); expect(c.or).toBeGreaterThan(0); expect(c.texte.length * c.blague.length * c.nom.length).toBeGreaterThan(0); expect(c.taille === 2 ? c.hero !== undefined || c.objet === 2 : !c.hero).toBe(true); }
-    for (const k of ['', 'nimporte', 'epique:', 'epique:roi', 'temps:999', 'boss:-3', 'toString']) expect(contrat(k), k).toBeNull();
+    for (const k of ['', 'nimporte', 'epique:', 'epique:reine', 'temps:999', 'boss:-3', 'toString']) expect(contrat(k), k).toBeNull();
     expect(new Set(HERO_IDS.map((h) => contrat(`epique:${h}`)!.nom)).size).toBe(HERO_IDS.length); for (const h of HERO_IDS) expect(EPIQUES[h][0].length).toBeGreaterThan(5);
   });
   it('le tavernier écrit selon le record, sans se répéter, et ne propose un héros épique que si on a le héros', () => {

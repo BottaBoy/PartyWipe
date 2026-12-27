@@ -5,6 +5,7 @@ import { surGlace, type Place, type World } from './map';
 import { regionDe } from './regions';
 import { pluiePics } from './trone';
 import { disent } from './repliques';
+import { retient } from './acces';
 import { between, pick, rand } from './rng';
 
 /** ph : 0 calme, 1 annoncée, 2 elle souffle. t : secondes restantes, d : durée de l'étape, a : direction du vent, n : tempêtes passées */
@@ -28,7 +29,7 @@ export function meteo(g: Game): void {
   if (m.t <= 0) {
     if (m.ph === 0) { if (g.mobs.some((q) => q.hp > 0 && q.tp !== undefined)) { m.t = 6; } else tempete(g); } // jamais en plein combat de boss
     else if (m.ph === 1) { m.ph = 2; m.t = m.d = (T ? 9 : 18) + Math.min(10, g.t / 60); fx(g, T ? 'craque' : 'tempete', g.players[0].x, g.players[0].y); disent(g, 'froid'); }
-    else { m.ph = 0; m.t = m.d = T ? between(g, 52, 80) : between(g, 100, 140); m.n++; say(g, pick(g, T ? PICS_FIN : PASSE), 'bien'); }
+    else { m.ph = 0; m.t = m.d = T ? between(g, 52, 80) : between(g, 100, 140); m.n++; if (!T) retient(g, 'tempetes'); say(g, pick(g, T ? PICS_FIN : PASSE), 'bien'); }
   }
   const w = worldOf(g.seed); if (T) { if (m.ph === 2) pluiePics(g, (p) => abrite(w, p)); return; }
   for (const p of g.players) {

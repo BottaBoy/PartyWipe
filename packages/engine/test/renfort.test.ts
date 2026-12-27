@@ -16,7 +16,7 @@ const vus = (g: Game, e: Ev['e'], k?: string) => g.ev.filter((x) => x.e === e &&
 
 describe('les huit secrets', () => {
   it('chacun a trois attaques, quatre bonus visibles, un don et un indice', () => {
-    expect(HERO_IDS.slice(18)).toEqual(NEUFS); expect(SECRETS).toEqual(NEUFS);
+    expect(HERO_IDS.slice(18, 26)).toEqual(NEUFS); expect(SECRETS.slice(0, 8)).toEqual(NEUFS);
     for (const id of NEUFS) { const d = HEROES[id]; expect(d.don).toBeTruthy(); for (const s of d.skills) expect(SKILLS[s].hero).toBe(id); expect(d.visibles.map((v) => PASSIVES[v].slot).sort()).toEqual(['autour', 'main', 'pieds', 'tete']); expect(HEROS_COFFRES).not.toContain(id); }
     for (const id of HERO_IDS) expect(!!INDICES[id]).toBe(!!HEROES[id].via || !!HEROES[id].faut); // un indice seulement pour ceux qu'on ne trouve pas dans les coffres
   });

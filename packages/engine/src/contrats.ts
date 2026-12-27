@@ -60,6 +60,16 @@ const EPREUVES: Record<HeroId, [string, string, string, Fait, number, boolean?, 
   ecchymose: ['Visite médicale', 'Tenir 14 minutes en une seule partie', 'Le médecin a dit « repos ». Il a compris « assaut ».', 'temps', 840, true],
   faucheuse: ['Le quota du mois', 'Blasphemouser élimine 1 100 ennemis', 'Elle est en retard. Eux aussi, d’après le carnet.', 'par', 1100],
   prince: ['Remplir la cassette', 'Ramasser 2 500 pièces d’or', 'Il les compte en dormant dessus.', 'or', 2500],
+  soleil: ['Bronzage intégral', 'Tenir 15 minutes en une seule partie', 'Et on se retourne à la moitié. C’est important.', 'temps', 900, true],
+  lune: ['Nuit blanche', 'Tenir 10 minutes sous une malédiction', 'Elle ne sera pas au courant. Personne n’osera lui dire.', 'maudit', 600, true],
+  cavalier: ['Le Grand Prix de la haie', 'Sieur Galopin élimine 900 ennemis', 'La haie compte pour un. Il l’a prise neuf cents fois.', 'par', 900],
+  paysan: ['Le potager d’abord', 'Éliminer 300 escargots de combat', 'Il a mis des petits panneaux. Ils ne savent pas lire.', 'tue', 300, false, 'escargot'],
+  roi: ['L’impôt sur les impôts', 'Ramasser 3 000 pièces d’or', 'Sire Mené portera le sac. Et le roi, si besoin.', 'or', 3000],
+  arcaniste: ['Examen de rattrapage', 'Atteindre le niveau 28 en une seule partie', 'Le jury est composé de deux grenouilles et d’un prince.', 'niveau', 28, true],
+  fee: ['Dormir sur ses lauriers', 'Tenir 8 minutes sans qu’un héros tombe', 'Se relever, c’est fatigant. Autant ne pas tomber.', 'intact', 480, true],
+  porteur: ['Vide-grenier annuel', 'Ouvrir 45 coffres', 'Il manque quarante-cinq objets. Il ne sait plus lesquels.', 'coffre', 45],
+  armoire: ['Livraison à domicile', 'Finir 5 donjons', 'Au troisième sous-sol. Sans ascenseur.', 'donjon', 5],
+  tatane: ['Dan supplémentaire', 'Éliminer 70 monstres costauds', 'Un par orteil. Il a beaucoup d’orteils, dit-il.', 'gros', 70],
 };
 /** Noms de scène des héros épiques */
 export const EPIQUES: Record<HeroId, [string, string]> = {
@@ -89,6 +99,16 @@ export const EPIQUES: Record<HeroId, [string, string]> = {
   ecchymose: ['Sire Ecchymose, remis à neuf', 'Presque toutes les pièces sont d’origine. Presque.'],
   faucheuse: ['Blasphemouser en grand deuil', 'Le même rouge. En beaucoup plus cher.'],
   prince: ['Dragobert le Presque Grand', 'L’armure est en or. Toujours à l’envers.'],
+  soleil: ['Râ Dieuse, plein sud', 'Se regarde avec un verre fumé.'],
+  lune: ['Claire Delune en voie lactée', 'Le pyjama est tissé d’étoiles. Lavage délicat.'],
+  cavalier: ['Sieur Galopin de la Haute-Selle', 'Tonnerre a eu le caparaçon. Et la plus belle part.'],
+  paysan: ['Jacques Rie, élu du peuple', 'Il a une écharpe. Elle est taxée.'],
+  roi: ['Égo Iᵉʳ le Très Très Grand', 'Le trône a pris un étage.'],
+  arcaniste: ['Perlin Pinpin, hors catégorie', 'Le chapeau a son propre chapeau.'],
+  fee: ['La Fée Néante en grasse matinée', 'La robe de chambre est cousue de fil d’or. Au ralenti.'],
+  porteur: ['Nain Porte-Quoi, antiquaire', 'Même camelote. Trois fois le prix.'],
+  armoire: ['Norman Darmoire, Louis d’Or', 'Marqueterie, dorures, et toujours le papier sous le pied.'],
+  tatane: ['Frère Tatane, ceinture dorée', 'La ceinture tient la robe. La robe ne tient plus rien.'],
 };
 const deja = new Map<string, Contrat | null>();
 /** Un contrat à partir de son code : « gelee », « temps:8 », « epique:mage » */
