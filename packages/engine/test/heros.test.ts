@@ -41,7 +41,7 @@ describe('ordre de départ des attaques', () => {
 });
 describe('démoniste', () => {
   it('ne sort jamais d’un coffre : il faut battre Belzé, et tous les joueurs le gagnent', () => {
-    expect(HEROS_COFFRES).not.toContain('demoniste'); const g = newGame(3, [setup('a', ['chevalier']), setup('b', ['mage'])]); for (let i = 0; i < 300; i++) openChest(g); expect(g.players.every((p) => !p.owned.includes('demoniste') && p.owned.length === HEROS_COFFRES.length)).toBe(true);
+    expect(HEROS_COFFRES).not.toContain('demoniste'); const g = newGame(3, [setup('a', ['chevalier']), setup('b', ['mage'])]); for (let i = 0; i < 600; i++) openChest(g, i % 2); expect(g.players.every((p) => !p.owned.includes('demoniste') && p.owned.length === HEROS_COFFRES.length)).toBe(true);
     const h = g.players[0].heroes[0], b = addMob(g, 'belze', h.x + 40, h.y); b.born = 0; b.hp = 1; g.players[0].heroes[0].atk = 0; run(g, 2); expect(b.hp).toBeLessThanOrEqual(0); expect(g.players.every((p) => p.fresh.includes('demoniste'))).toBe(true);
   });
   it('chaque attaque lui coûte de la vie, sans jamais le tuer ; vaincre un ennemi lui en rend', () => {

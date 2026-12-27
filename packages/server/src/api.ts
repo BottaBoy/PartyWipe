@@ -37,6 +37,9 @@ export function apiRoutes(app: FastifyInstance): void {
   });
   on('POST', '/api/hero/:h/reset', (id, q, r) => { const h = Hero.safeParse(P(q).h), row = h.success && store.heroes(id).find((x) => x.hero === h.data); if (!row) return no(r, 'Héros inconnu.'); db.transaction(() => { store.earn(id, row.spent); db.prepare('UPDATE heroes SET pv=0, force=0, cadence=0, spent=0 WHERE user=? AND hero=?').run(id, row.hero); })(); return out(id); });
 
+  // ---------- les CV reçus en jeu
+  on('POST', '/api/cv/:h/embaucher', (id, q, r) => { const h = Hero.safeParse(P(q).h), e = h.success ? store.embauche(id, h.data) : 'Héros inconnu.'; if (e) return no(r, e); hub.refresh(id); return out(id); });
+
   // ---------- taverne à rebâtir, bestiaire du moine, tombes vengées
   on('POST', '/api/taverne/batir', (id, _q, r) => { const e = store.batir(id); if (e) return no(r, e); hub.refresh(id); return out(id); });
   on('POST', '/api/bestiaire/encaisser', (id, _q, r) => { const or = store.encaisse(id); return or ? { ...out(id), or } : no(r, 'Le moine ne te doit rien. Il a vérifié deux fois.'); });

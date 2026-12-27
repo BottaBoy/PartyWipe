@@ -17,7 +17,7 @@ describe('les six nouveaux', () => {
   });
   it('quatre attendent derrière un boss de donjon, deux dans les coffres', () => {
     expect(HEROS_COFFRES).toEqual(expect.arrayContaining(['canin', 'duelliste'])); for (const [k, id] of [['golem', 'cuisiniere'], ['balourd', 'automate'], ['moine', 'bibliothecaire'], ['aragne', 'mime']] as [MobId, HeroId][]) {
-      expect(HEROS_COFFRES).not.toContain(id); expect(heroDe(k)).toEqual([id]); const g = newGame(3, [setup('a', ['chevalier']), setup('b', ['mage'])]); for (let i = 0; i < 200; i++) openChest(g); expect(g.players.some((p) => p.owned.includes(id))).toBe(false);
+      expect(HEROS_COFFRES).not.toContain(id); expect(heroDe(k)).toEqual([id]); const g = newGame(3, [setup('a', ['chevalier']), setup('b', ['mage'])]); for (let i = 0; i < 400; i++) openChest(g, i % 2); expect(g.players.some((p) => p.owned.includes(id))).toBe(false);
       const b = addMob(g, k, g.players[0].x + 60, g.players[0].y); b.born = 0; b.hp = 1; hurtMob(g, b, 50, 0); expect(g.players.every((p) => p.owned.includes(id) && p.fresh.filter((q) => q === id).length === 1)).toBe(true);
     }
   });

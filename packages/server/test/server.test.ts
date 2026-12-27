@@ -6,7 +6,7 @@ import { loadConfig } from '../src/config';
 import { makeLink } from '../src/auth';
 import { Store, openDb } from '../src/db';
 import { Hub } from '../src/rooms';
-import { HERO_IDS, regionDe } from '@pw/engine';
+import { prixDe, HERO_IDS, regionDe } from '@pw/engine';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -117,7 +117,14 @@ describe('salon et parties', () => {
   it('solo : la partie se joue sur l’appareil, le résultat ne compte qu’une fois et reste borné', async () => {
     const a = await new Bot('Edgar').signup(); await a.open(); await a.wait('salon'); a.send({ t: 'start' }); const s = await a.wait('solo'); expect(s.setup.heroes).toHaveLength(2);
     const res = { t: 5000, lvl: 9, gold: 999999, kills: 10, bosses: 0, chests: 1, pity: 0, fresh: ['berserk'], items: [{ tpl: 'dent', r: 2 }], team: ['mage'], best: 'mage', cause: 'un escargot. Un seul.', killer: 'escargot', hero: 'mage' };
-    const r = await a.call('POST', '/api/run', { run: s.run, r: res }); expect(r.me.gold).toBeLessThan(600); expect(r.me.heroes.berserk).toBeTruthy(); expect(r.me.items).toHaveLength(1); const d = await a.call('POST', '/api/run', { run: s.run, r: res }); expect(d.dup).toBe(true); expect(d.me.gold).toBe(r.me.gold); a.ws.close();
+    const r = await a.call('POST', '/api/run', { run: s.run, r: res }); expect(r.me.gold).toBeLessThan(600); expect(r.me.heroes.berserk).toBeUndefined(); expect(r.me.cv).toEqual(['berserk']); expect(r.me.items).toHaveLength(1); const d = await a.call('POST', '/api/run', { run: s.run, r: res }); expect(d.dup).toBe(true); expect(d.me.gold).toBe(r.me.gold); a.ws.close();
+  });
+  it('CV : reçu en fin de partie, embauché contre de l’or, une seule fois', async () => {
+    const a = await new Bot('Berthilde').signup(), or = (n: number) => app.store.db.prepare('UPDATE users SET gold=? WHERE id=?').run(n, a.id), joue = (fresh: string[]) => { const run = app.store.startRun(a.id, true); app.store.db.prepare('UPDATE runs SET start=? WHERE id=?').run(Date.now() - 9e5, run); return a.call('POST', '/api/run', { run, r: { t: 90, lvl: 3, gold: 0, kills: 4, bosses: 0, chests: 2, pity: 0, fresh, items: [], team: ['mage'], best: 'mage', cause: 'x', killer: 'escargot', hero: 'mage' } }); };
+    expect((await joue(['roi', 'pretre', 'mage'])).me.cv.sort()).toEqual(['pretre', 'roi']); expect((await joue(['pretre'])).me.cv).toHaveLength(2); expect(app.store.setup(a.id, ['mage']).owned).toEqual(expect.arrayContaining(['pretre', 'roi']));
+    or(prixDe('pretre') - 1); expect((await a.call('POST', '/api/cv/pretre/embaucher')).error).toBe('Pas assez d’or.'); or(prixDe('pretre') + 7); const r = await a.call('POST', '/api/cv/pretre/embaucher'); expect(r.me.gold).toBe(7); expect(r.me.heroes.pretre).toBeTruthy(); expect(r.me.cv).toEqual(['roi']);
+    or(9999); expect((await a.call('POST', '/api/cv/pretre/embaucher')).error).toBe('Ce CV n’est pas sur la pile.'); expect((await a.call('POST', '/api/cv/necro/embaucher')).error).toBeTruthy(); expect((await a.call('POST', '/api/cv/personne/embaucher')).error).toBe('Héros inconnu.'); expect((await a.call('GET', '/api/me')).me.gold).toBe(9999);
+    expect(app.store.unlock(a.id, 'roi')).toBe(true); expect(app.store.cv(a.id)).toEqual([]); // offert par l'administrateur : le CV ne sert plus
   });
   it('malédiction : seulement si l’hôte coche la case, et son choix est gardé', async () => {
     const a = await new Bot('Mauricette').signup(); await a.open(); const r0 = (await a.wait('salon')).room; expect(r0.maudit).toBe(false); a.send({ t: 'start', mal: 'nuit' }); const s = await a.wait('solo'); expect(s.mal).toBeNull();

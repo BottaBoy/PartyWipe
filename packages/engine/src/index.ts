@@ -14,6 +14,7 @@ export * from './events';
 export * from './donjon';
 export * from './regions';
 export * from './acces';
+export * from './embauche';
 export * from './meteo';
 export * from './maitre';
 export * from './trone';

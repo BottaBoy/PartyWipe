@@ -1,6 +1,6 @@
 // Les huit héros secrets de la 1.16 : leurs attaques, ce qui les rend uniques, et la façon de les gagner.
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, HEROES, HEROS_COFFRES, HERO_IDS, INDICES, MOBS, PASSIVES, SECRETS, SKILLS, addMob, cast, especes, graineDe, hurtHero, hurtMob, merite, minuteParis, newGame, openChest, orTaille, refresh, retient, setInput, snapshot, speedOf, step, tard, tresor, ultime, type Ev, type Game, type HeroId, type MobId, type PlayerSetup, type SkillId } from '../src';
+import { BASE_HEROES, chutesDe, HEROES, HEROS_COFFRES, HERO_IDS, INDICES, MOBS, PASSIVES, SECRETS, SKILLS, addMob, cast, especes, graineDe, hurtHero, hurtMob, merite, minuteParis, newGame, openChest, orTaille, refresh, retient, setInput, snapshot, speedOf, step, tard, tresor, ultime, type Ev, type Game, type HeroId, type MobId, type PlayerSetup, type SkillId } from '../src';
 const NEUFS: HeroId[] = ['vampire', 'touriste', 'mouton', 'aventurier', 'barbare', 'ecchymose', 'faucheuse', 'prince'];
 const setup = (id: string, heroes: HeroId[], leg = false): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: leg ? [{ tpl: `leg-${h}`, r: 3 }] : [] })) });
 const calme = (g: Game) => { g.spawn = 9; g.wave = g.t + 99; g.semi = 99; g.bossT = 200; if (g.evt) g.evt.next = g.t + 99; if (g.porte) g.porte.next = g.t + 99; if (g.maitre) g.maitre.t = g.t + 999; };
@@ -20,7 +20,7 @@ describe('les huit secrets', () => {
     for (const id of NEUFS) { const d = HEROES[id]; expect(d.don).toBeTruthy(); for (const s of d.skills) expect(SKILLS[s].hero).toBe(id); expect(d.visibles.map((v) => PASSIVES[v].slot).sort()).toEqual(['autour', 'main', 'pieds', 'tete']); expect(HEROS_COFFRES).not.toContain(id); }
     for (const id of HERO_IDS) expect(!!INDICES[id]).toBe(!!HEROES[id].via || !!HEROES[id].faut); // un indice seulement pour ceux qu'on ne trouve pas dans les coffres
   });
-  it('jamais dans un coffre', () => { const g = newGame(3, [setup('a', ['chevalier'])]); for (let i = 0; i < 300; i++) openChest(g); expect(g.players[0].owned.some((h) => NEUFS.includes(h))).toBe(false); });
+  it('jamais dans un coffre', () => { const g = newGame(3, [setup('a', ['chevalier'])]); for (let i = 0; i < 300; i++) openChest(g, 0); expect(g.players[0].owned.some((h) => NEUFS.includes(h))).toBe(false); });
   it('une partie avec eux reste légère, sans nombre cassé, et chacun se bat', () => {
     for (const l of [NEUFS.slice(0, 4), NEUFS.slice(4)]) { const g = newGame(5, [setup('a', l)], 240); g.players[0].cards = null; g.players[0].pend = 0; for (const h of g.players[0].heroes) h.sk = HEROES[h.id].skills.map((id) => ({ id, lvl: 2, cd: 1, max: SKILLS[id].cd, ring: 0 })); for (let i = 0; i < 50 * 30; i++) { for (const h of g.players[0].heroes) h.hp = Math.max(h.hp, h.max * .5); step(g); if (g.ev.length > 400) g.ev = g.ev.slice(-30); } const s = JSON.stringify(snapshot(g, 'a', g.ev.slice(-20))); expect(s).not.toMatch(/NaN|null,null/); expect(s.length).toBeLessThan(24000); for (const h of g.players[0].heroes) expect([h.id, (h.deg ?? 0) > 100]).toEqual([h.id, true]); }
   });
@@ -97,5 +97,8 @@ describe('comment on les gagne', () => {
     const tourne = (region: 'plaine' | 'montagne', sens: (t: number) => number) => { const g = partie(region); const w = 2.2; run(g, 24, () => { const t = g.t; setInput(g, 'a', Math.cos(sens(t) * w), Math.sin(sens(t) * w)); g.mobs = []; g.ev = []; }); return g.players[0].owned.includes('touriste'); };
     expect(tourne('plaine', (t) => t)).toBe(true); expect(tourne('plaine', (t) => -t)).toBe(true); expect(tourne('montagne', (t) => t)).toBe(false); expect(tourne('plaine', (t) => Math.sin(t) * 2)).toBe(false); expect(tourne('plaine', () => 0)).toBe(false); void speedOf; void refresh;
   });
-  it('quinze chutes dans une partie, tant qu’il reste quelqu’un', () => { const g = partie(), h = g.players[0].heroes[0]; for (let i = 0; i < 15; i++) { h.dead = 0; h.hp = 1; h.m.esquive = -9; hurtHero(g, 0, h, 99, 'lapin'); run(g, 1.1, () => { g.mobs = []; }); if (i < 14) expect(a(g, 'faucheuse')).toBe(false); } expect(a(g, 'faucheuse')).toBe(true); expect(MOBS.loup).toBeTruthy(); });
+  it('cinq chutes par héros mené, quinze au plus, et seulement les siennes', () => {
+    expect([1, 2, 3, 6].map(chutesDe)).toEqual([5, 10, 15, 15]); const g = partie(), h = g.players[0].heroes[0];
+    for (let i = 0; i < 5; i++) { h.dead = 0; h.hp = 1; h.m.esquive = -9; hurtHero(g, 0, h, 99, 'lapin'); run(g, 1.1, () => { g.mobs = []; }); expect(g.players[0].owned.includes('faucheuse')).toBe(i === 4); } expect(g.players[1].owned).not.toContain('faucheuse'); expect(MOBS.loup).toBeTruthy();
+  });
 });

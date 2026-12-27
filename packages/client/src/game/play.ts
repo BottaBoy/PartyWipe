@@ -324,9 +324,9 @@ export class Play {
       }
       else if (e.e === 'coffre' && e.it?.r === 3) { const d = ITEM[e.it.tpl]; this.note('', 'evt', { k: e.it.tpl, sur: 'Objet légendaire', titre: d.nom, texte: d.effet ?? '', gain: `Pour ${HEROES[d.pour!].nom}, à équiper à la taverne.`, ms: 6500, dessin: A.icon(A.itemIcon(d.icone)) }); play('coffre'); }
       else if (e.e === 'coffre') {
-        const nom = e.hero ? HEROES[e.hero as HeroId].nom : ''; if (e.quoi === 'neuf') { this.note(`Nouveau héros : ${nom} !`, 'neuf'); play('niveau'); }
+        const nom = e.hero ? HEROES[e.hero as HeroId].nom : ''; if (e.quoi === 'neuf') { this.note(`CV reçu : ${nom} !`, 'neuf'); play('niveau'); }
         else if (e.quoi === 'butin') { this.note(`Récompense : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, 'bien'); play('coffre'); }
-        else this.note(e.quoi === 'doublon' ? `${nom} était dans le coffre. Encore. +${e.or} or` : e.quoi === 'or' ? `Une bourse bien remplie : +${e.or} or` : e.quoi === 'exp' ? 'Un grimoire presque lisible : un niveau de plus !' : e.quoi === 'festin' ? 'Un festin encore tiède : l’équipe est soignée' : `Dans le coffre : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, 'bien');
+        else this.note(e.quoi === 'doublon' ? `Encore le CV de ${nom}. +${e.or} or` : e.quoi === 'or' ? `Une bourse bien remplie : +${e.or} or` : e.quoi === 'exp' ? 'Un grimoire presque lisible : un niveau de plus !' : e.quoi === 'festin' ? 'Un festin encore tiède : l’équipe est soignée' : `Dans le coffre : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, 'bien');
       }
       else if (e.e === 'loot') { const n = ITEM[e.it.tpl].nom; this.note(e.qui ? e.jets ? `${e.qui} gagne : ${n}. ${e.jets}` : `Butin : ${n} (${RARITY[e.it.r].nom.toLowerCase()})` : `${n} : personne n’en a voulu.`, 'bien'); play('coffre'); }
     }
