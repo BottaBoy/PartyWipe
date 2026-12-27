@@ -34,7 +34,7 @@ export function etat(n: number): string {
 export const ETAGES_MAX = 99;
 // ---------- le petit plus de chaque travail
 export type Plus = 'pv' | 'force' | 'chance' | 'or' | 'soin' | 'exp';
-export const PLUS_NOM: Record<Plus, string> = { pv: 'points de vie', force: 'dégâts', chance: 'chances d’un bel objet', or: 'or gagné', soin: 'soins', exp: 'expérience' };
+export const PLUS_NOM: Record<Plus, string> = { pv: 'de vie', force: 'de dégâts', chance: 'de chances d’un bel objet', or: 'd’or gagné', soin: 'de soins', exp: 'd’expérience' };
 const TOUR: Plus[] = ['pv', 'chance', 'force', 'or', 'soin', 'exp'], PAR_TRAVAIL: Record<Plus, number> = { pv: .005, chance: .003, force: .005, or: .005, soin: .005, exp: .003 }, PAR_ETAGE = .001;
 /** Ce que donne le travail numéro `i` (le premier est 0) : quoi, et de combien */
 export const plusDe = (i: number): [Plus, number] => { const k = TOUR[i % TOUR.length]; return [k, i < TRAVAUX.length ? PAR_TRAVAIL[k] : PAR_ETAGE]; };
