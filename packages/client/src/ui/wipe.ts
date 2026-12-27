@@ -7,6 +7,7 @@ import { finZones } from './presse';
 import { ligne, rempli } from './contrats';
 import { finLivre, type Livre } from './bestiaire';
 import { finTombes } from './tombes';
+import { bilanMaitre, dessinVictoire, finContre } from './contre';
 import { CADRAGE, partage } from './partage';
 import { art, clock, h, nb, version, brut } from './dom';
 /** 940, 12,4 k, 1,2 M : court, pour tenir sur un téléphone */
@@ -25,16 +26,27 @@ export function dessinFin(r: Result, vue = '0 0 350 300', taille = ''): string {
   const hill = `<path d="M-130,190C-90,176 -60,186 -20,170C40,142 90,154 140,142C200,130 270,152 370,138C410,133 440,146 490,150V330H-130Z" fill="#B9C27C" stroke="${A.K}" stroke-width="3.200"/>`;
   return `<svg viewBox="${vue}"${taille}><g>${hill}</g><g class="bob"><g transform="translate(175 158) scale(${big})">${A.border(r.killer === 'piege' ? A.piegeBody('etagere') : A.mobBody(k), 'ennemi', .8)}</g></g>${heap}</svg>`;
 }
+/** Le Maître est grand : la scène monte un peu, sinon on lui coupe la tête */
+const GRAND = '0 -62 350 362';
+const titre = (a: string, b: string) => h('h1.wtitle', null, h('span', null, a), ' ', h('span.r', null, b));
+const equipes = (all: Result[]) => h('section.wcard.bil', null, h('h2', null, 'Les équipes'), h('table', null, h('thead', null, h('tr', null, h('th'), h('th', { scope: 'col' }, 'Vaincus'), h('th', { scope: 'col' }, 'Dégâts'), h('th', { scope: 'col' }, 'Soins'), h('th', { scope: 'col' }, 'Parfaits'))), h('tbody', null, ...all.map((x) => { const t = somme(x.bilan ?? []); return h('tr', null, h('th', { scope: 'row' }, h('span', null, brut(x.name))), h('td', null, court(x.kills)), h('td', null, court(t.d)), h('td', null, court(t.s)), h('td', null, court(t.p))); }))));
+/** La page de celui qui jouait le Maître */
+function pageMaitre(all: Result[], o: { tavern: () => void; again: () => void; more: string }): HTMLElement {
+  const r = all[0], M = r.mj!, g = M.gagne === 'maitre', perdu = M.gagne === 'heros', st = (a: string, b: string) => h('div', null, h('b', null, a), h('span', null, b)), tas: Result = { ...r, killer: 'maitre', team: all.flatMap((x) => x.team).slice(0, 6), epi: all.flatMap((x) => x.epi ?? []) };
+  return h('main.wipe', null, h('div.vignes', { 'aria-hidden': 'true' }), h('div.wbody', null, g ? titre('Tous', 'KO !') : perdu ? titre('Tu es', 'battu !') : titre('Partie', 'arrêtée'), h('div.wscene', { 'aria-hidden': 'true', html: perdu ? dessinVictoire(all) : dessinFin(tas, GRAND) }),
+    h('section.wcard', null, h('p.cause', null, g ? 'La campagne était équilibrée. C’est toi qui l’as écrite.' : perdu ? 'Ce jet ne comptait pas. Le dé a roulé sous la table.' : 'Les héros ont quitté la table. Tu ranges les figurines.'), h('div.wstats', null, st(clock(r.t), 'durée'), st(String(M.chutes), 'au tapis'), st(`+${M.or}`, 'or gagné')), h('p.wsmall', null, bilanMaitre(M))),
+    equipes(all), h('div.wbtns', null, h('button.btn', { onclick: o.tavern }, 'Taverne'), h('button.btn.go', { onclick: o.again }, o.more)), version()));
+}
 export function wipePage(all: Result[], me: string, best: number, o: { tavern: () => void; again: () => void; more: string; /** Le bestiaire avant la partie */ livre?: Livre; region?: RegionId }): HTMLElement {
-  const r = all.find((x) => x.id === me) ?? all[0];
-  const scene = h('div.wscene', { 'aria-hidden': 'true', html: dessinFin(r) });
-  const st = (a: string, b: string) => h('div', null, h('b', null, a), h('span', null, b)), rec = r.t > best && r.t > 30;
-  return h('main.wipe', null, h('div.vignes', { 'aria-hidden': 'true' }), h('div.wbody', null, h('h1.wtitle', { 'aria-label': 'Party Wipe !' }, h('span', null, 'Party'), h('span.r', null, 'Wipe !')), scene, h('section.wcard', null, h('p.cause', null, `Cause du décès : ${r.cause}`), h('div.wstats', null, st(clock(r.t), rec ? 'survie, record !' : 'survie'), st(`Niv. ${r.lvl}`, 'équipe'), st(`+${r.gold}`, 'or gagné')), h('p.wsmall', null, `${r.kills} ${r.kills > 1 ? 'ennemis vaincus' : 'ennemi vaincu'}${r.bosses ? `, ${r.bosses} boss` : ''}${r.best ? `. Le plus motivé : ${HEROES[r.best].nom}` : ''}.`), r.mal ? h('div.wmal', null, art(A.icon(A.malIcon(r.mal)), 'mi'), h('span', null, h('small', null, 'Malédiction'), h('b', null, MALEDICTIONS[r.mal].nom), h('span', null, `${MALEDICTIONS[r.mal].effet} Or +${Math.round(MALEDICTIONS[r.mal].or * 100)} %${r.t >= MAL_TEMPS ? ', et un objet de plus' : ''}.`))) : null, ...finZones(r), finCran(r), finTombes(r),
-      r.killer === 'abandon' ? null : h('button.btn.cpart', { onclick: () => partage({ r, noms: [r.name || 'Notre équipe', ...all.filter((x) => x !== r).map((x) => x.name)], region: o.region ?? 'plaine', record: rec, dessin: dessinFin(r, CADRAGE, ' width="1920" height="1096"') }) }, 'Partager notre défaite')),
+  const r = all.find((x) => x.id === me) ?? all[0], M = r.mj, gagne = M?.gagne === 'heros'; if (M && r.id !== me) return pageMaitre(all, o);
+  const scene = h('div.wscene', { 'aria-hidden': 'true', html: gagne ? dessinVictoire(all) : dessinFin(r, r.killer === 'maitre' ? GRAND : undefined) });
+  const st = (a: string, b: string) => h('div', null, h('b', null, a), h('span', null, b)), rec = !M && r.t > best && r.t > 30;
+  return h('main.wipe', null, h('div.vignes', { 'aria-hidden': 'true' }), h('div.wbody', null, gagne ? titre('Bien', 'joué !') : titre('Party', 'Wipe !'), scene, h('section.wcard', null, h('p.cause', null, `Cause du décès : ${r.cause}`), h('div.wstats', null, st(clock(r.t), rec ? 'survie, record !' : 'survie'), st(`Niv. ${r.lvl}`, 'équipe'), st(`+${r.gold}`, 'or gagné')), h('p.wsmall', null, `${r.kills} ${r.kills > 1 ? 'ennemis vaincus' : 'ennemi vaincu'}${r.bosses ? `, ${r.bosses} boss` : ''}${r.best ? `. Le plus motivé : ${HEROES[r.best].nom}` : ''}.`), r.mal ? h('div.wmal', null, art(A.icon(A.malIcon(r.mal)), 'mi'), h('span', null, h('small', null, 'Malédiction'), h('b', null, MALEDICTIONS[r.mal].nom), h('span', null, `${MALEDICTIONS[r.mal].effet} Or +${Math.round(MALEDICTIONS[r.mal].or * 100)} %${r.t >= MAL_TEMPS ? ', et un objet de plus' : ''}.`))) : null, ...finZones(r), finCran(r), finContre(r), finTombes(r),
+      r.killer === 'abandon' || gagne ? null : h('button.btn.cpart', { onclick: () => partage({ r, noms: [r.name || 'Notre équipe', ...all.filter((x) => x !== r).map((x) => x.name)], region: o.region ?? 'plaine', record: rec, dessin: dessinFin(r, CADRAGE, ' width="1920" height="1096"') }) }, 'Partager notre défaite')),
     bilan(r),
     r.fresh.length || r.items.length ? h('section.wcard.loot', null, h('h2', null, 'Butin'), ...r.fresh.map((id) => h('div.li.neuf', null, h('span.gl', { html: A.portrait(id) }), h('span', null, h('b', null, `${HEROES[id].nom} rejoint la taverne`), h('em', null, HEROES[id].mot)))), ...r.items.map((it) => h(`div.li.r${it.r}`, null, art(A.icon(A.itemIcon(ITEM[it.tpl].icone)), 'gl'), h('span', null, h('b', null, ITEM[it.tpl].nom), h('em', null, detail(it.tpl, it.r))), h('b.nv', null, RARITY[it.r].nom)))) : null,
     finLivre(r, o.livre),
     r.contrats?.length ? h('section.wcard', null, h('h2', null, 'Contrats du tavernier'), ...r.contrats.map(ligne), r.contrats.some(rempli) ? h('p.wsmall', null, 'La prime t’attend à la taverne.') : null) : null,
-    all.length > 1 ? h('section.wcard.bil', null, h('h2', null, 'Les équipes'), h('table', null, h('thead', null, h('tr', null, h('th'), h('th', { scope: 'col' }, 'Vaincus'), h('th', { scope: 'col' }, 'Dégâts'), h('th', { scope: 'col' }, 'Soins'), h('th', { scope: 'col' }, 'Parfaits'))), h('tbody', null, ...all.map((x) => { const t = somme(x.bilan ?? []); return h('tr', null, h('th', { scope: 'row' }, h('span', null, brut(x.name))), h('td', null, court(x.kills)), h('td', null, court(t.d)), h('td', null, court(t.s)), h('td', null, court(t.p))); })))) : null,
+    all.length > 1 ? equipes(all) : null,
     h('div.wbtns', null, h('button.btn', { onclick: o.tavern }, 'Taverne'), h('button.btn.go', { onclick: o.again }, o.more)), version()));
 }

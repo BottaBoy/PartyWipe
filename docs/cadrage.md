@@ -338,6 +338,14 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - **Ajouter un texte** : `npm run textes` dit ce qui manque ; `npm run textes -- liste f.txt`, traduire en `numéro|anglais`, `npm run textes -- pose f.txt`. Un pseudo se passe avec `brut(nom)` ; un texte changé sur place avec `ecrit(e, texte)`.
 - **Contrôles** : `packages/client/test/langue.test.ts` refuse un texte sans traduction et rejoue une partie dans chaque région ; `tools/anglais.mts` parcourt le jeu dans un navigateur anglais et liste tout mot français resté à l'écran.
 
+## Livré : V1.22.0 (27/12/2026), contre le Maître
+- **Un joueur contre tous les autres.** Au salon, à partir de deux joueurs, l'un prend la place du Maître du Donjon ; les autres (un à cinq) amènent les héros, six au plus. Il faut avoir battu le Maître une fois pour prendre sa place. Affronter un ami qui l'a débloquée ne demande rien.
+- **L'encre.** Le Maître survole la carte et paie sept cartes : bande (12), costaud (34), boss (80), piège (9), bougie soufflée (20), potion de zèle (16), et le dé, gratuit, où un 1 soigne les héros. L'encre revient seule, plus vite avec plus de héros et plus tard dans la partie. Les monstres n'arrivent jamais à moins de 240 pas d'un héros. La moitié de la foule habituelle continue de venir toute seule ; ni semi-boss ni boss sans lui.
+- **Le duel.** À huit minutes, il descend sur la carte : joystick, bouton « Lancer le dé », et ses cartes les moins chères. Les héros gagnent s'ils le battent, lui s'ils tombent tous. S'il ne touche à rien, le dé part au bout de cinq secondes ; s'il perd la connexion, le jeu joue à sa place.
+- **Plaine et montagne seulement.** Pas de cran, pas de malédiction, pas de record, pas de tombe. Les héros gardent leur or et leurs objets ; le Maître touche la moyenne des équipes, ×1,1 s'il gagne, ×0,75 sinon. Battre un ami n'ouvre pas de cran. Les victoires sont comptées des deux côtés (`faits` : `mjh` et `mjm`).
+- **Où c'est** : `engine/src/table.ts` (règles et coûts), `client/src/game/mj.ts` (l'écran du Maître, qui hérite de `Play`), `client/src/ui/contre.ts` (salon, règles, fin). Le serveur n'envoie la main du Maître (`Snap.mm`) qu'à lui.
+- **Équilibrage** : `npx tsx tools/contre.mts PARTIES [équipes]`, des robots contre le Maître joué par le jeu. Les héros gagnent à peu près une partie sur deux avec quatre héros un peu améliorés, une sur huit à deux héros débutants. Un humain derrière le paravent sera plus malin : à régler après de vraies parties.
+
 ## Prévu : la dernière carte à scénario (validée le 27/12/2026)
 - **1.21, les Archives sans fin** : retrouver quatre chapitres dans un labyrinthe d'étagères. Ouvert en finissant la Bibliothèque interdite.
 

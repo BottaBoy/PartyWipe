@@ -8,8 +8,8 @@ export const nouvelle = (v?: string): boolean => { if (v !== undefined) vise = v
 export function recharge(seul = false): boolean { if (Date.now() - Number(lis(VU) ?? 0) < 60_000) return false; ecris(VU, String(Date.now())); if (seul) ecris(RELANCE, String(Date.now())); location.reload(); return true; }
 /** Une partie attendait ce rechargement ? Ne répond oui qu'une fois. */
 export function relancer(): boolean { const t = Number(lis(RELANCE) ?? 0); if (!t) return false; ecris(RELANCE, null); return Date.now() - t < 30_000; }
-type Jeu = typeof import('../game/source') & typeof import('../game/play'); let tout: Promise<Jeu> | null = null;
-const charge = (): Promise<Jeu> => tout ??= Promise.all([import('../game/source'), import('../game/play')]).then(([a, b]) => ({ ...a, ...b })).catch((e) => { tout = null; throw e; });
+type Jeu = typeof import('../game/source') & typeof import('../game/play') & typeof import('../game/mj'); let tout: Promise<Jeu> | null = null;
+const charge = (): Promise<Jeu> => tout ??= Promise.all([import('../game/source'), import('../game/play'), import('../game/mj')]).then(([a, b, c]) => ({ ...a, ...b, ...c })).catch((e) => { tout = null; throw e; });
 export const fichiers = {
   /** Les fichiers du combat. Une deuxième tentative, puis `rate`. */
   jeu: async (rate: () => void): Promise<Jeu | null> => { for (const ms of [0, 700]) { if (ms) await new Promise((r) => setTimeout(r, ms)); try { return await charge(); } catch (e) { console.error(e); } } rate(); return null; },

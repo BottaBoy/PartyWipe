@@ -3,6 +3,7 @@ import type { MobId, RegionId } from '@pw/engine';
 import * as A from './art';
 import { P, at, circ, feet, bean, shade } from './figures';
 import { picTombe } from './trone';
+import { dessinCarte } from './table';
 const C = (body: string, vb: string, k = .7) => A.svgWrap(A.border(body, 'neutre', k), vb), T = (d: string, f: string, w = 3.6) => `<path d="${d}" fill="${f}" stroke="${A.K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
 /** Le Roi Lichen, de près */
 const tete = (k: string) => k ? C(A.roiBody(k), '-78 -250 150 168') : C(A.mobBody('lichen'), '-78 -252 156 170');
@@ -24,7 +25,7 @@ const trait = (t: number, v: number): string => { const k = ['chapeau', 'barbe',
 const vus = new Map<string, string>();
 /** Dessin d'une mission (`poule`, `porte:mine`, `garde:mine`…), vide s'il n'existe pas */
 export function signe(k: string): string {
-  let s = vus.get(k); if (s !== undefined) return s; const [a, b, c] = k.split(':'); s = a === 'trait' || a === 'indice' ? trait(Number(b), Number(c)) : a === 'porte' && b ? C(A.porteBody(b, true), '-96 -176 192 194', .8) : a === 'garde' ? A.mobFull('gardien') : a === 'zone' && b ? A.paysage(b as RegionId) : a === 'mal' && b ? A.icon(A.malIcon(b)) : dessins[a]?.() ?? ''; vus.set(k, s); return s;
+  let s = vus.get(k); if (s !== undefined) return s; const [a, b, c] = k.split(':'); s = a === 'trait' || a === 'indice' ? trait(Number(b), Number(c)) : a === 'porte' && b ? C(A.porteBody(b, true), '-96 -176 192 194', .8) : a === 'garde' ? A.mobFull('gardien') : a === 'zone' && b ? A.paysage(b as RegionId) : a === 'mj' && b ? dessinCarte(b as 'nuit') : a === 'mal' && b ? A.icon(A.malIcon(b)) : dessins[a]?.() ?? ''; vus.set(k, s); return s;
 }
 /** Le gobelin qui rachète les objets : bourse pleine, dents dehors. `ravi` : il vient de faire affaire */
 export const marchand = (ravi = false): string => A.svgWrap(A.border(A.recol(gobelin(ravi)), 'neutre', .7), '-78 -128 156 142', 'full');

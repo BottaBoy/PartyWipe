@@ -1,5 +1,5 @@
 // D'où vient la partie : calculée ici (solo) ou reçue du serveur (à plusieurs). L'affichage ne voit pas la différence.
-import { DT, essaiConvoi, essaiVillage, minuteParis, essaiTombe, type Tombe, ultime, appelleMaitre, appelleRoi, tempete, EVTS, addMob, hurtMob, spawnPos, type MalId, MOBS, ouvre, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type DonjonId, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type Snap } from '@pw/engine';
+import { DT, essaiConvoi, essaiVillage, minuteParis, essaiTombe, type Tombe, ultime, appelleMaitre, appelleRoi, tempete, EVTS, addMob, hurtMob, spawnPos, type MalId, MOBS, ouvre, abandon, arene, coin, lance, choose, newGame, reroll, results, setInput, snapshot, step, tap, vote, type Ev, type DonjonId, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type CarteId, type Snap } from '@pw/engine';
 export interface View { a: Snap; b: Snap; k: number; off: { x: number; y: number }; cam: { x: number; y: number } }
 export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; vote(id: number, v: 'b' | 'c' | 'p'): void; quit(): void; save(): void; close(): void; /** Solo, admin : déclenche un événement */ essai?: (k: string) => void }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -33,7 +33,10 @@ export class Local implements Source {
 export class Net implements Source {
   solo = false; paused = false; dynamic = true; onEvents: Source['onEvents'] = () => {}; onOver: Source['onOver'] = () => {};
   private buf: Snap[] = []; private lag: number | null = null; private px = 0; private py = 0; private ix = 0; private iy = 0; private init = false; private vx = 0; private vy = 0; private sent = 0; private sx = 9; private sy = 9;
+  /** Celui qui joue le Maître n'a pas d'équipe : il regarde cet endroit, puis le Maître quand il se lève */ oeil: { x: number; y: number } | null = null; private vu = { x: 0, y: 0 };
   constructor(public me: string, public seed: number, private send: (m: unknown) => void) {}
+  carte(k: CarteId | 'jet', x = 0, y = 0): void { this.send({ t: 'carte', k, x: Math.round(x), y: Math.round(y) }); }
+  regarde(x: number, y: number): void { if (Math.hypot(x - this.vu.x, y - this.vu.y) < 14) return; this.vu = { x, y }; this.send({ t: 'mcam', x: Math.round(x), y: Math.round(y) }); }
   push(s: Snap): void {
     const l = performance.now() / 1000 - s.t; // horloge du serveur vue d'ici : on garde le meilleur retard, qui remonte doucement
     this.lag = this.lag === null || Math.abs(l - this.lag) > 1.5 ? l : l < this.lag ? l : this.lag + (l - this.lag) * .02;
@@ -41,7 +44,8 @@ export class Net implements Source {
   }
   view(dt: number): View | null {
     const n = this.buf.length; if (!n) return null; const t = performance.now() / 1000 - this.lag! - .13; let i = n - 1; while (i > 0 && this.buf[i].t > t) i--;
-    const a = this.buf[i], b = this.buf[Math.min(n - 1, i + 1)], k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))), z = this.buf[n - 1], pi = b.pl.findIndex((p) => p.id === this.me), A = a.pl[pi] ?? b.pl[pi], B = b.pl[pi], Z = z.pl[pi]; if (!B) return null;
+    const a = this.buf[i], b = this.buf[Math.min(n - 1, i + 1)], k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))); if (this.oeil) { const M = (s: Snap) => s.mj?.[1] === 2 ? s.m.find((q) => q[1] === 'maitre') : undefined, p = M(a), q = M(b); if (q) { this.oeil.x = lerp((p ?? q)[2], q[2], k); this.oeil.y = lerp((p ?? q)[3], q[3], k); } return { a, b, k, off: { x: 0, y: 0 }, cam: this.oeil }; }
+    const z = this.buf[n - 1], pi = b.pl.findIndex((p) => p.id === this.me), A = a.pl[pi] ?? b.pl[pi], B = b.pl[pi], Z = z.pl[pi]; if (!B) return null;
     const lieu = (s: Snap) => s.lieu?.[0] === 'donjon' ? s.lieu[1] : 0, saut = lieu(a) !== lieu(b), ex = saut ? B.x : lerp(A.x, B.x, k), ey = saut ? B.y : lerp(A.y, B.y, k), up = lieu(z) === lieu(b) && Z.h.some((h) => !h[3]); // on passe une porte : pas de glissade d'un lieu à l'autre
     // le déplacement de ma propre équipe est anticipé : pas d'attente au joystick
     if (!this.init || !up) { this.px = ex; this.py = ey; this.init = true; } else { const v = z.me.sp, gl = z.me.gl, w = z.me.ve, q = gl ? 1 - Math.exp(-1.9 * dt) : 1, r = gl ? Math.min(1, dt * 4) : 0, s = gl ? 1.14 : 1; this.vx += (this.ix * v * s - this.vx) * q; this.vy += (this.iy * v * s - this.vy) * q; if (gl) { this.vx += (gl[0] - this.vx) * r; this.vy += (gl[1] - this.vy) * r; } // sur la glace, on garde son élan

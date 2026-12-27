@@ -15,6 +15,8 @@ export const MJ_DUREE = 480, MJ_PARAVENT = 14;
 export const MJ_REGIONS: RegionId[] = ['plaine', 'montagne'];
 /** Monstres qui viennent tout seuls, par rapport à une partie normale */
 export const MJ_FOULE = .5;
+/** Il a passé huit minutes assis : il est un peu moins solide que celui des longues parties */
+export const MJ_VIE = .7;
 export type CarteId = 'bande' | 'costaud' | 'boss' | 'piege' | 'nuit' | 'zele' | 'de';
 export interface CarteM { nom: string; cout: number; /** Secondes avant de la rejouer */ rec: number; /** Se pose sur la carte, au moins à cette distance des héros */ pose?: number; effet: string; blague: string }
 export const CARTES: Record<CarteId, CarteM> = {
@@ -50,7 +52,7 @@ export function ouvreTable(g: Game, id: string, name: string): Mj {
   g.mj.suite = { bande: pick(g, enBande(g)), costaud: pick(g, gros(g)), boss: pick(g, REGIONS[regionDe(g.seed)].bosses) }; return g.mj;
 }
 /** Encre par seconde : plus il y a de héros en face, plus la partie avance, plus elle coule. Pendant le duel, il a les mains prises. */
-export const encreA = (g: Game): number => { const n = g.players.reduce((a, p) => a + p.heroes.length, 0); return (.9 + .16 * n + .42 * (g.players.length - 1)) * (1 + Math.min(1, g.t / MJ_DUREE) * .7) * (g.mj?.ph === 2 ? .55 : 1); };
+export const encreA = (g: Game): number => { const n = g.players.reduce((a, p) => a + p.heroes.length, 0); const t = g.players.length; return (.2 + .29 * n + .42 * (t - 1) + .2 * Math.max(0, t - 2)) * (1 + Math.min(1, g.t / MJ_DUREE) * .7) * (g.mj?.ph === 2 ? .32 : 1); };
 /** Pourquoi cette carte ne part pas ; vide, elle part */
 export function refus(g: Game, k: CarteId): string {
   const M = g.mj!, c = CARTES[k]; if (g.over || !c) return 'non'; if (k === 'boss' && (M.ph || g.mobs.some((m) => m.hp > 0 && MOBS[m.k].boss))) return 'Un seul boss à la fois.'; if (k === 'de' && M.ph === 2) return 'non';
@@ -94,7 +96,7 @@ export function tableStep(g: Game): void {
   if (!M.on) joueMaitre(g);
   if (M.ph === 0 && g.t >= MJ_DUREE - MJ_PARAVENT && up(g).length) { const q = coin(g, pick(g, up(g)), 250, 310, 90); M.ph = 1; chose(g, 'paravent', q.x, q.y); fx(g, 'paravent', q.x, q.y); annonce(g, 'paravent', `Le paravent violet s’ouvre. ${M.name} range ses crayons et se lève.`); }
   if (M.ph === 1 && g.t >= MJ_DUREE && up(g).length) {
-    const v = find(g, 'paravent'); g.choses = (g.choses ?? []).filter((c) => c.k !== 'paravent'); const c = v && up(g).some((p) => dist(p, v) < 620) ? v : coin(g, pick(g, up(g)), 250, 310, 70), m = addMob(g, 'maitre', c.x, c.y); m.stT = 2.4; m.born = 1.1; M.ph = 2; M.m = m.id; M.x = c.x; M.y = c.y; M.jet = undefined;
+    const v = find(g, 'paravent'); g.choses = (g.choses ?? []).filter((c) => c.k !== 'paravent'); const c = v && up(g).some((p) => dist(p, v) < 620) ? v : coin(g, pick(g, up(g)), 250, 310, 70), m = addMob(g, 'maitre', c.x, c.y); m.hp = m.max = Math.round(m.max * (MJ_VIE + .1 * Math.max(0, Math.min(3, g.players.length - 2)) - (g.players.reduce((n, p) => n + p.heroes.length, 0) < 4 ? .15 : 0))); m.stT = 2.4; m.born = 1.1; M.ph = 2; M.m = m.id; M.x = c.x; M.y = c.y; M.jet = undefined;
     fx(g, 'paravent', c.x, c.y); annonce(g, 'maitre', `${M.name} joue en personne. Battez-le, et la partie est gagnée !`); disent(g, 'boss');
   }
 }
