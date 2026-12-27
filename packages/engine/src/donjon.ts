@@ -10,6 +10,7 @@ import type { Rect, Rock, World } from './map';
 import { regionDe } from './regions';
 import { between, pick, rand, type Seeded } from './rng';
 import type { Chose, Dehors, Lieu } from './events';
+import { PART, SIGNATURE, placesDe, poseBoss, poseSalle, regleStep, reveilSalle, tireRegles, type Regle, type RegleK } from './salles';
 
 export type DonjonId = 'biblio' | 'volcan' | 'arachnides' | 'mine';
 export type PiegeKind = 'etagere' | 'encre' | 'jet' | 'boule' | 'toile' | 'trappe' | 'eboulis' | 'wagon' | 'grisou';
@@ -29,34 +30,39 @@ export const ROULE: PiegeKind[] = ['boule', 'wagon'];
 const VITE: Partial<Record<PiegeKind, number>> = { boule: 330, wagon: 440 };
 
 // ---------- le plan : la même graine donne le même donjon sur l'appareil et sur le serveur
-export interface PiegePlan { k: PiegeKind; x: number; y: number; r: number; a: number; l: number; salle: number }
+/** alt : de deux pièges côte à côte, l'un attend pendant que l'autre frappe. Ils ne s'arrêtent jamais. */
+export interface PiegePlan { k: PiegeKind; x: number; y: number; r: number; a: number; l: number; salle: number; alt?: 0 | 1 }
 /** rects : 0 entrée, 1 couloir, 2 salle 1, 3 couloir, 4 salle 2, 5 couloir, 6 salle 3, 7 couloir, 8 arène */
-export interface Plan { rects: Rect[]; blocs: Rock[]; pieges: PiegePlan[] }
+/** regles : celle de chaque salle, la case 0 ne sert pas. lieux : où poser ses objets ; en 4, ceux du boss */
+export interface Plan { rects: Rect[]; blocs: Rock[]; pieges: PiegePlan[]; regles: RegleK[]; lieux: { x: number; y: number }[][] }
 const plans = new Map<string, Plan>();
 export function planDonjon(graine: number, d: DonjonId): Plan {
   const key = `${graine}/${d}`, old = plans.get(key); if (old) return old;
-  const s: Seeded = { rs: graine | 0 }, D = DONJONS[d], rects: Rect[] = [], blocs: Rock[] = [], pieges: PiegePlan[] = []; let y = 3980, cx = 2100;
+  const s: Seeded = { rs: graine | 0 }, D = DONJONS[d], rects: Rect[] = [], blocs: Rock[] = [], pieges: PiegePlan[] = [], regles = tireRegles(graine, d), lieux: { x: number; y: number }[][] = [[]]; let y = 3980, cx = 2100;
+  /** Toute la largeur d'un passage : deux pièges qui alternent, ou une étagère d'un mur à l'autre */
+  const barre = (k: PiegeKind, x: number, yy: number, salle: number) => { if (k === 'etagere') pieges.push({ k, x, y: yy, r: 34, a: 0, l: 176, salle, alt: 0 }); else for (const alt of [0, 1] as const) pieges.push(ROULE.includes(k) ? { k, x: x + (alt ? 49 : -49), y: yy, r: 40, a: Math.PI / 2, l: 300, salle, alt } : { k, x: x + (alt ? 49 : -49), y: yy, r: 50, a: 0, l: 180, salle, alt }); };
   const pose = (w: number, h: number) => { y -= h; rects.push({ x: Math.round(cx - w / 2), y, w, h }); return rects[rects.length - 1]; };
   pose(430, 310);
   for (let i = 1; i <= 4; i++) {
     const r = rects[rects.length - 1], xc = Math.round(Math.max(r.x + 130, Math.min(r.x + r.w - 130, cx + between(s, -r.w / 2 + 130, r.w / 2 - 130)))); y -= 210; rects.push({ x: xc - 98, y: y - 90, w: 196, h: 390 }); // le couloir mord largement sur les deux salles, pour passer sans accroc
-    cx = Math.round(xc + between(s, -150, 150)); const q = i < 4 ? pose(660, 510) : pose(900, 720); if (i === 4) continue;
-    // couloir : un piège au milieu ; salle : deux ou trois pièges, des flaques, des obstacles
-    const pris: { x: number; y: number }[] = [{ x: xc, y: q.y + q.h }], place = (m: number, gap: number) => { for (let t = 0; t < 60; t++) { const p = { x: Math.round(between(s, q.x + m, q.x + q.w - m)), y: Math.round(between(s, q.y + m, q.y + q.h - m)) }; if (pris.every((o) => Math.hypot(o.x - p.x, o.y - p.y) > gap)) { pris.push(p); return p; } } return null; };
-    pieges.push(ROULE.includes(D.couloir) ? { k: D.couloir, x: xc, y: q.y + q.h - 30, r: 40, a: Math.PI / 2, l: 300, salle: i } : { k: D.couloir, x: xc, y: y + q.h + 105, r: D.couloir === 'etagere' ? 34 : 50, a: 0, l: 170, salle: i });
-    for (let n = 0; n < 1 + i; n++) { const p = place(105, 165); if (p) pieges.push({ k: D.piege, ...p, r: D.piege === 'etagere' ? 34 : 54, a: D.piege === 'etagere' ? (rand(s) < .5 ? 0 : Math.PI / 2) : 0, l: 180, salle: i }); }
-    if (ROULE.includes(D.couloir) && i > 1) { const yy = Math.round(between(s, q.y + 140, q.y + q.h - 140)), g = rand(s) < .5; pieges.push({ k: D.couloir, x: g ? q.x + 24 : q.x + q.w - 24, y: yy, r: 40, a: g ? 0 : Math.PI, l: q.w - 48, salle: i }); }
-    if (D.flaque) for (let n = 0; n < 2; n++) { const p = place(95, 140); if (p) pieges.push({ k: D.flaque, ...p, r: Math.round(between(s, 56, 76)), a: rand(s) * 6.283, l: 0, salle: i }); }
-    for (let n = 0; n < 3; n++) { const p = place(90, 150); if (p) blocs.push({ k: 'rocher', ...p, s: 1, r: 22, v: Math.floor(rand(s) * 3) }); }
+    cx = Math.round(xc + between(s, -150, 150)); const q = i < 4 ? pose(660, 510) : pose(900, 720); lieux.push(placesDe(i < 4 ? regles[i] : SIGNATURE[d], q, s, i === 4)); if (i === 4) continue;
+    // couloir : toute la largeur, il faut choisir son moment. La deuxième salle n'a que sa règle ; les autres ont un piège au milieu, une flaque et des obstacles
+    barre(D.couloir, xc, ROULE.includes(D.couloir) ? q.y + q.h - 30 : y + q.h + 105, i); if (i === 2) continue;
+    const pris: { x: number; y: number }[] = [{ x: xc, y: q.y + q.h }, ...lieux[i]], place = (m: number, gap: number) => { for (let t = 0; t < 60; t++) { const p = { x: Math.round(between(s, q.x + m, q.x + q.w - m)), y: Math.round(between(s, q.y + m, q.y + q.h - m)) }; if (pris.every((o) => Math.hypot(o.x - p.x, o.y - p.y) > gap)) { pris.push(p); return p; } } return null; };
+    for (let n = 0; n < 1; n++) { const p = place(105, 150); if (p) pieges.push({ k: D.piege, ...p, r: D.piege === 'etagere' ? 34 : 54, a: D.piege === 'etagere' ? (rand(s) < .5 ? 0 : Math.PI / 2) : 0, l: 180, salle: i }); }
+    if (ROULE.includes(D.couloir) && i > 1 && regles[i] !== 'dalles') { const yy = Math.round(between(s, q.y + 140, q.y + q.h - 140)), g = rand(s) < .5; pieges.push({ k: D.couloir, x: g ? q.x + 24 : q.x + q.w - 24, y: yy, r: 40, a: g ? 0 : Math.PI, l: q.w - 48, salle: i }); }
+    if (D.flaque) for (let n = 0; n < 2; n++) { const p = place(95, 130); if (p) pieges.push({ k: D.flaque, ...p, r: Math.round(between(s, 56, 76)), a: rand(s) * 6.283, l: 0, salle: i }); }
+    for (let n = 0; n < 3; n++) { const p = place(90, 120); if (p) blocs.push({ k: 'rocher', ...p, s: 1, r: 22, v: Math.floor(rand(s) * 3) }); }
   }
+  for (const i of [1, 3]) barre(D.piege, rects[i * 2 + 1].x + 98, rects[i * 2].y + 66, i); // devant la grille du fond
   const libre = blocs.filter((b) => rects.every((r, i) => i % 2 === 0 || [r.y, r.y + r.h].every((yy) => Math.hypot(b.x - (r.x + r.w / 2), b.y - yy) > 135))); // rien devant les passages
-  const p: Plan = { rects, blocs: libre, pieges }; if (plans.size > 8) plans.delete(plans.keys().next().value!); plans.set(key, p); return p;
+  const p: Plan = { rects, blocs: libre, pieges, regles, lieux }; if (plans.size > 8) plans.delete(plans.keys().next().value!); plans.set(key, p); return p;
 }
 
 // ---------- état
 /** st : 0 attend, 1 s'annonce, 2 frappe, 3 se recharge (grisou) */
 export interface Piege { st: 0 | 1 | 2 | 3; t: number; d: number; vus: number[] }
-export interface Donjon { k: 'donjon'; d: DonjonId; graine: number; x: number; y: number; r: number; t: number; /** 0 on avance, 1 le boss attend, 2 le boss se bat, 3 gagné */ ph: number; mob: number; demon: ''; salle: number; calme: number; att: number; pieges: Piege[] }
+export interface Donjon { k: 'donjon'; d: DonjonId; graine: number; x: number; y: number; r: number; t: number; /** 0 on avance, 1 le boss attend, 2 le boss se bat, 3 gagné */ ph: number; mob: number; demon: ''; salle: number; calme: number; att: number; pieges: Piege[]; /** La règle de la salle, ou celle du boss */ regle?: Regle }
 export interface Porte { next: number; t: number; id: number; d: DonjonId | ''; garde: number; last: DonjonId | ''; pres: number }
 export const OUVERTE = 90, PRES = 130;
 const IMMOBILES: PiegeKind[] = ['encre', 'toile'];
@@ -66,8 +72,8 @@ export const estDonjon = (l: Lieu | Donjon | null | undefined): l is Donjon => l
 const mondes = new Map<string, World>();
 /** Le terrain du donjon : les pièces déjà ouvertes, ou l'arène seule quand la grille s'est refermée */
 export function mondeDonjon(L: Donjon): World {
-  const key = `${L.graine}/${L.d}/${L.salle}/${L.ph >= 2 ? 1 : 0}`, old = mondes.get(key); if (old) return old;
-  const P = planDonjon(L.graine, L.d), w: World = { places: [], rocks: P.blocs, blobs: [], paths: [], walk: L.ph >= 2 ? [P.rects[8]] : P.rects.slice(0, L.salle * 2 + 1) };
+  const et = (L.regle?.o ?? []).filter((o) => o.k === 'etagere' && o.st > 0), key = `${L.graine}/${L.d}/${L.salle}/${L.ph >= 2 ? 1 : 0}/${et.map((o) => `${o.x},${o.y}`).join('/')}`, old = mondes.get(key); if (old) return old;
+  const P = planDonjon(L.graine, L.d), w: World = { places: [], rocks: [...P.blocs, ...et.flatMap((o) => [-42, 0, 42].map((e): Rock => ({ k: 'rocher', x: o.x + e, y: o.y, s: 1, r: 17, v: 0 })))], blobs: [], paths: [], walk: L.ph >= 2 ? [P.rects[8]] : P.rects.slice(0, L.salle * 2 + 1) };
   if (mondes.size > 20) mondes.delete(mondes.keys().next().value!); mondes.set(key, w); return w;
 }
 export const dedans = (o: { x: number; y: number }, r: Rect, m = 0): boolean => o.x >= r.x + m && o.x <= r.x + r.w - m && o.y >= r.y + m && o.y <= r.y + r.h - m;
@@ -106,7 +112,7 @@ const dansEntree = (P: Plan, i: number, n: number) => { const r = P.rects[0]; re
 export function entre(g: Game, d: DonjonId): void {
   const c = find(g, 'porte'), graine = Math.floor(rand(g) * 1e9), P = planDonjon(graine, d), p0 = nearest(g, c ?? g.players[0]);
   g.dehors = { mobs: g.mobs, shots: g.shots.filter((s) => s.p >= 0), zones: [], picks: g.picks, neutres: g.neutres, choses: (g.choses ?? []).filter((x) => x !== c), x: c?.x ?? p0.x, y: (c?.y ?? p0.y) + 60 }; Object.assign(g, { mobs: [], shots: [], zones: [], picks: [], neutres: [], choses: [] });
-  g.lieu = { k: 'donjon', d, graine, x: 0, y: 0, r: 0, t: 0, ph: 0, mob: 0, demon: '', salle: 1, calme: 30, att: 0, pieges: P.pieges.map((q) => ({ st: 0, t: between(g, .5, CYCLE[q.k][0] + .5), d: 0, vus: [] })) }; if (g.porte) Object.assign(g.porte, { id: 0, garde: 0, t: 0, pres: 0 });
+  g.lieu = { k: 'donjon', d, graine, x: 0, y: 0, r: 0, t: 0, ph: 0, mob: 0, demon: '', salle: 1, calme: 30, att: 0, pieges: P.pieges.map((q) => ({ st: 0, t: q.alt === undefined ? between(g, .5, CYCLE[q.k][0] + .5) : .5 + q.alt * tour(q) / 2, d: 0, vus: [] })) }; if (g.porte) Object.assign(g.porte, { id: 0, garde: 0, t: 0, pres: 0 });
   g.players.forEach((p, i) => { const q = dansEntree(P, i, g.players.length); move(p, q.x, q.y); delete p.lent; for (const h of p.heroes) { h.dead = 0; h.hp = h.max; h.toile = 0; } p.dx = 0; p.dy = -1; }); // tout le monde est soigné, même ceux qui étaient à terre
   for (const q of g.minions) { const p = g.players[q.p]; q.x = p.x + 24; q.y = p.y + 24; }
   peuple(g, g.lieu as Donjon, P); say(g, DONJONS[d].entree, 'info'); disent(g, 'donjon');
@@ -115,11 +121,12 @@ export function entre(g: Game, d: DonjonId): void {
 function peuple(g: Game, L: Donjon, P: Plan): void {
   const r = P.rects[L.salle * 2], D = DONJONS[L.d];
   if (L.salle > 3) { const m = addMob(g, D.boss, r.x + r.w / 2, r.y + r.h * .34); m.fixe = m.dort = true; m.born = .4; L.mob = m.id; L.ph = 1; return; }
-  const min = (g.t - (g.hors ?? 0)) / 60, team = g.players.reduce((a, p) => a + p.heroes.length, 0), n = Math.min(54, Math.round((11 + min * 1.1 + L.salle * 3.4) * (.66 + .1 * team))), tot = D.mobs.reduce((a, m) => a + m[1], 0);
+  const min = (g.t - (g.hors ?? 0)) / 60, team = g.players.reduce((a, p) => a + p.heroes.length, 0), n0 = Math.min(54, Math.round((11 + min * 1.1 + L.salle * 3.4) * (.66 + .1 * team))), n = Math.round(n0 * (P.regles[L.salle] === 'fils' ? 1.1 : PART)), tot = D.mobs.reduce((a, m) => a + m[1], 0);
   for (let i = 0; i < n;) {
     let q = rand(g) * tot, k = D.mobs[0]; for (const m of D.mobs) { q -= m[1]; if (q <= 0) { k = m; break; } }
     const x = between(g, r.x + 60, r.x + r.w - 60), y = between(g, r.y + 50, r.y + r.h * .7); for (let j = 0; j < k[2]; j++, i++) { const m = addMob(g, k[0], x + (j % 2) * 34, y + Math.floor(j / 2) * 30, k[2] === 1 && k[0] !== 'cocon' && rand(g) < .04 + min * .006); m.fixe = m.dort = true; m.face = rand(g) < .5 ? 1 : -1; if (k[0] === 'cocon') m.stT = between(g, 6, 12); }
   }
+  poseSalle(g, L, P, n0);
 }
 function sors(g: Game): void {
   const o = g.dehors as Dehors; g.lieu = null; g.dehors = null; g.zones = []; const reste = g.picks;
@@ -134,18 +141,18 @@ export const butin = (g: Game): Item => { const r = rand(g); return { tpl: pick(
 // ---------- déroulé
 export function donjonStep(g: Game): void {
   const L = g.lieu as Donjon, P = planDonjon(L.graine, L.d), D = DONJONS[L.d], act = up(g); L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT; for (const p of g.players) delete p.lent;
-  if (L.ph < 3) pieges(g, L, P); if (!act.length) return;
+  if (L.ph < 3) pieges(g, L, P); if (!act.length) return; const fait = L.ph === 0 || L.ph === 2 ? regleStep(g, L, P) : false;
   if (L.ph === 0) {
-    const r = P.rects[L.salle * 2], l = g.mobs.filter((m) => m.hp > 0), dorment = l.some((m) => m.dort);
-    if (dorment) { if (L.salle === 1) L.calme -= DT; const vu = act.some((p) => dedans(p, r, 14)) || l.some((m) => m.hp < m.max); if (vu || (L.salle === 1 && L.calme <= 0)) { L.calme = 0; for (const m of l) { m.dort = false; m.atk = between(g, .3, 1.1); } fx(g, 'garde2', r.x + r.w / 2, r.y + r.h / 2); } }
-    else if (!l.length) {
+    const r = P.rects[L.salle * 2], l = g.mobs.filter((m) => m.hp > 0), dorment = L.regle ? !L.regle.ph : l.some((m) => m.dort);
+    if (dorment) { if (L.salle === 1) L.calme -= DT; const vu = act.some((p) => dedans(p, r, 14)) || l.some((m) => m.hp < m.max); if (vu || (L.salle === 1 && L.calme <= 0)) { L.calme = 0; reveilSalle(g, L); if (L.regle?.k !== 'fils') { for (const m of l) { m.dort = false; m.atk = between(g, .3, 1.1); } fx(g, 'garde2', r.x + r.w / 2, r.y + r.h / 2); } } }
+    else if (!l.length && fait) {
       L.salle++; const c = P.rects[L.salle * 2 - 1]; fx(g, 'grille', c.x + c.w / 2, c.y + c.h - 40); for (const p of act) drop(g, 'dinde', p.x + between(g, -40, 40), p.y - 30, 1); say(g, L.salle > 3 ? 'La dernière grille s’ouvre. Il y a quelqu’un au fond.' : 'La grille s’ouvre.', 'info'); peuple(g, L, P);
     }
   } else if (L.ph === 1) {
     const r = P.rects[8], la = act.filter((p) => dedans(p, r, 10) && p.y < r.y + r.h - 70).length; if (la) L.att += DT;
     if (la === act.length || L.att > 9) { // la grille se referme derrière les derniers
       L.ph = 2; g.players.forEach((p, i) => { if (!dedans(p, r, 10) || p.y > r.y + r.h - 60) { move(p, r.x + r.w / 2 + (i - 2.5) * 60, r.y + r.h - 110); fx(g, 'appel', p.x, p.y, i); } }); for (const q of g.minions) if (!dedans(q, r)) { q.x = g.players[q.p].x; q.y = g.players[q.p].y; }
-      const b = g.mobs.find((m) => m.id === L.mob); if (b) { b.dort = false; b.stT = 1.6; b.atk = 1.2; } fx(g, 'demon', r.x + r.w / 2, r.y + r.h * .34); say(g, D.reveil, 'boss'); disent(g, 'boss');
+      const b = g.mobs.find((m) => m.id === L.mob); if (b) { b.dort = false; b.stT = 1.6; b.atk = 1.2; } fx(g, 'demon', r.x + r.w / 2, r.y + r.h * .34); say(g, D.reveil, 'boss'); disent(g, 'boss'); poseBoss(g, L, P, b);
     }
   } else if (L.ph === 2) {
     if (g.mobs.some((m) => m.id === L.mob && m.hp > 0)) return; const min = (g.t - g.hors!) / 60, r = P.rects[8], x = r.x + r.w / 2, y = r.y + r.h / 2;
@@ -153,6 +160,8 @@ export function donjonStep(g: Game): void {
     for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); compte(g, p, 'donjon'); } retient(g, L.d); pluie(g, x, y, 20, 5 + Math.round(min * 1.3), 4 + Math.round(min), 120); offre(g, () => butin(g)); for (const p of g.players) givesLevels(g, p, 1);
   } else { L.att += DT; if (L.att > 5) sors(g); }
 }
+/** Un tour complet : attente, annonce, frappe */
+const tour = (q: PiegePlan): number => CYCLE[q.k][0] + CYCLE[q.k][1] + (ROULE.includes(q.k) ? q.l / VITE[q.k]! : CYCLE[q.k][2]);
 /** Force des pièges : elle suit la difficulté, figée pendant le donjon */
 const mal = (g: Game) => coupsA((g.t - (g.hors ?? 0)) / 60);
 function pieges(g: Game, L: Donjon, P: Plan): void {
@@ -165,8 +174,8 @@ function pieges(g: Game, L: Donjon, P: Plan): void {
     if (q.k === 'grisou' && s.st !== 1 && s.st !== 2) { // une poche de gaz : elle s'allume quand on marche dedans, puis il lui faut du temps pour se refaire
       if (s.st === 3 ? s.t > 0 : !g.players.some((p) => p.heroes.some((h) => h.dead <= 0 && dist(h, q) < q.r - 6))) return; if (s.st === 3) { s.st = 0; return; } s.st = 1; s.t = s.d = annonce; fx(g, 'pschit', q.x, q.y); return;
     }
-    if (s.st === 0) { if (s.t <= 0 && g.players.some((p) => Math.abs(p.x - mx) < 430 && Math.abs(p.y - my) < 520)) { s.st = 1; s.t = s.d = annonce; } return; }
-    if (s.st === 1) { if (s.t > 0) return; s.st = 2; s.t = s.d = roule ? q.l / VITE[q.k]! : effet; s.vus = []; fx(g, `p-${q.k}`, q.x, q.y); if (q.k === 'grisou') g.ev.push({ e: 'boom', k: 'feu', x: q.x, y: q.y, r: q.r + 12 }); if (!roule) frappe(g, q.k === 'grisou' ? { ...q, r: q.r + 12 } : q, s, 1); return; }
+    if (s.st === 0) { if (s.t <= 0 && (q.alt !== undefined || g.players.some((p) => Math.abs(p.x - mx) < 430 && Math.abs(p.y - my) < 520))) { s.st = 1; s.t = s.d = annonce; } return; }
+    if (s.st === 1) { if (s.t > 0) return; s.st = 2; s.t = s.d = roule ? q.l / VITE[q.k]! : effet; s.vus = []; if (g.players.some((p) => Math.abs(p.x - mx) < 430 && Math.abs(p.y - my) < 520)) fx(g, `p-${q.k}`, q.x, q.y); if (q.k === 'grisou') g.ev.push({ e: 'boom', k: 'feu', x: q.x, y: q.y, r: q.r + 12 }); if (!roule) frappe(g, q.k === 'grisou' ? { ...q, r: q.r + 12 } : q, s, 1); return; }
     if (q.k === 'jet' && Math.floor((s.t + DT) / .4) !== Math.floor(s.t / .4)) { s.vus = []; frappe(g, q, s, .45); } if (roule) frappe(g, { ...q, ...boulePos(q, 1 - s.t / s.d) }, s, 1.1);
     if (s.t <= 0) { s.st = q.k === 'grisou' ? 3 : 0; s.t = repos; if (q.k === 'grisou') s.d = repos; s.vus = []; }
   });

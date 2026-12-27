@@ -12,6 +12,7 @@ export * from './renfort';
 export * from './cour';
 export * from './events';
 export * from './donjon';
+export * from './salles';
 export * from './regions';
 export * from './acces';
 export * from './embauche';

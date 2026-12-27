@@ -13,6 +13,7 @@ import { areneConvoi, barriere, percepteur } from './convoi';
 import { areneGarou, garou, ombre, rentre } from './village';
 import { areneArch, auteur, censeur, joue } from './archives';
 import { auCentre } from './labyrinthe';
+import { braises, silence, tisse } from './salles';
 
 export type EvtId = 'poule' | 'cage' | 'oeuf' | 'autel' | 'tombes' | 'procession';
 export const EVTS: EvtId[] = ['poule', 'cage', 'oeuf', 'autel', 'tombes', 'procession'];
@@ -271,10 +272,12 @@ export const GRANDS: Partial<Record<MobId, Grand[]>> = {
     { dur: .55, repos: 1.7, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'chut', m.x, m.y); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax), n = 5 + Math.min(3, m.cafe ?? 0); for (let i = 0; i < n; i++) lancer(g, m, 'livrevole', a + (i - (n - 1) / 2) * .24, 235, 11, 1); } },
     { dur: 0, repos: 2.1, vise: (g, m) => averse(g, m, 4 + Math.min(3, m.cafe ?? 0), 56, 1.3, 1.05) },
     { dur: 1.5, repos: 1.2, vise: (g, m) => fx(g, 'cafe', m.x, m.y), frappe: (g, m) => { m.cafe = Math.min(3, (m.cafe ?? 0) + 1); fx(g, 'cafe2', m.x, m.y); } },
+    { dur: 2.8, repos: 1.6, vise: (g, m) => { if (!silence(g, m, 2.8)) averse(g, m, 4, 56, 1.3, 1.05); } }, // « Silence ! » : la volée part en même temps que son geste
     { dur: .6, repos: 1.8, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'chut', m.x, m.y); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax); for (let i = 0; i < 12; i++) lancer(g, m, 'livrevole', a + i * .5236, 190, 11, 1); } },
   ],
   golem: [
     { dur: 1, repos: 2.1, roule: { v: 430, t: .7, r: 62, k: 1.4 }, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'ligne', x: m.x, y: m.y, r: 370, w: 58, a: Math.atan2(s, c), dur: 1, foe: true, mob: m.id }); } },
+    { dur: 3.1, repos: 2.7, vise: (g, m) => { fx(g, 'ventre', m.x, m.y); if (!braises(g, 3.1)) averse(g, m, 4, 58, 1.35, 1); } }, // il renverse ses braises, puis il admire
     { dur: 0, repos: 2.7, vise: (g, m) => { for (const p of up(g)) for (let i = 0; i < 3; i++) { const a = rand(g) * 6.283, q = i ? between(g, 110, 200) : 0; zone(g, { k: 'alerte', x: p.x + Math.cos(a) * q, y: p.y + Math.sin(a) * q, r: 88, dur: 1.45 + i * .15, dmg: m.dmg, foe: true, mob: m.id, w: 1, suite: 4.5 }); } } },
     { dur: 1.35, repos: 2.4, vise: (g, m) => { // la grille du barbecue : des bandes en travers de l'arène
       const p = nearest(g, m), v = rand(g) < .5, a = v ? Math.PI / 2 : 0; for (let i = -2; i <= 2; i++) { const o = i * 150; zone(g, { k: 'ligne', x: v ? p.x + o : p.x - 520, y: v ? p.y - 520 : p.y + o, r: 1040, w: 30, a, dur: 1.45, foe: true, mob: m.id }); } }, frappe: (g, m) => bandes(g, m, 1.15) },
@@ -283,6 +286,7 @@ export const GRANDS: Partial<Record<MobId, Grand[]>> = {
   aragne: [
     { dur: .85, repos: 1.9, vise: (g, m) => { for (const p of up(g)) { const l = p.heroes.filter((h) => h.dead <= 0 && !((h.toile ?? 0) > 0)); for (let i = 0; i < (g.players.length > 1 ? 1 : 2) && l.length; i++) { const h = l.splice(Math.floor(rand(g) * l.length), 1)[0]; zone(g, { k: 'fil', x: m.x, y: m.y, r: 480, w: 9, a: Math.atan2(h.y - m.y, h.x - m.x), dur: .95, foe: true, mob: m.id }); } } }, frappe: (g, m) => { for (const z of g.zones) if (z.mob === m.id && z.k === 'fil') lancer(g, m, 'fil', z.a, 430, 12, 0); } },
     { dur: .95, repos: 2, vise: (g, m, t) => { m.ax = t.x; m.ay = t.y; zone(g, { k: 'alerte', x: t.x, y: t.y, r: 104, dur: .95, foe: true, mob: m.id }); }, frappe: (g, m) => { m.x = m.ax; m.y = m.ay; strike(g, m, (h) => dist(h, m) < 110, m.dmg * 1.35); g.ev.push({ e: 'boom', k: 'choc', x: m.x, y: m.y, r: 104 }); } },
+    { dur: 0, repos: 1.9, vise: (g, m) => { fx(g, 'tricot', m.x, m.y); if (!tisse(g, 1.5)) averse(g, m, 4, 56, 1.3, 1); } }, // ses fils coupent l'arène en morceaux
     { dur: 0, repos: 2.2, vise: (g, m) => averse(g, m, 4, 56, 1.3, 1) },
     { dur: 0, repos: 2.4, vise: (g, m) => { if (ofKind(g, 'arachnee').length > 9 + g.players.length * 2) return averse(g, m, 5, 56, 1.3, 1); const n = 4 + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = addMob(g, 'arachnee', m.x + Math.cos(a) * 74, m.y + Math.sin(a) * 60); q.fixe = true; } fx(g, 'tricot', m.x, m.y); } },
   ],

@@ -1,10 +1,19 @@
 // Ce qu'il faut faire maintenant, en une ligne sous le chrono. Seulement là où il y a une histoire : trône, village, route, archives.
-import { GENS, type Snap } from '@pw/engine';
+import { F, GENS, type Snap } from '@pw/engine';
 
 /** Vide quand il n'y a rien à dire de plus que « tapez dessus ». moi : ma place dans la liste des équipes */
 export function consigne(s: Snap, moi: number): string {
   if (s.vil) return village(s); if (s.lieu) return ''; if (s.conv) return route(s.conv, moi); if (s.arch) return archives(s.arch, moi);
   const roi = s.c.some((c) => c[1] === 'roi'), n = s.c.filter((c) => c[1] === 'pilone' && !c[4]).length; return !roi ? '' : n > 1 ? `Brisez les pylônes, encore ${n}` : n ? 'Brisez le dernier pylône' : 'Restez à côté du roi pour le réveiller';
+}
+/** En donjon : la règle de la salle, ou celle du boss */
+export function epreuve(s: Snap): string {
+  const R = s.re; if (!R || !R.ph) return ''; if (R.ph === 2) return s.m.length ? 'Battez les derniers monstres' : ''; const n = R.but - R.n, alerte = R.st > 0;
+  if (R.k === 'cachette') return R.st === 1 ? 'Vite, derrière une étagère !' : R.b ? '' : n > 1 ? `Restez près des étagères, encore ${n} volées` : 'Restez près des étagères, encore une volée';
+  if (R.k === 'lave') return alerte ? 'Vite, sur une dalle allumée !' : R.b ? '' : n > 1 ? `Surveillez le sol, encore ${n} coulées` : 'Surveillez le sol, encore une coulée';
+  if (R.k === 'fils') return R.b ? alerte ? 'Ne touchez pas les fils' : '' : 'Passez entre les fils et coupez la pelote';
+  if (R.k === 'aiguillages') { const pris = R.o.some((o) => o[1] === 'levier' && o[4] === 2); if (R.b) return !s.m.some((m) => m[1] === 'balourd' && m[5] & F.casq) ? 'Plus de casque : frappez !' : pris ? 'Un wagon arrive : quittez la voie' : 'Son casque le protège : allez au levier allumé'; return pris ? 'Le wagon arrive : quittez la voie' : n > 1 ? `Restez près du levier allumé, encore ${n} wagons` : 'Restez près du levier allumé, encore un wagon'; }
+  if (R.k === 'dalles') return n > 1 ? `Restez sur les dalles, encore ${n}` : 'Restez sur la dalle'; if (R.k === 'totems') return n > 1 ? `Brisez les totems, encore ${n}` : 'Brisez le dernier totem'; return 'Coincez le gobelin qui a la clé';
 }
 function village(s: Snap): string {
   const [ph, , a, b, c] = s.vil!, sait = [a, b, c].every((x) => x >= 0); if (s.lieu) return s.lieu[0] === 'arene' && s.evt?.[0] === 'Procès' && s.evt[1] ? 'Restez deux secondes à côté de la personne accusée' : '';
