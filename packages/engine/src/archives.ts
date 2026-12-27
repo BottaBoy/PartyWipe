@@ -54,7 +54,7 @@ function etat(g: Game): Arch {
 const lutrin = (g: Game): Chose => (g.choses ?? []).find((c) => c.k === 'catalogue')!;
 export const portee = (V: Arch, i: number): Chapitre | undefined => V.ch.find((c) => c.st === 2 && c.par === i);
 /** Monstres visés, en multiple */
-export const fouleB = (g: Game): number => g.arch?.ph === 'complet' ? .5 : 1;
+export const fouleB = (g: Game): number => !g.arch ? 1 : g.arch.ph === 'complet' ? .45 : .85;
 
 // ---------- à chaque pas, dehors
 export function archStep(g: Game): void {
@@ -98,9 +98,9 @@ function ouvre(g: Game, V: Arch, e: Etagere, p: Party, i: number): void {
   if (q === 'savoir') { pluie(g, x, y, 14, 1, 5 + Math.round(min * 2), 60); fx(g, 'bonlivre', e.x, e.y, i); say(g, t, 'bien'); return; }
   if (q === 'conte') { for (const o of up(g)) if (dist(o, p) < 420) for (const h of o.heroes) if (h.dead <= 0) healHero(g, h, h.max * .4); fx(g, 'bonlivre', e.x, e.y, i); say(g, t, 'bien'); return; }
   V.mauvais++; annonce(g, `livre:${q}`, t); fx(g, `m-${q}`, e.x, e.y, i);
-  if (q === 'horreur') { V.noir = NOIR; for (const o of up(g)) cercle(g, o, Math.round(6 + min * .8), 250); }
+  if (q === 'horreur') { V.noir = NOIR; for (const o of up(g)) cercle(g, o, Math.round(5 + min * .6), 250); }
   else if (q === 'fleuve') V.crue = CRUE;
-  else if (q === 'cuisine') { const n = Math.round(11 + min * 1.6); for (const o of up(g)) for (let j = 0; j < n; j++) { const s = spawnPos(g, o, j / n * 6.283, 400); addMob(g, 'rat', s.x, s.y); } }
+  else if (q === 'cuisine') { const n = Math.round(9 + min * 1.1); for (const o of up(g)) for (let j = 0; j < n; j++) { const s = spawnPos(g, o, j / n * 6.283, 400); addMob(g, 'rat', s.x, s.y); } }
   else { const s = p.y > e.y ? 1 : -1; V.tb.push({ id: e.id, t: TOMBE, s }); zone(g, { k: 'ligne', x: e.x - PAS_A / 2, y: e.y + s * (LARGEUR + 8), r: PAS_A, w: LARGEUR, dur: TOMBE, foe: true }); }
 }
 /** Des livres qui mordent, tout autour, là où il y a la place */
@@ -124,7 +124,7 @@ function glisse(g: Game, V: Arch): void {
 function trouve(g: Game, V: Arch, k: number, p: Party, i: number): void {
   const c = V.ch[k], min = age(g) / 60; if (portee(V, i)) { c.st = 3; c.par = -1; const q = auCentre(p); c.x = Math.round(q.x); c.y = Math.round(q.y); } else { c.st = 2; c.par = i; }
   annonce(g, `chapitre:${k}`, `Voilà ${GENRES[k].le}. ${g.players.length > 1 ? 'Rapportez-le' : 'Rapporte-le'} au catalogue. Les livres d’à côté ne sont pas d’accord.`); fx(g, 'trouve', p.x, p.y, i); disent(g, 'coffre');
-  for (const o of up(g)) if (dist(o, p) < 700) cercle(g, o, Math.round(6 + min), 260); V.cens = Math.min(V.cens, 5);
+  for (const o of up(g)) if (dist(o, p) < 700) cercle(g, o, Math.round(5 + min * .7), 260); V.cens = Math.min(V.cens, 5);
 }
 /** Le chapitre tombe : un coup de ciseaux, ou plus personne pour le porter */
 function lache(g: Game, c: Chapitre, x: number, y: number): void { c.st = 3; c.par = -1; c.x = Math.round(x); c.y = Math.round(y); fx(g, 'tombechap', x, y, V0(g).ch.indexOf(c)); }
@@ -141,7 +141,7 @@ function porte(g: Game, V: Arch, P: Party[], C: Chose): void {
 function rend(g: Game, V: Arch, c: Chapitre, C: Chose): void {
   const k = V.ch.indexOf(c), min = age(g) / 60; c.st = 4; c.par = -1; c.rang = V.n++; C.st = 1 + V.n; fx(g, 'rendu', C.x, C.y, k); pluie(g, C.x, C.y + 60, 12, 3 + Math.round(min * .7), 4 + Math.round(min * 1.3), 90);
   if (V.n === 4) { V.ph = 'complet'; V.t = 7; for (const m of g.mobs) if (m.k === 'censeur') { fx(g, 'pouf', m.x, m.y); m.hp = 0; } annonce(g, 'complet', 'Le roman est complet. L’Auteur descend le lire. À voix haute. Avec les gestes.'); return; }
-  annonce(g, `rendu:${k}`, `L’Auteur jouera ${GENRES[k].le} en ${['premier', 'deuxième', 'troisième'][c.rang]}. ${c.rang ? '' : 'Le premier est court. Le dernier est le plus long. '}Encore ${4 - V.n}.`); if (V.n === 2) openChest(g); V.fiche = Math.min(V.fiche, 25);
+  annonce(g, `rendu:${k}`, `L’Auteur jouera ${GENRES[k].le} en ${['premier', 'deuxième', 'troisième'][c.rang]}. ${c.rang ? '' : 'Le premier est court. Le dernier est le plus long. '}Encore ${4 - V.n}.`); if (V.n === 2) openChest(g); V.fiche = Math.min(V.fiche, 40);
 }
 /** Il ne s'intéresse qu'à celui qui porte un chapitre. D'un coup de ciseaux, il le fait tomber. */
 export function censeur(g: Game, m: Mob): boolean {

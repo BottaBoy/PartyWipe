@@ -331,7 +331,7 @@ export function shoot(g: Game, pi: number, hi: number, k: ShotKind, a: number, v
 /** Ceux-là, on s'y met tous : leur vie compte les héros, et ils comptent pour toute l'équipe */
 const COLLECTIF: MobId[] = ['pilone', 'ombre'];
 /** Ceux-là attendent des équipes déjà prêtes : avant cette minute-là, ils n'en tiennent pas compte */
-const MINUTE: Partial<Record<MobId, number>> = { lichen: 8, garou: 6, barriere: 7, auteur: 7 };
+const MINUTE: Partial<Record<MobId, number>> = { lichen: 8, garou: 6, barriere: 7, auteur: 10 };
 /** Points de vie d'un monstre qui arriverait maintenant. Les boss et les pylônes comptent les héros. */
 export function vieDe(g: Game, k: MobId): number {
   const d = MOBS[k], min = age(g) / 60, team = g.players.reduce((a, p) => a + p.heroes.length, 0);

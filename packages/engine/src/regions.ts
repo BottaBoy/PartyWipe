@@ -26,7 +26,7 @@ export const REGIONS: Record<RegionId, Region> = {
     mobs: { carton: 12, limace: 8, douanier: 7, lapin: 5, gelee: 4, belier: 5, squelette: 4, gobelin: 7, taupe: 4, gargouille: 3, pigeon: 6, dragonneau: 5, lion: 4 },
   },
   archives: {
-    id: 'archives', nom: 'Les Archives sans fin', effet: 'Un labyrinthe d’étagères, quatre chapitres à retrouver, et leur auteur. Or +40 %.', blague: 'Chut.', or: .4, vie: 1.2, coups: 1.1, sortie: 'sort du cabinet', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['dico', 'troll', 'noir'],
+    id: 'archives', nom: 'Les Archives sans fin', effet: 'Un labyrinthe d’étagères, quatre chapitres à retrouver, et leur auteur. Or +40 %.', blague: 'Chut.', or: .4, vie: 1.12, coups: 1.02, sortie: 'sort du cabinet', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['dico', 'troll', 'noir'],
     mobs: { rat: 12, avion: 8, livre: 7, chut: 7, encrier: 5, plume: 5, gelee: 4, squelette: 4, gobelin: 6, taupe: 3, gargouille: 3, pigeon: 5, dragonneau: 5, lion: 4 },
   },
 };

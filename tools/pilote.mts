@@ -1,17 +1,22 @@
 // Le pilote des essais : fuit les ennemis, évite les zones rouges, va vers les coffres et les sources, tape les attaques.
 // bain : fonce au contraire dans les monstres, pour vérifier que c'est dangereux.
-import { ABRI, MOBS, ROULE, boulePos, feuProche, choose, estDonjon, guide, placeOf, planDonjon, setInput, tap, worldOf, type Game } from '../packages/engine/src/index.ts';
+import { ABRI, MOBS, PRES_POINT, ROULE, boulePos, chemin, trajetM, vue, feuProche, choose, estDonjon, guide, placeOf, planDonjon, setInput, tap, worldOf, type Game } from '../packages/engine/src/index.ts';
 /** Où aller pendant un événement */
 export const but = (g: Game, pi: number): { x: number; y: number } | null => {
   const v = g.vil, proces = g.lieu?.k === 'arene' && g.lieu.demon === 'garou' && g.lieu.ph === 0; if (v && proces) { const c = (g.choses ?? []).filter((q) => q.k === 'gens' && v.su.every((s, t) => s < 0 || (Number(q.nom) >> t & 1) === s))[0]; return c ? { x: c.x, y: c.y + 34 } : null; }
   if (g.meteo?.ph && !g.lieu && !process.env.SANSF) { const f = feuProche(worldOf(g.seed), g.players[pi]); if (f) return f.d < ABRI * .6 ? g.players[pi] : f.f; } // tempête : vers le feu le plus proche. SANSF=1 : il la brave
-  const f = (k: string) => g.choses?.find((c) => c.k === k), e = g.evt; if (g.lieu || process.env.SANS) return null; if (v && v.ph !== 'fete' && !process.env.SANSV) { // Sainte-Méfiance : la maison attaquée, puis les traces, puis la cloche. SANSV=1 : il se promène
+  const f = (k: string) => g.choses?.find((c) => c.k === k), e = g.evt, pt = f('point'); if (pt && g.arch?.ph === 'lecture' && !process.env.SANSP) return Math.hypot(pt.x - g.players[pi].x, pt.y - g.players[pi].y) < PRES_POINT * .5 ? g.players[pi] : pt; if (g.lieu || process.env.SANS) return null; if (v && v.ph !== 'fete' && !process.env.SANSV) { // Sainte-Méfiance : la maison attaquée, puis les traces, puis la cloche. SANSV=1 : il se promène
     const m = (g.choses ?? []).find((c) => c.k === 'maison' && c.st === 1), p = g.players[pi], cl = f('cloche'); if (m) return { x: m.x, y: m.y + 185 }; const tr = (g.choses ?? []).filter((c) => c.k === 'trace').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (tr) return tr; if (cl && v.ph === 'jour' && v.su.every((s) => s >= 0)) return v.pret ? cl : { x: cl.x, y: cl.y + 260 };
   }
   const C = g.conv; if (C && C.ph !== 'fete' && !process.env.SANSV) { // le convoi : casser les chaînes, choisir une route (OSE=1 : celle des coffres), porter des salades
     const p = g.players[pi], pres = (l: { x: number; y: number }[]) => [...l].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], t = pres(g.mobs.filter((m) => m.k === 'percepteur' && m.st === 'chaine')); if (t) return Math.hypot(t.x - p.x, t.y - p.y) < 95 ? p : t;
     if (C.ph === 'choix') return (g.choses ?? []).find((c) => c.k === 'panneau' && c.st === (process.env.OSE ? 1 : 0)) ?? null; const n = C.port[pi] ?? 0, s = pres((g.choses ?? []).filter((c) => c.k === 'salade'));
     if (C.ph !== 'coquille' && n && (n >= 3 || C.faim < 9 || !s) && C.faim < 50) return Math.hypot(C.x - p.x, C.y - p.y) < 110 ? p : C; if (s && n < 3) return s; return Math.hypot(C.x - p.x, C.y - p.y) < 150 ? p : C;
+  }
+  const A = g.arch; if (A && A.ph === 'cherche' && !process.env.SANSV) { // les Archives : le catalogue, l'étagère de la fiche, et retour. FOUILLE=1 : il ouvre tout ce qu'il trouve dans le bon rayon
+    const p = g.players[pi], cat = f('catalogue')!, E = worldOf(g.seed).arch!.et, m = placeOf(g).murs!, vers = (e: { x: number; y: number }) => { const l = [54, -54].map((d) => ({ x: e.x, y: e.y + d })).sort((a, b) => trajetM(m, p, a) - trajetM(m, p, b))[0]; return Math.hypot(l.x - p.x, l.y - p.y) < 26 ? p : l; };
+    if (!A.ouv || A.ch.some((c) => c.st === 2 && c.par === pi)) return cat; const sol = A.ch.find((c) => c.st === 3); if (sol) return sol; const l = A.ch.filter((c) => c.st === 1).map((c) => E[c.e]).sort((a, b) => trajetM(m, p, a) - trajetM(m, p, b))[pi % 2 && A.ch.filter((c) => c.st === 1).length > 1 ? 1 : 0];
+    if (l) return vers(process.env.FOUILLE ? E.filter((e, i) => e.r === l.r && !(A.lus & 1 << i) && !A.bas.includes(e.id)).sort((a, b) => trajetM(m, p, a) - trajetM(m, p, b))[0] ?? l : l);
   }
   const porte = f('porte'); if (porte && !process.env.SANSD) return porte.st ? porte : { x: porte.x, y: porte.y + 120 }; if (!e?.k) { const p = g.players[pi], l = g.t < Number(process.env.PYL ?? 150) ? [] : (g.choses ?? []).filter((c) => c.k === 'pilone' && !c.st).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); return l[0] ? { x: l[0].x, y: l[0].y + 125 } : null; } // SANS=1 : il ignore les événements. Au trône, il va casser les pylônes à partir de 150 s (PYL=…)
   if (e.k === 'oeuf') return e.par === pi ? f('nid') ?? null : e.par < 0 ? f('oeuf') ?? null : null;
@@ -26,7 +31,7 @@ export const pilote = (g: Game, id: string, skill: number, bain = false) => {
       let x = 0, y = 0;
       if (bain) { const m = g.mobs.filter((q) => q.hp > 0).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (m) { const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; if (d > 24) { x = (m.x - p.x) / d; y = (m.y - p.y) / d; } } setInput(g, id, x, y); }
       else {
-        for (const m of g.mobs) { if (m.k === 'pouledor' || m.k === 'tombeau' || m.k === 'pilone' || m.k === 'ombre' || m.k === 'percepteur') continue; const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; if (d < 190) { x -= (m.x - p.x) / d * (190 - d) / 190; y -= (m.y - p.y) / d * (190 - d) / 190; } }
+        const M = placeOf(g).murs; for (const m of g.mobs) { if (M && Math.hypot(m.x - p.x, m.y - p.y) < 190 && !vue(M, p, m, 0)) continue; if (m.k === 'pouledor' || m.k === 'tombeau' || m.k === 'pilone' || m.k === 'ombre' || m.k === 'percepteur') continue; const d = Math.hypot(m.x - p.x, m.y - p.y) || 1; if (d < 190) { x -= (m.x - p.x) / d * (190 - d) / 190; y -= (m.y - p.y) / d * (190 - d) / 190; } }
         for (const z of g.zones) if (z.foe) {
           if (z.k === 'anneau') { const d = Math.hypot(p.x - z.x, p.y - z.y) || 1, e = d - z.r; if (Math.abs(e) < z.w + 42) { const k = e >= 0 ? 1.5 : -1.5; x += (p.x - z.x) / d * k; y += (p.y - z.y) / d * k; } continue; } // anneaux du roi : le bord le plus proche
           if (g.conv?.vo?.vise && z.k === 'ligne') continue;
@@ -41,8 +46,8 @@ export const pilote = (g: Game, id: string, skill: number, bain = false) => {
         const O = g.conv?.vo, A = g.lieu?.k === 'arene' ? g.lieu : null; if (O?.vise && A) { const o = -A.r + 2 * A.r * (O.sur + .5) / (O.n + 1), q = o - (O.v ? p.x - A.x : p.y - A.y), k = Math.abs(q) > 26 ? Math.sign(q) * 2.6 : 0; if (O.v) x += k; else y += k; } // au péage : la voie libre
         // les tireurs doivent rester à portée des gros
         const gros = g.mobs.find((m) => MOBS[m.k].boss || m.k === 'tombeau' || m.k === 'pouledor' || m.k === 'gardien' || m.k === 'cocon' || m.k === 'ombre'); if (gros) { const d = Math.hypot(gros.x - p.x, gros.y - p.y) || 1; if (d > (gros.k === 'pouledor' ? 90 : 200) && d < 700) { x += (gros.x - p.x) / d * .9; y += (gros.y - p.y) / d * .9; } }
-        const evt = but(g, g.players.indexOf(p)), goal = evt ?? w.places.filter((c) => (c.k === 'coffre' || c.k === 'source') && !(g.used[c.id] === -1 || g.used[c.id] > g.t)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], c = goal ?? { x: 2100, y: 2100 }, d = Math.hypot(c.x - p.x, c.y - p.y) || 1;
-        const k = evt ? d < 30 ? 0 : .85 : .5; if (!D) { x += (c.x - p.x) / d * k; y += (c.y - p.y) / d * k; } sx += (x - sx) * .4; sy += (y - sy) * .4; const l = Math.hypot(sx, sy); setInput(g, id, l > .2 ? sx / l : 0, l > .2 ? sy / l : 0);
+        const evt = but(g, g.players.indexOf(p)), goal = evt ?? w.places.filter((c) => (c.k === 'coffre' || c.k === 'source') && !(g.used[c.id] === -1 || g.used[c.id] > g.t)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], c0 = goal ?? { x: 2100, y: 2100 }, mu = g.lieu ? undefined : placeOf(g).murs, c = mu ? chemin(mu, p, c0) : c0, d = Math.hypot(c.x - p.x, c.y - p.y) || 1;
+        const k = evt ? d < 30 ? 0 : mu ? 1.15 : .85 : .5; if (!D) { x += (c.x - p.x) / d * k; y += (c.y - p.y) / d * k; } sx += (x - sx) * .4; sy += (y - sy) * .4; const l = Math.hypot(sx, sy); setInput(g, id, l > .2 ? sx / l : 0, l > .2 ? sy / l : 0);
       }
     }
     p.heroes.forEach((h, i) => h.sk.forEach((s, j) => { if (s.ring > 1.35 && s.ring < 1.39 && Math.random() < skill) tap(g, id, i, j); }));
