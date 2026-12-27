@@ -21,8 +21,8 @@ export function points(d: HeroDef): { forts: string[]; faibles: string[] } {
 }
 /** Les chiffres et les points forts et faibles : dans la fiche du salon, et à la taverne */
 export function chiffres(id: HeroId): HTMLElement[] {
-  const d = HEROES[id], p = points(d), liste = (t: string, c: string, l: string[]) => l.length ? h(`div.fpt.${c}`, null, h('b', null, t), h('ul', null, ...l.map((x) => h('li', null, x)))) : null;
-  return [h('dl.fch', null, ...MESURES.map(([n, f, dit]) => h('div', null, h('dt', null, n), h('dd', null, h('span.fjg', { 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(part(f, d) * 100)}%` })), h('span', null, dit(d)))))), h('div.fpts', null, liste('Points forts', 'plus', p.forts), liste('Points faibles', 'moins', p.faibles))];
+  const d = HEROES[id], p = points(d), liste = (t: string, moins: boolean, l: string[]) => l.length ? h(`div.fpt${moins ? '.moins' : ''}`, null, h('b', null, t), h('ul', null, ...l.map((x) => h('li', null, x)))) : null;
+  return [h('dl.fch', null, ...MESURES.map(([n, f, dit]) => h('div', null, h('dt', null, n), h('dd', null, h('span.fjg', { 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(part(f, d) * 100)}%` })), h('span', null, dit(d)))))), h('div.fpts', null, liste('Points forts', false, p.forts), liste('Points faibles', true, p.faibles))];
 }
 /** `connu` : ce joueur a déjà ce héros. Sinon, on ne raconte que ce que la taverne en dit. */
 export function ficheHeros(id: HeroId, connu: boolean, o: { fond: string; tenue: string[]; indice: string; choisir?: { texte: string; fait: () => void } }): void {
