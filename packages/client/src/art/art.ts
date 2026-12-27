@@ -4,7 +4,8 @@ import { PASSIVES, type HeroId, type MobId } from '@pw/engine';
 import { CADRE_D, MONSTRES_D, PIEGES, TIRS_D, obstacle, porte } from './donjons';
 import { COSTAUDS, MALS, TIRS_C } from './costauds';
 import { habille, tavernier } from './epiques';
-import { CADRE_MAITRE, MAITRE_ART, de20 } from './maitre';
+import { CADRE_MAITRE, MAITRE_ART, cadreMaitre, de20 } from './maitre';
+export { cadreMaitre };
 import { DICO, LEG_ICONES, MARTEAU, METEORE, ULT, cheval, pattes, vache } from './ultimes';
 import { CADRE_M, DECOR_M, MONSTRES_M, TIRS_M } from './montagne';
 import { CADRE_T, DECOR_T, MONSTRES_T, ROI_ART, TIRS_TR, blocBord, pyloneArt } from './trone';
@@ -157,8 +158,8 @@ export const ruineBody = () => recol(pyloneArt(true));
 export const roiBody = (k: string) => recol(ROI_ART[k]());
 /** Le bloc de glace : on voit le héros à travers */
 export const blocBody = (camp: Exclude<Camp, 'aucun'>) => blocBord(CAMP[camp]) + mobBody('bloc');
-export const maitreChute = () => recol(MAITRE_ART.maitrechute()), de = (r: number, c?: string, c2?: string) => recol(de20(r, c, c2));
-export const choseBody = (k: string, hero = '') => recol(k === 'paravent' ? MAITRE_ART.paravent() : CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
+export const maitreChute = (t?: string) => recol(MAITRE_ART.maitrechute(t)), /** Le Maître, dans la tenue choisie par celui qui le joue */ maitreBody = (t?: string) => recol(MAITRE_ART.maitre(t)), paraventBody = (t?: string) => recol(MAITRE_ART.paravent(t)), maitreFull = (t: string) => svgWrap(border(maitreBody(t), 'ennemi', .6), cadreMaitre(t).join(' ')), de = (r: number, c?: string, c2?: string) => recol(de20(r, c, c2));
+export const choseBody = (k: string, hero = '') => recol(k === 'paravent' ? MAITRE_ART.paravent(hero || undefined) : CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
 /** Donjons : porte, obstacle, piège */
 export const porteBody = (d: string, ouverte: boolean) => recol(porte(d, ouverte)), obstBody = (d: string, v: number) => recol(obstacle(d, v)), piegeBody = (k: string) => recol(PIEGES[k]());
 for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_TR, ...TIRS_T, ...TIRS_R, ...TIRS_CO, ...TIRS_V, ...TIRS_CV, ...TIRS_B, vache, ame })) shotArt[k] = () => recol(f());
