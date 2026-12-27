@@ -33,7 +33,7 @@ export class Survol {
   suivante(pl: PartySnap[]): void { const l = pl.filter((p) => p.h.some((h) => !h[3])), i = l.findIndex((p) => p.id === this.suit); if (l.length) this.suit = l[(i + 1) % l.length].id; }
   bouge(dt: number, [x, y]: [number, number], pl: PartySnap[], moi: string): void {
     const o = this.net.oeil; if (!o) return; if (x || y) { this.suit = null; const v = 820 / Math.max(.6, this.scene.loupe) * dt; o.x = borne(o.x + x * v); o.y = borne(o.y + y * v); }
-    if (this.suit === '') this.suit = pl.find((p) => p.h.some((h) => !h[3]))?.id ?? null; const p = this.suit ? pl.find((q) => q.id === this.suit && q.id !== moi) : null;
+    if (this.suit === '') this.suit = pl.find((p) => p.h.some((h) => !h[3]))?.id ?? ''; const p = this.suit ? pl.find((q) => q.id === this.suit && q.id !== moi) : null;
     if (p) { const d = Math.hypot(p.x - o.x, p.y - o.y), q = this.saut || d > 1500 ? 1 : 1 - Math.exp(-6 * dt); o.x += (p.x - o.x) * q; o.y += (p.y - o.y) * q; if (!p.h.some((h) => !h[3])) this.suit = this.spect ? '' : null; } this.saut = false;
     this.envoi -= dt; if (this.envoi <= 0) { this.envoi = .16; this.net.regarde(o.x, o.y); }
   }
