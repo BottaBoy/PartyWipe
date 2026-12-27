@@ -276,7 +276,7 @@ export class Scene {
       // un gros devant l'équipe devient transparent : on voit toujours ses héros
       if (fl & F.cherche && !this.reduced && Math.random() < dt * 9) this.bit('gemme', x, y, 0xe8d3a0, .4, .4, (Math.random() - .5) * 60, -30, 60);
       const cache = (d.boss || mk === 'dragonne' || gros) && !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < (mk === 'pilone' ? 54 : 78) * S && h[1] < y - 4 && h[1] > y - (mk === 'pilone' ? 235 : 175) * S);
-      e.sp.alpha += ((born ? .25 : calme && !pieux ? .72 : cache ? .55 : mk === 'fantome' ? .86 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun && !tombe ? 0x9fd0f2 : fl & F.vuln && !(fl & F.fier) ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : calme && !pieux ? 0xb9a9b4 : 0xffffff;
+      e.sp.alpha += ((born ? .25 : calme && !pieux ? .72 : cache ? .55 : mk === 'fantome' ? .86 : 1) - e.sp.alpha) * Math.min(1, dt * (born ? 30 : 7)); e.sp.tint = fl & F.hit ? 0xffb0a0 : fl & F.stun && !tombe && !mache ? 0x9fd0f2 : fl & F.vuln && !(fl & F.fier) ? 0xd9b0f0 : fl & F.slow ? 0xc4dcea : calme && !pieux ? 0xb9a9b4 : 0xffffff;
       low.ellipse(x, y + 1, d.r * (el ? 1.3 : 1) * 1.15, d.r * (el ? 1.3 : 1) * .42).fill({ color: INK, alpha: born ? .1 : .26 });
       if (fl & F.stun) for (let i = 0; i < 3; i++) { const g = this.tick * 4 + i * 2.1; bars.star(x + Math.cos(g) * 14 * S * 2, y - 96 * S + Math.sin(g) * 4, 5, 4.5).fill(GOLD).stroke({ color: INK, width: 1.2 }); }
       if (fl & F.fier) { // le lion : des étoiles quand il pose, un cercle doré quand il est en forme
