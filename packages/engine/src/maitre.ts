@@ -5,6 +5,7 @@ import { chanceLegende } from './legendes';
 import { age, annonce, chose, coin, find, fx, nearest, offre, pluie, up } from './events';
 import { compte } from './contrats';
 import { regionDe } from './regions';
+import { histoireFinie, simple } from './ombres';
 import { disent } from './repliques';
 import { tableGagnee } from './table';
 import { between, pick, rand } from './rng';
@@ -37,6 +38,8 @@ export const gainCran = (c: number): string => { const n = objetsCran(c); return
 /** Première visite, puis temps entre deux visites, en secondes */
 export const MAITRE_A = 720, MAITRE_RETOUR = 480;
 const PREVIENT = 14, PARAVENT = .6;
+/** Au village et sur la route, il ne vient pas avant la fin de l'histoire, et il laisse souffler tant de secondes */
+export const APRES = 95;
 /** Prochaine visite (au chrono affiché, donjons et arènes compris), défaites, a prévenu, est là */
 export interface Maitre { t: number; n: number; vu: boolean; id: number }
 export const arriveeMaitre = (g: { cran?: number }): number => aCran(g, 10) ? 600 : MAITRE_A;
@@ -52,6 +55,7 @@ export function maitreStep(g: Game): void {
   if (regionDe(g.seed) === 'sommet') return; // il a le vertige
   const M = etat(g), T = g.t;
   if (M.id) { if (!g.mobs.some((m) => m.id === M.id && m.hp > 0)) M.id = 0; return; }
+  if (simple(g) && !histoireFinie(g)) { M.t = Math.max(M.t, T + APRES); return; } // il attend la fin de l'histoire, il déteste être coupé
   if (T < M.t - PREVIENT || !up(g).length) return;
   if (!M.vu) { const q = coin(g, pick(g, up(g)), 230, 290, 90); M.vu = true; M.t = Math.max(M.t, T + PREVIENT); chose(g, 'paravent', q.x, q.y); fx(g, 'paravent', q.x, q.y); annonce(g, 'paravent', M.n ? 'Le paravent violet est revenu. On entend quelqu’un ramasser un dé.' : 'Un paravent violet vient d’apparaître. Quelqu’un tousse derrière.'); return; }
   if (T < M.t) return;
@@ -78,8 +82,9 @@ export const JETS: Jet[] = [
 ];
 const UN = ['Un ? Non, attends, je relance.', 'Un… Il était penché, le dé.', 'Un. Qui a bougé la table ?'];
 export const FIN_MAITRE = ['Ce jet ne comptait pas.', 'On va dire que c’était un essai.', 'Je n’avais pas dit « prêt ».'];
-/** Le dé : un 1 au moins tous les sept lancers, jamais au premier */
-function lance(g: Game, m: Mob): number {
+/** Le dé du jeu : un 1 au moins tous les sept lancers, jamais au premier. Tenu par un vrai joueur, c'est un vrai dé : une face sur vingt, et toutes pareilles. */
+export function jetDe(g: Game, m: Mob): number {
+  if (g.mj) { m.n++; return 1 + Math.floor(rand(g) * 20); }
   const r = rand(g), v = Math.floor(rand(g) * 18), ok = m.n > 0, un = ok && ((m.ox ?? 0) >= 6 || r < .16); m.ox = un ? 0 : (m.ox ?? 0) + 1; m.n++;
   return un ? 1 : r > (aCran(g, 10) ? .76 : .9) ? 20 : 2 + v;
 }
@@ -95,7 +100,7 @@ export function maitre(g: Game, m: Mob, l: number, veut = true): boolean {
   }
   if (m.st === 'arme') { if (m.stT > 0) return true; const j = JETS.find((q) => (m.de ?? 2) >= q.de)!; j.frappe?.(g, m); m.st = ''; m.stT = j.repos * rage; m.tp = undefined; return true; }
   if (m.stT > 0 || l > 460 || !veut) return false;
-  m.de = lance(g, m); m.st = 'de'; m.stT = 1.05; fx(g, 'de', m.x, m.y, m.de); return true;
+  m.de = jetDe(g, m); m.st = 'de'; m.stT = 1.05; fx(g, 'de', m.x, m.y, m.de); return true;
 }
 /** Il est battu. D'après lui, non. */
 export function maitreBattu(g: Game, m: Mob): void {

@@ -6,16 +6,17 @@ import { SIZE, type World } from './map';
 import { compte } from './contrats';
 import { retient } from './acces';
 import { histoire, objectif, porteDe } from './portes';
+import { SIMPLES, chapitre, simple } from './ombres';
 import { fantome } from './tombes';
 import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
 import { areneRoi, averse as pics, bloc, pilone } from './trone';
-import { areneConvoi, barriere, percepteur } from './convoi';
+import { areneConvoi, barriere, jardinier, percepteur } from './convoi';
 import { areneGarou, garou, ombre, rentre } from './village';
 import { areneArch, auteur, censeur, joue } from './archives';
 import { areneSommet, crachat, enLit, papy } from './sommet';
 import { etageDe, surPlat } from './falaises';
-import { VERSAILLES, areneBois, eteignoir, eteint, nuee, versailles } from './bois';
+import { VERSAILLES, areneBois, eteignoir, eteint, nuee, timide, versailles } from './bois';
 import { auCentre } from './labyrinthe';
 import { braises, silence, tisse } from './salles';
 
@@ -53,6 +54,11 @@ export const say = (g: Game, t: string, s: 'info' | 'boss' | 'bien' | 'evt' = 'i
 /** Annonce d'une mission secondaire. `k` : de quoi la dessiner */
 export const annonce = (g: Game, k: string, t: string) => g.ev.push({ e: 't', t, s: 'evt', k });
 export const fx = (g: Game, k: string, x: number, y: number, p = -1) => g.ev.push({ e: 'x', k, x: Math.round(x), y: Math.round(y), p });
+/** On est resté assez longtemps à côté : l'objet gonfle, éclate, et dit ce que ça a donné */
+export const REUSSI = 1, FAUSSE = 0, RATE_G = 2, CHOISI = 3, MAUVAIS = 4;
+export const tenu = (g: Game, o: { x: number; y: number }, quoi = REUSSI): void => { fx(g, 'objok', o.x, o.y, quoi); };
+/** Secondes laissées à « Réussi ! » avant d'entrer quelque part */
+export const ECLOT = .7;
 export const up = (g: Game) => g.players.filter(alive);
 export const nearest = (g: Game, o: { x: number; y: number }): Party => [...up(g)].sort((a, b) => d2(a, o) - d2(b, o))[0] ?? g.players[0];
 export const chose = (g: Game, k: ChoseKind, x: number, y: number, o: Partial<Chose> = {}): Chose => { const c: Chose = { id: g.next++, k, x: Math.round(x), y: Math.round(y), st: 0, pr: 0, ...o }; (g.choses ??= []).push(c); return c; };
@@ -81,15 +87,15 @@ export const newEvt = (next: number): Evt => ({ next, k: '', last: '', t: 0, par
 export function evenements(g: Game): void {
   const e = (g.evt ??= newEvt(histoire(g) ? between(g, 70, 140) : between(g, 25, 40))); e.next -= DT;
   // un boss occupe déjà bien assez, sauf s'il n'y a plus rien d'autre à faire
-  if (!e.k) { if (e.next <= 0 && up(g).length && (!objectif(g) || !g.mobs.some((m) => MOBS[m.k].boss))) lance(g); return; }
+  if (!e.k) { if (e.next <= 0 && up(g).length && !chapitre(g) && (!objectif(g) || !g.mobs.some((m) => MOBS[m.k].boss))) lance(g); return; }
   e.t -= DT; SUITE[e.k](g, e);
   if (g.evt?.k && e.t <= 0) { if (e.k === 'poule' || e.k === 'tombes') for (const m of ofKind(g, 'pouledor', 'tombeau')) { fx(g, 'pouf', m.x, m.y); m.hp = 0; } fin(g, RATE[e.k]); }
 }
 /** Démarre un événement, au hasard ou choisi (essais de l'admin). Il remplace celui en cours. */
 export function lance(g: Game, id?: EvtId): boolean {
   if (g.lieu || g.over) return false; const e = (g.evt ??= newEvt(0)), act = up(g); if (!act.length) return false; if (e.k) { for (const m of ofKind(g, 'pouledor', 'tombeau')) m.hp = 0; fin(g); }
-  const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = EVTS.filter((k) => k !== e.last && (k !== 'autel' || !g.mj) && (k !== 'cage' || libres.length) && !(worldOf(g.seed).murs && ALLEES.includes(k)) && !(worldOf(g.seed).fal && TERRASSES.includes(k))), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
-  const p = pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: histoire(g) ? between(g, 105, 140) : between(g, 65, 90), par: -1, s: 0 });
+  const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = (simple(g) ? SIMPLES : EVTS).filter((k) => k !== e.last && (k !== 'autel' || !g.mj) && (k !== 'cage' || libres.length) && !(worldOf(g.seed).murs && ALLEES.includes(k)) && !(worldOf(g.seed).fal && TERRASSES.includes(k))), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
+  const p = pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: simple(g) ? between(g, 130, 170) : histoire(g) ? between(g, 105, 140) : between(g, 65, 90), par: -1, s: 0, a: 0 });
   if (k === 'poule') { const q = coin(g, p, 190, 250, 40); const m = addMob(g, 'pouledor', q.x, q.y); m.fixe = true; fx(g, 'apparait', q.x, q.y); }
   if (k === 'cage') { const c = coin(g, p, 400, 520, 120), nb = 5 + Math.min(4, Math.floor(min / 3)) + n; chose(g, 'cage', c.x, c.y, { hero: pick(g, libres) }); for (let i = 0; i < nb; i++) { const a = i / nb * 6.283 + .4, m = addMob(g, 'geolier', c.x + Math.cos(a) * 66, c.y + Math.sin(a) * 50); m.fixe = m.dort = true; m.face = Math.cos(a) > 0 ? 1 : -1; } }
   if (k === 'oeuf') {
@@ -139,7 +145,8 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
   },
   autel(g, e) {
     const c = find(g, 'autelm'); if (!c) return fin(g); const n = up(g).filter((p) => d2(p, c) < 88 * 88).length;
-    c.pr = Math.max(0, Math.min(1, c.pr + (n ? DT / 4 : -DT / 5))); c.st = n; if (c.pr > 0) e.t = Math.max(e.t, 3); if (c.pr >= 1) { fin(g); arene(g, c); }
+    if (e.a > 0) { e.a -= DT; e.t = Math.max(e.t, 3); if (e.a <= 0) { fin(g); arene(g, c); } return; }
+    c.pr = Math.max(0, Math.min(1, c.pr + (n ? DT / 4 : -DT / 5))); c.st = n; if (c.pr > 0) e.t = Math.max(e.t, 3); if (c.pr >= 1) { e.a = ECLOT; tenu(g, c); }
   },
   tombes(g, e) {
     const l = ofKind(g, 'tombeau'), min = g.t / 60; e.s = l.length;
@@ -167,7 +174,7 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
 
 // ---------- comportements à part
 export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | void>> = {
-  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m), ombre: (g, m) => ombre(g, m), garou: (g, m, w) => garou(g, m, w), percepteur: (g, m) => percepteur(g, m), barriere: (g, m) => barriere(g, m), auteur: (g, m) => auteur(g, m), eteignoir: (g, m) => eteignoir(g, m), papy: (g, m) => papy(g, m) || (enLit(g, m) && (grand(g, m, 0), true)), censeur: (g, m, w) => { const r = censeur(g, m); if (r) bounds(m, w, 9); return r; },
+  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m), ombre: (g, m) => ombre(g, m), garou: (g, m, w) => garou(g, m, w), percepteur: (g, m) => percepteur(g, m), jardinier: (g, m, w) => { const r = jardinier(g, m); if (r) bounds(m, w, 14); return r; }, timide: (g, m, w) => { timide(g, m); bounds(m, w, 9); return true; }, barriere: (g, m) => barriere(g, m), auteur: (g, m) => auteur(g, m), eteignoir: (g, m) => eteignoir(g, m), papy: (g, m) => papy(g, m) || (enLit(g, m) && (grand(g, m, 0), true)), censeur: (g, m, w) => { const r = censeur(g, m); if (r) bounds(m, w, 9); return r; },
   /** En procession, il marche au pas et ne se bat pas */
   tresorier: (g, m) => !!m.fixe,
   /** Le gardien ne s'éloigne pas de sa porte : il y retourne, et se repose */

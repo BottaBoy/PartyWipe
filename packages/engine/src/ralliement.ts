@@ -4,13 +4,15 @@ import { alive, dernier, type Game, type Hero, type Party } from './game';
 
 /** Secondes passées serrés */
 export const RASS = 1.5;
+/** Puis les secondes où ils refusent de recommencer */
+export const REPOS_R = 2;
 /** Écart au centre, pour qu'on distingue encore chacun, et vitesse en plus pour y courir */
 export const SERRES = 15, HATE = 430;
-/** Le joueur appelle : tous ses héros debout se rassemblent. Rappeler prolonge, sans recommencer le cri. */
+/** Le joueur appelle : tous ses héros debout se rassemblent. Tant qu'ils sont serrés, puis pendant les deux secondes d'après, appeler ne fait rien. */
 export function rassemble(g: Game, id: string): boolean {
-  const pi = g.players.findIndex((q) => q.id === id), p = g.players[pi]; if (!p || g.over || !alive(p) || dernier(p)) return false;
-  const crie = !((p.ras ?? 0) > RASS - .6); p.ras = RASS; for (const h of p.heroes) if (h.dead <= 0) h.ras = RASS;
-  if (crie) g.ev.push({ e: 'x', k: 'rassemble', x: Math.round(p.x), y: Math.round(p.y), p: pi }); return true;
+  const pi = g.players.findIndex((q) => q.id === id), p = g.players[pi]; if (!p || g.over || !alive(p) || dernier(p) || (p.rasR ?? 0) > 0) return false;
+  p.ras = RASS; p.rasR = RASS + REPOS_R; for (const h of p.heroes) if (h.dead <= 0) h.ras = RASS;
+  g.ev.push({ e: 'x', k: 'rassemble', x: Math.round(p.x), y: Math.round(p.y), p: pi }); return true;
 }
 /** Sa place dans le groupe : un tout petit cercle autour du chef d'équipe */
 export function place(p: Party, h: Hero): { x: number; y: number } {

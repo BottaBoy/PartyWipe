@@ -1,7 +1,7 @@
 // Sainte-Méfiance : huit villageois, et l'un d'eux est un loup-garou. Le jour, on suit des traces ; la nuit, l'Ombre s'en prend à une maison. Trois indices désignent une seule personne. On l'accuse à la cloche, quand on veut.
 import { ALLURE } from './data';
 import { DT, addMob, bounds, dist, givesLevels, ouvreCoffre, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob } from './game';
-import { age, annonce, arene, chose, coin, fermeArene, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
+import { FAUSSE, RATE_G, REUSSI, age, annonce, arene, chose, coin, fermeArene, fx, offre, pluie, say, tenu, up, type Arene, type Chose } from './events';
 import { coupsA } from './courbe';
 import { compte } from './contrats';
 import { disent } from './repliques';
@@ -95,10 +95,10 @@ function enquete(g: Game, V: Village): void {
   for (const c of [...(g.choses ?? [])]) {
     if (c.k === 'trace') {
       const n = P.filter((p) => dist(p, c) < PRES_TRACE).length; c.pr = Math.max(0, c.pr + (n ? DT / LIRE : -DT / 2)); c.st = n; if (c.pr < 1) continue; ote(g, (q) => q.id === c.id); fx(g, 'loupe', c.x, c.y);
-      const min = age(g) / 60; if (c.id === V.vrai) { indice(g); finTraces(g, V); } else { say(g, pick(g, RIEN), 'info'); pluie(g, c.x, c.y, 8, 2 + Math.round(min * .7), 2 + Math.round(min * .7)); }
+      const min = age(g) / 60; tenu(g, c, c.id === V.vrai ? REUSSI : FAUSSE); if (c.id === V.vrai) { indice(g); finTraces(g, V); } else { say(g, pick(g, RIEN), 'info'); pluie(g, c.x, c.y, 8, 2 + Math.round(min * .7), 2 + Math.round(min * .7)); }
     } else if (c.k === 'cloche') {
       const n = P.filter((p) => dist(p, c) < PRES_CLOCHE).length; if (!n && P.every((p) => dist(p, c) > PRES_CLOCHE + 26)) V.pret = true;
-      c.st = V.pret ? n : -1; c.pr = Math.max(0, Math.min(1, c.pr + (n && V.pret ? DT / SONNE : -DT))); if (c.pr >= 1) { c.pr = 0; c.st = 0; V.pret = false; proces(g); return; }
+      c.st = V.pret ? n : -1; c.pr = Math.max(0, Math.min(1, c.pr + (n && V.pret ? DT / SONNE : -DT))); if (c.pr >= 1) { c.pr = 0; c.st = 0; V.pret = false; tenu(g, c); proces(g); return; }
     }
   }
 }
@@ -147,7 +147,7 @@ export function areneGarou(g: Game, L: Arene): void {
   if (L.ph === 0) {
     if (L.t < 1.2) return; let q: Chose | null = null; for (const c of gens(g)) { const n = P.filter((p) => dist(p, c) < PRES_GENS).length; c.pr = Math.max(0, c.pr + (n ? DT / ACCUSE : -DT)); if (c.pr >= 1) q = c; }
     if (!q) { if (L.t > PROCES) { say(g, 'Personne n’ose accuser personne. Tout le monde rentre chez soi.', 'info'); fermeArene(g, L); } return; }
-    const i = qui(q); if (i === V.loup) { annonce(g, 'demasque', `${GENS[i].nom} soupire, enlève ses chaussures, et devient beaucoup plus grand. C’était bien le loup-garou.`); transforme(g, V, L); return; }
+    const i = qui(q); tenu(g, q, i === V.loup ? REUSSI : RATE_G); if (i === V.loup) { annonce(g, 'demasque', `${GENS[i].nom} soupire, enlève ses chaussures, et devient beaucoup plus grand. C’était bien le loup-garou.`); transforme(g, V, L); return; }
     L.ph = 3; L.t = 0; V.fautes++; for (const c of gens(g)) { c.st = 3; c.pr = 0; } annonce(g, 'tort', `${GENS[i].nom} n’a rien fait, et part vivre chez sa sœur. Le village vous jette des tomates. Le loup-garou rit, et reprend des forces.`); partir(g, V, i); fx(g, 'huees', L.x, L.y); return;
   }
   if (L.ph === 3) { // la foule a l'œil, et de la réserve

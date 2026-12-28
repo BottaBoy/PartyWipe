@@ -1,7 +1,7 @@
 // Le Grand Déménagement : Dame Coquille, un escargot géant, porte la taverne d'un bout à l'autre de la carte. Elle n'avance que le ventre plein. À trois carrefours, l'équipe choisit la route. Au bout, il y a un péage.
 import { ALLURE } from './data';
 import { DT, addMob, dist, givesLevels, healHero, hurtHero, inLine, ouvreCoffre, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
-import { age, annonce, arene, chose, coin, fermeArene, fx, move, offre, pluie, say, up, type Arene, type Chose } from './events';
+import { CHOISI, age, annonce, arene, chose, coin, fermeArene, fx, move, offre, pluie, say, tenu, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
 import { disent } from './repliques';
 import { regionDe } from './regions';
@@ -14,6 +14,8 @@ export const PAS = 13 * ALLURE, SALADE = 17, VENTRE = 60, PORTE_S = 3, SEUL_C = 
 export const ABRI_C = 210, SOIN_C = .011, PRES_SALADE = 60, PRES_ELLE = 135, PRES_PANNEAU = 62, LIRE_P = 1.4;
 /** Longueur d'une chaîne, part de vie perdue par seconde et par chaîne, secondes au fond de la coquille, secondes pour choisir une route */
 export const CHAINE = 158, TIRE = .013, FOND = 30, CHOIX = 30;
+/** Le Jardinier : part de vie qu'enlève une poignée de sel, secondes entre deux, distance pour saler, et celle où un héros l'occupe */
+export const SEL = .035, SEL_S = 2.2, SEL_R = 104, OCCUPE_J = 135, SENT_J = 950;
 /** Arène du péage */
 export const ARENE_C = 390;
 /** Sur la route à coffres : où attendent les embuscades, et où sont les malles */
@@ -45,6 +47,7 @@ const PAROLES = {
   chaine: ['Qu’est-ce qu’il me veut, ce monsieur ?', 'J’ai déjà payé ! En 1187 !', 'On me tire par la terrasse !'],
   fond: ['Je n’y suis pour personne.', 'C’est fermé !'], sort: ['C’est fini ? J’ai fait une sieste.', 'Quelqu’un a sonné ?'],
   choix: ['À gauche, à droite… Choisissez, je rumine.', 'Un carrefour ! Quelle aventure.'],
+  sel: ['Du sel ! Et ma tension ?', 'Pas de sel ! Le médecin a dit non.', 'Ça pique ! Dites-lui que je suis végétarienne.', 'J’ai mangé UNE laitue. En 1902. Il n’a pas oublié.'],
 };
 /** Elle parle : une bulle au-dessus d'elle */
 const dit = (g: Game, k: keyof typeof PAROLES): void => { g.ev.push({ e: 'dit', t: pick(g, PAROLES[k]), c: 1 }); };
@@ -76,8 +79,8 @@ export function convoiStep(g: Game): void {
   if (V.ph === 'choix') { carrefour(g, V, P, w, C); return; }
   // en route
   const l = morceau(w, V), L = longueur(l), tenue = chaines(g).length, osee = V.sec % 2 === 1 && V.br === 1; V.bav -= DT;
-  if (tenue) { C.st = 4; V.pv -= DT * TIRE * tenue; if (V.pv <= 0) { rentre(g, V, C); return; } }
-  else {
+  if (tenue) { C.st = 4; V.pv -= DT * TIRE * tenue; } if (V.pv <= 0) { rentre(g, V, C); return; }
+  if (!tenue) {
     V.pv = Math.min(1, V.pv + DT * .004);
     if (V.faim <= 0) { C.st = 0; if (!V.creux) { V.creux = true; dit(g, 'creux'); fx(g, 'creux', V.x, V.y); } }
     else { C.st = 1; V.creux = false; V.faim = Math.max(0, V.faim - DT); V.d += PAS * DT; const q = surRoute(l, V.d); V.x = q.x; V.y = q.y; if (Math.abs(q.dx) > .12) V.f = q.dx > 0 ? 1 : -1; if (V.bav <= 0) { V.bav = 20 + rand(g) * 14; dit(g, 'marche'); } }
@@ -115,7 +118,7 @@ function rentre(g: Game, V: Convoi, C: Chose): void {
 }
 /** Deux panneaux. On va se placer à côté du bon, ou de l'autre. */
 function carrefour(g: Game, V: Convoi, P: Party[], w: World, C: Chose): void {
-  V.t -= DT; C.st = 3; let br = -1; for (const c of (g.choses ?? []).filter((q) => q.k === 'panneau')) { const n = P.filter((p) => dist(p, c) < PRES_PANNEAU).length; c.pr = Math.max(0, Math.min(1, c.pr + (n ? DT / LIRE_P : -DT))); if (c.pr >= 1) br = c.st; }
+  V.t -= DT; C.st = 3; let br = -1; for (const c of (g.choses ?? []).filter((q) => q.k === 'panneau')) { const n = P.filter((p) => dist(p, c) < PRES_PANNEAU).length; c.pr = Math.max(0, Math.min(1, c.pr + (n ? DT / LIRE_P : -DT))); if (c.pr >= 1 && br < 0) { br = c.st; tenu(g, c, CHOISI); } }
   if (br < 0 && V.t > 0) return; if (br < 0) { br = 0; say(g, 'Personne ne choisit. Dame Coquille prend la route tranquille. À son âge…', 'info'); }
   V.br = br; V.ph = 'route'; V.d = 0; V.faim = Math.max(V.faim, 6); ote(g, (c) => c.k === 'panneau'); fx(g, 'choisi', V.x, V.y);
   if (br) { V.osees++; const l = w.route!.b[(V.sec - 1) / 2][1], L = longueur(l); MALLES.forEach((k, i) => { const q = surRoute(l, L * k), s = i % 2 ? 1 : -1; chose(g, 'malle', q.x - q.dy * 86 * s, q.y + q.dx * 86 * s, { nom: String(i) }); }); say(g, 'La route des coffres ! Il y en a deux. Et ils sont gardés.', 'evt'); } else say(g, 'La route tranquille. Aucun percepteur n’y passe : personne n’y passe.', 'evt');
@@ -128,6 +131,15 @@ export function percepteur(g: Game, m: Mob): boolean {
   if (l < CHAINE) { m.st = 'chaine'; fx(g, 'accroche', m.x, m.y); if (rand(g) < .6) dit(g, 'chaine'); return true; }
   const v = 100 * ALLURE * (m.slow > 0 ? .5 : 1); m.x += dx / l * v * DT; m.y += dy / l * v * DT; return true;
 }
+/** Le Jardinier déteste les escargots. Tant que personne ne l'occupe, il va droit sur Dame Coquille, et il la sale. Un héros tout près, et c'est à lui qu'il en veut. */
+export function jardinier(g: Game, m: Mob): boolean {
+  const V = g.conv; m.fixe = false; if (!V || V.ph !== 'route' || g.lieu || m.st || g.players.some((p) => p.heroes.some((h) => h.dead <= 0 && dist(h, m) < OCCUPE_J))) return false;
+  const dx = V.x - m.x, dy = V.y - m.y, l = Math.hypot(dx, dy) || 1; if (l > SENT_J) return false; m.fixe = true; m.face = dx > 0 ? 1 : -1; // il ne se laisse pas distraire : il ne revient pas devant l'équipe
+  if (l > SEL_R) { const v = 84 * ALLURE * (m.slow > 0 ? .5 : 1); m.x += dx / l * v * DT; m.y += dy / l * v * DT; m.atk = Math.max(m.atk, .5); return true; }
+  m.atk -= DT; if (m.atk > 0) return true; m.atk = SEL_S; m.swing = .3; m.ax = dx / l; m.ay = dy / l; V.pv = Math.max(0, V.pv - SEL); fx(g, 'sel', V.x, V.y); if (rand(g) < .4) dit(g, 'sel'); return true;
+}
+/** Ceux qui la salent en ce moment */
+export const saleurs = (g: Game): number => { const V = g.conv; return V && V.ph === 'route' ? g.mobs.filter((m) => m.k === 'jardinier' && m.hp > 0 && m.fixe && dist(m, V) < SEL_R + 30).length : 0; };
 export function percepteurBattu(g: Game, m: Mob): void { if (m.st === 'chaine') fx(g, 'chainecasse', m.x, m.y); }
 
 // ---------- le péage
@@ -195,6 +207,6 @@ export function essaiConvoi(g: Game, k: 'salade' | 'carrefour' | 'percepteur' | 
   else if (V.ph !== 'choix') { V.ph = 'route'; if (V.sec % 2) { V.sec++; V.br = 0; } if (V.sec >= 6) V.sec = 0; V.d = longueur(morceau(w, V)) - 4; V.faim = Math.max(V.faim, 10); for (const m of g.mobs) if (m.k === 'percepteur') m.hp = 0; ote(g, (c) => c.k === 'malle'); const q = surRoute(morceau(w, V), V.d); V.x = q.x; V.y = q.y; for (const p of g.players) move(p, q.x + 90, q.y + 40); }
 }
 /** Pour l'instantané : étape, vie en %, secondes de marche, part du chemin en %, secondes avant la suite, chaînes, et les salades de chacun */
-export interface ConvSnap { p: number; v: number; f: number; r: number; t: number; c: number; n: number[] }
+export interface ConvSnap { /** Jardiniers en train de la saler */ j?: number; p: number; v: number; f: number; r: number; t: number; c: number; n: number[] }
 const ETAPES = ['route', 'choix', 'coquille', 'peage', 'fete'];
-export const convSnap = (g: Game): ConvSnap | null => { const V = g.conv; return V ? { p: ETAPES.indexOf(V.ph), v: Math.round(V.pv * 100), f: Math.ceil(V.faim), r: Math.round(trajet(g, V) * 100), t: Math.max(0, Math.ceil(V.t)), c: chaines(g).length, n: g.players.map((_, i) => V.port[i] ?? 0) } : null; };
+export const convSnap = (g: Game): ConvSnap | null => { const V = g.conv; return V ? { p: ETAPES.indexOf(V.ph), v: Math.round(V.pv * 100), f: Math.ceil(V.faim), r: Math.round(trajet(g, V) * 100), t: Math.max(0, Math.ceil(V.t)), c: chaines(g).length, ...(saleurs(g) ? { j: saleurs(g) } : {}), n: g.players.map((_, i) => V.port[i] ?? 0) } : null; };

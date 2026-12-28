@@ -63,8 +63,10 @@ export function ouvreTable(g: Game, id: string, name: string, tenue?: unknown): 
 }
 /** Le temps presse la plume : l'encre coule deux fois et demie plus vite à la fin qu'au début */
 export const pressee = (t: number): number => { const x = Math.min(1, t / MJ_DUREE); return 1 + .6 * x + .9 * x * x; };
+/** Seul contre une seule équipe, il a une plume de plus. Dégâts et taille des pièges, en multiple de ce qu'ils étaient. */
+export const SEUL_MJ = 1.2, PIEGE_D = 1.5, PIEGE_R = 1.1;
 /** Encre par seconde : plus il y a de héros en face, plus la partie avance, plus elle coule. Pendant le duel, il a les mains prises. */
-export const encreA = (g: Game): number => { const n = g.players.reduce((a, p) => a + p.heroes.length, 0); const t = g.players.length; return (.2 + .29 * n + .42 * (t - 1) + .2 * Math.max(0, t - 2)) * pressee(g.t) * (g.mj?.ph === 2 ? .24 : 1); };
+export const encreA = (g: Game): number => { const n = g.players.reduce((a, p) => a + p.heroes.length, 0); const t = g.players.length; return (.2 + .29 * n + .42 * (t - 1) + .2 * Math.max(0, t - 2)) * pressee(g.t) * (t === 1 ? SEUL_MJ : 1) * (g.mj?.ph === 2 ? .24 : 1); };
 /** Pourquoi cette carte ne part pas ; vide, elle part */
 export function refus(g: Game, k: CarteId): string {
   const M = g.mj!, c = CARTES[k]; if (g.over || !c) return 'non'; if (k === 'boss' && (M.ph || g.mobs.some((m) => m.hp > 0 && MOBS[m.k].boss))) return 'Un seul boss à la fois.'; if (k === 'de' && M.ph === 2) return 'non';
@@ -89,9 +91,9 @@ export function joueCarte(g: Game, k: CarteId, x = 0, y = 0): boolean {
   else if (k === 'meute') { const e = M.suite.meute, n = enMeute(g); for (let i = 0; i < n; i++) { const a = i / n * 6.283, m = addMob(g, e, q.x + Math.cos(a) * 46, q.y + Math.sin(a) * 36); m.vite = MEUTE_VITE; m.hp = m.max = Math.max(1, Math.round(m.max * .6)); m.born = .7; } fx(g, 'releve', q.x, q.y); M.suite.meute = autre(g, vifs(g), e); }
   else if (k === 'costaud') { const e = M.suite.costaud, m = addMob(g, e, q.x, q.y); m.born = 1; fx(g, 'releve', q.x, q.y); M.suite.costaud = autre(g, gros(g), e); }
   else if (k === 'boss') { const e = M.suite.boss; addMob(g, e, q.x, q.y); fx(g, 'paravent', q.x, q.y); g.ev.push({ e: 't', t: `${MOBS[e].nom} ${REGIONS[regionDe(g.seed)].sortie} !`, s: 'boss' }); disent(g, 'boss'); M.suite.boss = autre(g, REGIONS[regionDe(g.seed)].bosses, e); }
-  else if (k === 'piege') { zone(g, { k: 'alerte', x: q.x, y: q.y, r: 92, dur: 1.35, dmg: main(g, 0, 0).dmg * 1.15, foe: true, mob: -7, w: 1 }); fx(g, 'dechute', q.x, q.y, 135); }
-  else if (k === 'confiture') { zone(g, { k: 'confiture', x: q.x, y: q.y, r: 150, dur: 9, foe: true, mob: -7 }); fx(g, 'pose', q.x, q.y); }
-  else if (k === 'couloir') { M.croix = 1.5; for (const a of [0, Math.PI / 2]) zone(g, { k: 'ligne', x: q.x - Math.cos(a) * 380, y: q.y - Math.sin(a) * 380, r: 760, w: 42, a, dur: 1.5, foe: true, mob: -8 }); }
+  else if (k === 'piege') { zone(g, { k: 'alerte', x: q.x, y: q.y, r: Math.round(92 * PIEGE_R), dur: 1.35, dmg: main(g, 0, 0).dmg * 1.15 * PIEGE_D, foe: true, mob: -7, w: 1 }); fx(g, 'dechute', q.x, q.y, 135); }
+  else if (k === 'confiture') { zone(g, { k: 'confiture', x: q.x, y: q.y, r: Math.round(150 * PIEGE_R), dur: 9, foe: true, mob: -7 }); fx(g, 'pose', q.x, q.y); }
+  else if (k === 'couloir') { M.croix = 1.5; for (const a of [0, Math.PI / 2]) zone(g, { k: 'ligne', x: q.x - Math.cos(a) * 380, y: q.y - Math.sin(a) * 380, r: 760, w: Math.round(42 * PIEGE_R), a, dur: 1.5, foe: true, mob: -8 }); }
   else if (k === 'nuit') { M.nuit = 12; annonce(g, 'mj:nuit', feminine(M.tenue) ? 'On n’y voit plus rien. La Maîtresse du Donjon dit que c’est pour l’ambiance.' : 'On n’y voit plus rien. Le Maître dit que c’est pour l’ambiance.'); }
   else if (k === 'zele') { M.zele = 8; annonce(g, 'mj:zele', 'Les monstres ont bu quelque chose. Ils courent.'); }
   else lanceDe(g);
@@ -117,7 +119,7 @@ function lanceDe(g: Game): void {
 export function tableStep(g: Game): void {
   const M = g.mj!; M.encre = Math.min(ENCRE_MAX, M.encre + encreA(g) * DT); for (const k of CARTE_IDS) M.rec[k] = Math.max(0, M.rec[k] - DT); M.nuit = Math.max(0, M.nuit - DT); M.zele = Math.max(0, M.zele - DT);
   if (M.arme !== undefined && (M.arme -= DT) <= 0) { M.arme = undefined; embrase(g, main(g, 0, 0)); g.zones = g.zones.filter((z) => z.mob !== -7 || z.k !== 'ligne'); }
-  if (M.croix !== undefined && (M.croix -= DT) <= 0) { M.croix = undefined; embrase(g, { ...main(g, 0, 0, 27), id: -8 } as Mob); g.zones = g.zones.filter((z) => z.mob !== -8); }
+  if (M.croix !== undefined && (M.croix -= DT) <= 0) { M.croix = undefined; embrase(g, { ...main(g, 0, 0, 27 * PIEGE_D), id: -8 } as Mob); g.zones = g.zones.filter((z) => z.mob !== -8); }
   const colle = g.zones.filter((z) => z.k === 'confiture' && z.t > .5); for (const p of g.players) if (colle.some((z) => dist(p, z) < z.r)) p.lent = COLLE; else if (p.lent === COLLE) delete p.lent;
   if (!M.on) joueMaitre(g);
   if (M.ph === 0 && g.t >= MJ_DUREE - MJ_PARAVENT && up(g).length) { const q = coin(g, pick(g, up(g)), 250, 310, 90); M.ph = 1; chose(g, 'paravent', q.x, q.y); fx(g, 'paravent', q.x, q.y); annonce(g, 'paravent', `Le paravent violet s’ouvre. ${M.name} range ses crayons et se lève.`); }

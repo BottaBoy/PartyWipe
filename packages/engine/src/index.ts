@@ -17,6 +17,8 @@ export * from './portes';
 export * from './tenue';
 export * from './ensemble';
 export * from './ralliement';
+export * from './repos';
+export * from './ombres';
 export * from './roles';
 export * from './badges';
 export * from './regions';

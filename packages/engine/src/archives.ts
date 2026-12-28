@@ -2,7 +2,7 @@
 import { coupsA } from './courbe';
 import { ALLURE } from './data';
 import { DT, addMob, dist, givesLevels, healHero, hurtHero, hurtMob, inLine, ouvreCoffre, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
-import { age, annonce, arene, chose, fermeArene, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
+import { MAUVAIS, REUSSI, age, annonce, arene, chose, fermeArene, fx, offre, pluie, say, tenu, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
 import { DESSUS, PAS_A, RAYONS, auCentre, chemin, dansCercle, moins, murA, tourDe, vue, type Etagere, type Livre, type Murs, type Tour } from './labyrinthe';
 import { disent } from './repliques';
@@ -69,7 +69,7 @@ export function archStep(g: Game): void {
 }
 /** Le catalogue : deux fiches d'abord, puis une pour chaque chapitre rendu. Il cherche lentement. */
 function consulte(g: Game, V: Arch, P: Party[], C: Chose): void {
-  if (!V.ouv) { const la = P.some((p) => dist(p, C) < PRES_CAT); C.pr = Math.max(0, Math.min(1, C.pr + (la ? DT / CONSULTE : -DT))); if (C.pr < 1) return; V.ouv = true; C.pr = 0; C.st = 1; fx(g, 'fiche', C.x, C.y); sort(g, V); sort(g, V); V.fiche = FICHE * 1.4; return; }
+  if (!V.ouv) { const la = P.some((p) => dist(p, C) < PRES_CAT); C.pr = Math.max(0, Math.min(1, C.pr + (la ? DT / CONSULTE : -DT))); if (C.pr < 1) return; V.ouv = true; C.pr = 0; C.st = 1; tenu(g, C); fx(g, 'fiche', C.x, C.y); sort(g, V); sort(g, V); V.fiche = FICHE * 1.4; return; }
   V.fiche -= DT; const sues = V.ch.filter((c) => c.st).length; if (V.fiche > 0 || sues >= Math.min(4, 2 + V.n)) return; fx(g, 'fiche', C.x, C.y); sort(g, V); V.fiche = FICHE;
 }
 function sort(g: Game, V: Arch): void { const l = V.ch.map((c, k) => ({ c, k })).filter(({ c }) => !c.st); if (!l.length) return; const { c, k } = pick(g, l); c.st = 1; annonce(g, `fiche:${k}`, fiche(worldOf(g.seed).arch!.et[c.e])); }
@@ -91,7 +91,7 @@ const NOMS: Record<Exclude<Livre, 'c0' | 'c1' | 'c2' | 'c3'>, string[]> = {
   conte: ['Une belle histoire. Tout le monde va mieux, et réclame la suite.', '« Et ils se reposèrent ». Fin.', 'Un conte pour enfants. Le plus costaud a pleuré. Ça soigne.'],
 };
 function ouvre(g: Game, V: Arch, e: Etagere, p: Party, i: number): void {
-  const min = age(g) / 60, x = e.x, y = e.y + 40; fx(g, 'feuillette', e.x, e.y, i);
+  const min = age(g) / 60, x = e.x, y = e.y + 40; fx(g, 'feuillette', e.x, e.y, i); tenu(g, e, ['horreur', 'fleuve', 'cuisine', 'emploi'].includes(e.q) ? MAUVAIS : REUSSI);
   if (e.q[0] === 'c' && e.q.length === 2) { trouve(g, V, Number(e.q[1]), p, i); return; }
   const q = e.q as keyof typeof NOMS, t = pick(g, NOMS[q]);
   if (q === 'or') { pluie(g, x, y, 12, 3 + Math.round(min * .8), 0, 60); fx(g, 'bonlivre', e.x, e.y, i); say(g, t, 'bien'); return; }
@@ -184,7 +184,7 @@ function point(g: Game, V: Arch, L: Arene, m: Mob): void {
   const c = points(g)[0]; if (m.st === 'chute') return;
   if (!c) { V.pt -= DT; if (V.pt > 0) return; const a = Math.atan2(m.y - L.y, m.x - L.x) + 3.14 + (rand(g) - .5) * 1.8, r = 150 + rand(g) * 130; const q = chose(g, 'point', L.x + Math.cos(a) * r, L.y + Math.sin(a) * r); q.st = POINT_T; V.pt = 15; fx(g, 'gouttepoint', q.x, q.y); return; }
   c.st = Math.max(0, Math.round((c.st - DT) * 1000) / 1000); const n = up(g).filter((p) => dist(p, c) < PRES_POINT).length; c.pr = Math.max(0, Math.min(1, c.pr + (n ? DT / POSER : -DT * .6)));
-  if (c.pr >= 1) { ote(g); seche(g, m, 3.4); fx(g, 'pointfinal', c.x, c.y); say(g, 'Point final ! L’Auteur a perdu le fil.', 'bien'); g.ev.push({ e: 'dit', m: m.id, t: pick(g, ['Mais… je n’avais pas fini !', 'Qui a mis un point ici ?', 'C’était une virgule. UNE VIRGULE.']) }); } else if (!c.st) { ote(g); V.pt = 9; }
+  if (c.pr >= 1) { tenu(g, c); ote(g); seche(g, m, 3.4); fx(g, 'pointfinal', c.x, c.y); say(g, 'Point final ! L’Auteur a perdu le fil.', 'bien'); g.ev.push({ e: 'dit', m: m.id, t: pick(g, ['Mais… je n’avais pas fini !', 'Qui a mis un point ici ?', 'C’était une virgule. UNE VIRGULE.']) }); } else if (!c.st) { ote(g); V.pt = 9; }
 }
 export function auteur(_g: Game, m: Mob): boolean { if (m.st !== 'chute') return false; m.stT -= DT; m.vuln = Math.max(m.vuln, .1); if (m.stT <= 0) { m.st = ''; m.stT = .9; } return true; }
 export function auteurBattu(g: Game, m: Mob): void {

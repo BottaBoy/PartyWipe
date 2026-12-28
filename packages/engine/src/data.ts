@@ -8,7 +8,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId; /** Jamais dans un coffre non plus : il vient quand ces compteurs sont atteints (voir acces.ts) */ faut?: [string, number][]; /** Ne se gagne pas : on l'offre, avec un cadeau ou un code. Personne d'autre ne sait qu'il existe. */ offert?: boolean; /** Ce qui le rend unique, en une phrase */ don?: string }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri' | 'rayonvert' | 'faucille' | 'dard' | 'rayonsoleil' | 'lunule' | 'etincelle' | 'missile' | 'pollen' | 'chope' | 'godasse' | 'buste' | 'commode' | 'tomate' | 'rumeur' | 'poils' | 'tampon' | 'amende' | 'chut' | 'coeur' | 'boulette' | 'ombrette' | 'hou' | 'facture' | 'rouage' | 'tartine' | 'bandelette' | 'carte' | 'bobine' | 'bulle' | 'flecheperdue' | 'ballecat' | 'bonbon' | 'piece' | 'postillon';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri' | 'rayonvert' | 'faucille' | 'dard' | 'rayonsoleil' | 'lunule' | 'etincelle' | 'missile' | 'pollen' | 'chope' | 'godasse' | 'buste' | 'commode' | 'tomate' | 'rumeur' | 'poils' | 'tampon' | 'amende' | 'chut' | 'coeur' | 'boulette' | 'ombrette' | 'hou' | 'noyau' | 'facture' | 'rouage' | 'tartine' | 'bandelette' | 'carte' | 'bobine' | 'bulle' | 'flecheperdue' | 'ballecat' | 'bonbon' | 'piece' | 'postillon';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
@@ -440,10 +440,10 @@ export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'l
   | 'taupe' | 'gardien' | 'livre' | 'encrier' | 'plume' | 'moine' | 'saucisse' | 'braisette' | 'gril' | 'golem' | 'arachnee' | 'sauteuse' | 'cocon' | 'aragne'
   | 'bonhomme' | 'tete' | 'manchot' | 'loup' | 'glacon' | 'sapin' | 'yeti' | 'mammouth' | 'enrhume' | 'nain' | 'chauvesouris' | 'wagonnet' | 'balourd'
   | 'goule' | 'banshee' | 'recousu' | 'ossidraga' | 'bloc' | 'pilone' | 'lichen'
-  | 'citrouille' | 'corbeau' | 'cane' | 'louveteau' | 'epouvantard' | 'ombre' | 'garou'
-  | 'carton' | 'limace' | 'douanier' | 'demenageur' | 'percepteur' | 'barriere'
+  | 'citrouille' | 'corbeau' | 'cane' | 'louveteau' | 'epouvantard' | 'ombre' | 'petiteombre' | 'garou'
+  | 'carton' | 'limace' | 'douanier' | 'jardinier' | 'percepteur' | 'barriere'
   | 'rat' | 'avion' | 'chut' | 'dico' | 'censeur' | 'auteur'
-  | 'papillon' | 'penombre' | 'hibou' | 'luciole' | 'croquemitaine' | 'eteignoir' | 'kobold' | 'piecette' | 'salamandre' | 'notaire' | 'papy'
+  | 'papillon' | 'penombre' | 'timide' | 'dragobert' | 'hibou' | 'luciole' | 'croquemitaine' | 'eteignoir' | 'kobold' | 'piecette' | 'salamandre' | 'notaire' | 'papy'
   | 'maitre';
 /** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi, crochet qui ramène */
 export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce' | 'crochet';
@@ -526,12 +526,13 @@ export const MOBS: Record<MobId, MobDef> = {
   louveteau: { id: 'louveteau', nom: 'Louveteau stagiaire', pv: 20, degats: 8, vitesse: 116, portee: 23, cadence: .95, r: 12, xp: 1, or: .11, depuis: 1e9, poids: 0, groupe: 3, taille: .5 },
   epouvantard: { id: 'epouvantard', nom: 'L’Épouvantard', pv: 410, degats: 30, vitesse: 56, portee: 44, cadence: 1.4, r: 26, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'choc', taille: .88 },
   ombre: { id: 'ombre', nom: 'L’Ombre', pv: 520, degats: 16, vitesse: 0, portee: 0, cadence: 9, r: 30, xp: 24, or: 1, depuis: 1e9, poids: 0, solide: true, taille: .92 },
+  petiteombre: { id: 'petiteombre', nom: 'Petite ombre', pv: 62, degats: 13, vitesse: 90, portee: 25, cadence: 1.1, r: 14, xp: 5, or: .35, depuis: 1e9, poids: 0, taille: .6 },
   garou: { id: 'garou', nom: 'Jean-Loup Garou', pv: 2250, degats: 25, vitesse: 84, portee: 58, cadence: 1.25, r: 38, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .96 },
   // Le Grand Déménagement : ses règles sont dans convoi.ts
   carton: { id: 'carton', nom: 'Carton à pattes', pv: 46, degats: 12, vitesse: 88, portee: 26, cadence: 1.1, r: 16, xp: 2, or: .22, depuis: 0, poids: 0, taille: .56 },
   limace: { id: 'limace', nom: 'Limace expulsée', pv: 78, degats: 14, vitesse: 52, portee: 28, cadence: 1.4, r: 17, xp: 3, or: .24, depuis: 0, poids: 0, taille: .62 },
   douanier: { id: 'douanier', nom: 'Douanier tatillon', pv: 42, degats: 12, vitesse: 64, portee: 175, cadence: 2.3, r: 14, xp: 3, or: .28, depuis: 80, poids: 0, shot: 'tampon', taille: .56 },
-  demenageur: { id: 'demenageur', nom: 'Le Déménageur', pv: 430, degats: 30, vitesse: 58, portee: 44, cadence: 1.4, r: 28, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'charge', taille: .84 },
+  jardinier: { id: 'jardinier', nom: 'Le Jardinier', pv: 430, degats: 30, vitesse: 58, portee: 44, cadence: 1.4, r: 28, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'charge', taille: .84 },
   percepteur: { id: 'percepteur', nom: 'Percepteur', pv: 96, degats: 10, vitesse: 100, portee: 26, cadence: 1.4, r: 16, xp: 6, or: .6, depuis: 1e9, poids: 0, taille: .66 },
   barriere: { id: 'barriere', nom: 'Dame Barrière', pv: 2150, degats: 22, vitesse: 78, portee: 62, cadence: 1.3, r: 38, xp: 95, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .92 },
   // les Archives sans fin : leurs règles sont dans archives.ts. Le livre, l'encrier et la plume de la Bibliothèque interdite y vivent aussi.
@@ -544,6 +545,7 @@ export const MOBS: Record<MobId, MobDef> = {
   // le Bois Éteint : leur poids au tirage est dans regions.ts
   papillon: { id: 'papillon', nom: 'Papillon de nuit', pv: 13, degats: 6, vitesse: 128, portee: 22, cadence: 1, r: 11, xp: 1, or: .11, depuis: 0, poids: 0, groupe: 4, taille: .5 },
   penombre: { id: 'penombre', nom: 'Pénombre', pv: 46, degats: 12, vitesse: 96, portee: 25, cadence: 1.1, r: 15, xp: 2, or: .2, depuis: 0, poids: 0, taille: .56 },
+  timide: { id: 'timide', nom: 'Tireur timide', pv: 40, degats: 13, vitesse: 78, portee: 206, cadence: 2.6, r: 13, xp: 4, or: .34, depuis: 35, poids: 0, taille: .54 },
   hibou: { id: 'hibou', nom: 'Hibou grognon', pv: 42, degats: 12, vitesse: 64, portee: 178, cadence: 2.5, r: 14, xp: 3, or: .26, depuis: 80, poids: 0, shot: 'hou', taille: .56 },
   luciole: { id: 'luciole', nom: 'Luciole économique', pv: 26, degats: 5, vitesse: 70, portee: 22, cadence: 1.3, r: 12, xp: 2, or: .3, depuis: 25, poids: 0, taille: .5 },
   croquemitaine: { id: 'croquemitaine', nom: 'Le Croque-mitaine', pv: 420, degats: 29, vitesse: 55, portee: 44, cadence: 1.4, r: 27, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'crochet', taille: .88 },
@@ -553,6 +555,7 @@ export const MOBS: Record<MobId, MobDef> = {
   piecette: { id: 'piecette', nom: 'Pièce à pattes', pv: 13, degats: 6, vitesse: 126, portee: 22, cadence: 1, r: 10, xp: 1, or: .34, depuis: 0, poids: 0, groupe: 4, taille: .46 },
   salamandre: { id: 'salamandre', nom: 'Salamandre tiède', pv: 44, degats: 13, vitesse: 62, portee: 176, cadence: 2.4, r: 14, xp: 3, or: .26, depuis: 70, poids: 0, shot: 'postillon', taille: .56 },
   notaire: { id: 'notaire', nom: 'Le Notaire', pv: 440, degats: 30, vitesse: 54, portee: 44, cadence: 1.5, r: 27, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'choc', taille: .86 },
+  dragobert: { id: 'dragobert', nom: 'Dragobert', pv: 900, degats: 32, vitesse: 62, portee: 66, cadence: 1.5, r: 40, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 5, boss: true, taille: 1.3 },
   papy: { id: 'papy', nom: 'Papy Romane', pv: 2600, degats: 21, vitesse: 74, portee: 74, cadence: 1.5, r: 52, xp: 160, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: 1.18 },
   // la fin de partie longue : ses règles sont dans maitre.ts
   maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },
