@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REGIONS, REGION_IDS, MILIEU, derriere, essaiBois, essaiSommet, essaiVillage, graineDe, newGame, snapshot, step, worldOf, type Game, type RegionId, type Snap } from '@pw/engine';
+import { REGIONS, REGION_IDS, MILIEU, addMob, derriere, essaiBois, essaiSommet, essaiVillage, graineDe, newGame, snapshot, step, worldOf, type Game, type RegionId, type Snap } from '@pw/engine';
 import { consigne, suspects } from '../src/game/consigne';
 const partie = (r: RegionId) => newGame(graineDe(r, 7), [{ id: 'a', name: 'Zoé', owned: ['chevalier'], pity: 0, heroes: [{ id: 'chevalier', up: { pv: 20, force: 20, cadence: 20 }, items: [] }] }]);
 const vue = (g: Game): Snap => snapshot(g, 'a', []), run = (g: Game, s: number) => { for (let i = 0; i < s * 30; i++) { for (const h of g.players[0].heroes) { h.dead = 0; h.hp = h.max; } step(g); g.ev = []; } }, dit = (g: Game) => consigne(vue(g), 0);
@@ -17,6 +17,9 @@ describe('ce qu’il faut faire maintenant', () => {
   });
   it('sur la route : manger, porter, choisir, tenir', () => {
     const g = partie('convoi'); run(g, 1); const v = g.conv!; expect(dit(g)).toMatch(/bientôt faim/); v.faim = 40; expect(dit(g)).toMatch(/^Escortez/); v.faim = 0; expect(dit(g)).toMatch(/a faim/); v.port = [1]; expect(dit(g)).toMatch(/^Apportez/); v.ph = 'choix'; expect(dit(g)).toMatch(/panneau/); v.ph = 'coquille'; expect(dit(g)).toMatch(/ressorte/);
+  });
+  it('sur la route : le Jardinier passe devant la salade, dès qu’il sale', () => {
+    const g = partie('convoi'); run(g, 1); const v = g.conv!; v.per = 1e9; v.faim = 0; const m = addMob(g, 'jardinier', v.x + 60, v.y); m.born = 0; const p = g.players[0]; p.x = v.x + 500; for (const h of p.heroes) h.x = p.x; run(g, .3); expect(dit(g)).toBe('Battez le Jardinier : il sale Dame Coquille'); m.hp = 0; g.mobs = []; run(g, .2); expect(dit(g)).toMatch(/salade/);
   });
   it('aux Archives : le catalogue, l’étagère, le retour', () => {
     const g = partie('archives'); run(g, .2); const v = g.arch!; expect(dit(g)).toMatch(/près du catalogue/); v.ouv = true; v.ch[0].st = 1; expect(dit(g)).toMatch(/^Trouvez l’étagère/); v.ch[1].st = 1; expect(dit(g)).toMatch(/^Trouvez les étagères/); v.ch[0].st = 2; v.ch[0].par = 0; expect(dit(g)).toMatch(/^Rapportez/); v.ch[0].st = 3; expect(dit(g)).toMatch(/^Ramassez/); v.ch[0].st = 4; v.ch[1].st = 0; expect(dit(g)).toMatch(/fiche suivante/); v.ph = 'complet'; expect(dit(g)).toMatch(/Auteur arrive/);

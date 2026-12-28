@@ -40,13 +40,15 @@ export class Gonfle {
   frame(dt: number, low: Graphics, high: Graphics, calme: boolean): void {
     this.n += dt; for (const s of this.m.values()) if (s.u > .08 && TAILLE[s.k][0]) rayons(low, s.x, s.y - 14, 60 + 90 * s.u, .55 * s.u, this.n, GOLD);
     this.l = this.l.filter((e) => {
-      e.t += dt; if (e.t >= DUREE) { e.o.destroy(); return false; } const p = Math.min(1, e.t / .32), k = (.2 + .8 * (1 - (1 - p) ** 3) + .34 * Math.sin(p * Math.PI)) * (calme ? 1 : 1 + .03 * Math.sin(e.t * 9)), al = Math.min(1, (DUREE - e.t) / .4), y = e.y - e.h - 26 - 16 * Math.min(1, e.t / DUREE), R = 21 * k, w = e.o.width / 2, X = e.x + R * .9;
+      e.t += dt; if (e.t >= DUREE) { e.o.destroy(); return false; } const p = Math.min(1, e.t / .32), k = (.2 + .8 * (1 - (1 - p) ** 3) + .34 * Math.sin(p * Math.PI)) * (calme ? 1 : 1 + .03 * Math.sin(e.t * 9)), al = Math.min(1, (DUREE - e.t) / .4), y = e.y - Math.min(92, e.h * .7) - 14 * Math.min(1, e.t / DUREE), R = 21 * k, w = e.o.width / 2, X = e.x + R * .9;
       if (e.t < .18) high.circle(e.x, e.y - 24, 30 + e.t * 420).fill({ color: 0xfffdf0, alpha: .7 * (1 - e.t / .18) }); if (e.ok) rayons(low, e.x, e.y - 14, 190 * Math.min(1, e.t * 6), .7 * Math.max(0, 1 - e.t / 1.3), this.n + e.a, GOLD);
       e.o.visible = true; e.o.scale.set(k); e.o.alpha = al; e.o.rotation = calme || e.ok ? 0 : Math.sin(e.t * 22) * .05 * Math.max(0, 1 - e.t); e.o.position.set(X + 5, y);
       const x = X - w - R - 1; high.circle(x, y, R).fill({ color: e.ok ? VERT : RED, alpha: al }).stroke({ color: INK, width: 3.6, alpha: al }); if (e.ok) high.moveTo(x - R * .45, y + R * .02).lineTo(x - R * .1, y + R * .38).lineTo(x + R * .48, y - R * .36); else high.moveTo(x - R * .36, y - R * .36).lineTo(x + R * .36, y + R * .36).moveTo(x + R * .36, y - R * .36).lineTo(x - R * .36, y + R * .36); high.stroke({ color: CREAM, width: 5.5 * k, alpha: al, cap: 'round', join: 'round' });
       return true;
     });
   }
+  /** Où sont les grands mots encore frais : les petits mots et les bulles leur laissent la place */
+  mots(): { x: number; y: number }[] { return this.l.filter((e) => e.t < 1.25).map((e) => ({ x: e.x, y: e.y - Math.min(92, e.h * .7) - 6 })); }
   /** On change de lieu : plus rien à montrer ici */
   vide(): void { for (const e of this.l) e.o.destroy(); this.l = []; this.m.clear(); }
 }

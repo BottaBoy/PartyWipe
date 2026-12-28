@@ -522,7 +522,10 @@ export class Scene {
   private moiPi = -1; private grandTx = (k: string, camp: A.Camp): Tx => tx(`w:${k}:${camp}`, () => A.border(A.autreBody(k), camp, .8), BU);
   private meubles = new Map<number, { k: string; sp: Sprite; vu: number }>(); /** Les coffres qui s'ouvrent, et les équipes de la dernière image */ coffres!: Coffres; /** Ce qu'on fait en restant à côté : ça gonfle, puis ça éclate */ gonfle!: Gonfle; private enfle: Enfle = (id, k, x, y, u, dt) => this.gonfle.allure(id, k, x, y, u, dt, this.reduced); private tJeu = 0; private eqs: Snap['pl'] = []; private der: Snap | null = null;
   // ---------- effets
+  /** Un grand mot (« Réussi ! ») est-il à cet endroit de l'écran, à l'étroit près ? */
+  couvre(x: number, y: number, w: number, h: number): boolean { return this.gonfle.mots().some((m) => { const X = (m.x - this.cx) * this.zoom + this.w / 2, Y = (m.y - this.cy) * this.zoom + this.h * this.fy; return Math.abs(X - x) < w + 88 * this.zoom && Y > y - h - 24 && Y < y + 24; }); }
   pop(x: number, y: number, s: string, font: string, size: number, d = .7, vy = 26): Pop | undefined {
+    if (!/^\d/.test(s) && this.gonfle?.mots().some((m) => Math.abs(m.x - x) < 90 && Math.abs(m.y - y) < 36)) return; // « Réussi ! » suffit
     if (Math.abs(x - this.cx) > this.w / this.zoom || Math.abs(y - this.cy) > this.h / this.zoom) return;
     let p = this.pops.find((q) => !q.busy); if (!p) { if (this.pops.length >= 46) p = this.pops.reduce((m, q) => q.t / q.d > m.t / m.d ? q : m); else { const o = new BitmapText({ text: '', style: { fontFamily: 'pwK', fontSize: 20 } }); o.anchor.set(.5); this.texts.addChild(o); p = { t: 0, d: 1, o, x: 0, y: 0, vy: 0, busy: false, n: 0, c: false }; this.pops.push(p); } }
     p.o.style.fontFamily = font; p.o.style.fontSize = size; p.o.text = tr(s); p.o.visible = true; p.o.alpha = 1; p.o.rotation = (Math.random() - .5) * .14; Object.assign(p, { t: 0, d, x: x + (Math.random() - .5) * 14, y, vy, busy: true, n: 0, c: false, j: undefined });

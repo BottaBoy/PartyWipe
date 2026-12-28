@@ -1,6 +1,6 @@
-// Les retours de la 1.35 : cartes à histoire allégées, petites ombres, Jardinier, Tireur timide, Dragobert, repos, objectifs tenus, et le mode Maître.
+// Les retours de la 1.36 : cartes à histoire allégées, petites ombres, Jardinier, Tireur timide, Dragobert, repos, objectifs tenus, et le mode Maître.
 import { describe, expect, it } from 'vitest';
-import { APRES, BANDES, CALME, CALME_MJ, DT, ECLOT, FAUSSE, LOIN_T, MAX_T, MOBS, PAR_BANDE, PIEGE_D, PIEGE_R, PRES_DANGER, RATE_G, REGIONS, REUSSI, SEL_R, SEUL_MJ, SIMPLES, SOUFFLE, addMob, dist, encreA, essaiSommet, estBete, graineDe, hurtHero, hurtMob, jetDe, joueCarte, lance, newGame, ouvre, ouvreTable, prend, resteOmbres, snapshot, step, worldOf, type Game, type HeroId, type Mob, type MobId, type PlayerSetup, type RegionId } from '../src';
+import { APRES, BANDES, CALME, CALME_MJ, DT, ECLOT, FAUSSE, LOIN_T, MAX_T, MOBS, PAR_BANDE, PIEGE_D, PIEGE_R, PRES_DANGER, RATE_G, REGIONS, REUSSI, SEL_R, SEUL_MJ, SIMPLES, SOUFFLE, addMob, dist, encreA, essaiSommet, estBete, graineDe, hurtHero, hurtMob, jetDe, joueCarte, lance, newGame, ouvre, ouvreTable, prend, reprise, resteOmbres, snapshot, step, worldOf, type Game, type HeroId, type Mob, type MobId, type PlayerSetup, type RegionId } from '../src';
 const setup = (id = 'a', heroes: HeroId[] = ['chevalier', 'archere', 'pretre']): PlayerSetup => ({ id, name: id, owned: heroes, pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const soigne = (g: Game) => { for (const p of g.players) { p.cards = null; p.pend = 0; for (const h of p.heroes) { h.hp = h.max; h.dead = 0; } } };
 const seul = (g: Game) => { g.spawn = g.wave = g.semi = g.bossT = 1e9; g.evt = { next: 1e9, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 }; g.porte = { next: 1e9, last: '', l: [] }; };
@@ -69,6 +69,24 @@ describe('les objectifs où l’on reste', () => {
   });
   it('l’autel laisse le temps de le lire avant de fermer l’arène', () => { const g = partie('plaine', 15); expect(lance(g, 'procession')).toBe(true); expect(lance(g, 'autel')).toBe(true); expect(g.evt!.a).toBe(0); const c = g.choses!.find((q) => q.k === 'autelm')!; g.ev = []; let a = 0; run(g, 8, () => { soigne(g); if (!g.lieu) va(g, c.x, c.y + 30); if (!a && fxs(g, 'objok').length) { a = g.t; expect(g.lieu).toBeFalsy(); } }); expect(a).toBeGreaterThan(0); expect(g.lieu?.k).toBe('arene'); });
   it('les braseros de la montagne aussi', () => { const g = partie('sommet', 15); essaiSommet(g, 'palier'); const c = g.choses!.find((q) => q.k === 'brasero')!; g.ev = []; run(g, 2, () => { soigne(g); g.mobs = []; va(g, c.x, c.y); }); expect(fxs(g, 'objok')).toEqual([REUSSI]); expect(worldOf(g.seed).fal).toBeTruthy(); });
+});
+
+describe('la carte « Boss » du Maître, là où il n’y a pas de boss', () => {
+  it('elle fait sortir une bande de petites ombres, une seule à la fois', () => {
+    for (const r of ['village', 'convoi'] as const) {
+      const g = newGame(graineDe(r, 33), [setup()]); ouvreTable(g, 'm', 'M'); seul(g); run(g, .1); const M = g.mj!, pret = () => { M.encre = 100; for (const k of Object.keys(M.rec)) M.rec[k as 'boss'] = 0; g.t = Math.max(g.t, 400); }; pret(); expect(M.suite.boss).toBe('petiteombre');
+      const p = g.players[0]; expect(joueCarte(g, 'boss', p.x + 300, p.y)).toBe(true); const n = resteOmbres(g); expect(n).toBeGreaterThan(5); expect(g.mobs.some((m) => MOBS[m.k].boss)).toBe(false); expect(snapshot(g, 'a', []).om).toBe(n);
+      pret(); expect(joueCarte(g, 'boss', p.x + 300, p.y)).toBe(false); expect(resteOmbres(g)).toBe(n); for (const m of mob(g, 'petiteombre')) { m.born = 0; hurtMob(g, m, 1e6, 0, { fin: true }); } expect(snapshot(g, 'a', []).om).toBe(0); pret(); expect(joueCarte(g, 'boss', p.x + 300, p.y)).toBe(true);
+    }
+    expect(snapshot(partie('plaine', 3), 'a', []).om).toBeUndefined();
+  });
+});
+
+describe('une partie commencée avant la mise à jour', () => {
+  it('le Déménageur d’avant devient Jardinier, un inconnu s’en va, et la partie continue', () => {
+    const g = partie('convoi', 6), v = g.conv!, a = addMob(g, 'jardinier', v.x + 300, v.y), b = addMob(g, 'carton', v.x + 320, v.y), c = addMob(g, 'carton', v.x + 340, v.y); (a as { k: string }).k = 'demenageur'; a.st = 'arme'; (c as { k: string }).k = 'dinosaure';
+    const h = reprise(JSON.parse(JSON.stringify(g)) as Game), ici = h.mobs.filter((m) => [a.id, b.id, c.id].includes(m.id)); expect(ici.map((m) => m.k)).toEqual(['jardinier', 'carton']); run(h, 3, () => soigne(h)); expect(h.over).toBeFalsy(); expect(snapshot(h, 'a', []).m.length).toBeGreaterThan(0);
+  });
 });
 
 describe('contre le Maître', () => {

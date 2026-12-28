@@ -349,7 +349,7 @@ export class Play {
   protected suitBulles(dt: number): void {
     this.bulles = this.bulles.filter((b) => {
       b.t -= dt; const p = this.scene.ouEst(b.k); if (b.t <= 0 || !p) { b.el.remove(); return false; }
-      const W = this.scene.w, x = Math.max(b.w + 6, Math.min(W - b.w - 6, p.x)), fl = this.posees.find(([ax, ay, aw]) => Math.abs(ax - x) < aw + b.w + 4 && ay + 18 > p.y - b.h - 8 && ay - 18 < p.y + 6), y = Math.max(b.h + this.bas + 10, fl && p.y - fl[1] < 64 ? fl[1] - 29 : p.y); b.el.hidden = p.x < -40 || p.x > W + 40 || p.y < 40 || p.y > this.scene.h + 60 || y > p.y + 46; b.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; b.el.style.setProperty('--q', `${Math.max(-b.w + 16, Math.min(b.w - 16, p.x - x))}px`); b.el.classList.toggle('part', b.t < .25); return true;
+      const W = this.scene.w, x = Math.max(b.w + 6, Math.min(W - b.w - 6, p.x)), fl = this.posees.find(([ax, ay, aw]) => Math.abs(ax - x) < aw + b.w + 4 && ay + 18 > p.y - b.h - 8 && ay - 18 < p.y + 6), y = Math.max(b.h + this.bas + 10, fl && p.y - fl[1] < 64 ? fl[1] - 29 : p.y); b.el.hidden = this.scene.couvre(x, y, b.w, b.h) || p.x < -40 || p.x > W + 40 || p.y < 40 || p.y > this.scene.h + 60 || y > p.y + 46; b.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; b.el.style.setProperty('--q', `${Math.max(-b.w + 16, Math.min(b.w - 16, p.x - x))}px`); b.el.classList.toggle('part', b.t < .25); return true;
     });
   }
   // ---------- événements : effets, sons, annonces

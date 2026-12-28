@@ -560,6 +560,38 @@ Demande : une carte finale pour l'aventure, qui se termine en disant bravo et qu
 - La 1.33.0 est gardée pour les mécaniques de donjon.
 - Essais : `tools/duo-contre.mts`, test `table.test.ts`.
 
+## Livré : V1.36.0 (28/12/2026), les cartes à histoire respirent
+
+Retours de jeu : trop de messages sur les cartes qui ont déjà une histoire, des torches qui ne servaient qu'aux lanternes, un Dragobert qui n'avait pas la tête de Dragobert, et un Maître du Donjon sans dents.
+
+**Moins de choses à la fois** (`ombres.ts`)
+- Sainte-Méfiance et le Grand Déménagement : plus de donjon, plus de boss de passage. Restent les vagues, les tombes et les processions d'escargots, et rien ne commence pendant une nuit, un carrefour ou une coquille fermée. Le Maître du Donjon n'y vient qu'une fois l'histoire finie.
+- À l'heure du boss : des bandes de **petites ombres**. Trois bandes de quatre pour une équipe seule, jusqu'à cinq de sept. La dernière chassée laisse le butin d'un boss et un niveau à chacun. Le compteur du haut dit combien il en reste.
+- La montagne du Dragon : plus de donjon non plus.
+- Or et expérience relevés sur ces trois cartes, pour remplacer ce que donnaient les donjons (or +60, +50 et +80 %).
+- **Le Jardinier** remplace le Déménageur. Il déteste les escargots : sans héros près de lui, il va droit sur Dame Coquille et la sale.
+
+**Le Bois Éteint** : le **Tireur timide** vise depuis le noir, ses yeux rougissent, puis il crache un noyau. Une équipe qui porte une torche ne risque rien. En pleine lumière, il rougit, s'excuse et recule. Trois au plus autour d'une équipe seule.
+
+**La montagne du Dragon** : à côté du profil du dormeur, « Étape 2 sur 5 », qui rebondit à chaque terrasse gagnée. Le gardien de la troisième s'appelle **Dragobert**, a la tête du héros Dragobert, sa barre de vie à son nom, et sa page au bestiaire.
+
+**Pour tout le jeu**
+- **Reprendre son souffle** (`repos.ts`) : après 4 s sans coup reçu et sans monstre tout près, toute l'équipe regagne 10 % de sa vie par seconde.
+- Un héros sous 30 % de vie : son portrait clignote en rouge.
+- **Ce qu'on fait en restant à côté** (portes, autels, traces, cloche, braseros, lanternes, bougies, panneaux, étagères, leviers, totems, pelotes) gonfle, tremble et éclate comme un coffre (`gonfle.ts`), puis un grand « Réussi ! », ou « Fausse piste ! », « Raté ! », « Mauvais livre ! ».
+- Rassemblement : deux secondes d'attente après chaque usage, montrées sur le bouton.
+- Fin de partie : un parchemin se déroule, puis une plume écrit le bilan (`parchemin.ts`). Un appui, et tout est écrit. Sans animation en mode calme.
+
+**Contre le Maître**
+- Face à une seule équipe, son encre coule 20 % plus vite. Pièges : dégâts +50 %, place +10 %.
+- Son dé est un vrai dé : une face sur vingt. Avant, il gardait la règle des visites en partie normale, où le 1 sort une fois sur cinq environ pour laisser une ouverture aux héros.
+- En duel, la barre d'espace lance le dé, sans avoir à cliquer dessus d'abord.
+- Les héros se soignent moins vite devant lui : 7 s d'attente, puis 5 % par seconde.
+- Mesuré avec des robots : les héros gagnent aussi souvent qu'avant (4 fois sur 10 à une équipe, 8 sur 10 à trois). Avant le duel, une équipe seule perd un peu plus de vie, et ses héros tombent un quart plus souvent.
+
+- Une partie commencée avant la mise à jour continue après (`reprise.ts`) : un Déménageur devient Jardinier.
+- Essais : test `retours36.test.ts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

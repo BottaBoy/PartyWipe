@@ -45,5 +45,6 @@ export * from './taverne';
 export * from './tuto';
 export * from './table';
 export * from './snap';
+export * from './reprise';
 export * from './rng';
-export const VERSION = '1.34.0';
+export const VERSION = '1.36.0';

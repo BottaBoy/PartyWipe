@@ -91,7 +91,7 @@ const NOMS: Record<Exclude<Livre, 'c0' | 'c1' | 'c2' | 'c3'>, string[]> = {
   conte: ['Une belle histoire. Tout le monde va mieux, et réclame la suite.', '« Et ils se reposèrent ». Fin.', 'Un conte pour enfants. Le plus costaud a pleuré. Ça soigne.'],
 };
 function ouvre(g: Game, V: Arch, e: Etagere, p: Party, i: number): void {
-  const min = age(g) / 60, x = e.x, y = e.y + 40; fx(g, 'feuillette', e.x, e.y, i); tenu(g, e, ['horreur', 'fleuve', 'cuisine', 'emploi'].includes(e.q) ? MAUVAIS : REUSSI);
+  const min = age(g) / 60, x = e.x, y = e.y + 40; tenu(g, e, ['horreur', 'fleuve', 'cuisine', 'emploi'].includes(e.q) ? MAUVAIS : REUSSI); fx(g, 'feuillette', e.x, e.y, i);
   if (e.q[0] === 'c' && e.q.length === 2) { trouve(g, V, Number(e.q[1]), p, i); return; }
   const q = e.q as keyof typeof NOMS, t = pick(g, NOMS[q]);
   if (q === 'or') { pluie(g, x, y, 12, 3 + Math.round(min * .8), 0, 60); fx(g, 'bonlivre', e.x, e.y, i); say(g, t, 'bien'); return; }
