@@ -1,6 +1,7 @@
 // Fiche d'un héros, ouverte depuis le choix de l'équipe : son rôle, ses chiffres, ses points forts et faibles, ses attaques.
 import { HEROES, HERO_IDS, INDICES, SKILLS, type HeroDef, type HeroId } from '@pw/engine';
 import * as A from '../art/art';
+import { lignePostes } from './compo';
 import { art, h } from './dom';
 
 const parSeconde = (d: HeroDef) => d.force / d.cadence, tous = HERO_IDS.map((k) => HEROES[k]);
@@ -22,14 +23,14 @@ export function points(d: HeroDef): { forts: string[]; faibles: string[] } {
 /** Les chiffres et les points forts et faibles : dans la fiche du salon, et à la taverne */
 export function chiffres(id: HeroId): HTMLElement[] {
   const d = HEROES[id], p = points(d), liste = (t: string, moins: boolean, l: string[]) => l.length ? h(`div.fpt${moins ? '.moins' : ''}`, null, h('b', null, t), h('ul', null, ...l.map((x) => h('li', null, x)))) : null;
-  return [h('dl.fch', null, ...MESURES.map(([n, f, dit]) => h('div', null, h('dt', null, n), h('dd', null, h('span.fjg', { 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(part(f, d) * 100)}%` })), h('span', null, dit(d)))))), h('div.fpts', null, liste('Points forts', false, p.forts), liste('Points faibles', true, p.faibles))];
+  return [lignePostes(id), h('dl.fch', null, ...MESURES.map(([n, f, dit]) => h('div', null, h('dt', null, n), h('dd', null, h('span.fjg', { 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(part(f, d) * 100)}%` })), h('span', null, dit(d)))))), h('div.fpts', null, liste('Points forts', false, p.forts), liste('Points faibles', true, p.faibles))];
 }
 /** `connu` : ce joueur a déjà ce héros. Sinon, on ne raconte que ce que la taverne en dit. */
 export function ficheHeros(id: HeroId, connu: boolean, o: { fond: string; tenue: string[]; indice: string; choisir?: { texte: string; fait: () => void } }): void {
   const d = HEROES[id], ferme = () => { removeEventListener('keydown', touche, true); e.remove(); }, touche = (ev: KeyboardEvent) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); ferme(); } };
   const e = h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': connu ? d.nom : d.classe, onclick: (ev: Event) => { if (ev.target === e) ferme(); } }, h('div.sheet.fhr', null, h('div.shead', null, h('h2', null, connu ? d.nom : d.classe), h('button.x', { 'aria-label': 'Fermer', onclick: ferme }, '✕')),
     h('div.fht', null, h(`div.hp${connu ? '' : '.no'}`, { style: `background:${o.fond}`, html: A.heroFull(id, o.tenue) }), h('div', null, h('b', null, connu ? `${d.classe}. ${d.roleNom}.` : `${d.roleNom}.`), connu ? h('p', null, d.mot) : h('p', null, h('b', null, INDICES[id] ? 'On raconte à la taverne : ' : 'Pas encore dans ta taverne. '), o.indice), connu && d.don ? h('p.don', null, h('b', null, 'Son don : '), d.don[0].toLowerCase() + d.don.slice(1)) : null)),
-    ...(connu ? [...chiffres(id), h('div.fsk', null, h('b', null, 'Ses attaques'), ...d.skills.map((s, i) => h('div', null, art(A.pic(s), 'gl'), h('span', null, h('b', null, SKILLS[s].nom), i ? null : h('em', null, ' (dès le départ)'), h('span', null, SKILLS[s].texte)))))] : []),
+    ...(connu ? [...chiffres(id), h('div.fsk', null, h('b', null, 'Ses attaques'), ...d.skills.map((s, i) => h('div', null, art(A.pic(s), 'gl'), h('span', null, h('b', null, SKILLS[s].nom), i ? null : h('em', null, ' (dès le départ)'), h('span', null, SKILLS[s].texte)))))] : [lignePostes(id)]),
     o.choisir ? h('button.btn.go', { onclick: () => { ferme(); o.choisir!.fait(); } }, o.choisir.texte) : null));
   document.body.append(e); addEventListener('keydown', touche, true); e.querySelector<HTMLButtonElement>('.x')!.focus({ preventScroll: true });
 }
