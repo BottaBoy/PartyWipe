@@ -6837,5 +6837,18 @@
 "joue seul": "playing alone",
 "{0} : {1} à toi": "{0}: {1} of yours",
 "Montrer tous les héros": "Show all heroes",
-"Touche un rôle pour voir ses héros.": "Tap a role to see its heroes."
+"Touche un rôle pour voir ses héros.": "Tap a role to see its heroes.",
+"On n’y voit plus rien. La Maîtresse du Donjon dit que c’est pour l’ambiance.": "Can’t see a thing. The Mistress of the Dungeon says it’s for the atmosphere.",
+"{0} joue en personne. Battez-la, et la partie est gagnée !": "{0} steps in to play in person. Beat her and you win the game!",
+"Coiffure": "Hairstyle",
+"Deux tresses": "Two braids",
+"Chignon": "Bun",
+"Carré": "Bob",
+"Queue de cheval": "Ponytail",
+"Boucles": "Curls",
+"Allure": "Look",
+"Masculine": "Masculine",
+"Féminine": "Feminine",
+"Battue en personne. Elle demande une revanche, et un autre dé.": "Beaten in person. She wants a rematch, and another die.",
+"Elle a gagné, et elle le dira longtemps.": "She won, and she will be telling everyone for a while."
 }

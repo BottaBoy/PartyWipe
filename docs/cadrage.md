@@ -551,6 +551,15 @@ Demande : une carte finale pour l'aventure, qui se termine en disant bravo et qu
 - **Une langue de plus** : un dictionnaire dans `packages/client/src/i18n`, et une ligne dans `REGLES` (`tr.ts`) pour ses guillemets, ses nombres et ses majuscules. L'allemand garde la majuscule des noms au milieu d'une phrase, et ne la retire qu'aux articles et aux adjectifs.
 - Contrôles : `langue.test.ts` refuse un texte sans traduction dans l'une ou l'autre langue et rejoue une partie dans chaque région ; `LANGUE=de npx tsx tools/anglais.mts` parcourt le jeu dans un navigateur allemand.
 
+## Livré : V1.34.0 (28/12/2026), Maître ou Maîtresse du Donjon
+
+- **Une ligne « Allure » dans la penderie** du mode « Contre le Maître », masculine ou féminine, placée en premier. En féminin, la ligne « Barbe » devient « Coiffure » : longue, deux tresses, chignon, carré, queue de cheval, boucles. Chapeaux, lunettes, robes et paravents vont aux deux.
+- Les textes s'accordent : « La Maîtresse du Donjon dit… », « Battez-la », « Battue en personne ». En français, en anglais et en allemand.
+- À la fin, le Maître battu garde la tenue choisie.
+- La tenue est une suite de 8 chiffres au lieu de 7 (`tenue.ts`). Une ancienne tenue reste valable, et masculine. Pas de migration.
+- La 1.33.0 est gardée pour les mécaniques de donjon.
+- Essais : `tools/duo-contre.mts`, test `table.test.ts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

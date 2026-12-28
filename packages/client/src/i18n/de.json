@@ -6791,5 +6791,18 @@
 "Touche un rôle pour voir ses héros.": "Tippe auf eine Rolle, um ihre Helden zu sehen.",
 "{0} salon{1} ouvert{2}": "Offene Lobbys: {0}",
 "{0} spectateur{1}": "Zuschauer: {0}",
-"joue seul": "spielt allein"
+"joue seul": "spielt allein",
+"On n’y voit plus rien. La Maîtresse du Donjon dit que c’est pour l’ambiance.": "Man sieht nichts mehr. Die Meisterin sagt, das ist für die Stimmung.",
+"{0} joue en personne. Battez-la, et la partie est gagnée !": "{0} kämpft jetzt persönlich. Besiegt die Meisterin, und die Runde ist gewonnen!",
+"Coiffure": "Frisur",
+"Deux tresses": "Zwei Zöpfe",
+"Chignon": "Dutt",
+"Carré": "Bob",
+"Queue de cheval": "Pferdeschwanz",
+"Boucles": "Locken",
+"Allure": "Auftreten",
+"Masculine": "Männlich",
+"Féminine": "Weiblich",
+"Battue en personne. Elle demande une revanche, et un autre dé.": "Höchstpersönlich besiegt. Sie verlangt eine Revanche und einen anderen Würfel.",
+"Elle a gagné, et elle le dira longtemps.": "Sie hat gewonnen, und sie wird noch lange davon reden."
 }
