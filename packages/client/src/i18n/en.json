@@ -6834,5 +6834,8 @@
 "Il faut un mot de passe. Même « patate ».": "You need a password. Even “potato”.",
 "{0} salon{1} ouvert{2}": "Open lobbies: {0}",
 "{0} spectateur{1}": "{0} spectator{1}",
-"joue seul": "playing alone"
+"joue seul": "playing alone",
+"{0} : {1} à toi": "{0}: {1} of yours",
+"Montrer tous les héros": "Show all heroes",
+"Touche un rôle pour voir ses héros.": "Tap a role to see its heroes."
 }

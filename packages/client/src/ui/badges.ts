@@ -10,7 +10,7 @@ const METAL = [['#8A5A2E', '#D2A672'], ['#9A4E1E', '#E3A063'], ['#6F8791', '#E6F
 const pose = (svg: string, x: number, y: number, l: number, H: number) => svg.replace('<svg ', `<svg x="${x}" y="${y}" width="${l}" height="${H}" `);
 const TETE = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-11,16C-11,4 -6,1 0,1C6,1 11,4 11,16Z" fill="${c}" stroke="${K}" stroke-width="3"/><circle cy="-6" r="7" fill="#F6D9B4" stroke="${K}" stroke-width="3"/></g>`;
 const CENTRE: Record<BadgeId, () => string> = {
-  dragon: () => pose(signe('papy'), -25, -29, 50, 50), cran: () => pose(signe('cran'), -21, -25, 42, 42), maitre: () => pose(signe('paravent'), -23, -25, 46, 42),
+  dragon: () => pose(signe('papy'), -21, -26, 42, 42), cran: () => pose(signe('cran'), -21, -25, 42, 42), maitre: () => pose(signe('paravent'), -23, -25, 46, 42),
   multi: () => TETE(-13, -5, .82, '#2F6FD6') + TETE(13, -5, .82, '#C5341F') + TETE(0, 0, 1, '#4FA62E'),
 };
 /** La médaille : son bord dit le métal, son étiquette le nombre. `ombre` : pas encore gagnée. */
