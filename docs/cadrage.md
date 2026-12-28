@@ -483,6 +483,29 @@ Demande : dix héros de plus, dont un pour remercier les premiers testeurs, un o
 - Dessins `art/bande.ts` et `art/bandetenues.ts`, effets `render/bande.ts`.
 - **Équilibre** mesuré avec `npx tsx tools/mesure-heros.mts PARTIES héros,héros` : chaque héros joue à la même place, avec les mêmes partenaires, sur les mêmes parties. Anciens : de 5:28 à 9:51. Nouveaux : de 6:33 à 9:49. Le goûteur, l'elfe, le golem, le pirate et la marionnettiste ont été baissés après la première mesure.
 
+## Livré : V1.29.0 (28/12/2026), la montagne du Dragon et « Bravo ! »
+
+Demande : une carte finale pour l'aventure, qui se termine en disant bravo et qu'il y a encore beaucoup à explorer.
+
+**La montagne** (`falaises.ts` pour le terrain, `sommet.ts` pour les règles)
+- **Quatre terrasses** en cercles, un seul escalier entre chacune, jamais au même endroit d'une partie à l'autre. Les parois arrêtent les équipes et les monstres. Une flèche mène à l'escalier en suivant la terrasse, et sa distance est celle du chemin, pas celle à vol d'oiseau.
+- **Il ronfle.** Toutes les 17 à 27 s, il inspire 3,6 s, puis une vague de feu descend du sommet. Derrière un gros rocher, du côté de la vallée, elle passe à côté ; ailleurs elle prend 24 % de la vie. Le feu grille aussi les petits monstres.
+- **L'or qui réveille.** Chaque tas ramassé paie tout le monde et le réveille de 3 %. Plus il est réveillé, plus il ronfle souvent, et plus il sera fort. À 100 %, ou à 15 minutes, il se lève et appelle tout le monde au sommet.
+- **Une épreuve par terrasse** : un éboulement d'or à ramollir (trois ronflements) puis à pousser ; trois braseros dont on ôte les couvercles, et qu'il allume en ronflant ; Dragobert, venu pour l'héritage ; un dernier éboulement qui fait du bruit, avec sa queue dessous.
+- **Rythme** : sans ces attentes, les premiers robots arrivaient en haut à six minutes, trop faibles pour le combat. Dragobert n'arrive pas avant 4:30, et la queue ne libère pas l'escalier avant 8:30. Le Maître du Donjon ne vient pas : il a le vertige.
+
+**Papy Romane**, grand-père de Dragobert
+- Au lit, il ne quitte pas son tas d'or. Sous 68 % de vie, il plane en travers de l'arène. Sous 34 %, le volcan déborde.
+- **Le dentier** : quand il crache, il peut le perdre. On le ramasse, on court neuf secondes ; il poursuit sans pouvoir cracher et reçoit 30 % de dégâts en plus.
+- **Les anciens** : chaque grand boss déjà battu par un joueur de la partie (Arthrose, Jean-Loup, Dame Barrière, l'Auteur, l'Éteignoir, le Maître) vient l'embêter une fois, à sa façon.
+
+**« Bravo ! »** (`ui/bravo.ts`) : la seule vraie victoire du jeu. Une plume raye « Wipe » et écrit « Bravo ! ». Toutes les cartes se voient d'en haut, celles qui ne sont pas finies dans la brume, d'autres montagnes derrière. Puis ce qu'il reste à trouver à ce joueur, « C'était l'aventure. La première. », et un merci aux testeurs. La carte à partager devient une carte de victoire. Pas de tombe, et la partie n'entre pas dans « Ce qui les achève ».
+
+- Ouverture : trois boss battus parmi Arthrose, Jean-Loup, Dame Barrière, l'Auteur et l'Éteignoir. Migration n° 15 : ceux déjà battus comptent.
+- Quatre monstres : kobold comptable, pièce à pattes, salamandre tiède, le Notaire.
+- Mesuré au robot, avec des équipes entraînées et trois objets rares : Papy vers 11:30, atteint par quatre équipes sur dix, battu par deux. À juger en jeu.
+- Essais : `PARTIE=sommet npm run essai`, `tools/duo-sommet.mts` (à deux joueurs), `REGION=sommet npx tsx tools/robot.mts`, `AMIS=lichen,garou npx tsx tools/boss.mts papy`, tests `sommet.test.ts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

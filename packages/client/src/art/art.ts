@@ -21,6 +21,7 @@ import { COIFFE_O, GLYPHES_O, HERO_O, PASS_O, TENU_O, TETE_O, TIRS_O, TOURNE_O }
 import { HERO_BA, TETE_BA, beta } from './bande';
 import { COIFFE_BA, GLYPHES_BA, GROS_BA, PASS_BA, POSES_BA, TENU_BA, TIRS_BA, TOURNE_BA } from './bandetenues';
 import { CADRE_BO, CADRE_BOUG, CADRE_LANT, CADRE_TORCHE, CHOSES_BO, DECOR_BO, MONSTRES_BO } from './bois';
+import { CADRE_SO, CHOSES_SO, DECOR_SO, MONSTRES_SO, TIRS_SO } from './sommet';
 import { COIFFE_R, GLYPHES_R, GROS_R, HEROS_R, PASS_R, TENU_R, TETE_R, TIRS_R, TOURNE_R } from './renfort';
 import { COIFFE_T, GLYPHES, GROS_T, HEROS_T, PASS_T, TETE_T, TIRS_T, TOURNE_T, arme as armeT } from './troupe';
 export { K, LA, VE, OR, VT, BC, MA, PA, glyph };
@@ -66,19 +67,19 @@ export const autreBody = (k: string) => recol(k === 'gerard' ? F.squelette() + a
 /** Couleur des rayons d'une forme ultime */
 export const rayonsUlt = (id: HeroId): number => ULT[id].c;
 /** Cadre des modèles plus grands que la normale */
-export const CADRE: Partial<Record<MobId, [number, number, number, number]>> = { dragon: [-142, -180, 284, 194], dragonne: [-142, -186, 284, 200], belze: [-136, -206, 276, 226], demonmoyen: [-84, -128, 168, 146], geolier: [-76, -128, 152, 142], tresorier: [-70, -116, 146, 130], pelerin: [-66, -106, 142, 118], lion: [-76, -124, 154, 140], dragonneau: [-76, -118, 162, 134], pigeon: [-76, -106, 148, 122], maitre: CADRE_MAITRE, ...CADRE_D, ...CADRE_M, ...CADRE_T, ...CADRE_V, ...CADRE_CO, ...CADRE_B, ...CADRE_BO };
+export const CADRE: Partial<Record<MobId, [number, number, number, number]>> = { dragon: [-142, -180, 284, 194], dragonne: [-142, -186, 284, 200], belze: [-136, -206, 276, 226], demonmoyen: [-84, -128, 168, 146], geolier: [-76, -128, 152, 142], tresorier: [-70, -116, 146, 130], pelerin: [-66, -106, 142, 118], lion: [-76, -124, 154, 140], dragonneau: [-76, -118, 162, 134], pigeon: [-76, -106, 148, 122], maitre: CADRE_MAITRE, ...CADRE_D, ...CADRE_M, ...CADRE_T, ...CADRE_V, ...CADRE_CO, ...CADRE_B, ...CADRE_BO, ...CADRE_SO };
 /** Le fantôme d'un héros : ses couleurs passées, ses jambes en moins */
 export const fantomeBody = (h: HeroId) => spectre(heroBody(h)) + traine(), steleBody = (st: number) => stele(st);
 export const mobBody = (id: MobId): string => {
   if (id === 'fantome') return fantomeBody('chevalier');
-  const f = MONSTRES[id] ?? MONSTRES_D[id] ?? COSTAUDS[id] ?? MONSTRES_M[id] ?? MONSTRES_T[id] ?? MONSTRES_V[id] ?? MONSTRES_C[id] ?? MONSTRES_B[id] ?? MONSTRES_BO[id] ?? MAITRE_ART[id]; if (f) return recol(f());
+  const f = MONSTRES[id] ?? MONSTRES_D[id] ?? COSTAUDS[id] ?? MONSTRES_M[id] ?? MONSTRES_T[id] ?? MONSTRES_V[id] ?? MONSTRES_C[id] ?? MONSTRES_B[id] ?? MONSTRES_BO[id] ?? MONSTRES_SO[id] ?? MAITRE_ART[id]; if (f) return recol(f());
   if (id === 'roiescargot') return recol(F.escargot() + crown(-9, -62, .8, -8));
   if (id === 'roilapin') return recol(F.lapin().replace('scale(0.66 0.66)', 'scale(1.15 1.15)') + crown(4, -62, .72, 0));
   if (id === 'geleeroyale') return recol(F.gelee()).replaceAll('#A9BF4E', '#E0AC34') + recol(crown(1, -50, 1.15, -5));
   if (id === 'noir') return recol(F.chevalier().replaceAll('#AEBCD2', '#454348').replaceAll('#2F7BFF', '#232126').replaceAll('#7D8CA6', '#5B595F').replaceAll('#FFC933', '#C5341F'));
   return recol(F[id]());
 };
-export const chef = (id: MobId) => recol(crown({ escargot: -9, poule: 16, belier: 13, gargouille: 0 }[id as string] ?? 2, { escargot: -62, gelee: -52, lapin: -64, squelette: -92, gobelin: -72, coffre: -88, poule: -76, belier: -84, gargouille: -66, troll: 0, geleeroyale: 0, noir: 0, roiescargot: 0, roilapin: 0, dragon: 0, bonhomme: -98, tete: -62, manchot: -100, glacon: -80, sapin: -116, loup: -98, nain: -92, chauvesouris: -76, wagonnet: -84, goule: -100, banshee: -100, citrouille: -70, corbeau: -84, cane: -94, louveteau: -96, carton: -74, limace: -74, douanier: -100, percepteur: -102, rat: -80, avion: -64, chut: -112, papillon: -84, penombre: -96, hibou: -100, luciole: -90 }[id as string] ?? -80, .8, -6));
+export const chef = (id: MobId) => recol(crown({ escargot: -9, poule: 16, belier: 13, gargouille: 0 }[id as string] ?? 2, { escargot: -62, gelee: -52, lapin: -64, squelette: -92, gobelin: -72, coffre: -88, poule: -76, belier: -84, gargouille: -66, troll: 0, geleeroyale: 0, noir: 0, roiescargot: 0, roilapin: 0, dragon: 0, bonhomme: -98, tete: -62, manchot: -100, glacon: -80, sapin: -116, loup: -98, nain: -92, chauvesouris: -76, wagonnet: -84, goule: -100, banshee: -100, citrouille: -70, corbeau: -84, cane: -94, louveteau: -96, carton: -74, limace: -74, douanier: -100, percepteur: -102, rat: -80, avion: -64, chut: -112, papillon: -84, penombre: -96, hibou: -100, luciole: -90, kobold: -88, piecette: -74, salamandre: -98 }[id as string] ?? -80, .8, -6));
 const W = (d: string, c: string, w = 4) => P(d, c, { w });
 const icons: Record<string, () => string> = {
   ecu: () => at(0, 0, .95, gear.shield(P, C)), theiere: () => at(-5, 3, .95, gear.teapot(P, C)), epee: () => g('rotate(35)', at(0, 20, .78, gear.sword(P, C))), hache: () => g('rotate(20)', at(0, 16, .82, gear.axe(P, C))), couronne: () => crown(0, 10, 1.15), crane: () => at(0, 5, 1.35, gear.skull(P, C)), flamme: () => at(0, 5, 1.35, gear.flame(P, C)), escargot: () => at(-2, 24, .56, F.escargot()),
@@ -117,7 +118,7 @@ export const shotArt: Record<string, () => string> = {
 };
 const T = (d: string, f: string, w = 3.2) => `<path d="${d}" fill="${f}" stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`, Li = (d: string, w = 2.2, c: string = K) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 export const decor: Record<string, () => string> = {
-  ...DECOR_M, ...DECOR_T, ...DECOR_V, ...DECOR_C, ...DECOR_B, ...DECOR_BO, chateauN: () => decor.chateau() + DECOR_M.surChateau(), tenteN: () => decor.tente() + DECOR_M.surTente(), sourceN: () => decor.source() + DECOR_M.surSource(), autelN: () => decor.autel() + DECOR_M.surAutel(),
+  ...DECOR_M, ...DECOR_T, ...DECOR_V, ...DECOR_C, ...DECOR_B, ...DECOR_BO, ...DECOR_SO, chateauN: () => decor.chateau() + DECOR_M.surChateau(), tenteN: () => decor.tente() + DECOR_M.surTente(), sourceN: () => decor.source() + DECOR_M.surSource(), autelN: () => decor.autel() + DECOR_M.surAutel(),
   chateau: () => T('M-46,0V-44H-30V-34H30V-44H46V0Z', '#E8DDC0') + T('M-48,-44V-54H-41V-49H-35V-54H-28V-44ZM28,-44V-54H35V-49H41V-54H48V-44Z', '#E8DDC0') + T('M-16,-34V-74H16V-34Z', '#E8DDC0') + T('M-22,-74L0,-108L22,-74Z', LA) + T('M0,-108V-124L18,-118L0,-111', VE) + T('M-10,0V-16C-10,-30 10,-30 10,0Z', VE) + T('M-4,-52V-62C-4,-67 4,-67 4,-62V-52Z', VE),
   tente: () => T('M-34,0L0,-46L34,0Z', BC) + T('M-14,0L0,-46L12,0Z', VE) + T('M0,-46V-60L14,-55L0,-50', VE),
   arbre0: () => lolly(VT), arbre1: () => lolly('#6E9A4C'), arbre2: () => lolly('#5C8F4A'), arbre3: () => T('M-4,0V-20H4V0Z', MA) + T('M0,-88L24,-46H14L28,-16H-28L-14,-46H-24Z', '#4C7A3D'),
@@ -159,6 +160,8 @@ export const catalogueBody = (n: number, ouvert: boolean) => recol(catalogue(n, 
 export { CADRE_CAT, CADRE_F, CADRE_O };
 /** Le Bois Éteint : lanterne et bougie (éteintes ou allumées), torche, et l'Éteignoir qui cligne des yeux */
 export const boisBody = (k: string) => recol(CHOSES_BO[k]()), eteignoirEbloui = () => recol(MONSTRES_BO.eteignoirebloui());
+/** La montagne du Dragon : éboulements, braseros, dentier, or posé, et Papy Romane sans dents, en vol, par terre ou endormi */
+export const sommetBody = (k: string) => recol(CHOSES_SO[k]()), papyBody = (k: 'papy' | 'papysans' | 'papyvol' | 'papychute' | 'papydort') => recol(MONSTRES_SO[k]());
 /** Pylône brisé */
 export const ruineBody = () => recol(pyloneArt(true));
 export const roiBody = (k: string) => recol(ROI_ART[k]());
@@ -168,12 +171,13 @@ export const maitreChute = (t?: string) => recol(MAITRE_ART.maitrechute(t)), /**
 export const choseBody = (k: string, hero = '') => recol(k === 'paravent' ? MAITRE_ART.paravent(hero || undefined) : CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
 /** Donjons : porte, obstacle, piège */
 export const balourdSansCasque = () => recol(balourdNu()), porteBody = (d: string, ouverte: boolean) => recol(porte(d, ouverte)), obstBody = (d: string, v: number) => recol(obstacle(d, v)), piegeBody = (k: string) => recol(PIEGES[k]());
-for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_TR, ...TIRS_T, ...TIRS_R, ...TIRS_CO, ...TIRS_V, ...TIRS_CV, ...TIRS_B, ...TIRS_O, ...TIRS_BA, vache, ame })) shotArt[k] = () => recol(f());
+for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_TR, ...TIRS_T, ...TIRS_R, ...TIRS_CO, ...TIRS_V, ...TIRS_CV, ...TIRS_B, ...TIRS_O, ...TIRS_BA, ...TIRS_SO, vache, ame })) shotArt[k] = () => recol(f());
 export const malIcon = (k: string) => recol(MALS[k]?.() ?? '');
 /** Petit paysage d'une région, pour la choisir au salon */
 export const paysage = (r: string) => {
   const M = r === 'montagne', F = (d: string, f: string) => `<path d="${d}" fill="${f}"/>`, mob = (id: MobId, x: number, y: number, s: number) => at(x, y, s, border(mobBody(id), 'neutre', .6));
-  return `<svg viewBox="0 0 220 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${r === 'bois'
+  return `<svg viewBox="0 0 220 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${r === 'sommet'
+    ? F('M0,0H220V104H0Z', '#F0B878') + F('M0,0H220V34C160,48 60,22 0,40Z', '#E89A62') + '<circle cx="110" cy="34" r="30" fill="#FFE9B0"/>' + T('M-10,108L18,80L52,76L64,58L88,54L98,38H124L134,54L158,58L170,76L204,80L230,108Z', '#A98C7A', 3) + F('M64,58L88,54L98,38H108L98,60L84,84L60,104H4L20,82L52,77Z', '#CDB4A0') + Li('M52,76C80,84 140,84 170,76M88,54C100,60 124,60 134,54M100,108L104,84L94,70L108,56L112,40', 2.6, '#7F6459') + F('M-4,96C40,88 90,98 130,92C170,88 200,96 226,90V108H-4Z', '#8FA862') + Li('M-4,96C40,88 90,98 130,92C170,88 200,96 226,90', 2.6) + at(110, 40, .2, border(papyBody('papydort'), 'neutre', .5)) + at(24, 100, .42, DECOR_SO.pin0()) + at(200, 100, .42, DECOR_SO.pin1()) + at(58, 101, .34, DECOR_SO.abri1()) + mob('kobold', 90, 101, .4) + mob('piecette', 146, 101, .4) + `<text x="150" y="20" font-size="13" font-weight="700" fill="${K}">z z z</text>` : r === 'bois'
     ? F('M0,0H220V104H0Z', '#141226') + F('M-4,84C40,74 90,80 130,76C170,72 200,80 226,76V108H-4Z', '#1F2436') + [[18, 88, .42, 0], [50, 82, .32, 1], [196, 88, .46, 3], [168, 82, .32, 2]].map(([x, y, s, v]) => `<g opacity=".5">${at(x, y, s, DECOR_BO[`vieux${v}`]())}</g>`).join('') + '<circle cx="110" cy="62" r="50" fill="#2E3A3A"/><circle cx="110" cy="64" r="40" fill="#5E7A54"/><circle cx="110" cy="66" r="29" fill="#A8B06A"/>' + at(110, 92, .36, border(recol(CHOSES_BO.lanterne1()), 'neutre', .6)) + at(84, 96, .36, border(heroBody('ombeline'), 'neutre', .6)) + mob('papillon', 138, 82, .32) + mob('hibou', 146, 98, .32) + [[24, 40], [64, 26], [190, 34], [206, 58], [12, 64], [160, 20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#FFE05C"/><circle cx="${x + 8}" cy="${y}" r="2.6" fill="#FFE05C"/>`).join('') : r === 'archives'
     ? F('M0,0H220V104H0Z', '#5A3A2A') + F('M-4,66H226V108H-4Z', '#D9B47C') + Li('M-4,66H226', 3) + Li('M20,66L-6,104M64,66L46,104M156,66L174,104M200,66L226,104M110,66V104', 1.6) + [[38, 20, 0, 0], [110, 20, 2, 1], [182, 20, 4, 2], [2, 58, 1, 1], [218, 58, 5, 0]].map(([x, y, k, v]) => at(x, y, .27, etagereFace(k, v))).join('') + at(74, 58, .27, etagereFace(3, 2)) + at(146, 58, .27, etagereFace(0, 1)) + at(74, 46, .34, recol(OBJETS[0]())) + at(146, 46, .34, recol(OBJETS[2]())) + at(110, 94, .48, border(recol(catalogue(3, true)), 'neutre', .6)) + at(26, 98, .5, DECOR_B.pile1()) + mob('auteur', 176, 100, .24) + mob('rat', 60, 100, .36) + mob('avion', 142, 44, .3) : r === 'convoi'
     ? F('M0,0H220V104H0Z', '#BFE0E8') + `<circle cx="34" cy="22" r="12" fill="#FFF1C2"/>` + T('M-8,58C26,38 66,46 100,54C140,36 188,42 232,56V120H-8Z', '#8FB55C', 3) + F('M-4,76C40,66 90,74 130,70C170,66 200,72 226,68V108H-4Z', '#B4CC72') + Li('M-4,76C40,66 90,74 130,70C170,66 200,72 226,68', 3) + [18, 46, 196].map((x, i) => at(x, 78 - i, .34, DECOR_C[`peuplier${i}`]())).join('') + F('M-4,90C60,82 150,94 226,84V108H-4Z', '#F0DEB2') + Li('M-4,90C60,82 150,94 226,84', 2.4) + at(104, 100, .27, border(dameBody('marche'), 'neutre', .5)) + at(186, 98, .44, DECOR_C.guerite()) + mob('percepteur', 34, 100, .3) : r === 'village'

@@ -4,6 +4,7 @@ import { DT, addMob, dist, givesLevels, inLine, openChest, rollItem, strike, tue
 import { chanceLegende } from './legendes';
 import { age, annonce, chose, coin, find, fx, nearest, offre, pluie, up } from './events';
 import { compte } from './contrats';
+import { regionDe } from './regions';
 import { disent } from './repliques';
 import { tableGagnee } from './table';
 import { between, pick, rand } from './rng';
@@ -48,6 +49,7 @@ export const abriPar = (m: Mob): number => m.k === 'maitre' && m.st !== 'chute' 
 
 /** À chaque pas, dehors : il prévient, puis il arrive avec son paravent */
 export function maitreStep(g: Game): void {
+  if (regionDe(g.seed) === 'sommet') return; // il a le vertige
   const M = etat(g), T = g.t;
   if (M.id) { if (!g.mobs.some((m) => m.id === M.id && m.hp > 0)) M.id = 0; return; }
   if (T < M.t - PREVIENT || !up(g).length) return;

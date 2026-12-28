@@ -1,9 +1,9 @@
-// Ce qu'il faut faire maintenant, en une ligne sous le chrono. Seulement là où il y a une histoire : trône, village, route, archives, bois.
+// Ce qu'il faut faire maintenant, en une ligne sous le chrono. Seulement là où il y a une histoire : trône, village, route, archives, bois, montagne.
 import { F, GENS, type Snap } from '@pw/engine';
 
 /** Vide quand il n'y a rien à dire de plus que « tapez dessus ». moi : ma place dans la liste des équipes */
 export function consigne(s: Snap, moi: number): string {
-  if (s.vil) return village(s); if (s.bois) return bois(s, s.bois, moi); if (s.lieu) return ''; if (s.conv) return route(s.conv, moi); if (s.arch) return archives(s.arch, moi);
+  if (s.vil) return village(s); if (s.bois) return bois(s, s.bois, moi); if (s.som) return sommet(s, s.som, moi); if (s.lieu) return ''; if (s.conv) return route(s.conv, moi); if (s.arch) return archives(s.arch, moi);
   const roi = s.c.some((c) => c[1] === 'roi'), n = s.c.filter((c) => c[1] === 'pilone' && !c[4]).length; return !roi ? '' : n > 1 ? `Brisez les pylônes, encore ${n}` : n ? 'Brisez le dernier pylône' : 'Restez à côté du roi pour le réveiller';
 }
 /** En donjon : la règle de la salle, ou celle du boss */
@@ -34,6 +34,20 @@ function bois(s: Snap, v: NonNullable<Snap['bois']>, moi: number): string {
   if (v.p === 1) return v.s > 8 ? 'L’Éteignoir finit sa ronde : battez les papillons' : 'Soignez-vous près d’une lanterne : l’Éteignoir descend'; if (v.p === 2) { const l = s.c.filter((c) => c[1] === 'bougie'), n = l.filter((c) => c[4] !== 2).length; return !l.length ? '' : s.m.some((m) => m[1] === 'eteignoir' && m[5] & F.chute) ? 'Il est ébloui : frappez !' : n > 1 ? `Restez à côté des bougies éteintes, encore ${n}` : n ? 'Restez à côté de la dernière bougie éteinte' : 'Il va souffler les bougies : rallumez-les vite'; }
   if (v.p || s.lieu) return ''; const n = 4 - v.n, feu = (v.t[moi] ?? 0) > 0; if (s.c.some((c) => c[1] === 'lanterne' && c[4] === 1)) return 'Restez là, la lanterne s’allume';
   return feu ? n > 1 ? `Torche allumée : trouvez une lanterne, encore ${n}` : 'Torche allumée : trouvez la dernière lanterne' : 'Ramassez une torche pour allumer une lanterne';
+}
+
+/** Sur la montagne : se cacher d'abord, puis l'épreuve de la terrasse. Et au sommet, ce que fait Papy. */
+function sommet(s: Snap, v: NonNullable<Snap['som']>, moi: number): string {
+  const de = (k: string) => s.c.filter((c) => c[1] === k); if (v.p === 3) return 'Ramassez l’or. Doucement.'; if (v.p === 1) return 'Papy Romane est réveillé : il vous attend au sommet';
+  if (v.p === 2) {
+    const m = s.m.find((q) => q[1] === 'papy'); if (!m) return ''; if (v.d) return v.d[0] === moi ? `Courez avec le dentier, encore ${v.d[1]} s` : 'Il court après son dentier : frappez-le dans le dos'; if (m[5] & F.chute) return 'Il est par terre : frappez !'; if (de('dentier').length) return 'Ramassez son dentier, et courez';
+    return s.z.some((z) => z[1] === 'coulee') ? 'Courez là où le sol n’est pas orange' : v.f === 1 ? 'Évitez la bande rouge, et frappez quand il se pose' : v.f ? 'Tenez bon, il s’endort presque' : 'Il ne quitte pas son lit : tournez autour';
+  }
+  if (v.s[0] && !(v.s[0] === 2 && v.s[2] > 2400)) return v.a[moi] ? 'Bien cachés : ne bougez plus' : 'Il ronfle : vite, derrière un rocher !';
+  if (v.n === 0) { const c = de('amas')[0]; return !c ? '' : c[4] < 3 ? c[4] ? `Encore ${3 - c[4]} ${3 - c[4] > 1 ? 'ronflements' : 'ronflement'} pour ramollir l’éboulement` : 'Tenez bon : ses ronflements ramolliront l’éboulement' : 'Restez à côté de l’éboulement pour le pousser'; }
+  if (v.n === 1) { const l = de('brasero'), n = l.filter((c) => !c[4]).length, f = l.filter((c) => c[4] < 2).length; return n > 1 ? `Ôtez les couvercles des braseros, encore ${n}` : n ? 'Ôtez le dernier couvercle' : f > 1 ? `Laissez-le ronfler : encore ${f} braseros à allumer` : 'Laissez-le ronfler : un dernier brasero à allumer'; }
+  if (v.n === 2) return s.m.some((m) => m[1] === 'dragon') ? 'Battez Dragobert, devant l’escalier' : 'Quelqu’un monte derrière vous : tenez bon';
+  return v.n === 3 ? v.q ? `Sa queue barre l’escalier : tenez bon, encore ${v.q} s` : 'Poussez le dernier éboulement : ça fait du bruit' : 'Montez au sommet';
 }
 
 /** Ce qu'on sait de chacun au village. parti : sa porte est tombée, ou on l'a accusé à tort */

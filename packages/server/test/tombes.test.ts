@@ -24,7 +24,7 @@ describe('tombes des amis', () => {
     expect(newGame(1, [app.store.setup(b.id, ['mage'])], 0, null, 0, l).tombes).toHaveLength(1);
   });
   it('trop court, abandon ou tueur inventé : pas de tombe, ou une tombe propre', async () => {
-    const a = await new Joueur('Ugo').signup(), b = await new Joueur('Ursule').signup(); await amis(a, b); await a.joue({ t: 40 }); await a.joue({ killer: 'abandon' }); await a.joue({ ou: undefined }); expect(app.store.tombes([b.id], 'plaine')).toEqual([]);
+    const a = await new Joueur('Ugo').signup(), b = await new Joueur('Ursule').signup(); await amis(a, b); await a.joue({ t: 40 }); await a.joue({ killer: 'abandon' }); await a.joue({ ou: undefined }); await a.joue({ killer: 'bravo' }); expect(app.store.tombes([b.id], 'plaine')).toEqual([]);
     await a.joue({ killer: '<b>moi</b>', ou: [-900, 1e9] }); expect(app.store.tombes([b.id], 'plaine')[0]).toMatchObject({ par: 'escargot', x: 0, y: 4200 });
   });
   it('vengée : l’ami est payé une fois, et l’apprend une fois', async () => {

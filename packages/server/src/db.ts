@@ -75,6 +75,8 @@ INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob='om
 ALTER TABLE heroes ADD COLUMN num INTEGER;
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('pigeon','gargouille','tombeau','manchot');
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user,'visites',count(*) FROM visites GROUP BY user;
+`, `
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('lichen','garou','barriere','auteur','eteignoir','maitre');
 `];
 export type Db = Database.Database;
 /** `jusqua` : s'arrêter à une ancienne version de la base, pour les essais de mise à jour */
@@ -197,9 +199,9 @@ export class Store {
     return this.db.transaction(() => { const n = this.user(id)!.taverne; if (n >= TRAVAUX.length + ETAGES_MAX) return 'La tour touche les nuages. Le maçon a le vertige.'; if (!this.pay(id, travail(n).or)) return 'Pas assez d’or.'; this.db.prepare('UPDATE users SET taverne=taverne+1 WHERE id=?').run(id); return null; })();
   }
   // ---------- tombes des amis
-  /** Une défaite laisse une tombe, que les amis pourront venger */
+  /** Une défaite laisse une tombe, que les amis pourront venger. Pas une victoire. */
   enterre(id: number, partie: string, region: string, r: Result): void {
-    if (!r.ou || r.t < TOMBE_MIN || !r.team.length) return; const n = (v: number) => Math.max(0, Math.min(SIZE, Math.round(v)));
+    if (r.killer === 'bravo' || !r.ou || r.t < TOMBE_MIN || !r.team.length) return; const n = (v: number) => Math.max(0, Math.min(SIZE, Math.round(v)));
     this.db.prepare('INSERT INTO tombes(user,partie,region,x,y,t,par,team,at) VALUES(?,?,?,?,?,?,?,?,?)').run(id, partie, region, n(r.ou[0]), n(r.ou[1]), r.t, parQui(r.killer) === 'quelque chose' ? 'escargot' : r.killer, r.team.join(','), Date.now());
     this.db.prepare('DELETE FROM tombes WHERE user=? AND vengeur IS NULL AND id NOT IN (SELECT id FROM tombes WHERE user=? AND vengeur IS NULL ORDER BY id DESC LIMIT ?)').run(id, id, TOMBES_GARDEES); this.db.prepare('DELETE FROM tombes WHERE at<? AND (vengeur IS NULL OR vu=1)').run(Date.now() - TOMBE_DUREE);
   }

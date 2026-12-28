@@ -1,6 +1,6 @@
 // Le pilote des essais : fuit les ennemis, évite les zones rouges, va vers les coffres et les sources, tape les attaques.
 // bain : fonce au contraire dans les monstres, pour vérifier que c'est dangereux.
-import { ABRI, MOBS, PRES_POINT, ROULE, auFil, boulePos, butSalle, chemin, trajetM, vue, feuProche, choose, estDonjon, guide, placeOf, planDonjon, setInput, tap, worldOf, type Game } from '../packages/engine/src/index.ts';
+import { ABRI, MOBS, PRES_POINT, ROULE, auFil, boulePos, boussole, butSalle, chemin, etageDe, pasSommet, trajetM, vue, feuProche, choose, estDonjon, guide, placeOf, planDonjon, setInput, tap, worldOf, type Game } from '../packages/engine/src/index.ts';
 /** Où aller pendant un événement */
 export const but = (g: Game, pi: number): { x: number; y: number } | null => {
   const v = g.vil, proces = g.lieu?.k === 'arene' && g.lieu.demon === 'garou' && g.lieu.ph === 0; if (v && proces) { const c = (g.choses ?? []).filter((q) => q.k === 'gens' && v.su.every((s, t) => s < 0 || (Number(q.nom) >> t & 1) === s))[0]; return c ? { x: c.x, y: c.y + 34 } : null; }
@@ -30,6 +30,15 @@ export const but = (g: Game, pi: number): { x: number; y: number } | null => {
 };
 export const pilote = (g: Game, id: string, skill: number, bain = false) => {
   const p = g.players.find((q) => q.id === id)!, w = worldOf(g.seed); let sx = 0, sy = 0;
+  const jouer = (): void => {
+    p.heroes.forEach((h, i) => h.sk.forEach((s, j) => { if (s.ring > 1.35 && s.ring < 1.39 && Math.random() < skill) tap(g, id, i, j); }));
+    if (p.cards) choose(g, id, Math.floor(Math.random() * p.cards.length));
+  };
+  // sur la montagne : une source quand l'équipe est mal en point, un coffre s'il est tout près
+  const detour = (q: ReturnType<typeof pasSommet>): ReturnType<typeof pasSommet> => {
+    if (!q || q.vite || g.lieu || !w.fal) return q; const mal = p.heroes.some((h) => h.dead > 0) || p.heroes.reduce((a, h) => a + h.hp / h.max, 0) / p.heroes.length < .55, e = etageDe(p);
+    const c = w.places.filter((o) => (o.k === 'source' ? mal : o.k === 'coffre') && !(g.used[o.id] === -1 || g.used[o.id] > g.t) && etageDe(o) === e && Math.hypot(o.x - p.x, o.y - p.y) < (o.k === 'source' ? 1300 : 520)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (!c) return q; const b = boussole(w.fal, p, c); return { x: b.x, y: b.y, vite: false, pres: 0 };
+  };
   return () => {
     if (Math.round(g.t * 30) % 6 === 0) {
       let x = 0, y = 0;
@@ -43,6 +52,7 @@ export const pilote = (g: Game, id: string, skill: number, bain = false) => {
           const d = Math.hypot(z.x - p.x, z.y - p.y) || 1; if (d < z.r + 110) { x -= (z.x - p.x) / d; y -= (z.y - p.y) / d; }
         }
         const D = estDonjon(g.lieu) ? g.lieu : null;
+        const SO = process.env.SANSV ? null : detour(pasSommet(g, g.players.indexOf(p))); if (SO && !g.choses?.some((c) => c.k === 'porte' && !g.som!.so.ph) || SO?.vite) { const d = Math.hypot(SO!.x - p.x, SO!.y - p.y) || 1; if (SO!.vite) { x *= .12; y *= .12; } if (d > SO!.pres + 4) { const k = SO!.vite ? 1.8 : 1.05; x += (SO!.x - p.x) / d * k; y += (SO!.y - p.y) / d * k; } sx += (x - sx) * .5; sy += (y - sy) * .5; const l = Math.hypot(sx, sy); setInput(g, id, l > .2 ? sx / l : 0, l > .2 ? sy / l : 0); jouer(); return; } // la montagne : se cacher, monter, et courir avec le dentier. SANSV=1 : il se promène
         if (D) { // donjon : vers la salle en cours, sans marcher sur les pièges qui s'annoncent
           const P = planDonjon(D.graine, D.d), r = P.rects[D.ph ? 8 : D.salle * 2], regle = process.env.SANSR ? null : butSalle(g, g.players.indexOf(p)), vite = regle && D.regle!.st > 0 && (D.regle!.k === 'lave' || D.regle!.k === 'cachette'), but = regle ?? { x: r.x + r.w / 2, y: r.y + r.h * (D.ph === 1 ? .7 : .55) }, q = guide(placeOf(g), p, but), d = Math.hypot(q.x - p.x, q.y - p.y) || 1, loin = Math.hypot(but.x - p.x, but.y - p.y); if (vite) { x *= .15; y *= .15; } // SANSR=1 : il ignore la règle de la salle
           if (regle ? loin > (vite ? 14 : 22) : loin > 60) { const k = regle ? 1.7 : q !== but || g.mobs.every((m) => m.dort) ? 1.1 : .35 + loin / 400; x += (q.x - p.x) / d * k; y += (q.y - p.y) / d * k; }
@@ -52,11 +62,10 @@ export const pilote = (g: Game, id: string, skill: number, bain = false) => {
         const O = g.conv?.vo, A = g.lieu?.k === 'arene' ? g.lieu : null; if (O?.vise && A) { const o = -A.r + 2 * A.r * (O.sur + .5) / (O.n + 1), q = o - (O.v ? p.x - A.x : p.y - A.y), k = Math.abs(q) > 26 ? Math.sign(q) * 2.6 : 0; if (O.v) x += k; else y += k; } // au péage : la voie libre
         // les tireurs doivent rester à portée des gros
         const gros = g.mobs.find((m) => MOBS[m.k].boss || m.k === 'tombeau' || m.k === 'pouledor' || m.k === 'gardien' || m.k === 'cocon' || m.k === 'ombre'); if (gros) { const d = Math.hypot(gros.x - p.x, gros.y - p.y) || 1; if (d > (gros.k === 'pouledor' ? 90 : 200) && d < 700) { x += (gros.x - p.x) / d * .9; y += (gros.y - p.y) / d * .9; } }
-        const evt = but(g, g.players.indexOf(p)), goal = evt ?? w.places.filter((c) => (c.k === 'coffre' || c.k === 'source') && !(g.used[c.id] === -1 || g.used[c.id] > g.t)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], c0 = goal ?? { x: 2100, y: 2100 }, mu = g.lieu ? undefined : placeOf(g).murs, c = mu ? chemin(mu, p, c0) : c0, d = Math.hypot(c.x - p.x, c.y - p.y) || 1;
+        const evt = but(g, g.players.indexOf(p)), goal = evt ?? w.places.filter((c) => (c.k === 'coffre' || c.k === 'source') && !(g.used[c.id] === -1 || g.used[c.id] > g.t)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], c0 = goal ?? { x: 2100, y: 2100 }, mu = g.lieu ? undefined : placeOf(g).murs, c = mu ? chemin(mu, p, c0) : w.fal && !g.lieu ? boussole(w.fal, p, c0) : c0, d = Math.hypot(c.x - p.x, c.y - p.y) || 1;
         const k = evt ? d < 30 ? 0 : mu ? 1.15 : .85 : .5; if (!D) { x += (c.x - p.x) / d * k; y += (c.y - p.y) / d * k; } sx += (x - sx) * .4; sy += (y - sy) * .4; const l = Math.hypot(sx, sy); setInput(g, id, l > .2 ? sx / l : 0, l > .2 ? sy / l : 0);
       }
     }
-    p.heroes.forEach((h, i) => h.sk.forEach((s, j) => { if (s.ring > 1.35 && s.ring < 1.39 && Math.random() < skill) tap(g, id, i, j); }));
-    if (p.cards) choose(g, id, Math.floor(Math.random() * p.cards.length));
+    jouer();
   };
 };

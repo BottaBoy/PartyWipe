@@ -6,7 +6,10 @@ import { dit } from './repliques';
 import { REGION_IDS, regionDe, type RegionId } from './regions';
 
 /** Compteurs gardés d'une partie à l'autre : les monstres dont on se souvient, et ce qu'il faut pour les héros secrets */
-export const SUIVIS: MobId[] = ['balourd', 'lichen', 'roiescargot', 'roilapin', 'dragon', 'moine', 'ombre'];
+export const SUIVIS: MobId[] = ['balourd', 'lichen', 'roiescargot', 'roilapin', 'dragon', 'moine', 'ombre', 'garou', 'barriere', 'auteur', 'eteignoir', 'maitre', 'papy'];
+/** Les grands boss des cartes. Trois différents, et la montagne du Dragon s'ouvre ; chacun de ceux qu'on a battus y donne un coup de main. */
+export const GARDIENS: MobId[] = ['lichen', 'garou', 'barriere', 'auteur', 'eteignoir'], GARDIENS_N = 3;
+export const gardiens = (f: Faits = {}): number => GARDIENS.filter((k) => (f[k] ?? 0) >= 1).length;
 export const FAITS: string[] = [...new Set([...SUIVIS, ...SECRETS.flatMap((h) => HEROES[h].faut!.map(([k]) => k))])];
 export type Faits = Record<string, number>;
 /** Un indice par héros qui ne se trouve pas dans les coffres. Jamais la réponse. */
@@ -35,6 +38,7 @@ export const MALUS = .2;
 export interface Cle { texte: string; blague: string; ok: (record: number, f: Faits) => boolean }
 /** Ce qu'il faut avoir fait pour partir dans une région */
 export const CLES: Partial<Record<RegionId, Cle>> = {
+  sommet: { texte: 'Bats trois de ces cinq boss pour l’ouvrir : Arthrose, Jean-Loup Garou, Dame Barrière, l’Auteur, l’Éteignoir. En plusieurs parties, si tu veux.', blague: 'On y monte à la fin. C’est écrit à la fin.', ok: (_r, f) => gardiens(f) >= GARDIENS_N },
   montagne: { texte: 'Tiens 10 minutes dans une partie pour l’ouvrir.', blague: 'Le guide de montagne ne prend que les gens qui reviennent.', ok: (r) => r >= TENIR },
   trone: { texte: 'Bats le Balourd, au fond de la Mine de Rien, pour l’ouvrir.', blague: 'La clé du trône est dans sa poche. Il l’a oublié.', ok: (_r, f) => (f.balourd ?? 0) >= 1 },
   archives: { texte: 'Bats Dom Robusta, au fond de la Bibliothèque interdite, pour l’ouvrir.', blague: 'Il a la clé des Archives. Il remue son café avec.', ok: (_r, f) => (f.moine ?? 0) >= 1 },

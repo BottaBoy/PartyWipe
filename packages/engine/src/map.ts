@@ -1,5 +1,6 @@
 // Carte générée : la même graine donne la même carte sur l'appareil et sur le serveur.
 import { bibliotheque, type Archives, type Murs } from './labyrinthe';
+import { ascension, type Falaises } from './falaises';
 import { froid, regionDe } from './regions';
 import { between, pick, rand, type Seeded } from './rng';
 export const SIZE = 4200;
@@ -7,17 +8,17 @@ export type PlaceKind = 'camp' | 'chateau' | 'coffre' | 'mimique' | 'source' | '
 export interface Place { id: number; k: PlaceKind; x: number; y: number }
 /** La route du convoi : quatre morceaux communs, et trois carrefours. `b[i]` : les deux chemins du carrefour, le tranquille puis celui des coffres. */
 export interface Route { t: number[][]; b: [number[], number[]][] }
-export type RockKind = 'arbre' | 'colline' | 'rocher' | 'puits' | 'maison';
+export type RockKind = 'arbre' | 'colline' | 'rocher' | 'puits' | 'maison' | 'abri';
 /** v : variante du dessin ; pour une maison, le numéro de celui qui y habite */
 export interface Rock { k: RockKind; x: number; y: number; s: number; r: number; v: number }
 export interface Blob { x: number; y: number; r: number; pts: number[] }
 export interface Rect { x: number; y: number; w: number; h: number }
 /** `trone` : la nuit du trône givré, cristaux et colonnes à la place des sapins. `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). `glace` : les prés sont des lacs gelés. `village` : huit maisons autour d'une cloche, et les prés sont des champs. `route` : le chemin de Dame Coquille. `murs` : les étagères des Archives, et `arch` : ce qu'on y a rangé. */
-export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean; village?: boolean; route?: Route; murs?: Murs; arch?: Archives; /** Le Bois Éteint, et la place de ses quatre lanternes */ lant?: { x: number; y: number }[] }
+export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean; village?: boolean; route?: Route; murs?: Murs; arch?: Archives; /** Le Bois Éteint, et la place de ses quatre lanternes */ lant?: { x: number; y: number }[]; /** La montagne du Dragon : ses escaliers, ses rochers et son or */ fal?: Falaises }
 const far = (a: { x: number; y: number }[], x: number, y: number, d: number) => a.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > d * d);
 
 export function makeWorld(seed: number): World {
-  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (region === 'village') return bourg(s); if (region === 'convoi') return grandroute(s); if (region === 'archives') return bibliotheque(s); if (region === 'bois') return sousbois(s);
+  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (region === 'village') return bourg(s); if (region === 'convoi') return grandroute(s); if (region === 'archives') return bibliotheque(s); if (region === 'bois') return sousbois(s); if (region === 'sommet') return ascension(s);
   const mont = froid(region), c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [];
   const add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); };
   add('camp', c, c);
