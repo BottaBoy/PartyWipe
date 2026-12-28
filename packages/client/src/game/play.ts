@@ -56,6 +56,8 @@ const vif = (q: Snap['m'][number]) => !!MOBS[q[1] as MobId].boss && !(q[5] & (F.
 const ou = (s: Snap) => s.lieu?.[0] === 'donjon' ? `d${s.lieu[1]}` : '';
 const SLOT_BG = ['#EBC765', '#9DB8DC', '#E5B39C', '#A9C6A0'];
 
+/** « Bataille de château » : prêt à repartir, il attend que son équipe passe le prendre */
+const attend = (s: number): string => s > 880 ? 'Au château' : '';
 /** L'étiquette lue par un lecteur d'écran */
 const dire = (e: HTMLElement, s: string): void => { const t = tr(s); if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t); };
 /** Barre de vie avec ses chiffres, posée en bas d'un portrait */
@@ -154,7 +156,7 @@ export class Play {
       const r = this.rows[i], vis = pl.v[i], dead = pl.h[i][3], id = pl.ids[i]; if (r.vis !== vis) { r.vis = vis; r.face.innerHTML = A.portrait(id, vis.split(',').map((x) => x.split(':')[0])); }
       setLife(r.vie, q.hp, q.max);
       if (r.pips.childElementCount !== Math.min(5, q.pa.length)) r.pips.replaceChildren(...q.pa.slice(0, 5).map(() => h('i')));
-      if (dead > 0) { if (r.dead <= 0) { r.el.classList.add('dead'); r.tiles.forEach((t) => t.el.remove()); r.tiles = []; r.el.append(h('span.wait')); } r.dead = dead; const w = r.el.querySelector('.wait'); if (w) set(w as HTMLElement, clock(dead)); return; }
+      if (dead > 0) { if (r.dead <= 0) { r.el.classList.add('dead'); r.tiles.forEach((t) => t.el.remove()); r.tiles = []; r.el.append(h('span.wait')); } r.dead = dead; const w = r.el.querySelector('.wait'); if (w) set(w as HTMLElement, attend(dead) || clock(dead)); return; }
       if (r.dead !== 0) { r.dead = 0; r.el.classList.remove('dead'); r.el.querySelector('.wait')?.remove(); }
       q.sk.forEach((k, j) => { let t = r.tiles[j]; if (!t) { const rg = h('b.rg'), el = h<HTMLButtonElement>('button.tile', { 'aria-label': `${SKILLS[k.id as SkillId].nom}, ${HEROES[id].nom}`, html: A.pic(k.id) }); el.addEventListener('pointerdown', (v) => { v.preventDefault(); v.stopPropagation(); this.hit(i, j); }); el.addEventListener('click', (v) => { if (v.detail === 0) this.hit(i, j); }); el.append(rg); r.el.append(el); t = r.tiles[j] = { el, rg, q: 0, at: 0 }; }
         set(t.rg, k.n ? String(k.n) : '…'); t.rg.className = `rg${k.n === 1 ? ' un' : k.n === 2 || k.n === 3 ? ' tot' : k.n ? '' : ' att'}`;
@@ -226,7 +228,7 @@ export class Play {
     }
     for (const p of l) p.h.forEach((q, i) => {
       const a = this.amis.get(`${p.id}/${i}`); if (!a) return; const dead = q[3] > 0, nom = HEROES[p.ids[i]].nom; if (a.vis !== p.v[i]) { a.vis = p.v[i]; a.face.innerHTML = A.portrait(p.ids[i], p.v[i].split(',').map((x) => x.split(':')[0])); }
-      setLife(a.vie, q[7], q[8]); a.el.classList.toggle('dead', dead); a.wait.hidden = !dead; const t = dead ? String(q[3]) : ''; if (a.wait.textContent !== t) a.wait.textContent = t; const lab = dead ? `${nom}, à ${p.n}, au tapis` : `${nom}, à ${p.n}, ${q[7]} points de vie sur ${q[8]}`; dire(a.el, lab); a.el.parentElement!.parentElement!.classList.toggle('absent', !p.on);
+      setLife(a.vie, q[7], q[8]); a.el.classList.toggle('dead', dead); a.wait.hidden = !dead; const t = dead ? attend(q[3]) ? '…' : String(q[3]) : ''; if (a.wait.textContent !== t) a.wait.textContent = t; const lab = dead ? `${nom}, à ${p.n}, au tapis` : `${nom}, à ${p.n}, ${q[7]} points de vie sur ${q[8]}`; dire(a.el, lab); a.el.parentElement!.parentElement!.classList.toggle('absent', !p.on);
     });
     if (this.survol?.on) for (const a of this.hud.amis.children as Iterable<HTMLElement>) a.classList.toggle('vu', a.dataset.id === this.survol.suit); else if (this.survol) this.hud.amis.querySelector('.vu')?.classList.remove('vu');
   }
@@ -417,6 +419,6 @@ export class Play {
   }
   sheet(i: number): void {
     const s = this.view?.b; if (!s || this.over) return; const p = s.pl.find((q) => q.id === this.src.me)!, id = p.ids[i], d = HEROES[id], m = s.me.h[i], vis = p.v[i].split(',').map((x) => x.split(':')[0]);
-    this.overlay(h('div.sheet.hero', null, h('div.shead', null, h('h2', null, d.nom), h('button.x', { 'aria-label': 'Fermer', onclick: () => this.resume() }, '✕')), h('div.portraits', { html: A.heroFull(id, vis, 'moi') }), h('p', null, p.h[i][3] > 0 ? `${d.classe}, au tapis. Retour dans ${clock(p.h[i][3])}.` : `${d.classe}, ${m.hp} points de vie sur ${m.max}.`), ...finEnJeu(id, vis.includes('ult'), !!m.leg), h('h3', null, `Attaques, ${m.sk.length} sur 3`), h('div.list', null, ...m.sk.map((k) => h('div.li', null, art(A.pic(k.id), 'gl'), h('span', null, h('b', null, SKILLS[k.id as SkillId].nom), h('em', null, SKILLS[k.id as SkillId].texte)), h('b.nv', null, `Niv. ${k.l}`)))), h('h3', null, 'Passifs'), m.pa.length + s.me.team.length + (s.me.rc?.length ?? 0) ? h('div.list', null, ...[...m.pa, ...s.me.team, ...(s.me.rc ?? [])].map(([k, l, qui]: [string, number, string?]) => h('div.li', null, art(A.icon(A.passiveIcon(k)), 'gl'), h('span', null, h('b', null, PASSIVES[k as PassiveId].nom), h('em', null, PASSIVES[k as PassiveId].effet), qui ? h('em', null, `Grâce à ${qui}, tant que vous êtes proches.`) : null), h('b.nv', null, `Niv. ${l}`)))) : h('p', null, 'Aucun pour l’instant.')));
+    this.overlay(h('div.sheet.hero', null, h('div.shead', null, h('h2', null, d.nom), h('button.x', { 'aria-label': 'Fermer', onclick: () => this.resume() }, '✕')), h('div.portraits', { html: A.heroFull(id, vis, 'moi') }), h('p', null, p.h[i][3] > 0 ? `${d.classe}, au tapis. ${attend(p.h[i][3]) ? 'Il attend au château.' : `Retour dans ${clock(p.h[i][3])}.`}` : `${d.classe}, ${m.hp} points de vie sur ${m.max}.`), ...finEnJeu(id, vis.includes('ult'), !!m.leg), h('h3', null, `Attaques, ${m.sk.length} sur 3`), h('div.list', null, ...m.sk.map((k) => h('div.li', null, art(A.pic(k.id), 'gl'), h('span', null, h('b', null, SKILLS[k.id as SkillId].nom), h('em', null, SKILLS[k.id as SkillId].texte)), h('b.nv', null, `Niv. ${k.l}`)))), h('h3', null, 'Passifs'), m.pa.length + s.me.team.length + (s.me.rc?.length ?? 0) ? h('div.list', null, ...[...m.pa, ...s.me.team, ...(s.me.rc ?? [])].map(([k, l, qui]: [string, number, string?]) => h('div.li', null, art(A.icon(A.passiveIcon(k)), 'gl'), h('span', null, h('b', null, PASSIVES[k as PassiveId].nom), h('em', null, PASSIVES[k as PassiveId].effet), qui ? h('em', null, `Grâce à ${qui}, tant que vous êtes proches.`) : null), h('b.nv', null, `Niv. ${l}`)))) : h('p', null, 'Aucun pour l’instant.')));
   }
 }
