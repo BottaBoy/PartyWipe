@@ -543,6 +543,14 @@ Demande : une carte finale pour l'aventure, qui se termine en disant bravo et qu
 
 - Essais : `tools/duo-salons.mts` (PC et téléphone, vrai serveur), tests `salons.test.ts` et `roles.test.ts`.
 
+## Livré : V1.32.0 (28/12/2026), le jeu en allemand, et un drapeau pour choisir
+
+- **Tout le jeu en allemand** : environ 6 800 textes, les mêmes qu'en anglais (menus, combat, répliques, règles, bestiaire, cartes à partager, e-mails). Les noms et les blagues sont refaits pour l'allemand (Sir Beulenhelm, Pfeilchen, Wolfgang Werwolf, Sankt Misstrauen…).
+- **Le drapeau** (`ui/langues.ts`), en haut à droite de chaque page des menus, page de connexion comprise : il montre la langue en cours et ouvre la liste. Le réglage reste aussi dans « Réglages ». Le choix vaut pour l'appareil.
+- À la première visite, le jeu prend la langue du navigateur : français, anglais, allemand, et l'anglais pour toutes les autres.
+- **Une langue de plus** : un dictionnaire dans `packages/client/src/i18n`, et une ligne dans `REGLES` (`tr.ts`) pour ses guillemets, ses nombres et ses majuscules. L'allemand garde la majuscule des noms au milieu d'une phrase, et ne la retire qu'aux articles et aux adjectifs.
+- Contrôles : `langue.test.ts` refuse un texte sans traduction dans l'une ou l'autre langue et rejoue une partie dans chaque région ; `LANGUE=de npx tsx tools/anglais.mts` parcourt le jeu dans un navigateur allemand.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
