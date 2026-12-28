@@ -5520,9 +5520,6 @@
 "Il éteint tout": "He turns everything off",
 "Battu ! La lune revient": "Beaten! The moon is back",
 "Il arrive, {0} s": "He’s coming, {0} s",
-"{0} allumées : {1} sur {2}. {3}": "{0} lit: {1} out of {2}. {3}",
-"Bougies": "Candles",
-"Lanternes": "Lanterns",
 "L’Éteignoir arrive dans {0} secondes.": "The Snuffer arrives in {0} seconds.",
 "Torche : encore {0} secondes.": "Torch: {0} seconds left.",
 "Pas de torche.": "No torch.",
@@ -5571,5 +5568,6 @@
 "Coucou.": "Peekaboo.",
 "Derrière !": "Behind!",
 "ET LA PORTE ! ON NE CHAUFFE PAS DEHORS !": "AND THE DOOR! WE’RE NOT HEATING THE OUTDOORS!",
-"ET LE CHAUFFAGE ?": "AND THE HEATING?"
+"ET LE CHAUFFAGE ?": "AND THE HEATING?",
+"Lanternes allumées : {0} sur 4. {1}": "Lanterns lit: {0} out of 4. {1}"
 }
