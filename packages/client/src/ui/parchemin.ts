@@ -7,6 +7,8 @@ import { h } from './dom';
 export const DEROULE = 1050, ECRIT = 2300, SUITE = 700;
 /** « Bravo ! » a déjà sa plume : la nôtre attend qu'elle ait fini */
 const APRES_BRAVO = 2300;
+/** À la fin d'une partie on a encore les doigts sur les touches : les appuis des premiers instants, et une touche restée enfoncée, ne comptent pas */
+const GRACE = 500;
 type Pas = { a: Text; o: HTMLElement; fait: Text; reste: HTMLElement; s: string; n: number } | { e: Element };
 const calme = (): boolean => document.body.classList.contains('calme') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Pose les rouleaux et la feuille. Rend de quoi tout finir d'un coup. */
@@ -19,8 +21,9 @@ function deroule(main: HTMLElement, corps: HTMLElement, bas: HTMLElement): void 
   corps.style.clipPath = `inset(0 -60px ${Math.max(0, H - 30)}px -60px)`; let i = 0, fini = false, raf = 0; const t0 = performance.now(), attente = main.classList.contains('bravo') ? APRES_BRAVO : 0; corps.append(mobile, plume); play('deroule');
   // ce qui est sous le bord de l'écran s'écrit bien plus vite
   const poids = pas.map((p) => 'e' in p ? 3 : p.s.length), sous = pas.findIndex((p) => ('e' in p ? p.e : p.o).getBoundingClientRect().top > innerHeight), K = sous < 0 ? pas.length : sous, A = poids.slice(0, K).reduce((a, b) => a + b, 0) || 1, B = poids.slice(K).reduce((a, b) => a + b, 0);
-  const finir = (): void => { if (fini) return; fini = true; cancelAnimationFrame(raf); for (const p of pas) if ('e' in p) p.e.classList.remove('cache'); else p.o.replaceWith(p.a); plume.remove(); mobile.remove(); bas.hidden = false; corps.style.clipPath = ''; main.classList.remove('roule'); main.removeAttribute('aria-busy'); for (const [k, o] of ECOUTE) removeEventListener(k, finir, o); };
-  const ECOUTE: [string, AddEventListenerOptions][] = [['pointerdown', { capture: true }], ['keydown', { capture: true }], ['wheel', { passive: true }], ['touchmove', { passive: true }]]; for (const [k, o] of ECOUTE) addEventListener(k, finir, o); bas.hidden = vu < H;
+  const finir = (): void => { if (fini) return; fini = true; cancelAnimationFrame(raf); for (const p of pas) if ('e' in p) p.e.classList.remove('cache'); else p.o.replaceWith(p.a); plume.remove(); mobile.remove(); bas.hidden = false; corps.style.clipPath = ''; main.classList.remove('roule'); main.removeAttribute('aria-busy'); for (const [k, o] of ECOUTE) removeEventListener(k, appui, o); };
+  const appui = (e: Event): void => { if (performance.now() - t0 > GRACE && !(e as KeyboardEvent).repeat) finir(); };
+  const ECOUTE: [string, AddEventListenerOptions][] = [['pointerdown', { capture: true }], ['keydown', { capture: true }], ['wheel', { passive: true }]]; for (const [k, o] of ECOUTE) addEventListener(k, appui, o); bas.hidden = vu < H;
   let ecrits = 0; const tour = (n: number): void => {
     if (!main.isConnected) { finir(); return; } raf = requestAnimationFrame(tour); const t = n - t0, u = Math.min(1, t / DEROULE), e = u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, y = 30 + (vu - 30) * e;
     if (u < 1) { corps.style.clipPath = `inset(0 -60px ${Math.max(0, H - y - 22)}px -60px)`; mobile.style.transform = `translateY(${Math.min(y, vu) - 13}px)`; return; } if (!mobile.hidden) { mobile.hidden = true; corps.style.clipPath = ''; play('plume'); }
