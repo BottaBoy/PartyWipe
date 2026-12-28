@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALLUME, ARENE_B, AUBE, DOUBLURE, DT, EBLOUI, F, HEROES, INDICES, LUEUR, MOBS, PORTEE_VUE, REGIONS, R_LANTERNE, SEUL_B, SIZE, TORCHE, TORCHE_MAX, TORCHE_T, VUE_LUNE, VUE_OMBRE, abattu, addMob, bonusVue, bounds, dist, essaiBois, eteignoirBattu, graineDe, hurtMob, lumiere, merite, mobsIn, newGame, ouvertes, placeOf, poidsDe, prend, prixDe, regionDe, snapshot, step, worldOf, zone, type Arene, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index.ts';
+import { ENCRE_NUIT, entre, ouvre, ALLUME, ARENE_B, AUBE, DOUBLURE, DT, EBLOUI, F, HEROES, INDICES, LUEUR, MOBS, PORTEE_VUE, REGIONS, R_LANTERNE, SEUL_B, SIZE, TORCHE, TORCHE_MAX, TORCHE_T, VUE_LUNE, VUE_OMBRE, abattu, addMob, bonusVue, bounds, dist, essaiBois, eteignoirBattu, graineDe, hurtMob, lumiere, merite, mobsIn, newGame, ouvertes, placeOf, poidsDe, prend, prixDe, regionDe, snapshot, step, worldOf, zone, type Arene, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index.ts';
 
 const V = (n: number) => graineDe('bois', n), M = SIZE / 2;
 const setup = (id: string, heroes: HeroId[] = ['archere']): PlayerSetup => ({ id, name: id, owned: [...heroes], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
@@ -82,4 +82,10 @@ describe('Ombeline Portée', () => {
     const g = newGame(11, [setup('a', ['ombeline'])]); calme(g); const p = g.players[0], h = p.heroes[0], l = [90, 160, 230].map((d) => cible(g, p.x + d, p.y, 'gobelin')); for (const m of l) m.stun = 0; h.sk[0].id = 'ombreportee'; h.sk[0].cd = 0; h.pa = {}; h.atk = 99; run(g, 1.75, () => { calme(g); h.atk = 99; }); expect(l.filter((m) => m.hp < m.max).length).toBe(3); expect(l.some((m) => m.stun > 0)).toBe(true);
     const a = l.map((m) => m.hp); h.sk[0].id = 'chinoises'; h.sk[0].cd = 0; h.sk[0].ring = 0; run(g, 3, () => { calme(g); h.atk = 99; }); expect(l.filter((m, i) => m.hp < a[i]).length).toBeGreaterThan(0);
   });
+});
+describe('Le noir, ses limites', () => {
+  it('dans un donjon, l’éclairage de secours : on voit tout, et la torche attend dehors', () => {
+    const g = partie(4); g.players[0].torche = 20; ouvre(g, 'biblio', false); entre(g, 'biblio'); expect(g.mobs.length).toBeGreaterThan(0); run(g, 1); expect(g.mobs.some((m) => m.noir)).toBe(false); expect(g.players[0].torche).toBe(20); expect(snapshot(g, 'a', []).bois).toBeUndefined();
+  });
+  it('la « Nuit noire » mange un bout de ce qu’il reste', () => { const g = partie(5); g.mal = 'nuit'; run(g, 3); expect(g.players[0].heroes[0].vu!).toBeCloseTo(LUEUR - ENCRE_NUIT, 0); });
 });
