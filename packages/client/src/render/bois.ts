@@ -16,7 +16,7 @@ const COTE = 220;
 
 export class Noirceur {
   root = new Container(); /** Par-dessus le noir : les yeux, les reflets, le bord de l'arène */ g = new Graphics(); /** Les vraies lumières (on y voit) et les faibles (on y devine) */ private L: Trou[] = []; private faibles: Trou[] = [];
-  private q: CanvasRenderingContext2D; private tex: Texture; private voile: Sprite; private rond: HTMLCanvasElement; private chaud: Texture; private lueurs: Sprite[] = []; private n = 0; private t = 0; private zones: Snap['z'] = [];
+  private q: CanvasRenderingContext2D; private tex: Texture; private voile: Sprite; private rond: HTMLCanvasElement; private chaud: Texture; private lueurs: Sprite[] = []; private n = 0; private t = 0; /** Qui regarde sans jouer, ou tient l'encrier du Maître, devine tout le bois dans la pénombre */ private dehors = false; private zones: Snap['z'] = [];
   constructor() {
     const c = document.createElement('canvas'); c.width = c.height = COTE; this.q = c.getContext('2d')!; this.tex = Texture.from(c); this.voile = new Sprite(this.tex); this.root.addChild(this.voile);
     const faire = (l: [number, string][]) => { const e = document.createElement('canvas'), m = e.width = e.height = 128, k = e.getContext('2d')!, d = k.createRadialGradient(m / 2, m / 2, 0, m / 2, m / 2, m / 2); for (const [a, b] of l) d.addColorStop(a, b); k.fillStyle = d; k.fillRect(0, 0, m, m); return e; };
@@ -25,7 +25,7 @@ export class Noirceur {
   }
   /** Relève toutes les lumières de l'image, avant de dessiner qui que ce soit */
   allume(a: Snap, b: Snap, k: number, me: string, off: { x: number; y: number }, dt: number, calme: boolean): void {
-    this.t += dt; this.L = []; this.faibles = []; this.n = 0; this.g.clear(); this.zones = b.z; const t = calme ? 0 : this.t, tremble = (i: number) => 1 + (Math.sin(t * 7 + i * 2.3) * .012 + Math.sin(t * 17 + i) * .008), V = b.bois; if (!V) return;
+    this.t += dt; this.L = []; this.faibles = []; this.n = 0; this.g.clear(); this.zones = b.z; const t = calme ? 0 : this.t, tremble = (i: number) => 1 + (Math.sin(t * 7 + i * 2.3) * .012 + Math.sin(t * 17 + i) * .008), V = b.bois; if (!V) return; this.dehors = !b.pl.some((p) => p.id === me);
     b.pl.forEach((p, i) => { const o = a.pl[i], mien = p.id === me, feu = (V.t[i] ?? 0) > 0; p.h.forEach((h, j) => { const r0 = a.bois?.v[i]?.[j] ?? 0, r1 = V.v[i]?.[j] ?? 0, r = r0 + (r1 - r0) * k; if (r < 6) return; const q = o?.h[j] ?? h, x = q[0] + (h[0] - q[0]) * k + (mien ? off.x : 0), y = q[1] + (h[1] - q[1]) * k + (mien ? off.y : 0); this.L.push({ x, y: y - 14, r: r * tremble(i * 5 + j), a: 1 }); if (feu && !j) this.lueur(x, y - 20, r * .95, .3); }); if (feu) { const j = p.h.findIndex((h) => !h[3]), h = p.h[j], q = o?.h[j] ?? h; if (h && (V.t[i] > 5 || calme || Math.sin(this.t * 14) > -.2)) this.tenue(q[0] + (h[0] - q[0]) * k + (mien ? off.x : 0) + 34, q[1] + (h[1] - q[1]) * k + (mien ? off.y : 0) - 34, t + i); } });
     for (const c of b.c) { const [id, kind, x, y, st] = c; if (st === 2 && (kind === 'lanterne' || kind === 'bougie')) { const r = kind === 'lanterne' ? R_LANTERNE : R_BOUGIE; this.L.push({ x, y: y - 20, r: r * tremble(id), a: 1 }); this.lueur(x, y - (kind === 'lanterne' ? 72 : 60), r * .9, .42); } else if (kind === 'torche') { this.faibles.push({ x, y: y - 14, r: 78 * tremble(id), a: .95 }); this.lueur(x, y - 24, 90, .5); } else if (kind !== 'lanterne') this.faibles.push({ x, y: y - 26, r: kind === 'porte' ? 130 : 92, a: .72 }); }
     const o = new Map(a.m.map((m) => [m[0], m])); for (const m of b.m) if (m[1] === 'luciole') { const p = o.get(m[0]) ?? m, x = p[2] + (m[2] - p[2]) * k, y = p[3] + (m[3] - p[3]) * k; this.L.push({ x, y: y - 24, r: R_LUCIOLE * 1.15, a: 1 }); this.lueur(x, y - 26, 74, .5); }
@@ -36,7 +36,7 @@ export class Noirceur {
   /** Distance au bord de la lumière la plus proche : négative quand on est dedans */
   loin(x: number, y: number): number { let d = 1e9; for (const f of this.L) d = Math.min(d, Math.hypot(f.x - x, f.y + 14 - y) - f.r); return d; }
   /** La même règle que le moteur : on ne vise que ce qui est éclairé */
-  voit(x: number, y: number, k: MobId): boolean { return this.loin(x, y) < MOBS[k].r * .6; }
+  voit(x: number, y: number, k: MobId): boolean { return this.dehors || this.loin(x, y) < MOBS[k].r * .6; }
   /** Deux yeux dans le noir. Plus ils sont loin de la lumière, moins on les voit. */
   yeux(id: number, k: MobId, x: number, y: number, s: number, gauche: boolean, gros: boolean): void {
     const d = this.loin(x, y), al = gros ? 1 : Math.max(0, Math.min(1, 1.15 - d / 330)); if (al < .04) return; if (gros) this.faibles.push({ x, y: y - 100, r: 150, a: .42 });
@@ -47,7 +47,7 @@ export class Noirceur {
   /** Peint le noir de l'image : on couvre tout, puis on perce */
   peint(cx: number, cy: number, w: number, h: number): void {
     const q = this.q, x0 = cx - w / 2, y0 = cy - h / 2, sx = COTE / w, sy = COTE / h; for (let i = this.n; i < this.lueurs.length; i++) this.lueurs[i].visible = false;
-    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, COTE, COTE); q.fillStyle = 'rgba(13,11,30,.975)'; q.fillRect(0, 0, COTE, COTE); q.globalCompositeOperation = 'destination-out'; q.setTransform(sx, 0, 0, sy, -x0 * sx, -y0 * sy);
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, COTE, COTE); q.fillStyle = `rgba(13,11,30,${this.dehors ? .74 : .975})`; q.fillRect(0, 0, COTE, COTE); q.globalCompositeOperation = 'destination-out'; q.setTransform(sx, 0, 0, sy, -x0 * sx, -y0 * sy);
     const la = (f: Trou, r: number) => f.x + r > x0 && f.x - r < x0 + w && f.y + r > y0 && f.y - r < y0 + h; for (const f of [...this.faibles, ...this.L]) { const r = f.r * 1.1; if (!la(f, r)) continue; q.globalAlpha = f.a; q.drawImage(this.rond, f.x - r, f.y - r, r * 2, r * 2); }
     for (const [, k, x, y, r, a, e] of this.zones) { // ce qui va faire mal se voit toujours
       if (k === 'longueombre' || k === 'chinoise' || k === 'fil') continue; const mal = k === 'alerte' || k === 'cone' || k === 'ligne'; q.globalAlpha = mal ? .84 : .5; q.fillStyle = '#000'; q.beginPath(); if (k === 'cone') { q.moveTo(x, y); q.arc(x, y, r, a - e, a + e); } else if (k === 'ligne') { const c = Math.cos(a), n = Math.sin(a); q.moveTo(x - n * e, y + c * e); q.lineTo(x + c * r - n * e, y + n * r + c * e); q.lineTo(x + c * r + n * e, y + n * r - c * e); q.lineTo(x + n * e, y - c * e); } else q.arc(x, y, r, 0, 6.284); q.closePath(); q.fill();
@@ -87,7 +87,7 @@ export function petitN(o: Outils, k: string, x: number, y: number, p: number): b
     case 'coiffe': o.secoue(.7); o.ring(x, y, 104, 0xd9a93a, .5, 13); o.pop(x, y - 250, auHasard(['POC !', 'COIFFÉ !', 'ÉTEINT !']), 'pwR', 38, 1.1, 24); break;
     case 'bond': for (let i = 0; i < 6; i++) o.bit('gemme', x + (i - 2.5) * 18, y, 0x9aa89a, .4, .5, (i - 2.5) * 30, -40, 120); break;
     case 'factures': o.pop(x, y - 250, auHasard(['À PAYER !', 'ET LE CHAUFFAGE ?', 'RELANCE !', 'C’EST POUR QUI, ÇA ?']), 'pwR', 27, 1.2, 24); break;
-    case 'souffle': { const a = p / 100 - 7; o.secoue(.4); o.fx(.5, (g, q) => { for (let i = 0; i < 7; i++) { const e = a + (i - 3) * .15, d = 60 + q * 200 + i % 2 * 26, C = Math.cos(e), S = Math.sin(e); g.moveTo(x + C * d, y - 20 + S * d).lineTo(x + C * (d + 46), y - 20 + S * (d + 46)); } g.stroke({ color: CREAM, width: 7 * (1 - q) + 1, alpha: 1 - q, cap: 'round' }); }); o.pop(x, y - 250, 'FFFFFOUUU !', 'pwR', 32, 1.1, 24); break; }
+    case 'grandsouffle': { const a = p / 100 - 7; o.secoue(.4); o.fx(.5, (g, q) => { for (let i = 0; i < 7; i++) { const e = a + (i - 3) * .15, d = 60 + q * 200 + i % 2 * 26, C = Math.cos(e), S = Math.sin(e); g.moveTo(x + C * d, y - 20 + S * d).lineTo(x + C * (d + 46), y - 20 + S * (d + 46)); } g.stroke({ color: CREAM, width: 7 * (1 - q) + 1, alpha: 1 - q, cap: 'round' }); }); o.pop(x, y - 250, 'FFFFFOUUU !', 'pwR', 32, 1.1, 24); break; }
     case 'nuee': o.pop(x, y - 250, auHasard(['Frrrrt !', 'À table, les mites !']), 'pwR', 28, 1.2, 24); break;
     default: return false;
   }
