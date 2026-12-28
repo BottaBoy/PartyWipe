@@ -1,5 +1,5 @@
 // « Bataille de château », essai brut : la bataille est calculée ici, robots compris, et l'écran ajoute les deux châteaux, la petite carte, le retour et le choix de la cible.
-import { CHAMP, CHATEAUX, PATIENCE, abattuB, DT, ROUTES, SIZE, batSnap, choose, newBataille, pasBataille, placeTour, rappelle, rassemble, reroll, results, robotB, setInput, tap, viseHeros, type Bataille, type Ev, type NiveauB, type PartySnap, type PlayerSetup, type Result, type ScoreB, type Snap } from '@pw/engine';
+import { CHAMP, CHATEAUX, PATIENCE, abattuB, DT, ROUTES, SIZE, batSnap, choose, newBataille, pasBataille, placeTour, rappelle, rassemble, reroll, results, robotB, setInput, tap, trempe, viseHeros, type Bataille, type Ev, type NiveauB, type PartySnap, type PlayerSetup, type Result, type ScoreB, type Snap } from '@pw/engine';
 import { ask, clock, ecrit, h, version } from '../ui/dom';
 import { tr } from '../i18n/tr';
 import { signeB } from '../art/chateaux';
@@ -18,7 +18,7 @@ export class SourceB implements Source {
   solo = true; paused = false; /** Une vraie bataille ne s'arrête pas pour une carte */ dynamic = true; seed = CHAMP; onEvents: Source['onEvents'] = () => {}; onOver: Source['onOver'] = () => {}; readonly bataille = true;
   readonly b: Bataille; fin: FinB | null = null; private robots: (() => void)[] = []; private a: Snap; private z: Snap; private acc = 0; private fini = 0; /** Pour les essais : le temps va quatre fois plus vite ; un robot joue à ma place */ vite = false; moi: (() => void) | null = null;
   constructor(public me: string, private r: ReglagesB) {
-    const b = this.b = newBataille(r.equipes, r.graine); this.robots = r.equipes.flatMap((l, c) => l.filter((p) => p.id !== me).map((p) => robotB(b, c, p.id, r.niv))); this.a = this.z = this.photo();
+    const b = this.b = newBataille(r.equipes, r.graine); this.robots = r.equipes.flatMap((l, c) => l.filter((p) => p.id !== me).map((p) => { trempe(b, c, p.id, r.niv); return robotB(b, c, p.id, r.niv); })); this.a = this.z = this.photo();
   }
   private get g() { return this.b.g[this.r.c]; }
   private photo(): Snap { const ev = this.b.g.map((g) => { const l = g.ev; g.ev = []; return l; }) as [Ev[], Ev[]]; return batSnap(this.b, this.r.c, this.me, ev); }
