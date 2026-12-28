@@ -98,7 +98,7 @@ A('archives', 'les chapitres et l’Auteur', 'LIRE_ET = 2', 'GLISSE = 180, PREVU
 A('lumiere', 'ce qu’on voit dans le noir', 'LUEUR = 150, TORCHE = 105, AUBE = 120', 'VUE_OMBRE = 110, VUE_LUNE = 45, PORTEE_VUE = 320', 'R_LANTERNE = 330, R_BOUGIE = 205, R_LUCIOLE = 64', 'if (estDonjon(g.lieu))');
 A('bois', 'les lanternes et l’Éteignoir', 'ALLUME = 3', 'PRES_BOUG = 68, RALLUME = 1.1', 'RONDE_B = 180, SEUL_B = 900', 'EBLOUI = 4.4', 'TORCHE_T = 24', 'TORCHE_MAX = 60', '< 220) for', 'dist(p, m) < 300', 'dist(h, m) < 156', 'porte.torche = 0', 'givesLevels(g, p, 2)', 'r: 2 })', 'r: 1 })');
 A('sommet', 'les quatre terrasses', 'DEGAGE = 5, DEGAGE4 = 9, COUVERCLE = 1.3', 'FONTE = 3, TOURNE_S = 510, TOURNE_MAX = 90', 'DRAGOBERT_S = 270', 'BRUIT_TAS = 3', 'INSPIRE = 3.6, VAGUE = 950, BRULE = .24', 'SEUL_S = 900', '27 - S.ev * .1', '(la - 1) * .35', 'm.max *= .6', 't: 18, r: 0');
-A('sommet', 'Papy Romane', 'ENVOL = .68, VOLCAN = .34, COURSE = 9', '1 + .3 * S.ev / 100', '1 + .12 * S.ev / 100 + (S.tot ? .08 : 0)', 'S.chu = 6', 'm.vuln = Math.max(m.vuln, .1)', 'PREVIENT_LAVE = 2.6', '[0, 1, 3] : [0, 2, 4]', 'givesLevels(g, p, 3)');
+A('sommet', 'Papy Romane', 'ENVOL = .68, VOLCAN = .34, COURSE = 9', '1 + .3 * S.ev / 100', '1 + .12 * S.ev / 100 + (S.tot ? .08 : 0)', 'S.chu = 6', 'm.vuln = Math.max(m.vuln, .1)', 'PREVIENT_LAVE = 2.6', '[0, 1, 3] : [0, 2, 4]', 'L.t > 6.5');
 A('ultimes', 'formes ultimes', 'ULT_PV = .25, ULT_FORCE = .2');
 A('contrats', 'primes des contrats', 'or: 400, objet: 2', 'or: 300');
 A('tombes', 'tombes d’amis', 'PRES_TOMBE = 105', '40 + 8 * Math.min(15');

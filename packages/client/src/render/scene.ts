@@ -68,7 +68,8 @@ export class Scene {
     this.zoom = (this.w < this.h ? Math.max(this.w / 400, this.h / 1000) : Math.max(this.h / 760, this.w / 1350)) * this.loupe;
   }
   /** Hauteur de l'équipe à l'écran, en proportion */
-  get fy(): number { return this.w < this.h ? .47 : .52; }
+  /** Hauteur de l'équipe à l'écran, sur 1. Devant Papy Romane, elle descend : il est grand, et les bandeaux du haut lui cachaient la tête */
+  private bas = 0; get fy(): number { return (this.w < this.h ? .47 : .52) + this.bas; }
   destroy(): void { this.app.destroy({ removeView: true }, { children: true }); }
 
   // ---------- la page
@@ -126,9 +127,9 @@ export class Scene {
   frame(a: Snap, b: Snap, k: number, dt: number, off: { x: number; y: number }, cam: { x: number; y: number }): void {
     this.tick += dt; const now = this.tick, L = (p: number, q: number) => p + (q - p) * k, t = L(a.t, b.t);
     this.shake = Math.max(0, this.shake - dt * 3); this.cx = cam.x; this.cy = cam.y;
-    const sh = this.reduced ? 0 : this.shake * 5, z = this.zoom, fy = this.fy;
+    this.bas += (((b.som?.p ?? 0) >= 2 ? .13 : 0) - this.bas) * Math.min(1, dt * 1.6); const sh = this.reduced ? 0 : this.shake * 5, z = this.zoom, fy = this.fy;
     this.world.scale.set(z); this.world.position.set(this.w / 2 - this.cx * z + (Math.random() - .5) * sh, this.h * fy - this.cy * z + (Math.random() - .5) * sh);
-    const vw = this.w / z / 2 + 40, vh = this.h / z * .55 + 40, inV = (x: number, y: number, r: number) => Math.abs(x - this.cx) < vw + r && Math.abs(y - this.cy) < vh + r;
+    const vw = this.w / z / 2 + 40, vh = this.h / z * Math.max(.55, fy) + 40, inV = (x: number, y: number, r: number) => Math.abs(x - this.cx) < vw + r && Math.abs(y - this.cy) < vh + r;
     if (b.mj) this.tenue = b.mj[6] ?? ''; this.lieu(b); for (const s of this.still) s.o.visible = !this.dj && inV(s.x, s.y, s.r);
     const low = this.low.vide(), high = this.high.clear(), bars = this.bars.vide(), step = (ph: number, fast: boolean) => this.bobbing && !this.reduced ? ((now * (fast ? 1.9 : 1.1) + ph) % 1 < .5 ? 0 : -3.6) : 0;
     if (this.map.arch) { const W = b.arch?.w && !b.lieu ? 1 : 0; this.eau = Math.max(0, Math.min(1, this.eau + (W ? dt : -dt) * 1.6)); if (this.eau > 0 && !this.dj) crue(low, this.cx, this.cy, vw, vh, now, this.eau, this.reduced); this.rayons!.frame(b, this.me, low, high, now, dt, (x, y, r) => !this.dj && inV(x, y, r), this.reduced); }

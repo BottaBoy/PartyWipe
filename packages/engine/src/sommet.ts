@@ -134,7 +134,7 @@ export function areneSommet(g: Game, L: Arene): void {
   if (L.ph === 1) {
     const m = g.mobs.find((q) => q.id === L.mob && q.hp > 0); if (m) { if (m.born <= 0) combat(g, S, L, m); return; }
     L.ph = 2; L.t = 0; for (const q of g.mobs) { q.hp = 0; fx(g, 'pouf', q.x, q.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0);
-  } else if (L.ph === 2 && L.t > 6.5) end(g, 'bravo', null);
+  } else if (L.ph === 2) { for (const p of g.players) { p.pend = 0; p.cards = null; } /* c'est gagné : plus rien à choisir, et surtout rien qui arrête le temps */ if (L.t > 6.5) end(g, 'bravo', null); }
 }
 const PHASES: [string, string][] = [['envol', 'Il quitte son tas d’or. Il plane sur toute la longueur de l’arène : écartez-vous de la bande rouge, et frappez quand il se pose.'], ['volcan', 'Il a trop remué. La montagne déborde. Courez là où le sol n’est pas orange.']];
 function combat(g: Game, S: Sommet, L: Arene, m: Mob): void {
@@ -201,7 +201,7 @@ function aide(g: Game, S: Sommet, L: Arene, m: Mob, v: number): void {
 
 // ---------- la fin
 export function papyBattu(g: Game, m: Mob): void {
-  const S = etat(g), min = age(g) / 60; S.ph = 'fete'; for (const p of g.players) delete p.lent; ote(g, 'dentier', 'ancien'); g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); givesLevels(g, p, 3); for (const h of p.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max); } }
+  const S = etat(g), min = age(g) / 60; S.ph = 'fete'; for (const p of g.players) delete p.lent; ote(g, 'dentier', 'ancien'); g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); for (const h of p.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max); } }
   annonce(g, 'rendort', 'Papy Romane bâille, se retourne, et se rendort. Vous avez gagné. Pour de vrai, cette fois.'); fx(g, 'gagne', m.x, m.y); fx(g, 'so-rendort', m.x, m.y);
   pluie(g, m.x, m.y + 50, 34, 8 + Math.round(min * 1.4), 6 + Math.round(min), 160); for (const r of [2, 2, 1] as const) offre(g, () => ({ ...rollItem(g, 0), r })); openChest(g); disent(g, 'victoire');
 }

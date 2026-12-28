@@ -257,7 +257,7 @@ export class Play {
     return s.m.filter((m) => m[5] & F.vole).map((m) => ({ k: 'voleur', x: m[2], y: m[3], t: 'Clé', c: 'mis', s: 'salle:cle' }));
   }
   protected arrows(v: View): void {
-    const s = v.b, z = this.scene.zoom, w = this.scene.w, H = this.scene.h, W = worldOf(this.src.seed), me = v.cam, fy = w < H ? .47 : .52, list: { k: string; x: number; y: number; t: string; c: string; s: string; /** Longueur du chemin, quand il tourne */ d?: number }[] = [], used = new Set(s.u), m = (x: number, y: number) => Math.hypot(x - me.x, y - me.y) / 12;
+    const s = v.b, z = this.scene.zoom, w = this.scene.w, H = this.scene.h, W = worldOf(this.src.seed), me = v.cam, fy = this.scene.fy, list: { k: string; x: number; y: number; t: string; c: string; s: string; /** Longueur du chemin, quand il tourne */ d?: number }[] = [], used = new Set(s.u), m = (x: number, y: number) => Math.hypot(x - me.x, y - me.y) / 12;
     // du plus important au moins important : quand la place manque, les derniers se taisent
     if (s.met && !s.met[3] && !s.lieu) { const f = feuProche(W, me); if (f && f.d > ABRI * .8) list.push({ k: 'feu', x: f.f.x, y: f.f.y, t: 'Feu', c: 'feu', s: 'feu' }); }
     if (!s.lieu) { // l'événement en cours : où aller
