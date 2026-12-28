@@ -13,11 +13,11 @@ export interface Rock { k: RockKind; x: number; y: number; s: number; r: number;
 export interface Blob { x: number; y: number; r: number; pts: number[] }
 export interface Rect { x: number; y: number; w: number; h: number }
 /** `trone` : la nuit du trône givré, cristaux et colonnes à la place des sapins. `ring` : arène ronde dont personne ne sort. `walk` : rectangles où l'on peut marcher (donjon). `glace` : les prés sont des lacs gelés. `village` : huit maisons autour d'une cloche, et les prés sont des champs. `route` : le chemin de Dame Coquille. `murs` : les étagères des Archives, et `arch` : ce qu'on y a rangé. */
-export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean; village?: boolean; route?: Route; murs?: Murs; arch?: Archives }
+export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: number[][]; ring?: { x: number; y: number; r: number }; walk?: Rect[]; glace?: boolean; trone?: boolean; village?: boolean; route?: Route; murs?: Murs; arch?: Archives; /** Le Bois Éteint, et la place de ses quatre lanternes */ lant?: { x: number; y: number }[] }
 const far = (a: { x: number; y: number }[], x: number, y: number, d: number) => a.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > d * d);
 
 export function makeWorld(seed: number): World {
-  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (region === 'village') return bourg(s); if (region === 'convoi') return grandroute(s); if (region === 'archives') return bibliotheque(s);
+  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (region === 'village') return bourg(s); if (region === 'convoi') return grandroute(s); if (region === 'archives') return bibliotheque(s); if (region === 'bois') return sousbois(s);
   const mont = froid(region), c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [];
   const add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); };
   add('camp', c, c);
@@ -114,6 +114,22 @@ function grandroute(s: Seeded): World {
   const put = (k: RockKind, n: number, r: number, gap: number, d: number, dedans = false) => { for (let i = 0, q = 0; i < n && q < n * 20; q++) { const x = between(s, 60, SIZE - 60), z = between(s, 70, SIZE - 40), e = between(s, .85, 1.22); if (pres(x, z, 118) || !far(places, x, z, d) || !far(rocks, x, z, gap) || Math.hypot(x - X[7], z - Y[7]) < 450 || (dedans && !blobs.some((p) => Math.hypot(p.x - x, (p.y - z) / .82) < p.r * .9))) continue; rocks.push({ k, x: Math.round(x), y: Math.round(z), s: Math.round(e * 100) / 100, r: r * e, v: Math.floor(rand(s) * 4) }); i++; } };
   put('colline', 34, 30, 175, 140); put('rocher', 34, 16, 125, 110); put('arbre', 130, 11, 78, 100, true);
   return { places, rocks, blobs, paths, route };
+}
+/** Le Bois Éteint : une clairière au milieu, quatre lanternes tout autour, un chemin vers chacune, et des arbres partout ailleurs */
+function sousbois(s: Seeded): World {
+  const c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [], lant: { x: number; y: number }[] = [], add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); };
+  const a0 = rand(s) * 6.283; for (let i = 0; i < 4; i++) { const a = a0 + i * 1.5708 + between(s, -.28, .28), r = between(s, 1040, 1380); lant.push({ x: Math.round(c + Math.cos(a) * r), y: Math.round(c + Math.sin(a) * r) }); }
+  const loin = (x: number, y: number, d: number) => far(lant, x, y, d);
+  add('camp', c, c); add('chateau', c + Math.cos(a0 + .785) * 1500, c + Math.sin(a0 + .785) * 1500); add('coffre', c + Math.cos(a0 + 2.2) * 520, c + Math.sin(a0 + 2.2) * 520);
+  const scatter = (k: PlaceKind, n: number, d0: number, gap: number) => { for (let i = 0, t = 0; i < n && t < 400; t++) { const x = between(s, 260, SIZE - 260), y = between(s, 260, SIZE - 260); if (Math.hypot(x - c, y - c) < d0 || !far(places, x, y, gap) || !loin(x, y, 260)) continue; add(k, x, y); i++; } };
+  scatter('source', 4, 640, 700); scatter('autel', 4, 600, 520); scatter('coffre', 7, 620, 420); scatter('mimique', 4, 660, 380);
+  // un chemin du milieu vers chaque lanterne : même dans le noir, on sait où on marche
+  for (const p of lant) { const mx = (c + p.x) / 2, my = (c + p.y) / 2, nx = -(p.y - c), ny = p.x - c, l = Math.hypot(nx, ny), o = between(s, -240, 240), m2 = [mx + nx / l * o, my + ny / l * o], line: number[] = []; for (let i = 0; i <= 28; i++) { const t = i / 28, u = 1 - t, w = Math.sin(t * 12 + o) * 12; line.push(u * u * c + 2 * u * t * m2[0] + t * t * p.x + w, u * u * c + 2 * u * t * m2[1] + t * t * p.y + w); } paths.push(line); }
+  for (let i = 0, t = 0; i < 26 && t < 400; t++) { const x = rand(s) * SIZE, y = rand(s) * SIZE, r = between(s, 170, 360); if (Math.hypot(x - c, y - c) < r + 260 || !blobs.every((b) => Math.hypot(b.x - x, b.y - y) > (b.r + r) * .82)) continue; const n = 14, pts: number[] = []; for (let j = 0; j < n; j++) { const a = j / n * 6.2832, q = r * between(s, .74, 1.12); pts.push(Math.round(x + Math.cos(a) * q), Math.round(y + Math.sin(a) * q * .82)); } blobs.push({ x, y, r, pts }); i++; }
+  const onPath = (x: number, y: number, d: number) => paths.some((p) => { for (let i = 0; i < p.length; i += 2) if ((p[i] - x) ** 2 + (p[i + 1] - y) ** 2 < d * d) return true; return false; }), libre = (x: number, y: number, d: number, gap: number) => x > 50 && y > 70 && x < SIZE - 50 && y < SIZE - 40 && Math.hypot(x - c, y - c) > 440 && far(places, x, y, d) && loin(x, y, 150) && !onPath(x, y, 62) && far(rocks, x, y, gap);
+  const put = (k: RockKind, n: number, r: number, gap: number, d: number) => { for (let i = 0, t = 0; i < n && t < n * 18; t++) { const x = between(s, 60, SIZE - 60), y = between(s, 70, SIZE - 40), z = between(s, .85, 1.25); if (!libre(x, y, d, gap)) continue; rocks.push({ k, x: Math.round(x), y: Math.round(y), s: Math.round(z * 100) / 100, r: r * z, v: Math.floor(rand(s) * 4) }); i++; } };
+  put('colline', 34, 32, 175, 150); put('rocher', 36, 17, 125, 110); put('arbre', 290, 11, 86, 100);
+  return { places, rocks, blobs, paths, lant };
 }
 /** Un point est-il sur un lac gelé ? */
 export function surGlace(w: World, x: number, y: number, bord = 0): boolean {

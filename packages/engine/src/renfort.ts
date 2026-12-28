@@ -11,7 +11,7 @@ export interface Acte { k: 'nuee' | 'planifie' | 'reunion' | 'visite' | 'charge'
 const fx = (g: Game, k: string, x: number, y: number, p = -1) => g.ev.push({ e: 'x', k, x: Math.round(x), y: Math.round(y), p });
 const vers = (a: { x: number; y: number }, b?: { x: number; y: number } | null) => b ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
 const ecart = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-const gros = (g: Game, h: Hero, r: number): Mob | undefined => mobsIn(g, h.x, h.y, r).filter((m) => !MOBS[m.k].invincible && !m.dort).sort((a, b) => b.hp - a.hp)[0];
+const gros = (g: Game, h: Hero, r: number): Mob | undefined => mobsIn(g, h.x, h.y, r).filter((m) => !MOBS[m.k].invincible && !m.dort && !m.noir).sort((a, b) => b.hp - a.hp)[0];
 const lourd = (m: Mob) => { const d = MOBS[m.k]; return !!d.boss || !!d.solide || !d.vitesse; };
 const moi = (h: Hero, r = 40): Ou => ({ x: h.x, y: h.y, r });
 

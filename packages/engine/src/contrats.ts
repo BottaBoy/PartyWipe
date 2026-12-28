@@ -29,10 +29,11 @@ const CHASSES: Partial<Record<MobId, [string, string, number, string]>> = {
   carton: ['Cartons à plat', 'cartons à pattes', 55, 'À recycler. Pliez les pattes d’abord, sinon ils repartent.'],
   rat: ['Pages à recoller', 'rats de bibliothèque', 55, 'Le relieur demande les pages. Le tavernier demande pourquoi elles sentent le fromage.'],
   citrouille: ['Soupe du soir', 'citrouilles ricaneuses', 55, 'Le cuisinier les veut silencieuses. Vous commencez à comprendre.'],
+  papillon: ['Rideaux à repriser', 'papillons de nuit', 70, 'Ils ont mangé les rideaux. Le tavernier dormait dedans.'],
   loup: ['Doudounes à recoudre', 'loups en doudoune', 55, 'Le tailleur veut ses plumes. Toutes.'],
 };
 /** Où trouver ces monstres-là, quand ils ne vivent que d'un côté */
-const PAYS: Partial<Record<MobId, string>> = { escargot: 'dans la plaine', gelee: 'dans la plaine', lapin: 'dans la plaine', poule: 'dans la plaine', bonhomme: 'en montagne', manchot: 'en montagne', loup: 'en montagne', goule: 'au trône givré', citrouille: 'à Sainte-Méfiance', carton: 'sur la route du Grand Déménagement', rat: 'aux Archives sans fin' };
+const PAYS: Partial<Record<MobId, string>> = { escargot: 'dans la plaine', gelee: 'dans la plaine', lapin: 'dans la plaine', poule: 'dans la plaine', bonhomme: 'en montagne', manchot: 'en montagne', loup: 'en montagne', goule: 'au trône givré', citrouille: 'à Sainte-Méfiance', carton: 'sur la route du Grand Déménagement', rat: 'aux Archives sans fin', papillon: 'au Bois Éteint' };
 /** Un contrat de chasse que ce joueur ne peut pas remplir : il n'a pas encore ouvert la région où vit ce monstre */
 export const horsZone = (code: string, zones?: RegionId[]): boolean => !!zones && Object.hasOwn(CHASSES, code) && !zones.some((z) => poidsDe(z, code as MobId) > 0);
 /** Le grand contrat de chaque héros */
@@ -73,6 +74,7 @@ const EPREUVES: Record<HeroId, [string, string, string, Fait, number, boolean?, 
   porteur: ['Vide-grenier annuel', 'Ouvrir 45 coffres', 'Il manque quarante-cinq objets. Il ne sait plus lesquels.', 'coffre', 45],
   armoire: ['Livraison à domicile', 'Finir 5 donjons', 'Au troisième sous-sol. Sans ascenseur.', 'donjon', 5],
   tatane: ['Dan supplémentaire', 'Éliminer 70 monstres costauds', 'Un par orteil. Il a beaucoup d’orteils, dit-il.', 'gros', 70],
+  ombeline: ['Traitement contre les mites', 'Éliminer 250 papillons de nuit', 'Ils mangent les robes noires. Elle EST la robe noire.', 'tue', 250, false, 'papillon'],
 };
 /** Noms de scène des héros épiques */
 export const EPIQUES: Record<HeroId, [string, string]> = {
@@ -112,6 +114,7 @@ export const EPIQUES: Record<HeroId, [string, string]> = {
   porteur: ['Nain Porte-Quoi, antiquaire', 'Même camelote. Trois fois le prix.'],
   armoire: ['Norman Darmoire, Louis d’Or', 'Marqueterie, dorures, et toujours le papier sous le pied.'],
   tatane: ['Frère Tatane, ceinture dorée', 'La ceinture tient la robe. La robe ne tient plus rien.'],
+  ombeline: ['Ombeline en plein midi', 'Toute petite, toute blanche, et très chic. Dure cinq minutes.'],
 };
 const deja = new Map<string, Contrat | null>();
 /** Un contrat à partir de son code : « gelee », « temps:8 », « epique:mage » */

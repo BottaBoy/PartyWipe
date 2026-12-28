@@ -1,6 +1,6 @@
 // Données du jeu : héros, attaques, passifs, monstres, objets. Les réglages d'équilibrage sont ici.
 import { LEGENDES } from './legendes';
-export type HeroId = 'chevalier' | 'archere' | 'mage' | 'berserk' | 'pretre' | 'necro' | 'demoniste' | 'voleuse' | 'artificier' | 'paladine' | 'druide' | 'barde' | 'canin' | 'cuisiniere' | 'automate' | 'bibliothecaire' | 'duelliste' | 'mime' | 'vampire' | 'touriste' | 'mouton' | 'aventurier' | 'barbare' | 'ecchymose' | 'faucheuse' | 'prince' | 'soleil' | 'lune' | 'cavalier' | 'paysan' | 'roi' | 'arcaniste' | 'fee' | 'porteur' | 'armoire' | 'tatane';
+export type HeroId = 'chevalier' | 'archere' | 'mage' | 'berserk' | 'pretre' | 'necro' | 'demoniste' | 'voleuse' | 'artificier' | 'paladine' | 'druide' | 'barde' | 'canin' | 'cuisiniere' | 'automate' | 'bibliothecaire' | 'duelliste' | 'mime' | 'vampire' | 'touriste' | 'mouton' | 'aventurier' | 'barbare' | 'ecchymose' | 'faucheuse' | 'prince' | 'soleil' | 'lune' | 'cavalier' | 'paysan' | 'roi' | 'arcaniste' | 'fee' | 'porteur' | 'armoire' | 'tatane' | 'ombeline';
 export type Role = 'tank' | 'melee' | 'tireur' | 'soutien';
 /** Bonus en proportion (0,15 = +15 %), sauf `armure` (points), `regen` (PV par seconde) et `esquive`, `crit` (chance). `invoc` : vie et dégâts des squelettes, démons et tourelles. `recharge` : attaques actives prêtes plus tôt. */
 export interface Mods { pv: number; force: number; cadence: number; portee: number; vitesse: number; armure: number; crit: number; or: number; exp: number; soin: number; sorts: number; regen: number; reveil: number; aimant: number; esquive: number; invoc: number; recharge: number }
@@ -8,7 +8,7 @@ export type Mod = keyof Mods;
 export const noMods = (): Mods => ({ pv: 0, force: 0, cadence: 0, portee: 0, vitesse: 0, armure: 0, crit: 0, or: 0, exp: 0, soin: 0, sorts: 0, regen: 0, reveil: 0, aimant: 0, esquive: 0, invoc: 0, recharge: 0 });
 
 export interface HeroDef { id: HeroId; nom: string; classe: string; role: Role; roleNom: string; mot: string; pv: number; force: number; cadence: number; portee: number; armure: number; attire: number; shot?: ShotKind; skills: [SkillId, SkillId, SkillId]; visibles: PassiveId[]; /** Bonus discrets proposés à ce héros : seulement ceux qui servent son rôle */ stats: PassiveId[]; histoire: string; esquive?: number; /** Jamais dans un coffre ni une cage : il faut battre ce boss */ via?: MobId; /** Jamais dans un coffre non plus : il vient quand ces compteurs sont atteints (voir acces.ts) */ faut?: [string, number][]; /** Ce qui le rend unique, en une phrase */ don?: string }
-export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri' | 'rayonvert' | 'faucille' | 'dard' | 'rayonsoleil' | 'lunule' | 'etincelle' | 'missile' | 'pollen' | 'chope' | 'godasse' | 'buste' | 'commode' | 'tomate' | 'rumeur' | 'poils' | 'tampon' | 'amende' | 'chut' | 'coeur' | 'boulette';
+export type ShotKind = 'fleche' | 'flamme' | 'boule' | 'os' | 'goutte' | 'crane' | 'braise' | 'epine' | 'encre' | 'livrevole' | 'fil' | 'malefice' | 'bombe' | 'dague' | 'boulon' | 'feuille' | 'note' | 'flammeche' | 'aiguille' | 'bouquin' | 'vache' | 'ame' | 'cri' | 'rayonvert' | 'faucille' | 'dard' | 'rayonsoleil' | 'lunule' | 'etincelle' | 'missile' | 'pollen' | 'chope' | 'godasse' | 'buste' | 'commode' | 'tomate' | 'rumeur' | 'poils' | 'tampon' | 'amende' | 'chut' | 'coeur' | 'boulette' | 'ombrette' | 'hou' | 'facture';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   chevalier: { id: 'chevalier', nom: 'Sire Cabosse', classe: 'Chevalier', role: 'tank', roleNom: 'Encaisse', mot: 'Pare tout, surtout avec la tête', histoire: 'A gagné douze tournois. En a perdu douze autres le même jour.', pv: 230, force: 15, cadence: 1.0, portee: 60, armure: 4, attire: 2, skills: ['garde', 'charge', 'cloche'], visibles: ['couronne', 'epee', 'ronces', 'ecus'], stats: ['os', 'cotte', 'biceps'] },
@@ -49,6 +49,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
   porteur: { id: 'porteur', nom: 'Nain Porte-Quoi', classe: 'Porteur', role: 'tireur', roleNom: 'Lance ce qu’il trouve', mot: 'Ça peut toujours servir', histoire: 'Porte le sac de tout le monde depuis trente ans. Personne ne lui a jamais demandé.', pv: 135, force: 19, cadence: 1.35, portee: 200, armure: 2, attire: 1, shot: 'chope', skills: ['enclume', 'videgrenier', 'caservir'], visibles: ['passoire', 'deuxiemesac', 'clous', 'bricabrac'], stats: ['os', 'biceps', 'cafe'], faut: [['pillage', 1]], don: 'Chaque coffre ouvert ajoute un objet plus lourd dans son sac : dégâts +4 %, vingt fois au plus.' },
   armoire: { id: 'armoire', nom: 'Norman Darmoire', classe: 'Armoire normande', role: 'tank', roleNom: 'Encaisse et range', mot: 'Chêne massif. Aucun regret.', histoire: 'Livré par erreur au front. Le bon de retour est dedans, quelque part.', pv: 260, force: 14, cadence: 1.3, portee: 60, armure: 5, attire: 2, skills: ['grincement', 'battantes', 'rangement'], visibles: ['corniche', 'poignee', 'cales', 'cintres'], stats: ['os', 'cotte', 'biceps'], faut: [['coffre', 8]], don: 'Toutes les 40 s, un héros qui allait tomber est rangé dedans, à l’abri pendant 4 s.' },
   tatane: { id: 'tatane', nom: 'Frère Tatane', classe: 'Moine bagarreur', role: 'melee', roleNom: 'Enchaîne les coups', mot: 'Tend l’autre joue. Avec le pied.', histoire: 'Frère Tisane a la patience. Il fallait bien que quelqu’un prenne le reste.', pv: 150, force: 9, cadence: .38, portee: 58, armure: 1, attire: 1, skills: ['sandales', 'retourne', 'equilibre'], visibles: ['bandeausage', 'semelleplomb', 'claquettes', 'chapelet'], stats: ['os', 'biceps', 'cafe', 'oeil'], esquive: .06, faut: [['tisanes', 1]], don: 'Chaque coup fait monter son combo, et ses dégâts. Touché, il en perd la moitié.' },
+  ombeline: { id: 'ombeline', nom: 'Ombeline Portée', classe: 'Ombre à son compte', role: 'soutien', roleNom: 'Fait voir plus loin', mot: 'Juste derrière vous', histoire: 'Grattait aux portes d’un petit village, la nuit. Un soir, on lui a ouvert. Elle n’avait rien préparé.', pv: 108, force: 12, cadence: 1.05, portee: 195, armure: 0, attire: .7, shot: 'ombrette', skills: ['ombreportee', 'extinction', 'chinoises'], visibles: ['voilette', 'ombrelle', 'traine', 'yeuxronds'], stats: ['os', 'grimoire', 'oeil'], faut: [['ombre', 5]], don: 'Dans le noir, tout le monde voit bien plus loin près d’elle. Et un coup sur trois, son ombre frappe aussi, dans le dos.' },
 };
 export const HERO_IDS = Object.keys(HEROES) as HeroId[];
 export const BASE_HEROES: HeroId[] = ['chevalier', 'archere', 'mage'];
@@ -64,7 +65,7 @@ export type SkillId = 'garde' | 'charge' | 'cloche' | 'tir' | 'pluie' | 'filet' 
   | 'diablotin' | 'portail' | 'demon' | 'dos' | 'danse' | 'fumigene' | 'tourelle' | 'mines' | 'baril' | 'terresainte' | 'hardi' | 'jugement' | 'ours' | 'seve' | 'racines' | 'ritournelle' | 'bis' | 'berceuse'
   | 'correction' | 'rapporte' | 'citation' | 'marmite' | 'poele' | 'platdujour' | 'grandrayon' | 'miroirs' | 'purge' | 'ikoa' | 'lecture' | 'retard' | 'duel' | 'botte' | 'riposte' | 'mur' | 'imitation' | 'faitlemort'
   | 'prise' | 'transfusion' | 'nuee' | 'enlevement' | 'crop' | 'retourvache' | 'troupeau' | 'hurlement' | 'masque' | 'claquement' | 'rocher' | 'musee' | 'hachesvolee' | 'planifie' | 'reunion' | 'gardenoire' | 'chargenoire' | 'glas' | 'moisson' | 'visite' | 'heure' | 'souffledragon' | 'envol' | 'queue'
-  | 'coupdesoleil' | 'midi' | 'creme' | 'croissant' | 'maree' | 'facecachee' | 'piste' | 'joute' | 'enselle' | 'semis' | 'jacquerie' | 'epouvantail' | 'autravail' | 'plusvite' | 'protegezmoi' | 'poudre' | 'missiles' | 'contretemps' | 'baguette' | 'debout' | 'sieste' | 'enclume' | 'videgrenier' | 'caservir' | 'grincement' | 'battantes' | 'rangement' | 'sandales' | 'retourne' | 'equilibre';
+  | 'coupdesoleil' | 'midi' | 'creme' | 'croissant' | 'maree' | 'facecachee' | 'piste' | 'joute' | 'enselle' | 'semis' | 'jacquerie' | 'epouvantail' | 'autravail' | 'plusvite' | 'protegezmoi' | 'poudre' | 'missiles' | 'contretemps' | 'baguette' | 'debout' | 'sieste' | 'enclume' | 'videgrenier' | 'caservir' | 'grincement' | 'battantes' | 'rangement' | 'sandales' | 'retourne' | 'equilibre' | 'ombreportee' | 'extinction' | 'chinoises';
 export interface SkillDef { id: SkillId; hero: HeroId; nom: string; cd: number; reach: number; texte: string; blague: string; besoin: 'ennemi' | 'blesse' | 'mort' }
 const S = (id: SkillId, hero: HeroId, nom: string, cd: number, reach: number, texte: string, blague: string, besoin: SkillDef['besoin'] = 'ennemi'): SkillDef => ({ id, hero, nom, cd, reach, texte, blague, besoin });
 export const SKILLS: Record<SkillId, SkillDef> = {
@@ -178,6 +179,9 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   sandales: S('sandales', 'tatane', 'Mille sandales', 9, 120, 'Une rafale de coups sur un seul ennemi. Son combo monte très vite.', 'Il en a compté huit cents. Il arrondit.'),
   retourne: S('retourne', 'tatane', 'Retourné', 11, 125, 'Envoie un ennemi dans les autres, comme au bowling.', 'Il appelle ça « partager ».'),
   equilibre: S('equilibre', 'tatane', 'Équilibre', 14, 130, 'Esquive tout pendant 2 s, et rend chaque coup.', 'Sur un pied. L’autre est occupé.'),
+  ombreportee: S('ombreportee', 'ombeline', 'Ombre portée', 9, 250, 'Son ombre s’allonge : elle frappe toute une ligne, et la cloue au sol.', 'Très longue le soir. Très vexée à midi.'),
+  extinction: S('extinction', 'ombeline', 'Extinction des feux', 14, 185, 'Les ennemis proches n’y voient plus rien. Ils tâtonnent, et ne frappent personne.', 'Quelqu’un s’est cogné le petit orteil. C’était le but.'),
+  chinoises: S('chinoises', 'ombeline', 'Ombres chinoises', 11, 270, 'Un loup, un lapin et une main traversent les ennemis.', 'Le loup fait peur. La main encore plus.'),
 };
 
 export type Slot = 'tete' | 'main' | 'pieds' | 'autour';
@@ -185,7 +189,7 @@ export type PassiveId = 'couronne' | 'chapeau' | 'aureole' | 'epee' | 'hache' | 
   | 'bandeau' | 'chaussons' | 'rebond' | 'flammeches' | 'couronneos' | 'cornes' | 'fourche' | 'capuche' | 'surin' | 'clous' | 'couverts' | 'casque' | 'calibre' | 'boulons' | 'marteau' | 'lumiere' | 'bois' | 'gland' | 'abeilles' | 'plumet' | 'luth' | 'tempo' | 'notes'
   | 'perruque' | 'collier' | 'bottines' | 'puces' | 'toque' | 'fonte' | 'fumet' | 'casseroles' | 'cheminee' | 'lentille' | 'roulettes' | 'engrenages' | 'lorgnon' | 'catalogue' | 'tapis' | 'livres' | 'moustache' | 'rapiere' | 'talons' | 'gants' | 'beret' | 'fleurmime' | 'semelles' | 'balles'
   | 'miroirdoc' | 'seringue' | 'roussettes' | 'antennes' | 'guidevoyage' | 'bottespluie' | 'soucoupes' | 'bonnetgm' | 'griffescarton' | 'cousins' | 'chapeauneuf' | 'fouetlong' | 'sable' | 'reliques' | 'niveau' | 'cones' | 'hachettes' | 'corne' | 'epeenoire' | 'plumes' | 'aiguiser' | 'sabliers' | 'sceptre' | 'pieces'
-  | 'diademe' | 'miroirsoleil' | 'petitssoleils' | 'bonnetnuit' | 'veilleuse' | 'etoilesdumatin' | 'panache' | 'lancelongue' | 'fers' | 'mouches' | 'chapeaupaille' | 'beche' | 'poussins' | 'decret' | 'tapisrouge' | 'portraits' | 'chapeaupointu' | 'batontordu' | 'etincelles' | 'runes' | 'couronnefleurs' | 'baguettecuite' | 'petitnuage' | 'oreillers' | 'passoire' | 'deuxiemesac' | 'bricabrac' | 'corniche' | 'poignee' | 'cales' | 'cintres' | 'bandeausage' | 'semelleplomb' | 'claquettes' | 'chapelet'
+  | 'diademe' | 'miroirsoleil' | 'petitssoleils' | 'bonnetnuit' | 'veilleuse' | 'etoilesdumatin' | 'panache' | 'lancelongue' | 'fers' | 'mouches' | 'chapeaupaille' | 'beche' | 'poussins' | 'decret' | 'tapisrouge' | 'portraits' | 'chapeaupointu' | 'batontordu' | 'etincelles' | 'runes' | 'couronnefleurs' | 'baguettecuite' | 'petitnuage' | 'oreillers' | 'passoire' | 'deuxiemesac' | 'bricabrac' | 'corniche' | 'poignee' | 'cales' | 'cintres' | 'bandeausage' | 'semelleplomb' | 'claquettes' | 'chapelet' | 'voilette' | 'ombrelle' | 'traine' | 'yeuxronds'
   | 'grimoire' | 'clause' | 'outils' | 'fourrure' | 'os' | 'biceps' | 'cafe' | 'oeil' | 'cotte' | 'bottes' | 'aimant' | 'reveil';
 export interface PassiveDef { id: PassiveId; nom: string; slot?: Slot; equipe?: boolean; effet: string; blague: string; mods?: Partial<Mods> }
 const PV = (id: PassiveId, nom: string, slot: Slot, effet: string, blague: string, mods?: Partial<Mods>): PassiveDef => ({ id, nom, slot, effet, blague, mods });
@@ -315,6 +319,10 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
   semelleplomb: PV('semelleplomb', 'Sandale de plomb', 'main', 'Dégâts +10 %, attaque 6 % plus vite', 'Pointure quarante-quatre. Kilos.', { force: .1, cadence: .06 }),
   claquettes: PV('claquettes', 'Claquettes bénies', 'pieds', 'Attaque 10 % plus vite', 'On l’entend prier de loin.', { cadence: .1 }),
   chapelet: PV('chapelet', 'Perles de chapelet', 'autour', 'Cognent en tournant', 'Cent huit perles. Cent huit bosses.'),
+  voilette: PV('voilette', 'Voilette', 'tete', 'Attaques actives +10 %, esquive +3 %', 'Elle est en deuil du soleil. Ils étaient fâchés.', { sorts: .1, esquive: .03 }),
+  ombrelle: PV('ombrelle', 'Ombrelle', 'main', 'Dégâts +16 %, critiques +3 %', 'Pour ne pas prendre la lumière. Ça tache.', { force: .16, crit: .03 }),
+  traine: PV('traine', 'Traîne d’encre', 'pieds', 'Ralentit et abîme autour', 'Se lave à la main. L’eau ne s’en remet pas.'),
+  yeuxronds: PV('yeuxronds', 'Yeux dans le noir', 'autour', 'Cognent en tournant', 'Ils clignent chacun leur tour. Par politesse.'),
   grimoire: { id: 'grimoire', nom: 'Grimoire annoté', effet: 'Attaques actives prêtes 7 % plus tôt', blague: 'Les notes en marge sont pires que le texte.', mods: { recharge: .07 } },
   clause: { id: 'clause', nom: 'Petites lignes', effet: 'Rend plus de vie par ennemi vaincu', blague: 'Illisibles sans loupe. C’est le but.' },
   outils: { id: 'outils', nom: 'Boîte à outils', effet: 'Tourelle et baril : vie et dégâts +20 %', blague: 'Il manque la clé de douze.', mods: { invoc: .2 } },
@@ -338,6 +346,7 @@ export type MobId = 'lion' | 'dragonneau' | 'pigeon' | 'escargot' | 'gelee' | 'l
   | 'citrouille' | 'corbeau' | 'cane' | 'louveteau' | 'epouvantard' | 'ombre' | 'garou'
   | 'carton' | 'limace' | 'douanier' | 'demenageur' | 'percepteur' | 'barriere'
   | 'rat' | 'avion' | 'chut' | 'dico' | 'censeur' | 'auteur'
+  | 'papillon' | 'penombre' | 'hibou' | 'luciole' | 'croquemitaine' | 'eteignoir'
   | 'maitre';
 /** Coup annoncé par une zone rouge : charge tout droit, rayon, coup au sol, crachat, saut sur la cible, hallebarde devant soi, crochet qui ramène */
 export type Coup = 'charge' | 'laser' | 'choc' | 'crachat' | 'saut' | 'hallebarde' | 'fonce' | 'crochet';
@@ -435,6 +444,13 @@ export const MOBS: Record<MobId, MobDef> = {
   dico: { id: 'dico', nom: 'Le Dictionnaire', pv: 440, degats: 31, vitesse: 54, portee: 44, cadence: 1.5, r: 28, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'choc', taille: .84 },
   censeur: { id: 'censeur', nom: 'Le Censeur', pv: 170, degats: 15, vitesse: 112, portee: 44, cadence: 1.4, r: 17, xp: 9, or: .8, depuis: 1e9, poids: 0, taille: .66 },
   auteur: { id: 'auteur', nom: 'L’Auteur', pv: 2350, degats: 25, vitesse: 76, portee: 58, cadence: 1.3, r: 36, xp: 100, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .94 },
+  // le Bois Éteint : leur poids au tirage est dans regions.ts
+  papillon: { id: 'papillon', nom: 'Papillon de nuit', pv: 13, degats: 6, vitesse: 128, portee: 22, cadence: 1, r: 11, xp: 1, or: .11, depuis: 0, poids: 0, groupe: 4, taille: .5 },
+  penombre: { id: 'penombre', nom: 'Pénombre', pv: 46, degats: 12, vitesse: 96, portee: 25, cadence: 1.1, r: 15, xp: 2, or: .2, depuis: 0, poids: 0, taille: .56 },
+  hibou: { id: 'hibou', nom: 'Hibou grognon', pv: 42, degats: 12, vitesse: 64, portee: 178, cadence: 2.5, r: 14, xp: 3, or: .26, depuis: 80, poids: 0, shot: 'hou', taille: .56 },
+  luciole: { id: 'luciole', nom: 'Luciole économique', pv: 26, degats: 5, vitesse: 70, portee: 22, cadence: 1.3, r: 12, xp: 2, or: .3, depuis: 25, poids: 0, taille: .5 },
+  croquemitaine: { id: 'croquemitaine', nom: 'Le Croque-mitaine', pv: 420, degats: 29, vitesse: 55, portee: 44, cadence: 1.4, r: 27, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'crochet', taille: .88 },
+  eteignoir: { id: 'eteignoir', nom: 'L’Éteignoir', pv: 2350, degats: 24, vitesse: 80, portee: 60, cadence: 1.3, r: 38, xp: 100, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: .95 },
   // la fin de partie longue : ses règles sont dans maitre.ts
   maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },
 };

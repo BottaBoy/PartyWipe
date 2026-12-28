@@ -17,7 +17,7 @@ const frappe = (g: Game, hi: number, v: number, k = 'troll') => { const h = g.pl
 
 describe('les dix nouveaux', () => {
   it('chacun a trois attaques, quatre bonus visibles, un don et un indice', () => {
-    expect(HERO_IDS.slice(26)).toEqual(NEUFS); expect(SECRETS.slice(8)).toEqual(NEUFS.filter((h) => h !== 'arcaniste')); expect(HEROES.arcaniste.via).toBe('maitre');
+    expect(HERO_IDS.slice(26, 36)).toEqual(NEUFS); expect(SECRETS.slice(8, 17)).toEqual(NEUFS.filter((h) => h !== 'arcaniste')); expect(HEROES.arcaniste.via).toBe('maitre');
     for (const id of NEUFS) { const d = HEROES[id]; expect(d.don).toBeTruthy(); expect(INDICES[id]).toBeTruthy(); for (const s of d.skills) expect(SKILLS[s].hero).toBe(id); expect(d.visibles.map((v) => PASSIVES[v].slot).sort()).toEqual(['autour', 'main', 'pieds', 'tete']); expect(HEROS_COFFRES).not.toContain(id); }
   });
   it('l’indice ne donne jamais la réponse : aucun nombre', () => { for (const id of NEUFS) expect(INDICES[id]).not.toMatch(/\d/); });
