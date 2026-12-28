@@ -9,8 +9,8 @@ const clairiere = (() => { const w = worldOf(GRAINE); let b = { x: 2100, y: 2100
 
 function banc(h: HeroId, points: [number, number][], solo = false): { g: Game; h: Hero; amis: Hero[]; mobs: Mob[]; pas: () => void } {
   const ids = solo ? [h] : [h, ...ALLIES.filter((a) => a !== h).slice(0, 2)], g = newGame(GRAINE, [{ id: 'a', name: 'a', owned: [], pity: 0, heroes: ids.map((id) => ({ id, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) }]);
-  const p = g.players[0]; p.x = clairiere.x; p.y = clairiere.y; p.heroes.forEach((o, i) => { o.x = p.x - i * 40; o.y = p.y + i * 30; o.sk = []; });
-  const mobs = points.map(([x, y]) => { const m = addMob(g, 'gelee', p.x + x, p.y + y); m.hp = m.max = CIBLE; m.born = 0; return m; });
+  const p = g.players[0]; p.x = clairiere.x; p.y = clairiere.y; p.heroes.forEach((o, i) => { o.x = p.x - i * 40; o.y = p.y + i * 30; o.sk = []; o.b = { faim: 1e9, pul: 1e9 }; }); // les dons qui partent tout seuls attendent dehors
+  const mobs = points.map(([x, y]) => { const m = addMob(g, 'gelee', p.x + x, p.y + y); m.hp = m.max = CIBLE; m.born = 0; if (h === 'ogre') m.fixe = true; return m; }); // trop gros pour être avalés
   const pas = () => { // rien n'arrive tout seul, la partie ne vieillit pas, et personne ne donne de coup de base
     g.spawn = g.wave = g.bossT = g.semi = 1e9; g.evt = { next: 1e9, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 }; g.porte = { next: 1e9, t: 0, id: 0, d: '', garde: 0, last: '', pres: 0 }; g.maitre = { t: 1e9, n: 0, vu: false, id: 0 }; g.hors = g.t; g.picks = []; g.ev = [];
     mobs.forEach((m, i) => { m.x = p.x + points[i][0]; m.y = p.y + points[i][1]; m.kx = m.ky = 0; m.atk = 9; }); for (const o of p.heroes) o.atk = 9; step(g);
@@ -22,14 +22,14 @@ const SEUL: [number, number][] = [[62, 0]], GROUPE: [number, number][] = [[78, 0
 /** Ce qu'une attaque fait, à un niveau : dégâts, soins, durées en secondes */
 export interface Mesure { un: number; huit: number; soin: number; bouclier: number; armure: number; armureT: number; rayon: number; renforts: number; renfortPv: number; t: Record<string, number>; /** Effets à part : seuil d'exécution, coups parés, expérience en plus… */ x: Record<string, number> }
 const ETATS_MOB = ['stun', 'slow', 'vuln', 'peur', 'nu', 'du'] as const, ETATS_HEROS = ['bless', 'haste', 'fum', 'ours', 'masq', 'gn', 'rip', 'renv', 'feint', 'duelT', 'tiede'] as const;
-const vivant = (g: Game, h: Hero): boolean => g.zones.length + g.shots.length + g.minions.length > 0 || !!h.act || (h.feint ?? 0) > 0 || (h.gn ?? 0) > 0 || (h.hotT ?? 0) > 0;
+const vivant = (g: Game, h: Hero): boolean => g.zones.some((z) => z.k !== 'double') || g.shots.length + g.minions.length > 0 || !!h.b?.bond || !!h.b?.suite || !!h.act || (h.feint ?? 0) > 0 || (h.gn ?? 0) > 0 || (h.hotT ?? 0) > 0;
 
 export function mesure(id: SkillId, lvl: number, ok: boolean): Mesure {
   const heros = SKILLS[id].hero, out: Mesure = { un: 0, huit: 0, soin: 0, bouclier: 0, armure: 0, armureT: 0, rayon: 0, renforts: 0, renfortPv: 0, t: {}, x: {} }, lance = (b: ReturnType<typeof banc>) => cast(b.g, 0, 0, { id, lvl, cd: 0, max: 0, ring: 1 }, ok);
   for (const groupe of [false, true]) {
     const b = banc(heros, groupe ? GROUPE : SEUL); for (let i = 0; i < 12; i++) b.pas(); const t0: Record<string, number> = {}; b.g.minions = []; for (const o of b.amis) o.hp = o.max; for (const m of b.mobs) m.hp = m.max; if (id === 'bis') b.amis[1].sk = [{ id: 'the', lvl: 1, cd: 50, max: 50, ring: 0 }];
-    b.g.ev = []; lance(b); const e = b.g.ev.find((x) => x.e === 's'); if (e && e.e === 's') out.rayon = e.r; if (!groupe) { out.renforts = b.g.minions.length; out.renfortPv = Math.round(b.g.minions[0]?.max ?? 0); if (b.g.minions.length) out.t.renfort = b.g.minions[0].ttl; for (const z of b.g.zones) { if (!['ult', 'mine', 'soucoupe', 'troupeau', 'rocher', 'hache'].includes(z.k)) out.t.zone = Math.max(out.t.zone ?? 0, z.dur); if (z.k === 'lecture') out.x.lecture = z.w * 100; if (z.k === 'mur') out.x.largeur = z.w * 2; if (z.k === 'mine') out.x.mines = b.g.zones.length; if (z.k === 'hache') out.x.haches = b.g.zones.length; }
-      if (b.h.rip) { out.x.pares = b.h.ripN ?? 0; out.x.rendus = b.h.ripD ?? 0; } if (b.h.masq) out.x.morsure = (b.h.masqF ?? 1) * 100 - 100; if (b.mobs[0].duL) out.x.amende = b.mobs[0].duL * 100; if (id === 'bis') out.x.avance = 50 - b.amis[1].sk[0].cd; if (b.h.oursL) out.x.griffes = (forceOurs(b.h) - 1) * 100; }
+    b.g.ev = []; lance(b); const e = b.g.ev.find((x) => x.e === 's'); if (e && e.e === 's') out.rayon = e.r; if (!groupe) { out.renforts = b.g.minions.length; out.renfortPv = Math.round(b.g.minions[0]?.max ?? 0); if (b.g.minions.length) out.t.renfort = b.g.minions[0].ttl; for (const z of b.g.zones) { if (!['ult', 'mine', 'soucoupe', 'troupeau', 'rocher', 'hache', 'double', 'epeefinale', 'chouette', 'emballe', 'vague', 'plat', 'bouledecristal'].includes(z.k)) out.t.zone = Math.max(out.t.zone ?? 0, z.dur); if (z.k === 'lecture') out.x.lecture = z.w * 100; if (z.k === 'mur') out.x.largeur = z.w * 2; if (z.k === 'mine') out.x.mines = b.g.zones.length; if (z.k === 'hache') out.x.haches = b.g.zones.length; }
+      if (b.h.rip) { out.x.pares = b.h.ripN ?? 0; out.x.rendus = b.h.ripD ?? 0; } if (b.h.masq) out.x.morsure = (b.h.masqF ?? 1) * 100 - 100; if (b.mobs[0].duL) out.x.amende = b.mobs[0].duL * 100; if (id === 'bis') out.x.avance = 50 - b.amis[1].sk[0].cd; if (b.h.prev) out.x.prevus = b.h.prev; if (b.h.oursL) out.x.griffes = (forceOurs(b.h) - 1) * 100; }
     for (let i = 0; i < 25 / DT; i++) {
       if (!groupe) { for (const o of b.amis) { out.bouclier = Math.max(out.bouclier, o.sh); if ((o.armT ?? 0) > 0) { out.armure = Math.max(out.armure, o.arm ?? 0); out.armureT = Math.max(out.armureT, o.armT ?? 0); } } for (const k of ETATS_HEROS) { const v = Math.max(...b.amis.map((o) => Number(o[k] ?? 0))); if (v > 0) out.t[k] = Math.max(out.t[k] ?? 0, v); } for (const k of ETATS_MOB) if (Number(b.mobs[0][k] ?? 0) > 0) t0[k] = (t0[k] ?? 0) + DT; }
       b.pas(); if (i > 20 && !vivant(b.g, b.h) && !ETATS_MOB.some((k) => Number(b.mobs[0][k] ?? 0) > 0)) break;
@@ -41,6 +41,7 @@ export function mesure(id: SkillId, lvl: number, ok: boolean): Mesure {
   if (heros !== 'demoniste') { const s = soigne(true) - soigne(false); if (s > 1.5) out.soin = s; }
   if (id === 'heure') out.x = { seuil: seuil(false, lvl, ok), seuilGros: seuil(true, lvl, ok) };
   if (id === 'platdujour') for (let i = 0; i < 24; i++) { const b = banc(heros, SEUL); b.g.rs = i * 7919 + 13; lance(b); for (const o of b.amis) { for (const k of ['bless', 'haste'] as const) if (o[k] > 0) out.t[k] = Math.max(out.t[k] ?? 0, o[k]); if ((o.armT ?? 0) > 0) { out.armure = Math.max(out.armure, o.arm ?? 0); out.armureT = Math.max(out.armureT, o.armT ?? 0); } } }
+  if (id === 'tirage') for (const pts of [SEUL, GROUPE]) for (let i = 0; i < 24; i++) { const b = banc(heros, pts); b.g.rs = i * 7919 + 13; b.pas(); for (const m of b.mobs) m.hp = m.max; for (const o of b.amis) { o.max = 1000; o.hp = 1; } lance(b); const v = b.mobs.reduce((a, m) => a + m.max - m.hp, 0); if (pts === SEUL) out.un = Math.max(out.un, v); else out.huit = Math.max(out.huit, v); out.soin = Math.max(out.soin, b.h.hp - 1); if (b.h.haste > 0) out.t.haste = Math.max(out.t.haste ?? 0, b.h.haste); } // chaque carte à son tour
   return out;
 }
 /** Sous quelle part de sa vie un monstre est achevé, en % */
@@ -61,7 +62,7 @@ export function mesurePassif(id: PassiveId, h: HeroId): { deg: number[]; soin: n
   }
   return { deg: deg.slice(1), soin: soin.slice(1).map((v) => Math.max(0, v - soin[0])) };
 }
-export const agitSeul = (id: PassiveId): boolean => (ORBES as readonly string[]).includes(id) || ['ronces', 'braises', 'vapeur', 'brume', 'clous', 'lumiere', 'tempo', 'fumet', 'tapis', 'semelles', 'sable', 'cones'].includes(id);
+export const agitSeul = (id: PassiveId): boolean => (ORBES as readonly string[]).includes(id) || ['ronces', 'braises', 'vapeur', 'brume', 'clous', 'lumiere', 'tempo', 'fumet', 'tapis', 'semelles', 'sable', 'cones', 'etincelles', 'petitnuage', 'cales', 'traine', 'tapisbain'].includes(id);
 /** Coups de base : dégâts moyens par seconde, critiques compris, sans aucune amélioration */
 export const dps = (h: HeroId): number => HEROES[h].force * 1.05 / HEROES[h].cadence;
 
