@@ -454,6 +454,35 @@ Demande : une carte dans le noir, avec des torches à récolter, ouverte quand l
 - Mesuré au robot : l'Éteignoir vers 2:15, battu en un peu plus de deux minutes par une équipe de quatre.
 - Essais : `PARTIE=bois npm run essai`, `tools/duo-bois.mts` (à deux joueurs), `REGION=bois npx tsx tools/robot.mts`, `npx tsx tools/boss.mts eteignoir`, tests `bois.test.ts`.
 
+## Livré : V1.28.0 (28/12/2026), treize héros et des couleurs de rareté
+
+Demande : dix héros de plus, dont un pour remercier les premiers testeurs, un ogre qui s'entend avec Tallina Damuga, une voyageuse du temps et un elfe de la nuit. Puis trois autres retenus en chemin : Jean Goûte, Sire Ène et Colin Maillard. 50 héros en tout.
+
+**Ce que chacun a d'unique** (`bande.ts`)
+
+| Héros | Rôle | Ce qui n'existe pas ailleurs |
+|---|---|---|
+| Sire Bêta, première ébauche | mêlée | Un coup sur six bugue : double, géant, ou au travers de tout. Il se colorie tous les cinq niveaux |
+| Ogrégoire, ogre | encaisse | Avale un petit monstre toutes les 12 s, et en prend le goût : piquant, glacé, croquant, sucré |
+| Anna Chronique, voyageuse du temps | tireuse | Son double d'il y a 4 s la suit et refait ses tirs |
+| Elfonse Danlanuit, elfe de la nuit | tireur de près | Le premier coup sur chaque ennemi fait trois fois plus mal |
+| Pierre Kiroule, golem des prés | encaisse | Immobile, sa mousse protège l'équipe ; en marche, il écrase |
+| Capitaine Barbe-à-Papa, pirate en sucre | encaisse | Qui le frappe de près reste collé 2 s |
+| Ramsès Miettes, momie | soutien | Soigne avec ses bandelettes : plus vite et plus fragile quand il en reste peu |
+| Eva Savoir, voyante | soutien | Annonce qui va tomber ; si ça arrive dans les 8 s, l'équipe est soignée |
+| Marion Nette, marionnettiste | soutien | Toutes les 25 s, un ennemi se bat pour elle pendant 10 s |
+| Le Chat Pitre, chat bouffon | mêlée | Neuf vies |
+| Jean Goûte, goûteur du roi | encaisse | Moins il a de vie, moins il prend de dégâts : jusqu'à 75 % de moins |
+| Sire Ène, chevalier-sirène | soutien | Sa baignoire fuit : l'eau soigne l'équipe et fait glisser les ennemis |
+| Colin Maillard, archer aux yeux bandés | tireur | Tire sur n'importe qui, très fort, et ça rebondit deux fois |
+
+- **Sire Bêta** ne se gagne pas : l'administrateur l'offre, en cadeau ou par un code. Il n'apparaît nulle part pour ceux qui ne l'ont pas. Sa fiche porte le numéro du testeur, dans l'ordre où il a été offert.
+- Les douze autres se gagnent en jouant : un indice à la taverne et au salon, jamais la réponse. Migration n° 14 : numéro de testeur, et les pigeons, gargouilles, tombes, manchots et jours de visite déjà comptés servent.
+- **Ogrégoire et Tallina** : quand il mange près d'elle, toute l'équipe est un peu soignée, et ils se parlent.
+- **Couleurs de rareté** : le fond des objets change avec leur rareté (commun, rare, épique, légendaire), en jeu, à la taverne, dans le butin et aux échanges.
+- Dessins `art/bande.ts` et `art/bandetenues.ts`, effets `render/bande.ts`.
+- **Équilibre** mesuré avec `npx tsx tools/mesure-heros.mts PARTIES héros,héros` : chaque héros joue à la même place, avec les mêmes partenaires, sur les mêmes parties. Anciens : de 5:28 à 9:51. Nouveaux : de 6:33 à 9:49. Le goûteur, l'elfe, le golem, le pirate et la marionnettiste ont été baissés après la première mesure.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
