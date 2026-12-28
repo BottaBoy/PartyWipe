@@ -1,7 +1,7 @@
 // Ce qui s'ouvre en jouant : les régions, ce que le jeu retient d'une partie à l'autre, et le prix à payer quand on est pressé.
 import { d2, type Game, type Party } from './game';
 import { SIZE } from './map';
-import { HEROES, SECRETS, type HeroId, type MobId } from './data';
+import { HEROES, MOBS, SECRETS, type HeroId, type MobId } from './data';
 import { dit } from './repliques';
 import { REGION_IDS, regionDe, type RegionId } from './regions';
 
@@ -21,8 +21,8 @@ export const merite = (h: HeroId, f: Faits = {}): boolean => !!HEROES[h].faut?.e
 export const TARD = 180, tard = (min: number): boolean => { const m = ((min % 1440) + 1440) % 1440; return m >= 1380 || m < 60; };
 /** Minutes depuis minuit à Paris. Le moteur ne lit pas l'heure : c'est l'appelant qui la donne au départ. */
 export const minuteParis = (d: Date): number => { const [h, m] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).filter((x) => x.type === 'hour' || x.type === 'minute').map((x) => Number(x.value)); return h * 60 + m; };
-/** Tours à faire dans le même sens, sans s'éloigner, pour dessiner un beau rond ; chutes de héros à atteindre dans une partie */
-export const TOURS = 6, CHUTES = 15;
+/** Tours à faire dans le même sens, sans s'éloigner, pour dessiner un beau rond ; chutes de ses propres héros à atteindre dans une partie, moins quand on en mène un ou deux */
+export const TOURS = 6, CHUTES = 15, chutesDe = (n: number): number => Math.min(CHUTES, 5 * n);
 /** Pour les héros de la 1.18, dans une seule partie : lions vaincus, coffres ouverts, vie rendue par Frère Tisane, secondes dans la nuit noire, secondes sans bouger, et temps pour toucher les quatre bords de la carte */
 export const LIONS = 10, PILLAGE = 12, TISANES = 5000, NUIT_NOIRE = 480, IMMOBILE = 45, TOUR = 240;
 /** Temps à tenir, en secondes, pour que la montagne s'ouvre */
@@ -56,18 +56,23 @@ function ouvre(g: Game, p: Party): void {
   for (const h of SECRETS) if (!p.owned.includes(h) && merite(h, p.fa)) { p.owned.push(h); p.fresh.push(h); g.ev.push({ e: 'coffre', to: p.id, quoi: 'neuf', hero: h, or: 0 }); dit(g, 'coffre', g.players.indexOf(p)); }
   if (!p.zo) return; for (const k of ouvertes(Math.floor(g.t), p.fa)) if (!p.zo.includes(k)) { p.zo.push(k); (p.zn ??= []).push(k); g.ev.push({ e: 't', t: 'Tu peux y partir dès la prochaine partie.', s: 'evt', k: `zone:${k}`, to: p.id }); }
 }
-/** Un fait à retenir vient d'arriver : il compte pour toutes les équipes présentes */
-export function retient(g: Game, k: string, n = 1): void { if (FAITS.includes(k)) for (const p of g.players) { (p.fa ??= {})[k] = (p.fa[k] ?? 0) + n; ouvre(g, p); } }
-/** Un fait qui ne compte qu'une fois par partie */
-function unefois(g: Game, k: string): void { const l = (g.dej ??= []); if (l.includes(k)) return; l.push(k); retient(g, k); }
-/** Un ennemi est tombé sous les coups d'une équipe */
-export function abattu(g: Game, k: MobId): void { retient(g, k); if (k === 'lion' && (g.lions = (g.lions ?? 0) + 1) >= LIONS) unefois(g, 'lions'); }
+/** Un fait à retenir vient d'arriver. Il compte pour le joueur `pi` seul, ou pour toutes les équipes présentes quand elles l'ont fait ensemble. */
+export function retient(g: Game, k: string, n = 1, pi?: number): void { if (FAITS.includes(k)) for (const p of pi === undefined ? g.players : [g.players[pi]]) { (p.fa ??= {})[k] = (p.fa[k] ?? 0) + n; ouvre(g, p); } }
+/** Un fait qui ne compte qu'une fois par partie et par joueur */
+function unefois(g: Game, k: string, p: Party): void { const l = (p.dej ??= []); if (l.includes(k)) return; l.push(k); retient(g, k, 1, g.players.indexOf(p)); }
+/** Boss et gardien de donjon : on les bat ensemble, ils comptent pour tous. Le reste compte pour celui qui a porté le dernier coup. */
+const ENSEMBLE = (k: MobId): boolean => !!MOBS[k].boss || k === 'gardien';
+/** Un ennemi est tombé sous les coups du joueur `pi` (−1 : personne en particulier) */
+export function abattu(g: Game, k: MobId, pi: number): void {
+  if (ENSEMBLE(k)) return retient(g, k); const p = g.players[pi]; if (!p) return;
+  retient(g, k, 1, pi); if (k === 'lion' && (p.lions = (p.lions ?? 0) + 1) >= LIONS) unefois(g, 'lions', p);
+}
 /** Il ne bouge plus, alors que des ennemis sont là. Ou il fait le tour de la carte, d'un bord à l'autre. */
 function manies(g: Game, p: Party): void {
   const debout = p.on && p.heroes.some((h) => h.dead <= 0); p.imm = debout && Math.hypot(p.ix, p.iy) < .1 ? (p.imm ?? 0) + 1 / 30 : 0;
-  if (p.imm >= IMMOBILE && g.mobs.some((m) => m.hp > 0 && m.born <= 0 && d2(m, p) < 420 * 420)) unefois(g, 'immobile');
+  if (p.imm >= IMMOBILE && g.mobs.some((m) => m.hp > 0 && m.born <= 0 && d2(m, p) < 420 * 420)) unefois(g, 'immobile', p);
   if (g.lieu || !debout) return; const M = 95, b = [p.x < M, p.x > SIZE - M, p.y < M + 20, p.y > SIZE - M]; if (!b.some(Boolean)) return;
-  const l = (p.bords ??= [-1, -1, -1, -1]); b.forEach((v, i) => { if (v) l[i] = g.t; }); if (l.every((t) => t >= 0 && g.t - t < TOUR)) unefois(g, 'quatrebords');
+  const l = (p.bords ??= [-1, -1, -1, -1]); b.forEach((v, i) => { if (v) l[i] = g.t; }); if (l.every((t) => t >= 0 && g.t - t < TOUR)) unefois(g, 'quatrebords', p);
 }
 /** Il tourne en rond dans l'herbe, toujours dans le même sens. Vu de très haut, c'est un dessin. */
 function ronde(g: Game, p: Party): void {
@@ -75,12 +80,11 @@ function ronde(g: Game, p: Party): void {
   if (l < .3) { if (r && (r.t += 1 / 30) > 2) delete p.ron; return; } const a = Math.atan2(p.iy, p.ix);
   if (!r || Math.hypot(p.x - r.x, p.y - r.y) > 440) { p.ron = { a, s: 0, v: 0, t: 0, x: p.x, y: p.y }; return; }
   r.t = 0; const d = Math.atan2(Math.sin(a - r.a), Math.cos(a - r.a)); r.a = a; if (!d) return; if (d * r.s < 0) { r.v -= Math.abs(d); if (r.v < -1.2) { delete p.ron; return; } } else r.v = Math.min(0, r.v + Math.abs(d));
-  r.s += d; if (Math.abs(r.s) >= TOURS * 6.283) { delete p.ron; retient(g, 'cercle'); }
+  r.s += d; if (Math.abs(r.s) >= TOURS * 6.283) { delete p.ron; retient(g, 'cercle', 1, g.players.indexOf(p)); }
 }
 /** À chaque pas : les ronds dans l'herbe. Une fois par seconde : le temps tenu, l'heure qu'il est, et les héros tombés. */
 export function acces(g: Game): void {
   for (const p of g.players) { ronde(g, p); manies(g, p); } if (Math.floor(g.t) === Math.floor(g.t - 1 / 30)) return;
   if (g.mn !== undefined && tard(g.mn + g.t / 60)) { g.nuit = (g.nuit ?? 0) + 1; if (g.nuit === TARD) retient(g, 'nuit'); }
-  if ((g.chutes ?? 0) >= CHUTES && !g.players.every((p) => p.fa?.carnet)) retient(g, 'carnet');
-  if (g.mal === 'nuit' && g.t >= NUIT_NOIRE) unefois(g, 'nuitnoire'); for (const p of g.players) { if (p.chests >= PILLAGE) unefois(g, 'pillage'); if (p.heroes.some((h) => h.id === 'pretre' && (h.soi ?? 0) >= TISANES)) unefois(g, 'tisanes'); ouvre(g, p); }
+  for (const p of g.players) { if ((p.nch ?? 0) >= chutesDe(p.heroes.length)) unefois(g, 'carnet', p); if (g.mal === 'nuit' && g.t >= NUIT_NOIRE) unefois(g, 'nuitnoire', p); if (p.chests >= PILLAGE) unefois(g, 'pillage', p); if (p.heroes.some((h) => h.id === 'pretre' && (h.soi ?? 0) >= TISANES)) unefois(g, 'tisanes', p); ouvre(g, p); }
 }

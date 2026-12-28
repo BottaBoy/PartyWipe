@@ -80,7 +80,8 @@ A('events', 'boss de donjon : attaques spéciales plus fréquentes sous la moiti
 A('events', 'événements', 'between(g, 70, 140) : between(g, 25, 40)', 'Math.max(e.next, 12) : 7', 'r < .2 ?', 'r < .8 ?', 'rand(g) < .3)', 'p.lent = .9', 'DT / 4 : -DT / 5');
 A('portes', 'portes de donjon', 'between(g, 165, 200) : between(g, 105, 140)', 'rand(g) < .5', '.55 + .16 * team', 'histoire(g) ? 2 : PORTES_MAX');
 A('donjon', 'donjons', 'L.att > RETARD', 'b.hp = b.max *= VIE_BOSS', 'givesLevels(g, p, 1)', "q.k === 'toile' ? .48 : .6");
-A('donjon', 'butin de donjon', 'r < .1 ? 2 : r < .45 ? 1 : 0');
+A('donjon', 'butin de donjon', 'r < .2 ? 2 : r < .65 ? 1 : 0');
+A('salles', 'règles des salles : une erreur coûte autour d’un tiers de la vie', 'volee: .34, lave: .1, wagon: .3, fil: .12', 'joueurs > 3 ? 1.12 : 1');
 A('meteo', 'tempêtes', 'Math.max(20, 75 - g.t)', '(T ? 9 : 18) + Math.min(10, g.t / 60)', 'between(g, 52, 80) : between(g, 100, 140)', 'h.max * .03', 'vx * 1.14');
 A('maitre', 'le dé du Maître', "? .76 : .9) ? 20", 'r < .16', 'PARAVENT = .6', '1 + .24 *', '1 + .16 *', 'givesLevels(g, p, 2)', 'c >= 3 || rand(g) < .4 ? 2 : 1');
 A('table', 'contre le Maître', 'if (n === 1)', 'if (n < 8)', 'if (n < 14)', 'if (n < 20)', 'h.max * .3', '.2 + .29 * n', "'maitre' ? 1.1 : .75");

@@ -3,6 +3,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { boulePos, planDonjon, rand, type DonjonId, type PiegePlan, type Plan, type Seeded, type Snap } from '@pw/engine';
 import * as A from '../art/art';
 import { ready, tx, type Tx } from './tex';
+import { SalleVue } from './salle';
 
 const INK = 0x3a2010, RED = 0xc5341f, CREAM = 0xfffbef, GOLD = 0xf2c54b, H = 50;
 interface Pal { fond: number; mur: number; face: number; sol: number; trait: number; tapis: number; bord: number }
@@ -17,7 +18,7 @@ const C = { etagere: [-46, -104, 92, 116], chute: [-124, -62, 248, 128], bouche:
 interface Vue { q: PiegePlan; bas?: Sprite; haut?: Sprite; g?: Graphics }
 
 export class DonjonVue {
-  root = new Container(); plan: Plan; private pal: Pal; private pieces: Graphics[][]; private portes: Container[] = []; private debout: { o: Sprite; salle: number; x: number; y: number }[] = []; private vues: Vue[] = []; private salle = 0; private ferme: Graphics;
+  root = new Container(); plan: Plan; private pal: Pal; private pieces: Graphics[][]; private portes: Container[] = []; private debout: { o: Sprite; salle: number; x: number; y: number }[] = []; private vues: Vue[] = []; private salle = 0; private ferme: Graphics; private regle: SalleVue;
   constructor(public graine: number, public d: DonjonId, private bind: Bind, private ents: Container) {
     const P = this.plan = planDonjon(graine, d), p = this.pal = PAL[d], s: Seeded = { rs: graine ^ 77 }, R = P.rects, couche = () => { const c = new Container(); this.root.addChild(c); return c; };
     this.root.addChild(new Graphics().rect(-1200, -1200, 6600, 6600).fill(p.fond)); const l0 = couche(), l1 = couche(), l2 = couche(), l3 = couche(), l4 = couche();
@@ -43,7 +44,7 @@ export class DonjonVue {
       else if (q.k === 'boule') { const g = v.g = new Graphics(), e = boulePos(q, 1), f = boulePos(q, .02); g.moveTo(f.x, f.y).lineTo(e.x, e.y).stroke({ color: INK, width: q.r * 1.7, alpha: .13, cap: 'round' }); for (const o of [f, e]) g.ellipse(o.x, o.y, 34, 28).fill(INK).ellipse(o.x, o.y + 2, 27, 21).fill(0x120806); this.root.addChild(g); haut('boule', q.r / 40, q.x, q.y).visible = false; } if (q.k === 'wagon') haut('wagon', q.r / 38, q.x, q.y).visible = false;
       this.vues.push(v);
     }
-    void ready().then(() => { this.salle = 0; }); // un dessin qui vient d'arriver se remontre : on revoit qui doit être caché
+    this.regle = new SalleVue(P, this.root, ents, bind); void ready().then(() => { this.salle = 0; }); // un dessin qui vient d'arriver se remontre : on revoit qui doit être caché
   }
   /** Le wagon sort d'un tunnel, suit ses rails, et rentre dans l'autre */
   private rails(v: Vue, q: PiegePlan): void {
@@ -98,8 +99,8 @@ export class DonjonVue {
     this.pieces.forEach((l, i) => { for (const o of l) o.visible = i <= salle * 2 && (ph < 2 || i === 8); }); this.portes.forEach((g, n) => { g.visible = n === salle; }); this.ferme.visible = ph >= 2;
     const la = (n: number) => n <= salle && ph < 2; for (const o of this.debout) o.o.visible = la(o.salle); for (const v of this.vues) { const on = la(v.q.salle); if (v.g) v.g.visible = on; if (v.bas && v.q.k !== 'etagere') v.bas.visible = on; if (v.haut && (v.q.k === 'etagere' || !on)) v.haut.visible = on; if (v.q.k === 'etagere' && !on) v.bas!.visible = false; }
   }
-  frame(a: Snap, b: Snap, k: number, t: number, low: Graphics, vu: (x: number, y: number, r: number) => boolean): void {
-    const L = b.lieu as ['donjon', number, DonjonId, number, number], cle = L[3] * 10 + L[4]; if (cle !== this.salle) { this.salle = cle; this.va(L[3], L[4]); } const now = new Map((b.pi ?? []).map((q) => [q[0], q])), av = new Map((a.pi ?? []).map((q) => [q[0], q]));
+  frame(a: Snap, b: Snap, k: number, t: number, low: Graphics, high: Graphics, vu: (x: number, y: number, r: number) => boolean): void {
+    this.regle.frame(a, b, k, t, low, high); const L = b.lieu as ['donjon', number, DonjonId, number, number], cle = L[3] * 10 + L[4]; if (cle !== this.salle) { this.salle = cle; this.va(L[3], L[4]); } const now = new Map((b.pi ?? []).map((q) => [q[0], q])), av = new Map((a.pi ?? []).map((q) => [q[0], q]));
     this.vues.forEach((v, i) => {
       const q = v.q; if (q.salle > L[3] || L[4] > 1 || q.k === 'encre' || q.k === 'toile') return; const n = now.get(i), st = n?.[1] ?? 0, o = av.get(i), u = n ? (o && o[1] === st && o[2] <= n[2] ? o[2] + (n[2] - o[2]) * k : n[2]) / 100 : 0; if (!vu(q.x, q.y, 260)) return;
       const danger = (x: number, y: number, r: number) => { low.ellipse(x, y, r, r * .9).fill({ color: RED, alpha: .16 }).stroke({ color: RED, width: 3.5 }).ellipse(x, y, r * u, r * .9 * u).fill({ color: RED, alpha: .3 }); };
@@ -113,5 +114,5 @@ export class DonjonVue {
     });
   }
   private taille(sp: Sprite, k: string, sx: number, sy: number): void { const t = tx(`pi:${k}`, () => A.piegeBody(k), C[k], 1.1); if (t.ready) sp.scale.set(sx / t.res, sy / t.res); }
-  destroy(): void { for (const o of this.debout) o.o.destroy(); for (const v of this.vues) v.haut?.destroy(); this.root.destroy({ children: true }); }
+  destroy(): void { this.regle.destroy(); for (const o of this.debout) o.o.destroy(); for (const v of this.vues) v.haut?.destroy(); this.root.destroy({ children: true }); }
 }

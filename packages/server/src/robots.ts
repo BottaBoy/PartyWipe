@@ -1,5 +1,5 @@
 // Les robots d'essai : l'administrateur les assoit au salon quand personne n'est là. Ils fuient les monstres, sortent des zones rouges, ouvrent les coffres et frappent à peu près en rythme. Pas plus malins que ça.
-import { ABRI, choose, feuProche, setInput, tap, vote, worldOf, type Game, type HeroId, type PlayerSetup } from '@pw/engine';
+import { ABRI, auFil, butSalle, choose, estDonjon, feuProche, guide, placeOf, planDonjon, setInput, tap, vote, worldOf, type Game, type HeroId, type PlayerSetup } from '@pw/engine';
 /** Noms et équipes, dans l'ordre d'arrivée. Quand les places manquent, seuls les premiers héros viennent. */
 export const ROBOTS: { nom: string; team: HeroId[] }[] = [
   { nom: 'Boulon', team: ['chevalier', 'archere', 'pretre'] }, { nom: 'Cliquet', team: ['berserk', 'mage', 'necro'] }, { nom: 'Rivet', team: ['archere', 'pretre', 'chevalier'] }, { nom: 'Ressort', team: ['mage', 'chevalier', 'pretre'] }, { nom: 'Escabeau', team: ['necro', 'berserk', 'archere'] },
@@ -24,7 +24,11 @@ export function robot(g: Game, id: string): () => void {
     }
     const proche = <T extends { x: number; y: number }>(l: T[]): T | undefined => [...l].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     const duel = g.mobs.find((m) => m.k === 'maitre'), feu = g.meteo?.ph && !g.lieu ? feuProche(w, p) : null, ami = proche(g.players.filter((q) => q !== p && !estRobot(q.id) && q.on && q.heroes.some((h) => h.dead <= 0)));
-    if (feu) { if (feu.d > ABRI * .6) va(feu.f, 1.1); } else if (duel) { if (Math.hypot(duel.x - p.x, duel.y - p.y) > 200) va(duel, .9); } else if (g.lieu) va(g.lieu, .8);
+    if (feu) { if (feu.d > ABRI * .6) va(feu.f, 1.1); } else if (duel) { if (Math.hypot(duel.x - p.x, duel.y - p.y) > 200) va(duel, .9); } else if (estDonjon(g.lieu)) { // il suit la règle de la salle ; tant qu'elle dort, il laisse passer les humains devant
+      const D = g.lieu, z = planDonjon(D.graine, D.d).rects[D.ph ? 8 : D.salle * 2], b = butSalle(g, g.players.indexOf(p)), vite = !!b && !!D.regle?.st && (D.regle.k === 'lave' || D.regle.k === 'cachette'), dort = !D.ph && !D.regle?.ph, c = b ?? (dort && ami ? ami : { x: z.x + z.w / 2, y: z.y + z.h * (D.ph === 1 ? .7 : .55) }); if (vite) { x *= .15; y *= .15; }
+      if (Math.hypot(c.x - p.x, c.y - p.y) > (vite ? 14 : b ? 22 : dort && ami ? 110 : 60)) va(guide(placeOf(g), p, c), b ? 1.7 : dort || D.ph === 1 ? 1.1 : .6);
+      if (D.regle?.boss) for (const f of D.regle.f) { const e = auFil(p, f); if (e > 62) continue; const fx = f[2] - f[0], fy = f[3] - f[1], l = Math.hypot(fx, fy) || 1, s = Math.sign((p.x - f[0]) * -fy + (p.y - f[1]) * fx) || 1; x += -fy / l * s * 1.5; y += fx / l * s * 1.5; }
+    } else if (g.lieu) va(g.lieu, .8);
     else if (ami && Math.hypot(ami.x - p.x, ami.y - p.y) > LAISSE) va(ami, .9);
     else { const c = proche(w.places.filter((q) => (q.k === 'coffre' || q.k === 'source') && !(g.used[q.id] === -1 || g.used[q.id] > g.t))); if (c) va(c, .5); }
     sx += (x - sx) * .4; sy += (y - sy) * .4; const l = Math.hypot(sx, sy); setInput(g, id, l > .2 ? sx / l : 0, l > .2 ? sy / l : 0);

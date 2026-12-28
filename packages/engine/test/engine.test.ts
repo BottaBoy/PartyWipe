@@ -116,7 +116,7 @@ describe('coffres', () => {
     const g = calme(1, ['chevalier']); g.players[0].owned = [...HERO_IDS]; const n: Record<string, number> = {}; for (let i = 0; i < 400; i++) { g.ev = []; openChest(g); for (const e of g.ev) if (e.e === 'coffre') n[e.quoi] = (n[e.quoi] ?? 0) + 1; }
     expect(n.neuf ?? 0).toBe(0); expect(n.doublon / 400).toBeLessThan(.25); for (const k of ['doublon', 'or', 'exp', 'festin', 'objet']) expect(n[k], k).toBeGreaterThan(10);
   });
-  it('sinon, un héros neuf arrive en quatre coffres au plus', () => { for (let s = 1; s < 20; s++) { const g = newGame(s, [setup('a')]); for (let i = 0; i < 4; i++) openChest(g); expect(g.players[0].fresh.length).toBeGreaterThan(0); } });
+  it('sinon, un héros neuf arrive en quatre coffres au plus', () => { for (let s = 1; s < 20; s++) { const g = newGame(s, [setup('a')]); for (let i = 0; i < 4; i++) openChest(g, 0); expect(g.players[0].fresh.length).toBeGreaterThan(0); } });
 });
 describe('affichage', () => { it('les points de vie de tous les joueurs sont dans l’instantané', () => { const g = calme(2); g.players[1].heroes[0].hp = 41.6; const s = snapshot(g, 'a', []); expect(s.pl[1].h[0].slice(7)).toEqual([42, g.players[1].heroes[0].max]); }); });
 

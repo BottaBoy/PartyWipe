@@ -7,7 +7,7 @@ import { habille, tavernier } from './epiques';
 import { CADRE_MAITRE, MAITRE_ART, cadreMaitre, de20 } from './maitre';
 export { cadreMaitre };
 import { DICO, LEG_ICONES, MARTEAU, METEORE, ULT, cheval, pattes, vache } from './ultimes';
-import { CADRE_M, DECOR_M, MONSTRES_M, TIRS_M } from './montagne';
+import { CADRE_M, DECOR_M, MONSTRES_M, TIRS_M, balourdNu } from './montagne';
 import { CADRE_T, DECOR_T, MONSTRES_T, ROI_ART, TIRS_TR, blocBord, pyloneArt } from './trone';
 import { COIFFE, HEROS, TIRS_H, TOURNE, arme } from './heros';
 import { CADRE_B, CADRE_CAT, CADRE_F, CADRE_O, DECOR_B, MONSTRES_B, OBJETS, TIRS_B, catalogue, chapitre, etagereFace, pointArt } from './archives';
@@ -161,7 +161,7 @@ export const blocBody = (camp: Exclude<Camp, 'aucun'>) => blocBord(CAMP[camp]) +
 export const maitreChute = (t?: string) => recol(MAITRE_ART.maitrechute(t)), /** Le Maître, dans la tenue choisie par celui qui le joue */ maitreBody = (t?: string) => recol(MAITRE_ART.maitre(t)), paraventBody = (t?: string) => recol(MAITRE_ART.paravent(t)), maitreFull = (t: string) => svgWrap(border(maitreBody(t), 'ennemi', .6), cadreMaitre(t).join(' ')), de = (r: number, c?: string, c2?: string) => recol(de20(r, c, c2));
 export const choseBody = (k: string, hero = '') => recol(k === 'paravent' ? MAITRE_ART.paravent(hero || undefined) : CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
 /** Donjons : porte, obstacle, piège */
-export const porteBody = (d: string, ouverte: boolean) => recol(porte(d, ouverte)), obstBody = (d: string, v: number) => recol(obstacle(d, v)), piegeBody = (k: string) => recol(PIEGES[k]());
+export const balourdSansCasque = () => recol(balourdNu()), porteBody = (d: string, ouverte: boolean) => recol(porte(d, ouverte)), obstBody = (d: string, v: number) => recol(obstacle(d, v)), piegeBody = (k: string) => recol(PIEGES[k]());
 for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_TR, ...TIRS_T, ...TIRS_R, ...TIRS_CO, ...TIRS_V, ...TIRS_CV, ...TIRS_B, vache, ame })) shotArt[k] = () => recol(f());
 export const malIcon = (k: string) => recol(MALS[k]?.() ?? '');
 /** Petit paysage d'une région, pour la choisir au salon */

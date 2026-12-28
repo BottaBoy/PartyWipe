@@ -9,6 +9,8 @@ const tige = (d: string, c: string, w = 6) => L(d, I, w + 6) + L(d, c, w);
 const flamme = (x: number, y: number, s: number) => at(x, y, s, gear.flame(P, C));
 const pt = (x: number, y: number, r: number, c: string) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const poing = (x: number, y: number, r: number, c: string) => P(circ(x, y, r), c, { w: 4 });
+/** s : de quel côté penche le manche. c : couleur de la lampe */
+const levier = (s: number, c: string) => tige(`M0,-14L${s * 24},-54`, '#AEBCD2', 8) + P(circ(s * 26, -58, 10), '#C5341F', { w: 4 }) + P('M-30,4L-24,-20H24L30,4Z', '#54566B') + P('M-32,2H32V10H-32Z', '#7D8CA6', { w: 4 }) + P(circ(0, -8, 8.5), c, { w: 3.6 }) + `<circle cx="-3" cy="-11" r="2.4" fill="#fff" opacity=".7"/>`;
 /** Livre fermé vu par la tranche */
 const tome = (x: number, y: number, w: number, h: number, c: string, r = 0) => g(`translate(${x} ${y}) rotate(${r})`, P(`M${-w / 2},${-h}H${w / 2}V0H${-w / 2}Z`, c, { w: 3 }) + P(`M${-w / 2 + 5},${-h + 3}H${w / 2 + 1}V-3H${-w / 2 + 5}Z`, PAGE, { w: 2 }));
 const bonnet = (x: number, y: number, s: number, c: string) => at(x, y, s, P('M-17,0C-18,-26 18,-26 17,0Z', c, { w: 4 }) + P('M-19,-5H19V4H-19Z', PAGE, { w: 3.5 }) + P(circ(0, -23, 6.5), PAGE, { w: 3 }));
@@ -109,6 +111,12 @@ export const obstacle = (d: string, v: number): string => OBST[d][v % 3]();
 // ---------- pièges
 export const PIEGES: Record<string, () => string> = {
   ...PIEGES_M,
+  // les salles : une étagère assez large pour s'y cacher à plusieurs, un totem, un levier et sa lampe, la pelote de Mamie
+  rayon: () => P('M-84,6V-94H84V6Z', '#8A5230') + P('M-90,-100H90V-90H-90Z', '#A8643A', { w: 4 }) + P('M-77,-84H-4V-60H-77ZM4,-84H77V-60H4ZM-77,-53H-4V-29H-77ZM4,-53H77V-29H4ZM-77,-22H-4V1H-77ZM4,-22H77V1H4Z', '#4A2A18', { w: 3 }) + [-60, -29, 1].map((y, j) => [-76, 5].map((x, c) => Array.from({ length: 7 }, (_, i) => (i + j * 3 + c * 2) % 8 === 7 ? '' : tranche(x + i * 10, y, 15 + ((i * 5 + j * 3 + c * 4) % 7), 9, LIVRES[(i * 2 + j + c * 3) % 6])).join('')).join('')).join(''),
+  totem0: () => P('M-26,4V-40H26V4Z', '#6B4A8A') + P('M-22,-40V-84H22V-40Z', '#8E62C8') + P('M-40,-34L-26,-24V-10L-40,-18ZM40,-34L26,-24V-10L40,-18Z', '#4B2B78', { w: 4 }) + P('M-20,-84L-34,-108L-8,-94ZM20,-84L34,-108L8,-94Z', '#FFF6E3', { w: 4 }) + P('M0,-86L8,-104L0,-124L-8,-104Z', '#C9A6F2', { w: 4 }) + P(circ(-10, -66, 6.5, 7.5), '#FFE05C', { w: 3 }) + P(circ(10, -66, 6.5, 7.5), '#FFE05C', { w: 3 }) + pt(-10, -65, 2.6, I) + pt(10, -65, 2.6, I) + P('M-13,-54H13L9,-46H-9Z', '#2B1840', { w: 3 }) + L('M-16,-28L-4,-24M16,-28L4,-24M-12,-10Q0,-18 12,-10', I, 4.5) + ombre('M-26,4V-40H-14V4Z'),
+  totem1: () => P('M-26,4V-20L-14,-14L-4,-26L8,-12L26,-22V4Z', '#6B4A8A') + g('translate(38 0) rotate(68)', P('M-14,-26V6H14V-22L4,-14Z', '#8E62C8', { w: 4 }) + L('M-8,-8l8,6M0,-8l-8,6', I, 3.4)) + P('M-46,4L-40,-14L-30,-4L-32,4Z', '#C9A6F2', { w: 3.5 }) + L('M-16,-8L-6,-2M8,-4L18,-10', I, 3.6),
+  levier0: () => levier(-1, '#8C95A3'), levier1: () => levier(-1, '#FFC933'), levier2: () => levier(1, '#5FA63A'),
+  pelote: () => L('M22,-4C44,-2 40,12 24,8C10,4 30,16 46,8', I, 9) + L('M22,-4C44,-2 40,12 24,8C10,4 30,16 46,8', '#F29BBE', 4) + tige('M-34,-60L10,-14', '#AEBCD2', 5) + tige('M34,-60L-10,-14', '#AEBCD2', 5) + P(circ(-36, -61, 6), '#C0607E', { w: 3 }) + P(circ(36, -61, 6), '#C0607E', { w: 3 }) + P(circ(0, -20, 28, 26), '#E07FA8') + L('M-24,-30C-8,-20 6,-4 8,5M-14,-42C6,-30 20,-14 22,-4M6,-45C-8,-34 -24,-16 -26,-14M20,-37C6,-30 -14,-6 -14,2', '#A8436F', 3.6) + `<path d="M-15,-34C-9,-40 -2,-41 3,-40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/>`,
   // l'étagère debout, puis à plat par terre
   etagere: () => P('M-40,6V-96H40V6Z', '#8A5230') + P('M-33,-88H33V-62H-33ZM-33,-56H33V-30H-33ZM-33,-24H33V0H-33Z', '#4A2A18', { w: 3 }) + [[-62], [-30], [0]].map(([y], j) => Array.from({ length: 7 }, (_, i) => tranche(-32 + i * 9.2, y, 17 + ((i * 7 + j * 5) % 7), 8.4, LIVRES[(i + j * 2) % 6])).join('')).join(''),
   chute: () => P('M-92,-34H92V34H-92Z', '#8A5230') + P('M-84,-27H84V27H-84Z', '#A8643A', { w: 3 }) + L('M-28,-27V27M28,-27V27', '#6B3B22', 5) + tome(-104, 12, 30, 20, '#2F5AAE', 24) + tome(100, 36, 32, 20, '#A32815', -18) + tome(-54, 50, 30, 18, '#5FA63A', 10) + tome(62, -30, 28, 18, '#E0AC34', 14) + L('M-62,-10L-46,2L-54,14M40,-14L56,-2', I, 3.5),
