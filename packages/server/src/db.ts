@@ -3,7 +3,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { VERSION, ETAGES_MAX, HEROES, SIZE, TOMBE_MIN, TRAVAUX, duMoine, estBete, orTombe, parQui, prixDe, sceaux, travail, type BeteId, type Tombe, BASE_HEROES, FAITS, horsZone, REGION_IDS, ouvertes, type Faits, type RegionId, MAX_CRAN, DECHIRER, HERO_IDS, ITEM, ITEMS, SLOT_COST, contrat, nouveau, type EtatContrat, type HeroId, type Item, type PlayerSetup, type Result, type Track } from '@pw/engine';
+import { BADGE_IDS, compteurs, estBadge, niveau, type BadgeId, VERSION, ETAGES_MAX, HEROES, SIZE, TOMBE_MIN, TRAVAUX, duMoine, estBete, orTombe, parQui, prixDe, sceaux, travail, type BeteId, type Tombe, BASE_HEROES, FAITS, horsZone, REGION_IDS, ouvertes, type Faits, type RegionId, MAX_CRAN, DECHIRER, HERO_IDS, ITEM, ITEMS, SLOT_COST, contrat, nouveau, type EtatContrat, type HeroId, type Item, type PlayerSetup, type Result, type Track } from '@pw/engine';
 const MIGRATIONS = [`
 CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL UNIQUE, pass TEXT, role TEXT NOT NULL DEFAULT 'joueur', gold INTEGER NOT NULL DEFAULT 0, slots INTEGER NOT NULL DEFAULT 2, pity INTEGER NOT NULL DEFAULT 0, settings TEXT NOT NULL DEFAULT '{}', best INTEGER NOT NULL DEFAULT 0, runs INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0, bosses INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL);
 CREATE TABLE sessions(hash TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -77,6 +77,11 @@ INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN 
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user,'visites',count(*) FROM visites GROUP BY user;
 `, `
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob IN ('lichen','garou','barriere','auteur','eteignoir','maitre');
+`, `
+CREATE TABLE badges(user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, k TEXT NOT NULL, n INTEGER NOT NULL, at INTEGER NOT NULL, vu INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user, k, n)) WITHOUT ROWID;
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,'mjp',sum(n) FROM faits WHERE k IN ('mjh','mjm','mjd') GROUP BY user;
+INSERT INTO faits(user,k,n) SELECT user,'multi',count(*) FROM runs WHERE solo=0 AND done IS NOT NULL AND t>=60 GROUP BY user;
+INSERT INTO faits(user,k,n) SELECT user,'multi',sum(n) FROM faits WHERE k IN ('mjm','mjd') GROUP BY user ON CONFLICT(user,k) DO UPDATE SET n=n+excluded.n;
 `];
 export type Db = Database.Database;
 /** `jusqua` : s'arrêter à une ancienne version de la base, pour les essais de mise à jour */
@@ -146,12 +151,21 @@ export class Store {
   })();
   profile(id: number) {
     const u = this.user(id)!; let settings: Record<string, unknown> = {}; try { settings = JSON.parse(u.settings); } catch { /* réglages illisibles : valeurs de départ */ }
-    return { id: u.id, name: u.name, admin: u.role === 'admin', mail: u.mail, mailOk: !!u.mail_ok, mailNeuf: u.mail_neuf, gold: u.gold, slots: u.slots, nextSlot: u.slots < 6 ? SLOT_COST[u.slots] : null, settings, best: u.best, runs: u.runs, kills: u.kills, bosses: u.bosses, cran: this.cran(u), maitres: u.maitres, taverne: u.taverne, betes: Object.fromEntries(this.betes(id).map((b) => [b.mob, [b.n, b.pris]])) as Partial<Record<BeteId, [number, number]>>, vengeances: this.vengeances(id), cadeaux: this.cadeaux(id), zones: this.zones(id), faits: this.faits(id), cv: this.cv(id), heroes: Object.fromEntries(this.heroes(id).map((h) => [h.hero, { pv: h.pv, force: h.force, cadence: h.cadence, spent: h.spent, epi: !!h.epi, tenue: !!h.tenue, ...(h.num ? { num: h.num } : {}) }])), contrats: this.contrats(id).map((c) => ({ id: c.id, n: c.n })), items: this.items(id).map(({ id: i, tpl, r, hero }) => ({ id: i, tpl, r, hero })), trades: (this.db.prepare("SELECT count(*) n FROM trades WHERE b=? AND state='attente'").get(id) as { n: number }).n + (this.db.prepare('SELECT count(*) n FROM friends WHERE b=? AND ok=0').get(id) as { n: number }).n };
+    return { id: u.id, name: u.name, admin: u.role === 'admin', mail: u.mail, mailOk: !!u.mail_ok, mailNeuf: u.mail_neuf, gold: u.gold, slots: u.slots, nextSlot: u.slots < 6 ? SLOT_COST[u.slots] : null, settings, best: u.best, runs: u.runs, kills: u.kills, bosses: u.bosses, cran: this.cran(u), maitres: u.maitres, taverne: u.taverne, betes: Object.fromEntries(this.betes(id).map((b) => [b.mob, [b.n, b.pris]])) as Partial<Record<BeteId, [number, number]>>, vengeances: this.vengeances(id), cadeaux: this.cadeaux(id), zones: this.zones(id), faits: this.faits(id), cv: this.cv(id), heroes: Object.fromEntries(this.heroes(id).map((h) => [h.hero, { pv: h.pv, force: h.force, cadence: h.cadence, spent: h.spent, epi: !!h.epi, tenue: !!h.tenue, ...(h.num ? { num: h.num } : {}) }])), badges: this.badges(id), badgesNeufs: this.badgesNeufs(id), contrats: this.contrats(id).map((c) => ({ id: c.id, n: c.n })), items: this.items(id).map(({ id: i, tpl, r, hero }) => ({ id: i, tpl, r, hero })), trades: (this.db.prepare("SELECT count(*) n FROM trades WHERE b=? AND state='attente'").get(id) as { n: number }).n + (this.db.prepare('SELECT count(*) n FROM friends WHERE b=? AND ok=0').get(id) as { n: number }).n };
   }
   /** Compteurs gardés d'une partie à l'autre */
   faits = (id: number): Faits => Object.fromEntries((this.db.prepare('SELECT k,n FROM faits WHERE user=?').all(id) as { k: string; n: number }[]).map((x) => [x.k, x.n]));
   /** Régions où ce joueur peut partir. L'administrateur va partout. */
   zones = (id: number): RegionId[] => { const u = this.user(id); return !u ? ['plaine'] : u.role === 'admin' ? [...REGION_IDS] : ouvertes(u.best, this.faits(id)); };
+  // ---------- badges
+  /** Donne les badges que ce compte vient de mériter. Un niveau gagné n'est jamais repris. */
+  decore(id: number): void { const u = this.user(id); if (!u) return; const c = compteurs(this.faits(id), Math.min(MAX_CRAN, u.cran)), a = this.db.prepare('INSERT OR IGNORE INTO badges(user,k,n,at) VALUES(?,?,?,?)'); for (const k of BADGE_IDS) for (let n = niveau(k, c[k]); n > 0; n--) a.run(id, k, n, Date.now()); }
+  /** Au démarrage : les badges mérités avant qu'ils n'existent */
+  decoreTous = () => this.db.transaction(() => { for (const { id } of this.db.prepare('SELECT id FROM users').all() as { id: number }[]) this.decore(id); })();
+  /** Le plus haut niveau de chaque badge */
+  badges = (id: number): [BadgeId, number][] => (this.db.prepare('SELECT k, max(n) n FROM badges WHERE user=? GROUP BY k').all(id) as { k: string; n: number }[]).filter((b): b is { k: BadgeId; n: number } => estBadge(b.k)).sort((a, b) => BADGE_IDS.indexOf(a.k) - BADGE_IDS.indexOf(b.k)).map((b) => [b.k, b.n]);
+  /** Ceux qu'il n'a pas encore vus : un par sorte, le plus haut */
+  badgesNeufs = (id: number): [BadgeId, number][] => (this.db.prepare('SELECT k, max(n) n FROM badges WHERE user=? AND vu=0 GROUP BY k').all(id) as { k: string; n: number }[]).filter((b): b is { k: BadgeId; n: number } => estBadge(b.k)).map((b) => [b.k, b.n]);
   /** Une visite de plus aujourd'hui */
   visite = (id: number) => { this.db.prepare('UPDATE users SET seen=? WHERE id=?').run(Date.now(), id); this.db.prepare('INSERT INTO visites(user,jour) VALUES(?,?) ON CONFLICT(user,jour) DO UPDATE SET n=n+1').run(id, jourParis()); this.db.prepare("INSERT INTO faits(user,k,n) SELECT ?,'visites',count(*) FROM visites WHERE user=? ON CONFLICT(user,k) DO UPDATE SET n=max(n,excluded.n)").run(id, id); };
   /** Tous les comptes, pour l'administrateur : qui est venu, quand, et combien de temps */
@@ -227,7 +241,7 @@ export class Store {
   earn = (id: number, n: number) => this.db.prepare('UPDATE users SET gold=gold+? WHERE id=?').run(n, id);
   startRun(id: number, solo: boolean, cran = 0, region = 'plaine'): string { const run = token().slice(0, 22); this.db.prepare('INSERT INTO runs(id,user,start,solo,cran,region) VALUES(?,?,?,?,?,?)').run(run, id, Date.now(), solo ? 1 : 0, cran, region); return run; }
   /** « Contre le Maître » : une victoire de plus (mjh avec ses héros, mjm derrière le paravent), une défaite du Maître (mjd), et l'or de celui qui tenait l'encrier */
-  compte(id: number, k: 'mjh' | 'mjm' | 'mjd'): void { this.db.prepare('INSERT INTO faits(user,k,n) VALUES(?,?,1) ON CONFLICT(user,k) DO UPDATE SET n=n+1').run(id, k); }
+  compte(id: number, k: 'mjh' | 'mjm' | 'mjd' | 'mjp' | 'multi'): void { this.db.prepare('INSERT INTO faits(user,k,n) VALUES(?,?,1) ON CONFLICT(user,k) DO UPDATE SET n=n+1').run(id, k); }
   pourboire(id: number, or: number): void { this.db.prepare('UPDATE users SET gold=gold+?, seen=? WHERE id=?').run(Math.max(0, Math.round(or)), Date.now(), id); }
   /** Fin de partie : or, héros trouvés, objets, records. Une partie ne se compte qu'une fois. */
   endRun(run: string, id: number, r: Result): Result | null {
@@ -238,7 +252,7 @@ export class Store {
       if (r.maitre) this.db.prepare('UPDATE users SET cran=max(cran,?), maitres=maitres+? WHERE id=?').run(Math.min(MAX_CRAN, row.cran + 1), r.maitre, id); // le Maître battu ouvre le cran suivant
       const garde = this.db.prepare('INSERT INTO faits(user,k,n) VALUES(?,?,?) ON CONFLICT(user,k) DO UPDATE SET n=max(n,excluded.n)'); for (const [k, n] of Object.entries(r.faits ?? {})) if (FAITS.includes(k)) garde.run(id, k, Math.floor(n)); this.visite(id);
       const fresh = r.fresh.filter((h) => this.postule(id, h)); for (const it of r.items) this.give(id, it);
-      const av = this.db.prepare('UPDATE contrats SET n=max(n,?) WHERE user=? AND id=?'); for (const e of r.contrats ?? []) { const c = contrat(e.id); if (c) av.run(Math.min(c.but, Math.floor(e.n)), id, e.id); } const bete = this.db.prepare('INSERT INTO betes(user,mob,n) VALUES(?,?,?) ON CONFLICT(user,mob) DO UPDATE SET n=n+excluded.n'); for (const [k, n] of Object.entries(r.betes ?? {})) if (estBete(k) && n! > 0) bete.run(id, k, Math.floor(n!)); return { ...r, fresh };
+      const av = this.db.prepare('UPDATE contrats SET n=max(n,?) WHERE user=? AND id=?'); for (const e of r.contrats ?? []) { const c = contrat(e.id); if (c) av.run(Math.min(c.but, Math.floor(e.n)), id, e.id); } this.decore(id); const bete = this.db.prepare('INSERT INTO betes(user,mob,n) VALUES(?,?,?) ON CONFLICT(user,mob) DO UPDATE SET n=n+excluded.n'); for (const [k, n] of Object.entries(r.betes ?? {})) if (estBete(k) && n! > 0) bete.run(id, k, Math.floor(n!)); return { ...r, fresh };
     })();
   }
 }
