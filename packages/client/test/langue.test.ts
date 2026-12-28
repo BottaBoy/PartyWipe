@@ -20,7 +20,7 @@ describe('le jeu en anglais', () => {
   });
   it('les chiffres s’écrivent à l’anglaise, sans abîmer ceux qui le sont déjà', () => { expect(typo('12 345 / 2 500')).toBe('12,345 / 2,500'); expect(typo('+10 %')).toBe('+10%'); expect(typo('1,5 s')).toBe('1.5 s'); expect(tr('3\u202f235')).toBe('3,235'); expect(tr('Dame Barrière veut 4 000 pièces, et un justificatif de domicile. Dame Coquille EST son domicile.')).toContain('4,000'); });
   it('en français, rien ne change', () => { pose(null); expect(tr('Taverne')).toBe('Taverne'); pose(D); });
-  it.each(['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives'] as RegionId[])('une partie dans la région %s : tout ce qui s’annonce est traduit', (r) => {
+  it.each(['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives', 'bois'] as RegionId[])('une partie dans la région %s : tout ce qui s’annonce est traduit', (r) => {
     const g = newGame(graineDe(r, 41), ['a', 'b'].map((id) => ({ id, name: id === 'a' ? 'Zxa' : 'Zxb', owned: ['chevalier', 'archere', 'mage'], pity: 0, heroes: (['chevalier', 'archere', 'mage'] as const).map((h) => ({ id: h, up: { pv: 20, force: 20, cadence: 20 }, items: [] })) }))), joue = [pilote(g, 'a', .8), pilote(g, 'b', .8)]; manque.clear();
     for (let i = 0; i < 30 * 240 && !g.over; i++) { for (const p of g.players) for (const h of p.heroes) { h.dead = 0; h.hp = h.max; } for (const j of joue) j(); step(g); if (i % 30) continue; const s = snapshot(g, 'a', g.ev); for (const e of g.ev) if (e.e === 't' || e.e === 'dit') tr(e.t); if (s.evt) tr(s.evt[0]); if (s.porte) tr(s.porte[0]); g.ev = []; }
     expect([...manque]).toEqual([]);

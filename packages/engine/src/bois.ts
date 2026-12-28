@@ -2,6 +2,7 @@
 import { DT, addMob, dist, givesLevels, healHero, openChest, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
 import { age, annonce, arene, chose, coin, fermeArene, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
+import { estDonjon } from './donjon';
 import { enBois } from './lumiere';
 import { disent } from './repliques';
 import { SIZE } from './map';
@@ -107,4 +108,4 @@ export function essaiBois(g: Game, k: 'torche' | 'lanterne' | 'eteignoir' | 'bou
 /** Pour l'instantané. p : étape. n : lanternes allumées. s : secondes avant qu'il arrive. v : jusqu'où voit chaque héros, équipe par équipe. t : secondes de torche de chaque équipe */
 export interface BoisSnap { p: number; n: number; s: number; v: number[][]; t: number[] }
 const ETAPES = ['cherche', 'vient', 'duel', 'fete'];
-export const boisSnap = (g: Game): BoisSnap | null => enBois(g) ? { p: ETAPES.indexOf(g.bois?.ph ?? 'cherche'), n: g.bois?.n ?? 0, s: g.bois?.ph === 'vient' ? Math.max(0, Math.ceil(g.bois.t)) : 0, v: g.players.map((p) => p.heroes.map((h) => Math.round(h.vu ?? 0))), t: g.players.map((p) => Math.round((p.torche ?? 0) * 10) / 10) } : null;
+export const boisSnap = (g: Game): BoisSnap | null => enBois(g) && !estDonjon(g.lieu) ? { p: ETAPES.indexOf(g.bois?.ph ?? 'cherche'), n: g.bois?.n ?? 0, s: g.bois?.ph === 'vient' ? Math.max(0, Math.ceil(g.bois.t)) : 0, v: g.players.map((p) => p.heroes.map((h) => Math.round(h.vu ?? 0))), t: g.players.map((p) => Math.round((p.torche ?? 0) * 10) / 10) } : null;

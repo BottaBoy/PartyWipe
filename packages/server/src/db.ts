@@ -69,6 +69,8 @@ INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob='mo
 INSERT OR IGNORE INTO faits(user,k,n) SELECT user,'moine',1 FROM heroes WHERE hero='bibliothecaire';
 `, `
 CREATE TABLE cv(user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, hero TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(user, hero)) WITHOUT ROWID;
+`, `
+INSERT OR IGNORE INTO faits(user,k,n) SELECT user,mob,n FROM betes WHERE mob='ombre';
 `];
 export type Db = Database.Database;
 /** `jusqua` : s'arrêter à une ancienne version de la base, pour les essais de mise à jour */
