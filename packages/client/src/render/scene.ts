@@ -8,6 +8,7 @@ import { CADRE_M } from '../art/montagne';
 import { DonjonVue } from './donjon';
 import { marqueSalle, petitS } from './salle';
 import { coupTalent, etatTalent, zoneTalent, type Outils } from './talents';
+import { Coffres } from './coffres';
 import { petitMaitre } from './maitre';
 import { petitTombe } from './tombes';
 import { areneGel, boumGel, petitTrone, zoneGel } from './trone';
@@ -107,6 +108,7 @@ export class Scene {
     if (V) this.noir = new Nuit([...this.toits.map((t) => ({ x: t.x, y: t.y - 46, v: t.v, r: 128 })), { x: SIZE / 2, y: SIZE / 2 - 60, v: -1, r: 200 }]);
     if (O) this.ombres = new Noirceur(); if (Fa) this.cimes = new Cimes(Fa, (sp, t, k) => this.bind(sp, t, k), this.ents, this.ground);
     if (B) this.rayons = new Rayonnage(this.map, this.seed, (sp, t, k) => this.bind(sp, t, k), this.ents, this.ground);
+    this.coffres = new Coffres((sp, t, k) => this.bind(sp, t, k), (k) => k.startsWith('malle') ? tx(k === 'malle' ? 'c:malle0' : 'c:malle1', () => A.border(A.routeBody(k === 'malle' ? 'malle0' : 'malle1'), 'neutre', .8), [-50, -70, 100, 86], 1.3) : this.decoTx(k), this.ents, this.texts, this.outils);
     for (const k of ['coffreOuvert', 'sourceVide', 'gemme', 'gemme2', 'piece', 'dinde', 'tombe']) this.decoTx(k);
   }
   private decoTx = (k: string) => k === 'tombe' ? tx('tombe', () => A.border(A.decor.tombe(), 'neutre'), MB) : tx(k, A.decor[k], k.startsWith('gemme') || k === 'piece' || k === 'dinde' ? [-26, -26, 52, 52] : [-52, -128, 104, 142], 1.1);
@@ -153,6 +155,7 @@ export class Scene {
     for (const q of b.s) { sl.add(q[0]); let sp = this.shotM.get(q[0]); if (!sp) { sp = new Sprite(); this.bind(sp, this.shotTx(q[1]), q[1] === 'vache' ? .86 : q[5] ? 1.05 : .62); this.shots.addChild(sp); this.shotM.set(q[0], sp); } const o = so.get(q[0]); sp.position.set(o ? L(o[2], q[2]) : q[2], o ? L(o[3], q[3]) : q[3]); sp.rotation = q[1] === 'vache' ? Math.sin(now * 15) * .13 : q[1] === 'os' ? now * 9 : q[1] === 'bombe' ? now * 7 : ['amende', 'tampon', 'chut', 'coeur'].includes(q[1]) ? Math.sin(now * 8 + q[0]) * .45 : ['chope', 'godasse', 'buste', 'commode', 'boulette', 'piece'].includes(q[1]) ? now * 11 + q[0] : q[1] === 'tomate' ? now * 9 + q[0] : q[1] === 'rumeur' ? Math.sin(now * 7 + q[0]) * .16 : q[1] === 'poils' ? now * 5 + q[0] : q[1] === 'note' ? Math.sin(now * 9 + q[0]) * .35 : q[1] === 'crane' ? 0 : q[4]; if (q[1] === 'vache') { if (sp.scale.x > 0 && Math.cos(q[4]) < 0) sp.scale.x *= -1; if (Math.random() < dt * 9 && !this.reduced) this.bit('gemme', sp.x - Math.cos(q[4]) * 34, sp.y + 26, 0xc9b48c, .4, .5, 0, -30); } else if (q[5] && Math.random() < .5 && !this.reduced) this.bit('gemme', sp.x, sp.y, 0xffa040, .25, .3); }
     for (const [id, sp] of this.shotM) if (!sl.has(id)) { sp.destroy(); this.shotM.delete(id); }
     // effets, textes, éclats
+    { const i = this.moiPi, p = b.pl[i], q = a.pl[i] ?? p, d = Math.max(0, Math.min(.1, t - this.tJeu)); this.tJeu = t; this.eqs = b.pl; this.der = b; this.coffres.frame(d, low, high, this.reduced, p && { x: L(q.x, p.x) + off.x, y: L(q.y, p.y) + off.y }); }
     this.fx = this.fx.filter((f) => { f.t += dt; if (f.t >= f.d) return false; f.f(f.low ? low : high, f.t / f.d); return true; });
     for (const p of this.pops) if (p.busy) { p.t += dt; const u = p.t / p.d; if (u >= 1) { p.busy = false; p.o.visible = false; continue; } p.o.position.set(p.x, p.y - p.vy * (1 - (1 - u) ** 2)); p.o.alpha = u > .7 ? (1 - u) / .3 : 1; }
     this.bits = this.bits.filter((q) => { q.t += dt; if (q.t >= q.d) { q.s.destroy(); return false; } q.vy += q.g * dt; q.s.x += q.vx * dt; q.s.y += q.vy * dt; q.s.rotation += q.r * dt; q.s.alpha = q.plein ? 1 : Math.min(1, (1 - q.t / q.d) * 2); return true; });
@@ -200,7 +203,7 @@ export class Scene {
   /** On entre dans un donjon ou on en sort : la carte laisse la place aux salles */
   private lieu(b: Snap): void {
     const L = b.lieu?.[0] === 'donjon' ? b.lieu : null; if (L ? this.dj?.graine === L[1] && this.dj.d === L[2] : !this.dj) return;
-    this.dj?.destroy(); this.dj = null; if (L) { this.dj = new DonjonVue(L[1], L[2], (s, t, k) => this.bind(s, t, k), this.ents); this.boite.addChild(this.dj.root); } this.ground.visible = !L; this.fx = [];
+    this.dj?.destroy(); this.dj = null; if (L) { this.dj = new DonjonVue(L[1], L[2], (s, t, k) => this.bind(s, t, k), this.ents); this.boite.addChild(this.dj.root); } this.ground.visible = !L; this.fx = []; this.coffres.vide();
   }
   /** Arène : le dehors s'assombrit, un cercle de feu violet ferme le passage */
   private arene([, x, y, r, ph]: ['arene', number, number, number, number], g: Graphics, t: number, b: Snap): void {
@@ -512,13 +515,18 @@ export class Scene {
     g.ellipse(x, y + 8, 40, 14).fill({ color: INK, alpha: .24 * al }); if (Math.random() < .3 && !this.reduced) this.bit('gemme', x, y + 6, 0xc9b48c, .42, .45, 0, -40);
   }
   private moiPi = -1; private grandTx = (k: string, camp: A.Camp): Tx => tx(`w:${k}:${camp}`, () => A.border(A.autreBody(k), camp, .8), BU);
-  private meubles = new Map<number, { k: string; sp: Sprite; vu: number }>();
+  private meubles = new Map<number, { k: string; sp: Sprite; vu: number }>(); /** Les coffres qui s'ouvrent, et les équipes de la dernière image */ coffres!: Coffres; private tJeu = 0; private eqs: Snap['pl'] = []; private der: Snap | null = null;
   // ---------- effets
   pop(x: number, y: number, s: string, font: string, size: number, d = .7, vy = 26): Pop | undefined {
     if (Math.abs(x - this.cx) > this.w / this.zoom || Math.abs(y - this.cy) > this.h / this.zoom) return;
     let p = this.pops.find((q) => !q.busy); if (!p) { if (this.pops.length >= 46) p = this.pops.reduce((m, q) => q.t / q.d > m.t / m.d ? q : m); else { const o = new BitmapText({ text: '', style: { fontFamily: 'pwK', fontSize: 20 } }); o.anchor.set(.5); this.texts.addChild(o); p = { t: 0, d: 1, o, x: 0, y: 0, vy: 0, busy: false, n: 0, c: false }; this.pops.push(p); } }
     p.o.style.fontFamily = font; p.o.style.fontSize = size; p.o.text = tr(s); p.o.visible = true; p.o.alpha = 1; p.o.rotation = (Math.random() - .5) * .14; Object.assign(p, { t: 0, d, x: x + (Math.random() - .5) * 14, y, vy, busy: true, n: 0, c: false, j: undefined });
     return p;
+  }
+  /** « Rassemblement ! » : huit flèches rentrent vers l'équipe, et un cercle la tient serrée. Celui des autres se voit à peine. */
+  private rassemble(pi: number, x: number, y: number): void {
+    const moi = this.eqs[pi]?.id === this.me, c = moi ? 0x4fa62e : 0x2f6fd6, ou = () => this.eqs[pi] ?? { x, y }; if (moi) this.pop(x, y + 62, 'Rassemblement !', 'pwG', 27, 1.1, -14); // sous l'équipe : au-dessus, une bulle le cacherait
+    this.fx.push({ t: 0, d: moi ? 1.5 : .7, low: true, f: (g, k) => { const o = ou(), u = Math.min(1, k * (moi ? 1.5 : .7) / .3), al = (moi ? .95 : .45) * (k > .8 ? (1 - k) * 5 : 1), R = 128 - 86 * (1 - (1 - u) ** 2); g.ellipse(o.x, o.y, R - 8, (R - 8) * .72).fill({ color: c, alpha: .13 * al }).stroke({ color: c, width: 4, alpha: al }); if (!moi) return; for (let i = 0; i < 8; i++) { const a = i * .785 + .39, p = (d: number, e: number): number[] => [o.x + Math.cos(a + e) * (R + d), o.y + Math.sin(a + e) * (R + d) * .72]; g.poly([...p(4, 0), ...p(24, .15), ...p(24, -.15)]).fill({ color: c, alpha: al }).stroke({ color: 0xfffbef, width: 2.5, alpha: al }); } } });
   }
   /** Expérience en plus, en jaune : les gains voisins s'additionnent */
   private plusXp(x: number, y: number, v: number): void {
@@ -562,7 +570,10 @@ export class Scene {
     else if (k === 'humain') { this.ring(x, y, 54, LEAF, .5, 8); for (let i = 0; i < 6; i++) this.bit('feuille', x, y - 20, 0xffffff, .5, .7, (Math.random() - .5) * 130, -50 - Math.random() * 60, 140); this.pop(x, y - 60, 'Pardon.', 'pwK', 18, .9, 18); }
     else if (k === 'pare') this.pop(x, y - 54, 'paré', 'pwK', 14, .5, 14); else if (k === 'vol') this.pop(x, y - 48, 'pris !', 'pwO', 16, .8);
     else if (k === 'mort') { this.pop(x, y - 60, 'Aïe !', 'pwR', 28, 1.2, 40); this.shake = 1; } else if (k === 'retour') { this.ring(x, y, 60, LEAF, .7); if (!this.bulles) this.pop(x, y - 60, 'Me revoilà !', 'pwG', 22, 1.2, 34); }
-    else if (k === 'niveau') { this.ring(x, y, 120, GOLD, .8, 9); if (this.pops.length) this.pop(x, y - 90, 'Niveau !', 'pwO', 28, 1.1, 30); } else if (k === 'coffre' || k === 'source' || k === 'autel') { this.ring(x, y, 90, k === 'source' ? 0x4f8f86 : GOLD, .8, 8); if (k === 'coffre') for (let i = 0; i < 9; i++) this.bit('piece', x, y - 20, 0xffffff, .5, .7, (Math.random() - .5) * 190, -110 - Math.random() * 120, 480); }
+    else if (k === 'niveau') { this.ring(x, y, 120, GOLD, .8, 9); if (this.pops.length) this.pop(x, y - 90, 'Niveau !', 'pwO', 28, 1.1, 30); } else if (k === 'coffre') { // il saute, il grossit, il éclate
+      const la = (o: { x: number; y: number }) => Math.hypot(o.x - x, o.y - y) < 4, pl = this.map.places.find((q) => q.k === 'coffre' && la(q)), ma = this.der?.c.find((q) => q[1] === 'malle' && la({ x: q[2], y: q[3] })); this.coffres.ouvre(x, y, e.p < 0 || this.eqs[e.p]?.id === this.me, () => pl ? this.placeM.get(pl.id) : ma ? this.choseM.get(ma[0])?.root : undefined, !!pl || !!ma, !!ma);
+    } else if (k === 'source' || k === 'autel') this.ring(x, y, 90, k === 'source' ? 0x4f8f86 : GOLD, .8, 8);
+    else if (k === 'rassemble') this.rassemble(e.p, x, y);
     else if (k === 'pouf') { this.ring(x, y, 46, CREAM, .5, 8); for (let i = 0; i < 6; i++) this.bit('gemme', x, y - 14, 0xe8d3a0, .35, .5, (Math.random() - .5) * 120, -30 - Math.random() * 70, 120); }
     else if (k === 'apparait' || k === 'libre' || k === 'gagne') { this.ring(x, y, 110, GOLD, .8, 9); for (let i = 0; i < 9; i++) this.bit('piece', x, y - 20, 0xffffff, .5, .8, (Math.random() - .5) * 220, -120 - Math.random() * 120, 480); if (k === 'libre') this.pop(x, y - 96, 'Libre !', 'pwG', 28, 1.4, 34); }
     else if (k === 'garde') this.pop(x, y - 118, 'Qui va là ?', 'pwR', 24, 1.2, 24); else if (k === 'fache') { this.ring(x, y, 80, RED, .6); this.pop(x, y - 66, 'Oh !', 'pwR', 28, 1.2, 30); }

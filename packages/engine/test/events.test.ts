@@ -61,7 +61,7 @@ describe('événements', () => {
     // le trésorier n'est une cible que de près
     run(g, 6, () => { solide(g); va({ x: e.px, y: e.py }, 420); }); expect(tr().born).toBeGreaterThan(0); expect(tr().hp).toBe(tr().max); const coffres = p.chests; let n = 0; while (g.neutres!.length && n++ < 300) { solide(g); va(tr(), 60); step(g); }
     expect(g.neutres).toHaveLength(0); expect(tr().hp).toBeLessThan(tr().max); const f = g.mobs.filter((x) => x.k === 'pelerin'); expect(f.length).toBeGreaterThan(2); run(g, .6, () => solide(g)); expect(f.every((x) => x.born <= 0)).toBe(true); expect(hurtMob(g, f[0], 5, 0)).toBeGreaterThan(0);
-    tr().hp = 0.01; hurtMob(g, tr(), 99, 0); run(g, .2, () => solide(g)); expect(p.chests).toBe(coffres + 1); expect(e.k).toBe('');
+    tr().hp = 0.01; hurtMob(g, tr(), 99, 0); run(g, 1.4, () => solide(g)); expect(p.chests).toBe(coffres + 1); expect(e.k).toBe('');
   });
   it('procession : laissée tranquille, elle s’en va sans laisser personne', () => { const g = seul(16, 'procession'), p = g.players[0], e = g.evt!; run(g, 40, () => { solide(g); p.x = e.px - Math.sin(e.a) * 400; p.y = e.py + Math.cos(e.a) * 400; for (const h of p.heroes) { h.x = p.x; h.y = p.y; } }); expect(e.k).toBe(''); expect(g.mobs.some((m) => ['tresorier', 'pelerin'].includes(m.k))).toBe(false); });
   it('un boss d’essai dans l’arène a son propre texte, et pas la récompense de Belzé', () => {

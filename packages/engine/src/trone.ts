@@ -1,6 +1,6 @@
 // Le trône givré : les pics de glace qui tombent du ciel, trois pylônes, et Arthrose, le Roi Lichen, assis sur son trône jusqu'à ce qu'on le dérange. Tant qu'un pylône est debout, on ne peut pas.
 import { ALLURE, MOBS, type MobId } from './data';
-import { DT, addMob, dist, drop, givesLevels, hurtHero, inLine, openChest, rollItem, spawnPos, strike, vieDe, worldOf, zone, type Game, type Hero, type Mob, type Zone } from './game';
+import { DT, addMob, dist, drop, givesLevels, hurtHero, inLine, ouvreCoffre, rollItem, spawnPos, strike, vieDe, worldOf, zone, type Game, type Hero, type Mob, type Zone } from './game';
 import { age, annonce, arene, chose, fermeArene, find, fx, nearest, offre, pluie, say, up, type Arene } from './events';
 import { coupsA } from './courbe';
 import { compte } from './contrats';
@@ -195,7 +195,7 @@ export function roiBattu(g: Game, m: Mob): void {
   const R = etat(g), min = age(g) / 60; R.ph = 2; g.zones = g.zones.filter((z) => !z.foe);
   for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); givesLevels(g, p, 3); }
   annonce(g, 'roibattu', 'Deux objets épiques par personne, et trois niveaux. Son trône est libre. Personne ne se propose.'); fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 60, 30, 7 + Math.round(min * 1.4), 7 + Math.round(min), 150);
-  for (let i = 0; i < 2; i++) offre(g, () => ({ ...rollItem(g, 0), r: 2 })); openChest(g); disent(g, 'victoire');
+  for (let i = 0; i < 2; i++) offre(g, () => ({ ...rollItem(g, 0), r: 2 })); ouvreCoffre(g, m.x, m.y + 26); disent(g, 'victoire');
 }
 /** Le crochet du Recousu ramène ceux qu'il attrape */
 export function crochet(g: Game, m: Mob, len: number, w: number): void {

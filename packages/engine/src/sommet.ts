@@ -1,6 +1,6 @@
 // La montagne du Dragon : on grimpe quatre terrasses pendant qu'un très vieux dragon ronfle au sommet. Plus on prend d'or, moins il dort. À la fin, il se rendort, et c'est la seule vraie victoire du jeu.
 import { ALLURE, MOBS } from './data';
-import { DT, addMob, alive, dist, end, givesLevels, healHero, hurtHero, hurtMob, openChest, paie, rollItem, spawnPos, speedOf, strike, worldOf, zone, type Game, type Mob, type Party, type Zone } from './game';
+import { DT, addMob, alive, dist, end, givesLevels, healHero, hurtHero, hurtMob, ouvreCoffre, paie, rollItem, spawnPos, speedOf, strike, worldOf, zone, type Game, type Mob, type Party, type Zone } from './game';
 import { age, annonce, arene, chose, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
 import { estDonjon } from './donjon';
@@ -112,7 +112,7 @@ function epreuve(g: Game, S: Sommet, P: Party[]): void {
 }
 function ouvre(g: Game, S: Sommet, P: Party[]): void {
   const F = fal(g), q = pied(F, S.n), min = age(g) / 60, k = S.n; g.choses = (g.choses ?? []).filter((c) => !(c.k === 'amas' && c.nom === String(k))); S.n++; fx(g, 'so-escalier', q.x, q.y, k); pluie(g, q.x, q.y, 14, 6 + Math.round(min * .9), 5 + Math.round(min * 1.4), 90); disent(g, 'coffre'); annonce(g, `palier:${S.n}`, OUVERT[k]);
-  for (const p of g.players) givesLevels(g, p, 1); if (k === 1) openChest(g); for (const p of g.players) for (const h of p.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max * .4); }
+  for (const p of g.players) givesLevels(g, p, 1); if (k === 1) ouvreCoffre(g, q.x, q.y + 50); for (const p of g.players) for (const h of p.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max * .4); }
   for (const p of P) { const n = 4 + Math.round(min * .5); for (let j = 0; j < n; j++) { const o = spawnPos(g, p, j / n * 6.283, 410); addMob(g, 'kobold', o.x, o.y); } }
 }
 
@@ -203,7 +203,7 @@ function aide(g: Game, S: Sommet, L: Arene, m: Mob, v: number): void {
 export function papyBattu(g: Game, m: Mob): void {
   const S = etat(g), min = age(g) / 60; S.ph = 'fete'; for (const p of g.players) delete p.lent; ote(g, 'dentier', 'ancien'); g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); for (const h of p.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max); } }
   annonce(g, 'rendort', 'Papy Romane bâille, se retourne, et se rendort. Vous avez gagné. Pour de vrai, cette fois.'); fx(g, 'gagne', m.x, m.y); fx(g, 'so-rendort', m.x, m.y);
-  pluie(g, m.x, m.y + 50, 34, 8 + Math.round(min * 1.4), 6 + Math.round(min), 160); for (const r of [2, 2, 1] as const) offre(g, () => ({ ...rollItem(g, 0), r })); openChest(g); disent(g, 'victoire');
+  pluie(g, m.x, m.y + 50, 34, 8 + Math.round(min * 1.4), 6 + Math.round(min), 160); for (const r of [2, 2, 1] as const) offre(g, () => ({ ...rollItem(g, 0), r })); ouvreCoffre(g, m.x, m.y + 26); disent(g, 'victoire');
 }
 /** Boutons d'essai */
 export function essaiSommet(g: Game, k: 'palier' | 'ronfle' | 'or' | 'reveil' | 'papy' | 'phase' | 'dentier' | 'ancien' | 'bravo'): void {

@@ -1,6 +1,6 @@
 // Le Grand Déménagement : Dame Coquille, un escargot géant, porte la taverne d'un bout à l'autre de la carte. Elle n'avance que le ventre plein. À trois carrefours, l'équipe choisit la route. Au bout, il y a un péage.
 import { ALLURE } from './data';
-import { DT, addMob, dist, givesLevels, healHero, hurtHero, inLine, openChest, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
+import { DT, addMob, dist, givesLevels, healHero, hurtHero, inLine, ouvreCoffre, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
 import { age, annonce, arene, chose, coin, fermeArene, fx, move, offre, pluie, say, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
 import { disent } from './repliques';
@@ -107,7 +107,7 @@ function embuscade(g: Game, V: Convoi, P: Party[]): void {
   const min = age(g) / 60; annonce(g, 'embuscade', 'Il y avait des percepteurs dans les cartons. Dame Coquille n’ira pas plus loin tant qu’ils la tiennent.'); fx(g, 'embuscade', V.x, V.y); percepteurs(g, V, 2 + P.length, 330);
   for (const p of P) { const n = Math.round(6 + min); for (let j = 0; j < n; j++) { const q = spawnPos(g, p, j / n * 6.283, 400); addMob(g, 'carton', q.x, q.y); } }
 }
-function malle(g: Game, i: number): void { const c = (g.choses ?? []).find((q) => q.k === 'malle' && q.nom === String(i)); if (!c || c.st) return; c.st = 1; fx(g, 'coffre', c.x, c.y); say(g, 'Dame Coquille avait la clé. Depuis le début.', 'bien'); openChest(g); }
+function malle(g: Game, i: number): void { const c = (g.choses ?? []).find((q) => q.k === 'malle' && q.nom === String(i)); if (!c || c.st) return; c.st = 1; say(g, 'Dame Coquille avait la clé. Depuis le début.', 'bien'); ouvreCoffre(g, c.x, c.y); }
 /** À zéro, elle rentre. Tout le monde l'a vue rentrer. */
 function rentre(g: Game, V: Convoi, C: Chose): void {
   V.ph = 'coquille'; V.t = FOND; V.pv = 0; V.fonds++; C.st = 2; C.pr = 0; for (const m of g.mobs) if (m.k === 'percepteur') { fx(g, 'pouf', m.x, m.y); m.hp = 0; }
@@ -186,7 +186,7 @@ export function barriere(_g: Game, m: Mob): boolean { if (m.st !== 'chute') retu
 export function barriereBattue(g: Game, m: Mob): void {
   const V = etat(g), min = age(g) / 60; V.ph = 'fete'; V.t = 0; V.pv = 1; elle(g).pr = 1; g.zones = g.zones.filter((z) => !z.foe); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); givesLevels(g, p, 2); }
   annonce(g, 'livree', `Un objet épique, un objet rare et deux niveaux par personne. ${V.fonds ? `Dame Coquille s’est cachée ${V.fonds} fois, et ne veut pas en parler.` : 'Pas une assiette de cassée.'} Elle reste ici : on se soigne toujours près d’elle.`);
-  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 22 + V.osees * 6, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); openChest(g); disent(g, 'victoire');
+  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 22 + V.osees * 6, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); ouvreCoffre(g, m.x, m.y + 26); disent(g, 'victoire');
 }
 /** Boutons d'essai */
 export function essaiConvoi(g: Game, k: 'salade' | 'carrefour' | 'percepteur' | 'coquille' | 'peage'): void {

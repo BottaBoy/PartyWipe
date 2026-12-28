@@ -1,6 +1,6 @@
 // Sainte-Méfiance : huit villageois, et l'un d'eux est un loup-garou. Le jour, on suit des traces ; la nuit, l'Ombre s'en prend à une maison. Trois indices désignent une seule personne. On l'accuse à la cloche, quand on veut.
 import { ALLURE } from './data';
-import { DT, addMob, bounds, dist, givesLevels, openChest, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob } from './game';
+import { DT, addMob, bounds, dist, givesLevels, ouvreCoffre, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob } from './game';
 import { age, annonce, arene, chose, coin, fermeArene, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
 import { coupsA } from './courbe';
 import { compte } from './contrats';
@@ -178,7 +178,7 @@ export function garou(g: Game, m: Mob, w: World): boolean {
 export function garouBattu(g: Game, m: Mob): void {
   const V = etat(g), min = age(g) / 60, n = gens(g).length; V.ph = 'fete'; V.t = 0; g.zones = g.zones.filter((z) => !z.foe); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); givesLevels(g, p, 2); }
   annonce(g, 'garoubattu', n ? `Un objet épique, un objet rare et deux niveaux par personne. ${n > 1 ? `Les ${n} villageois sauvés ont fait une collecte.` : 'Le dernier villageois a fait une collecte.'}` : 'Un objet épique, un objet rare et deux niveaux par personne. Il n’y a plus personne pour applaudir.');
-  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 20 + n * 3, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); openChest(g); disent(g, 'victoire'); ote(g, (c) => c.k === 'baton' || c.k === 'trace');
+  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 20 + n * 3, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); ouvreCoffre(g, m.x, m.y + 26); disent(g, 'victoire'); ote(g, (c) => c.k === 'baton' || c.k === 'trace');
 }
 /** Tout le monde rentre chez soi quand l'arène s'ouvre */
 export function rentre(g: Game): void { for (const c of gens(g)) { c.st = 0; c.pr = 0; } }

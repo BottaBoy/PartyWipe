@@ -506,6 +506,22 @@ Demande : une carte finale pour l'aventure, qui se termine en disant bravo et qu
 - Mesuré au robot, avec des équipes entraînées et trois objets rares : Papy vers 11:30, atteint par quatre équipes sur dix, battu par deux. À juger en jeu.
 - Essais : `PARTIE=sommet npm run essai`, `tools/duo-sommet.mts` (à deux joueurs), `REGION=sommet npx tsx tools/robot.mts`, `AMIS=lichen,garou npx tsx tools/boss.mts papy`, tests `sommet.test.ts`.
 
+## Livré : V1.30.0 (28/12/2026), les coffres et le Rassemblement
+
+**L'ouverture d'un coffre** (`render/coffres.ts`, `ouvreCoffre` dans `game.ts`)
+- Il saute quatre fois sur place, de plus en plus haut, grossit, puis éclate (1,25 s) : rayons, fontaine de pièces, secousse. Le gain sort dans une petite carte, puis file vers l'équipe.
+- Le symbole dit ce qu'on a gagné : l'objet sur sa couleur de rareté, le portrait d'un héros, une bourse, un grimoire, un festin. Le même petit dessin accompagne le message écrit. Une bourse n'a plus de message : son compte se lit au-dessus du coffre.
+- À plusieurs, chacun ne voit que son propre symbole. Le coffre d'un autre joueur s'ouvre en plus petit et sans symbole, pour ne pas faire croire qu'on a reçu quelque chose.
+- Le grimoire donne son niveau 1,1 s après l'explosion : le choix des cartes ne coupe plus le spectacle. Un coffre en train de s'ouvrir quand la partie finit n'est pas perdu.
+- Animations réduites : pas de sauts ni de secousse, le symbole reste.
+
+**« Rassemblement ! »** (`ralliement.ts`)
+- Pendant 1,5 s, toute l'équipe se serre en un point (moins de 45 unités d'un bord à l'autre), et suit le joueur s'il bouge. Dispersée, elle met environ 0,2 s.
+- Un héros occupé par une capacité qui le déplace n'est pas interrompu. Son temps de rassemblement ne s'écoule pas : il rejoint le groupe dès qu'il a fini.
+- Pas de temps d'attente entre deux appels : c'est une aide pour esquiver, pas une capacité à économiser.
+- Téléphone : bouton vert rond au-dessus des capacités, sous le pouce droit, le gauche restant sur le joystick. PC : touche F ou clic droit. Le contour se vide pendant l'appel. Un conseil l'explique aux trois premières parties, sauf à qui s'en est déjà servi.
+- Essais : `PARTIE=jeu npm run essai`, `tools/duo-six.mts` (par le serveur), tests `ralliement.test.ts` et `cv.test.ts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

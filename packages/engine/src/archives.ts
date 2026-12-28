@@ -1,7 +1,7 @@
 // Les Archives sans fin : quatre chapitres d'un roman sont mal rangés dans un labyrinthe d'étagères. On les cherche, on les rapporte. Puis l'Auteur vient lire ce qu'il a écrit, dans l'ordre où on le lui a rendu.
 import { coupsA } from './courbe';
 import { ALLURE } from './data';
-import { DT, addMob, dist, givesLevels, healHero, hurtHero, hurtMob, inLine, openChest, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
+import { DT, addMob, dist, givesLevels, healHero, hurtHero, hurtMob, inLine, ouvreCoffre, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
 import { age, annonce, arene, chose, fermeArene, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
 import { DESSUS, PAS_A, RAYONS, auCentre, chemin, dansCercle, moins, murA, tourDe, vue, type Etagere, type Livre, type Murs, type Tour } from './labyrinthe';
@@ -142,7 +142,7 @@ function porte(g: Game, V: Arch, P: Party[], C: Chose): void {
 function rend(g: Game, V: Arch, c: Chapitre, C: Chose): void {
   const k = V.ch.indexOf(c), min = age(g) / 60; c.st = 4; c.par = -1; c.rang = V.n++; C.st = 1 + V.n; fx(g, 'rendu', C.x, C.y, k); pluie(g, C.x, C.y + 60, 12, 3 + Math.round(min * .7), 4 + Math.round(min * 1.3), 90);
   if (V.n === 4) { V.ph = 'complet'; V.t = 7; for (const m of g.mobs) if (m.k === 'censeur') { fx(g, 'pouf', m.x, m.y); m.hp = 0; } annonce(g, 'complet', 'Le roman est complet. L’Auteur descend le lire. À voix haute. Avec les gestes.'); return; }
-  annonce(g, `rendu:${k}`, `L’Auteur jouera ${GENRES[k].le} en ${['premier', 'deuxième', 'troisième'][c.rang]}. ${c.rang ? '' : 'Le premier est court. Le dernier est le plus long. '}Encore ${4 - V.n}.`); if (V.n === 2) openChest(g); V.fiche = Math.min(V.fiche, 40);
+  annonce(g, `rendu:${k}`, `L’Auteur jouera ${GENRES[k].le} en ${['premier', 'deuxième', 'troisième'][c.rang]}. ${c.rang ? '' : 'Le premier est court. Le dernier est le plus long. '}Encore ${4 - V.n}.`); if (V.n === 2) ouvreCoffre(g, C.x, C.y + 60); V.fiche = Math.min(V.fiche, 40);
 }
 /** Il ne s'intéresse qu'à celui qui porte un chapitre. D'un coup de ciseaux, il le fait tomber. */
 export function censeur(g: Game, m: Mob): boolean {
@@ -190,7 +190,7 @@ export function auteur(_g: Game, m: Mob): boolean { if (m.st !== 'chute') return
 export function auteurBattu(g: Game, m: Mob): void {
   const V = etat(g), min = age(g) / 60; V.ph = 'fete'; V.noir = 0; ote(g); const C = lutrin(g); C.st = 7; g.zones = g.zones.filter((z) => !z.foe); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); givesLevels(g, p, 2); }
   annonce(g, 'roman', `Un objet épique, un objet rare et deux niveaux par personne. ${V.mauvais ? `${V.mauvais} mauvais livre${V.mauvais > 1 ? 's' : ''} lu${V.mauvais > 1 ? 's' : ''} jusqu’au bout, ou presque.` : 'Pas un seul mauvais livre ouvert : quel flair.'} Près du catalogue, on se soigne.`);
-  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 28, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); openChest(g); disent(g, 'victoire');
+  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 28, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); ouvreCoffre(g, m.x, m.y + 26); disent(g, 'victoire');
 }
 /** Boutons d'essai */
 export function essaiArchives(g: Game, k: 'fiche' | 'chapitre' | 'rendre' | 'glisse' | 'horreur' | 'fleuve' | 'cuisine' | 'emploi' | 'auteur' | 'point'): void {
