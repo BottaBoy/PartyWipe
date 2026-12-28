@@ -16,7 +16,7 @@ export function badName(n: string): string | null {
 }
 const badPass = (p: string) => p.length < 8 ? 'Le mot de passe doit faire au moins 8 caractères.' : p.length > 200 ? 'Le mot de passe est trop long.' : null;
 export function authRoutes(app: FastifyInstance): void {
-  const { store, conf } = app, db = store.db, LIMIT = { config: { rateLimit: { max: conf.tries, timeWindow: '1 minute' } } }, Cred = z.object({ name: z.string().trim().max(60), pass: z.string().max(300) }), Adresse = z.string().trim().toLowerCase().max(200).pipe(z.email()), langue = (q: FastifyRequest): Langue => (q.body as { langue?: unknown })?.langue === 'en' ? 'en' : 'fr'; let dummy: Promise<string> | null = null;
+  const { store, conf } = app, db = store.db, LIMIT = { config: { rateLimit: { max: conf.tries, timeWindow: '1 minute' } } }, Cred = z.object({ name: z.string().trim().max(60), pass: z.string().max(300) }), Adresse = z.string().trim().toLowerCase().max(200).pipe(z.email()), langue = (q: FastifyRequest): Langue => { const l = (q.body as { langue?: unknown })?.langue; return l === 'en' || l === 'de' ? l : 'fr'; }; let dummy: Promise<string> | null = null;
   const open = (r: FastifyReply, user: number) => { const t = token(), exp = Date.now() + DAYS * 864e5; db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(sha(t), user, exp); r.setCookie(COOKIE, t, { path: '/', httpOnly: true, sameSite: 'lax', secure: conf.secure, expires: new Date(exp) }); return { me: store.profile(user) }; };
   // ---------- adresse e-mail, facultative : elle ne sert qu'à refaire son mot de passe
   const MAUVAISE = 'Cette adresse e-mail n’a pas l’air complète.', BIENTOT = 'Le pigeon est déjà parti plusieurs fois. Réessaie dans une heure.';

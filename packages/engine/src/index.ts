@@ -44,4 +44,4 @@ export * from './tuto';
 export * from './table';
 export * from './snap';
 export * from './rng';
-export const VERSION = '1.31.0';
+export const VERSION = '1.32.0';
