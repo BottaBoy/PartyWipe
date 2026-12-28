@@ -33,6 +33,12 @@ export const FICHES: Record<BeteId, Fiche> = {
   hibou: ['Il fait « hou ». Il le pense.', 'Voit tout, la nuit. Commente tout, la nuit.', 'Je lui ai demandé l’heure. Il m’a dit « hou ». Il avait raison.'],
   luciole: ['Éclaire à vingt pour cent. Le reste est en option.', 'Qui la bat garde un peu de sa lumière. Elle n’a rien signé pour ça.', 'Je lisais grâce à elle. Elle s’est éteinte au dernier chapitre. Exprès.'],
   croquemitaine: ['Ne croque que les mitaines. Il oublie d’enlever les mains.', 'Il attrape de loin, et il ramène dans le noir. Rentrez vos manches.', 'Il habite sous un lit. Je ne dirai pas lequel. C’est le mien.'],
+  // ---------- la montagne du Dragon
+  kobold: ['Compte l’or du dragon. Il en manque toujours une pièce. C’est lui.', 'Il m’a demandé mes notes de frais. J’ai donné mon encrier. Il l’a gardé.', 'Trois kobolds, quatre opinions sur la retenue.'],
+  piecette: ['Une pièce qui a trouvé des pattes. Elle n’a pas dit où.', 'Court plus vite que la main. C’est très bien pour les économies.', 'Côté pile, elle mord. Côté face, aussi, mais avec un profil.'],
+  salamandre: ['On la dit de feu. Elle est à trente-huit. C’est de la fièvre.', 'Elle tousse des braises. Je lui ai conseillé une écharpe. Elle l’a brûlée.', 'Cousine pauvre du dragon. Elle vient aux repas de famille. Elle repart avec les restes.'],
+  notaire: ['Il tamponne d’abord. On signe ensuite, si on peut encore.', 'Il attend l’héritage de Papy Romane depuis neuf cents ans. Il garde le sourire. C’est le même.', 'J’ai lu tout le testament. Il y a un cuiller pour moi. Je suis très ému.'],
+  papy: ['Deux mille ans. Il en avoue neuf cents. Il ronfle comme trois mille.', 'Ses dents dorment dans un verre. Quand elles sortent, courez.', 'Il s’est rendormi. J’ai refermé le livre tout doucement. Chut.'],
   eteignoir: ['Passe derrière tout le monde pour éteindre. Le soleil l’évite.', 'Trois bougies ensemble, et il ne voit plus que la facture.', 'Il a soufflé la lune, puis il l’a rangée. Dans un tiroir. Avec les piles.'],
   // ---------- les Archives sans fin
   rat: ['Il a tout lu. Il a mangé le reste. Il préfère les classiques, bien secs.', 'Je lui ai demandé un résumé. Il m’a rendu la couverture.', 'Il porte des lunettes. Ce sont les miennes.'],
@@ -112,12 +118,13 @@ export const PAGES: { titre: string; intro: string; l: BeteId[] }[] = [
   { titre: 'Le Grand Déménagement', intro: 'J’ai suivi l’escargot à pied. J’ai dû l’attendre deux fois. Elle m’a dépassé une.', l: ['carton', 'limace', 'douanier', 'demenageur', 'percepteur', 'barriere'] },
   { titre: 'Les Archives sans fin', intro: 'Je connais bien l’endroit. Je m’y suis perdu onze fois, dont quatre exprès.', l: ['rat', 'avion', 'chut', 'dico', 'censeur', 'auteur'] },
   { titre: 'Le Bois Éteint', intro: 'Page écrite dans le noir. Les lignes se croisent. Moi aussi, avec quelque chose.', l: ['papillon', 'penombre', 'hibou', 'luciole', 'croquemitaine', 'eteignoir'] },
+  { titre: 'La montagne du Dragon', intro: 'Écrite tout en haut, sur la pointe des pieds. La dernière page. Enfin, la dernière pour l’instant.', l: ['kobold', 'piecette', 'salamandre', 'notaire', 'papy'] },
   { titre: 'Sainte-Méfiance', intro: 'Village charmant. On m’a demandé onze fois où j’étais la nuit dernière.', l: ['citrouille', 'corbeau', 'cane', 'louveteau', 'epouvantard', 'ombre', 'garou'] },
   { titre: 'Les donjons', intro: 'J’y suis entré par conscience. J’en suis sorti par la fenêtre.', l: ['gardien', 'livre', 'encrier', 'plume', 'moine', 'saucisse', 'braisette', 'gril', 'golem', 'arachnee', 'sauteuse', 'cocon', 'aragne', 'nain', 'chauvesouris', 'wagonnet', 'balourd'] },
   { titre: 'Les occasions', intro: 'Ceux qui ne viennent pas tous les jours. Remercions-les.', l: ['pouledor', 'geolier', 'tombeau', 'pelerin', 'tresorier', 'feufollet', 'demonmoyen', 'belze', 'fantome', 'maitre'] },
 ];
 /** Combien en vaincre pour chaque sceau */
-export const sceauxDe = (k: BeteId): [number, number, number] => k === 'lichen' || k === 'garou' || k === 'barriere' || k === 'auteur' || k === 'eteignoir' ? [1, 2, 5] : MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon', 'recousu', 'bloc', 'pilone', 'epouvantard', 'ombre', 'demenageur', 'percepteur', 'dico', 'censeur', 'croquemitaine'].includes(k) ? [1, 10, 40] : [1, 50, 300];
+export const sceauxDe = (k: BeteId): [number, number, number] => k === 'lichen' || k === 'garou' || k === 'barriere' || k === 'auteur' || k === 'eteignoir' || k === 'papy' ? [1, 2, 5] : MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon', 'recousu', 'bloc', 'pilone', 'epouvantard', 'ombre', 'demenageur', 'percepteur', 'dico', 'censeur', 'croquemitaine', 'notaire'].includes(k) ? [1, 10, 40] : [1, 50, 300];
 /** Ce que le moine paie pour chaque sceau */
 export const OR_SCEAU = [20, 80, 250] as const;
 /** Sceaux gagnés, de 0 à 3 */

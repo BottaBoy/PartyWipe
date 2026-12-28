@@ -2,11 +2,12 @@
 import type { HeroId, MobId } from './data';
 import { HEROES } from './data';
 
-type Killer = MobId | 'zone' | 'pic' | 'piege' | 'foule' | 'etagere' | 'abandon' | 'victoire';
+type Killer = MobId | 'zone' | 'pic' | 'piege' | 'foule' | 'etagere' | 'abandon' | 'victoire' | 'bravo';
 
 // {h} = le dernier héros tombé
 const CAUSES: Record<Killer, string[]> = {
   victoire: ['aucune. Pour une fois.', 'néant. Le moine a dû chercher comment ça s’écrit.', 'personne. Le Maître du Donjon range ses dés.'],
+  bravo: ['aucune. Il dort. Tout le monde va bien.', 'néant. Le moine a posé sa plume, et il a applaudi.', 'personne. C’est la première fois qu’on laisse cette ligne vide.'],
   escargot: ['un escargot. Un seul.', 'rattrapés par un escargot. En ligne droite.', '{h} a défié un escargot à la course. Et a perdu.', 'l’escargot avait pris de l’élan depuis mardi.', '{h} a dit « ce n’est qu’un escargot ».'],
   gelee: ['{h} a voulu goûter la gelée. La gelée aussi.', 'une gelée au citron, servie sans prévenir.', '{h} a cherché la cuillère trop longtemps.', 'digestion en cours, prière de patienter.'],
   lapin: ['{h} a insulté un lapin.', 'un lapin. Avec une épée. Personne n’avait lu la marge.', '{h} a demandé « où est ta carotte ? ».', 'les lapins étaient plus nombreux au deuxième refrain.', '{h} a voulu caresser les oreilles.'],
@@ -88,6 +89,11 @@ const CAUSES: Record<Killer, string[]> = {
   luciole: ['{h} a voulu changer l’ampoule.', 'une luciole. {h} racontera autre chose.', '{h} l’a prise pour la sortie.'],
   croquemitaine: ['il ne mange que les mitaines. {h} avait des mitaines.', '{h} dormait avec un pied hors du lit.', 'le Croque-mitaine a tiré. {h} a suivi.'],
   eteignoir: ['{h} avait laissé allumé dans le couloir.', 'l’Éteignoir a mouché {h}. Comme une chandelle.', '{h} a demandé si c’était Versailles, ici. Non.', '{h} ne payait pas la facture. Il l’a reçue quand même.', 'plus de lumière, plus de {h}. Une belle économie.'],
+  kobold: ['{h} n’avait pas gardé ses tickets.', 'un kobold comptable. {h} a été passé en pertes.', '{h} a demandé une petite remise. Le kobold a remis {h} à sa place.'],
+  piecette: ['{h} est mort pour trois sous. Au sens propre.', 'une pièce à pattes. {h} l’a ramassée. Elle aussi.', '{h} a joué à pile ou face. La pièce trichait.'],
+  salamandre: ['une salamandre tiède. {h} a trouvé ça chaud, quand même.', '{h} a dit à la salamandre de se couvrir.', 'la salamandre a toussé. {h} était en face.'],
+  notaire: ['{h} n’avait pas lu les petites lignes.', 'le Notaire a tamponné {h}. En trois exemplaires.', '{h} laisse une dague, deux chaussettes, et des dettes.'],
+  papy: ['{h} a réveillé Papy Romane. Il ne fallait pas.', 'Papy Romane s’est retourné dans son sommeil. {h} dormait à côté.', '{h} a demandé à Papy Romane de parler plus fort.', 'le grand-père de Dragobert avait encore toutes ses dents. Dans un verre, mais toutes.', '{h} a pris une pièce. Une seule. Papy les compte.'],
   etagere: ['{h} a lu le mode d’emploi trop tard.', 'il restait trois vis. {h} les a trouvées, dessous.', 'l’étagère tenait très bien. Sauf à côté de {h}.'],
   citrouille: ['la citrouille ricanait. {h} a voulu savoir pourquoi.', '{h} a proposé une soupe à une citrouille.', 'une citrouille. Hors saison, en plus.'],
   corbeau: ['les corbeaux avaient un mauvais pressentiment. À propos de {h}.', '{h} a dit au corbeau « et alors ? ».', 'le corbeau l’avait annoncé. Personne n’écoute les corbeaux.'],
@@ -179,5 +185,5 @@ export const ANNONCES: Partial<Record<MobId, string>> = { lapin: 'Les lapins att
   bonhomme: 'Des bonshommes de neige ! Ils veulent leur carotte.', manchot: 'Un gala de manchots ! Ils sont en retard.', loup: 'Des loups ! En doudoune.', glacon: 'Un service de glaçons, sans le verre.', sapin: 'La forêt avance. Littéralement.', yeti: 'Un yéti frileux ! Il cherche une écharpe. La vôtre.', goule: 'Des goules ! En pantoufles, pour ne pas réveiller le roi.', banshee: 'Une banshee ! Elle a perdu sa voix. Bouchez-vous quand même les oreilles.', recousu: 'Le Recousu ! Il lui manque un bouton. Et une hanche.',
   carton: 'Des cartons à pattes ! Ils cherchent un camion.', limace: 'Des limaces expulsées ! Elles ont tout leur temps.', douanier: 'Des douaniers ! Vos papiers.', demenageur: 'Le Déménageur ! Il ne voit rien, il porte un piano.',
   rat: 'Des rats de bibliothèque ! Ils ont faim de lecture.', avion: 'Une escadrille en papier ! Quelqu’un s’ennuyait au dernier rang.', livre: 'Des livres qui mordent ! C’est la rentrée littéraire.', chut: 'Des surveillants ! Baissez d’un ton.', encrier: 'Des encriers ! Ne portez pas de blanc.', dico: 'Le Dictionnaire ! Il a le dernier mot. Et tous les autres.',
-  papillon: 'Des papillons de nuit ! Vous êtes la seule lampe du quartier.', penombre: 'Des pénombres ! À moitié là, tout à fait fâchées.', hibou: 'Des hiboux ! Ils ont des remarques.', luciole: 'Des lucioles ! Elles éclairent à vingt pour cent.', croquemitaine: 'Le Croque-mitaine ! Rentrez les mains.',
+  papillon: 'Des papillons de nuit ! Vous êtes la seule lampe du quartier.', penombre: 'Des pénombres ! À moitié là, tout à fait fâchées.', hibou: 'Des hiboux ! Ils ont des remarques.', luciole: 'Des lucioles ! Elles éclairent à vingt pour cent.', kobold: 'Des kobolds comptables ! Ils viennent pour l’inventaire.', piecette: 'De la petite monnaie ! Elle court toute seule.', salamandre: 'Des salamandres tièdes ! Elles font ce qu’elles peuvent.', notaire: 'Le Notaire ! Il ouvre le testament. Il cherche un volontaire.', croquemitaine: 'Le Croque-mitaine ! Rentrez les mains.',
   citrouille: 'Des citrouilles ! Elles ricanent. C’est la saison.', corbeau: 'Une nuée de corbeaux ! Ils avaient dit qu’ils viendraient.', cane: 'Des canes cancanières ! Tout va se savoir.', epouvantard: 'L’Épouvantard ! Il dit qu’il a déjà gagné.' };

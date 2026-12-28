@@ -29,6 +29,8 @@ export * from './labyrinthe';
 export * from './lumiere';
 export * from './bois';
 export * from './ombeline';
+export * from './falaises';
+export * from './sommet';
 export * from './bande';
 export * from './legendes';
 export * from './ultimes';

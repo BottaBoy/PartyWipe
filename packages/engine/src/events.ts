@@ -13,6 +13,8 @@ import { areneRoi, averse as pics, bloc, pilone } from './trone';
 import { areneConvoi, barriere, percepteur } from './convoi';
 import { areneGarou, garou, ombre, rentre } from './village';
 import { areneArch, auteur, censeur, joue } from './archives';
+import { areneSommet, crachat, enLit, papy } from './sommet';
+import { etageDe, surPlat } from './falaises';
 import { VERSAILLES, areneBois, eteignoir, eteint, nuee, versailles } from './bois';
 import { auCentre } from './labyrinthe';
 import { braises, silence, tisse } from './salles';
@@ -20,8 +22,8 @@ import { braises, silence, tisse } from './salles';
 export type EvtId = 'poule' | 'cage' | 'oeuf' | 'autel' | 'tombes' | 'procession';
 export const EVTS: EvtId[] = ['poule', 'cage', 'oeuf', 'autel', 'tombes', 'procession'];
 export const EVT_NOM: Record<EvtId, string> = { poule: 'Poule aux œufs d’or', cage: 'Héros en cage', oeuf: 'Œuf de dragon', autel: 'Autel maudit', tombes: 'Tombes agitées', procession: 'Procession d’escargots' };
-/** Ceux-là demandent de la place : pas entre deux étagères */
-const ALLEES: EvtId[] = ['tombes', 'procession'];
+/** Ceux-là demandent de la place : pas entre deux étagères, et pas sur une terrasse */
+const ALLEES: EvtId[] = ['tombes', 'procession'], TERRASSES: EvtId[] = ['oeuf', 'autel', 'procession'];
 /** Temps laissé, en secondes */
 const DUREE: Record<EvtId, number> = { poule: 25, cage: 80, oeuf: 75, autel: 80, tombes: 90, procession: 60 };
 const DEBUT: Record<EvtId, string> = {
@@ -33,9 +35,9 @@ const RATE: Record<EvtId, string> = {
   autel: 'L’autel s’est lassé d’attendre.', tombes: 'Les tombes se sont rendormies.', procession: 'La procession est passée. Elle arrivera jeudi.',
 };
 /** Objets posés sur le terrain. `pr` : progression de 0 à 1. `st` : état. */
-export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele' | 'roi' | 'pilone' | 'cloche' | 'gens' | 'maison' | 'trace' | 'baton' | 'coquille' | 'salade' | 'panneau' | 'malle' | 'catalogue' | 'point' | 'torche' | 'lanterne' | 'bougie';
+export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent' | 'stele' | 'roi' | 'pilone' | 'cloche' | 'gens' | 'maison' | 'trace' | 'baton' | 'coquille' | 'salade' | 'panneau' | 'malle' | 'catalogue' | 'point' | 'torche' | 'lanterne' | 'bougie' | 'amas' | 'brasero' | 'dentier' | 'ancien';
 /** Posés là pour une autre raison qu'un événement : la fin d'un événement ne les enlève pas */
-const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi', 'pilone', 'cloche', 'gens', 'maison', 'trace', 'baton', 'coquille', 'salade', 'panneau', 'malle', 'catalogue', 'point', 'torche', 'lanterne', 'bougie'];
+const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi', 'pilone', 'cloche', 'gens', 'maison', 'trace', 'baton', 'coquille', 'salade', 'panneau', 'malle', 'catalogue', 'point', 'torche', 'lanterne', 'bougie', 'amas', 'brasero', 'dentier', 'ancien'];
 /** Plantés là : ni une arène ni la fin d'un événement ne les déplacent */
 const PLANTES: MobId[] = ['pilone', 'ombre', 'percepteur', 'censeur'];
 export interface Chose { id: number; k: ChoseKind; x: number; y: number; st: number; pr: number; hero?: HeroId; d?: DonjonId; /** Stèle : l'ami ; à Sainte-Méfiance : le numéro du villageois ; salade : sa sorte ; Dame Coquille : son côté */ nom?: string }
@@ -59,11 +61,12 @@ const ofKind = (g: Game, ...k: MobId[]) => g.mobs.filter((m) => m.hp > 0 && k.in
 
 /** Un endroit dégagé à une certaine distance, plutôt devant l'équipe */
 export function coin(g: Game, p: { x: number; y: number; dx?: number; dy?: number }, r0: number, r1: number, libre = 90, marge = 200): { x: number; y: number } {
-  const w = worldOf(g.seed), a0 = Math.atan2(p.dy ?? 0, p.dx ?? 1); let best = { x: SIZE / 2, y: SIZE / 2 }, bs = -1e9;
+  const w = worldOf(g.seed), a0 = Math.atan2(p.dy ?? 0, p.dx ?? 1); let best = w.fal ? { x: p.x, y: p.y } : { x: SIZE / 2, y: SIZE / 2 }, bs = -1e9; const et = w.fal ? etageDe(p) : 0;
   for (let i = 0; i < 26; i++) {
     const a = a0 + (rand(g) - .5) * (i < 12 ? 2.6 : 6.283), r = between(g, r0, r1); let x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
     if (x < marge || y < marge || x > SIZE - marge || y > SIZE - marge) continue; if (w.murs) ({ x, y } = auCentre({ x, y })); // au milieu d'une allée
-    let s = -i * .05; for (const q of w.places) { const l = dist(q, { x, y }); if (l < libre + (q.k === 'chateau' ? 160 : 60)) s -= 6; } for (const q of w.rocks) if (dist(q, { x, y }) < libre + q.r) s -= 1; for (const q of g.choses ?? []) if (dist(q, { x, y }) < libre + 190) s -= 4;
+    let s = -i * .05; if (w.fal) s -= (etageDe({ x, y }) !== et ? 14 : 0) + (surPlat({ x, y }, Math.min(libre, 120)) ? 0 : 5); // sur la même terrasse, loin du vide
+    for (const q of w.places) { const l = dist(q, { x, y }); if (l < libre + (q.k === 'chateau' ? 160 : 60)) s -= 6; } for (const q of w.rocks) if (dist(q, { x, y }) < libre + q.r) s -= 1; for (const q of g.choses ?? []) if (dist(q, { x, y }) < libre + 190) s -= 4;
     if (s > bs) { bs = s; best = { x, y }; }
   }
   return best;
@@ -85,7 +88,7 @@ export function evenements(g: Game): void {
 /** Démarre un événement, au hasard ou choisi (essais de l'admin). Il remplace celui en cours. */
 export function lance(g: Game, id?: EvtId): boolean {
   if (g.lieu || g.over) return false; const e = (g.evt ??= newEvt(0)), act = up(g); if (!act.length) return false; if (e.k) { for (const m of ofKind(g, 'pouledor', 'tombeau')) m.hp = 0; fin(g); }
-  const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = EVTS.filter((k) => k !== e.last && (k !== 'autel' || !g.mj) && (k !== 'cage' || libres.length) && !(worldOf(g.seed).murs && ALLEES.includes(k))), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
+  const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = EVTS.filter((k) => k !== e.last && (k !== 'autel' || !g.mj) && (k !== 'cage' || libres.length) && !(worldOf(g.seed).murs && ALLEES.includes(k)) && !(worldOf(g.seed).fal && TERRASSES.includes(k))), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
   const p = pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: histoire(g) ? between(g, 105, 140) : between(g, 65, 90), par: -1, s: 0 });
   if (k === 'poule') { const q = coin(g, p, 190, 250, 40); const m = addMob(g, 'pouledor', q.x, q.y); m.fixe = true; fx(g, 'apparait', q.x, q.y); }
   if (k === 'cage') { const c = coin(g, p, 400, 520, 120), nb = 5 + Math.min(4, Math.floor(min / 3)) + n; chose(g, 'cage', c.x, c.y, { hero: pick(g, libres) }); for (let i = 0; i < nb; i++) { const a = i / nb * 6.283 + .4, m = addMob(g, 'geolier', c.x + Math.cos(a) * 66, c.y + Math.sin(a) * 50); m.fixe = m.dort = true; m.face = Math.cos(a) > 0 ? 1 : -1; } }
@@ -164,7 +167,7 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
 
 // ---------- comportements à part
 export const IA: Partial<Record<MobId, (g: Game, m: Mob, w: World) => boolean | void>> = {
-  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m), ombre: (g, m) => ombre(g, m), garou: (g, m, w) => garou(g, m, w), percepteur: (g, m) => percepteur(g, m), barriere: (g, m) => barriere(g, m), auteur: (g, m) => auteur(g, m), eteignoir: (g, m) => eteignoir(g, m), censeur: (g, m, w) => { const r = censeur(g, m); if (r) bounds(m, w, 9); return r; },
+  cocon: (g, m) => cocon(g, m), fantome: (g, m) => fantome(g, m), bloc: (g, m) => bloc(g, m), pilone: (g, m) => pilone(g, m), ombre: (g, m) => ombre(g, m), garou: (g, m, w) => garou(g, m, w), percepteur: (g, m) => percepteur(g, m), barriere: (g, m) => barriere(g, m), auteur: (g, m) => auteur(g, m), eteignoir: (g, m) => eteignoir(g, m), papy: (g, m) => papy(g, m) || (enLit(g, m) && (grand(g, m, 0), true)), censeur: (g, m, w) => { const r = censeur(g, m); if (r) bounds(m, w, 9); return r; },
   /** En procession, il marche au pas et ne se bat pas */
   tresorier: (g, m) => !!m.fixe,
   /** Le gardien ne s'éloigne pas de sa porte : il y retourne, et se repose */
@@ -218,7 +221,7 @@ export function arene(g: Game, c: { x: number; y: number }, demon: MobId | '' = 
 export function move(p: Party, x: number, y: number): void { const dx = x - p.x, dy = y - p.y; p.x = x; p.y = y; for (const h of p.heroes) { h.x += dx; h.y += dy; if (Math.hypot(h.x - x, h.y - y) > 120) { h.x = x; h.y = y; } } }
 export const enArene = (g: Game): boolean => g.lieu?.k === 'arene';
 export function areneStep(g: Game): void {
-  const L = g.lieu as Arene; L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT; if (L.demon === 'lichen') return areneRoi(g, L); if (L.demon === 'garou') return areneGarou(g, L); if (L.demon === 'barriere') return areneConvoi(g, L); if (L.demon === 'auteur') return areneArch(g, L); if (L.demon === 'eteignoir') return areneBois(g, L);
+  const L = g.lieu as Arene; L.t += DT; g.hors = (g.hors ?? 0) + DT; g.wave += DT; if (L.demon === 'lichen') return areneRoi(g, L); if (L.demon === 'garou') return areneGarou(g, L); if (L.demon === 'barriere') return areneConvoi(g, L); if (L.demon === 'auteur') return areneArch(g, L); if (L.demon === 'eteignoir') return areneBois(g, L); if (L.demon === 'papy') return areneSommet(g, L);
   if (L.ph === 0 && L.t > 1.8) {
     const r = rand(g), k = L.demon || (r < .2 ? 'feufollet' : r < .8 ? 'demonmoyen' : 'belze'); L.demon = k; const p = nearest(g, L), a = Math.atan2(L.y - p.y, L.x - p.x), m = addMob(g, k, L.x + Math.cos(a) * 60, L.y + Math.sin(a) * 60 + 10); L.mob = m.id; L.ph = 1; if (k !== 'feufollet') disent(g, 'boss'); fx(g, 'demon', m.x, m.y);
     say(g, k === 'feufollet' ? 'Un mini feu follet ! L’autel s’excuse.' : k === 'demonmoyen' ? 'Un démon moyen. Il a eu 12 sur 20.' : k === 'belze' ? 'Belzé Ki Buth, roi des démons, daigne se déplacer.' : `${MOBS[k].nom} entre dans l’arène !`, 'boss');
@@ -320,6 +323,7 @@ export const GRANDS: Partial<Record<MobId, Grand[]>> = {
     { dur: .6, repos: 1.8, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'factures', m.x, m.y); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax), n = m.hp < m.max * .4 ? 11 : 8; for (let i = 0; i < n; i++) lancer(g, m, 'facture', a + i / n * 6.283, 190, 10, .9); } },
     { dur: 0, repos: 2, vise: (g, m) => { if (nuee(g, m)) fx(g, 'nuee', m.x, m.y); else averse(g, m, 4, 55, 1.3, 1); } },
   ],
+  papy: [], // ses coups dépendent de l'étape du combat : voir PAPY
   belze: [
     { dur: 1, repos: 2, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'cone', x: m.x, y: m.y, r: 250, w: .62, a: Math.atan2(s, c), dur: 1, foe: true, mob: m.id }); }, frappe: (g, m) => { const a = Math.atan2(m.ay, m.ax); strike(g, m, (h) => { let e = Math.atan2(h.y - m.y, h.x - m.x) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return dist(h, m) < 256 && Math.abs(e) < .64; }, m.dmg * 1.5); g.ev.push({ e: 'boom', k: 'choc', x: m.x + m.ax * 150, y: m.y + m.ay * 150, r: 105 }); fx(g, 'tapette', m.x + m.ax * 150, m.y + m.ay * 150); } },
     { dur: 0, repos: 2.4, vise: (g, m) => averse(g, m, 5, 58, 1.35, 1.05) },
@@ -355,12 +359,22 @@ const CHAPITRES: Grand[][] = [
     { dur: .7, repos: 2, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; averse(g, m, 2 + force(g, m), 58, 1.4, 1); }, frappe: (g, m) => { const n = 8 + force(g, m); eventail(g, m, 'boulette', n, 6.283 / n, 185, .8); } },
   ],
 ];
+/** Papy Romane, étape par étape : couché sur son or, en l'air, puis sur un volcan qui déborde */
+const TOUX: Grand = { dur: 1.2, repos: 2.1, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; zone(g, { k: 'cone', x: m.x, y: m.y, r: 330, w: .46, a: Math.atan2(s, c), dur: 1.2, foe: true, mob: m.id }); }, frappe: (g, m) => { strike(g, m, cone(m, .48, 336), m.dmg * 1.3); g.ev.push({ e: 'boom', k: 'souffle', x: m.x + m.ax * 160, y: m.y + m.ay * 160, r: 140 }); for (let i = 1; i < 4; i++) zone(g, { k: 'flammes', x: m.x + m.ax * 86 * i, y: m.y + m.ay * 86 * i, r: 32 + i * 12, dur: 3, every: .5, dmg: m.dmg * .24, foe: true, mob: m.id }); crachat(g, m); } };
+const QUEUE: Grand = { dur: .95, repos: 1.8, vise: (g, m) => { zone(g, { k: 'alerte', x: m.x, y: m.y, r: 168, dur: .95, foe: true, mob: m.id }); }, frappe: (g, m) => { strike(g, m, (h) => dist(h, m) < 174, m.dmg * 1.25); fx(g, 'queue', m.x, m.y); g.ev.push({ e: 'boom', k: 'choc', x: Math.round(m.x), y: Math.round(m.y), r: 168 }); } };
+const POSE: Grand = { dur: 1, repos: 1.7, vise: (g, m, t) => { m.ax = t.x; m.ay = t.y; zone(g, { k: 'alerte', x: t.x, y: t.y, r: 122, dur: 1, foe: true, mob: m.id }); }, frappe: (g, m) => { fx(g, 'bond', m.x, m.y); m.x = m.ax; m.y = m.ay; strike(g, m, (h) => dist(h, m) < 128, m.dmg * 1.4); g.ev.push({ e: 'boom', k: 'choc', x: Math.round(m.x), y: Math.round(m.y), r: 122 }); } }; // il se pose, sans regarder
+const PASSE: Grand = { dur: 1.15, repos: 1.9, roule: { v: 600, t: .9, r: 62, k: 1.3 }, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'plane', m.x, m.y, Math.round((Math.atan2(s, c) + 7) * 100)); zone(g, { k: 'ligne', x: m.x, y: m.y, r: 594, w: 58, a: Math.atan2(s, c), dur: 1.15, foe: true, mob: m.id }); } };
+const PAPY: Grand[][] = [
+  [TOUX, QUEUE, { dur: 0, repos: 2, vise: (g, m) => { averse(g, m, 4, 56, 1.3, 1); fx(g, 'orpluie', m.x, m.y); } }, { dur: .7, repos: 1.9, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'compte', m.x, m.y); }, frappe: (g, m) => { const n = m.hp < m.max * .8 ? 14 : 11; eventail(g, m, 'piece', n, 6.283 / n, 175, .85); } }],
+  [PASSE, { dur: .7, repos: 1.8, vise: (g, m, _t, c, s) => { m.ax = c; m.ay = s; fx(g, 'ailes', m.x, m.y); }, frappe: (g, m) => eventail(g, m, 'postillon', 9, .2, 205, .8) }, POSE, TOUX, PASSE, POSE],
+  [TOUX, { dur: 0, repos: 2, vise: (g, m) => { for (const p of up(g)) for (let i = 0; i < 3; i++) { const a = rand(g) * 6.283, q = i ? between(g, 70, 190) : 0; zone(g, { k: 'alerte', x: p.x + Math.cos(a) * q, y: p.y + Math.sin(a) * q, r: 56, dur: 1.35 + i * .13, dmg: m.dmg, foe: true, mob: m.id, w: 1, suite: 1.8 }); } fx(g, 'orpluie', m.x, m.y); } }, POSE, QUEUE, PASSE],
+];
 const RAIS = [0, 1.26, 2.51, -1.26, -2.51];
 /** Sous la moitié de sa vie, un boss de donjon enchaîne : ce que devient son repos entre deux coups spéciaux */
 export const RAGE_DONJON = .58;
 /** Vrai : il est occupé, il ne marche pas */
 export function grand(g: Game, m: Mob, l: number): boolean {
-  const J = m.k === 'auteur' ? joue(g, m) : null, list = J ? CHAPITRES[J.k] : GRANDS[m.k]!, c = list[m.n % list.length], rage = J ? 1.15 - .1 * J.f : (estDonjon(g.lieu) ? m.hp < m.max * .5 ? RAGE_DONJON : 1 : m.hp < m.max * .4 ? .72 : 1) / (1 + .12 * (m.cafe ?? 0)); m.stT -= DT;
+  const J = m.k === 'auteur' ? joue(g, m) : null, list = J ? CHAPITRES[J.k] : m.k === 'papy' ? PAPY[g.som?.f ?? 0] : GRANDS[m.k]!, c = list[m.n % list.length], rage = J ? 1.15 - .1 * J.f : (estDonjon(g.lieu) ? m.hp < m.max * .5 ? RAGE_DONJON : 1 : m.hp < m.max * .4 ? .72 : 1) / (1 + .12 * (m.cafe ?? 0)); m.stT -= DT;
   const fini = () => { m.st = ''; m.n++; m.stT = c.repos * rage; m.tp = nextFoe(g, m); };
   if (m.st === 'arme') {
     if (m.stT > 0) return true;

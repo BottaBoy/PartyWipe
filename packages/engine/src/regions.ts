@@ -1,7 +1,7 @@
 // Régions : où l'équipe part à l'aventure. La région voyage dans la graine de la carte (deux milliards de cartes chacune) : aucun message ne change.
 import { MOBS, type MobId } from './data';
-export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village' | 'convoi' | 'archives' | 'bois';
-const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives', 'bois'];
+export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village' | 'convoi' | 'archives' | 'bois' | 'sommet';
+const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives', 'bois', 'sommet'];
 export const regionDe = (seed: number): RegionId => ORDRE[Math.max(0, Math.min(ORDRE.length - 1, Math.floor(seed / TAILLE)))];
 export const graineDe = (r: RegionId, n: number): number => Math.floor(n) % TAILLE + ORDRE.indexOf(r) * TAILLE;
 /** Là où il neige : tempêtes, feux de camp et lacs gelés */
@@ -39,6 +39,11 @@ export const REGIONS: Record<RegionId, Region> = {
     id: 'bois', nom: 'Le Bois Éteint', effet: 'Il fait noir partout. Chacun ne voit que tout près de lui, et une torche aide un moment. Or +40 %.', blague: 'Quelqu’un a rangé la lune. Il dit que c’est pour les économies.',
     but: 'Rallumez les quatre grandes lanternes, puis battez l’Éteignoir.', etapes: ['Ramassez une torche : toute l’équipe voit plus loin quelques secondes. On ne frappe que ce qu’on voit.', 'Restez trois secondes à côté d’une lanterne. La torche reste dedans : il en faut quatre.', 'L’Éteignoir descend. Rallumez les trois grandes bougies pour l’éblouir, et frappez.'], or: .4, vie: 1.08, coups: 1, sortie: 'sort du noir', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['croquemitaine', 'troll', 'noir'],
     mobs: { papillon: 12, penombre: 10, hibou: 7, luciole: 4, squelette: 5, gobelin: 6, citrouille: 5, taupe: 3, gargouille: 3, pigeon: 5, dragonneau: 5, lion: 4 },
+  },
+  sommet: {
+    id: 'sommet', nom: 'La montagne du Dragon', effet: 'Quatre terrasses à gravir, un dragon qui ronfle du feu, et beaucoup trop d’or. Or +50 %.', blague: 'Montez sans faire de bruit. Il a deux mille ans, et le sommeil léger.',
+    but: 'Montez jusqu’au sommet, et battez Papy Romane. C’est la fin de l’aventure.', etapes: ['Dégagez chaque escalier pour monter. Une flèche montre le chemin.', 'Quand il inspire, cachez-vous derrière un gros rocher. L’or que vous ramassez le réveille : moins il dort, plus il est fort.', 'Au sommet, battez Papy Romane. Quand il perd son dentier, ramassez-le et courez.'], or: .5, vie: 1.12, coups: 1.03, sortie: 'sort de la cabane du gardien', bosses: ['roilapin', 'mammouth', 'roiescargot'], semis: ['notaire', 'troll', 'noir'],
+    mobs: { kobold: 12, piecette: 10, salamandre: 7, gargouille: 5, squelette: 4, gobelin: 6, belier: 4, taupe: 3, pigeon: 4, dragonneau: 7, lion: 3 },
   },
 };
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];
