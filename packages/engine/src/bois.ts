@@ -29,7 +29,7 @@ export const fouleN = (g: Game): number => !g.bois ? 1 : g.bois.ph === 'vient' ?
 // ---------- à chaque pas, dehors
 export function boisStep(g: Game): void {
   if (!enBois(g)) return; const B = etat(g), P = up(g);
-  if (!B.mot && g.t > 4) { B.mot = true; annonce(g, 'bois', 'Rallumez les quatre grandes lanternes. Il faut une torche : ramassez-en une, elle éclaire aussi plus loin pendant quelques secondes. On ne frappe que ce qu’on voit.'); }
+  if (!B.mot && g.t > 4) { B.mot = true; annonce(g, 'bois', 'Rallumez les quatre grandes lanternes. Il faut une torche pour chacune, et elle éclaire plus loin en attendant. On ne frappe que ce qu’on voit.'); }
   torches(g, B, P); for (const c of de(g, 'lanterne')) if (c.st === 2) for (const p of P) if (dist(p, c) < 220) for (const h of p.heroes) if (h.dead <= 0) healHero(g, h, h.max * .009 * DT, true);
   if (B.ph === 'fete') return; if (B.ph === 'vient') { const a = Math.ceil(B.t / 4); B.t -= DT; if (B.t > 8 && Math.ceil(B.t / 4) < a) for (const p of P) volee(g, p); if (B.t <= 0) duelBois(g, B); return; } // il finit sa ronde : la lumière attire tout ce qui vole
   if (age(g) >= SEUL_B && !B.seul) { B.seul = true; say(g, 'L’Éteignoir en a assez d’attendre. Il a vu de la lumière.', 'boss'); duelBois(g, B); return; }
