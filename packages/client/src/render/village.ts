@@ -34,9 +34,9 @@ export class Nuit {
     for (const p of lampes) { const s = new Sprite(l); s.anchor.set(.5); s.position.set(p.x, p.y); s.blendMode = 'add'; this.root.addChild(s); this.lueurs.push(s); } this.root.visible = false;
   }
   /** `eteint` : les maisons où il n'y a plus personne */
-  pas(but: number, dt: number, x: number, y: number, large: number, t: number, eteint: Set<number>, calme: boolean): void {
+  pas(but: number, dt: number, x: number, y: number, large: number, t: number, eteint: Set<number>, calme: boolean, /** Ombeline et Claire écartent la nuit */ ecart = 1): void {
     this.k += (but - this.k) * Math.min(1, dt * 1.4); if (this.k < .01) { this.root.visible = false; return; } this.root.visible = true;
-    this.voile.position.set(x, y); this.voile.scale.set(Math.max(2600, large * 2.4) / 512); this.voile.alpha = this.k; this.lueurs.forEach((s, i) => { const p = this.lampes[i]; s.visible = !eteint.has(p.v); s.alpha = this.k * .8; s.scale.set(p.r * 2 / 512 * (calme ? 1 : 1 + Math.sin(t * 7 + i * 2.4) * .03 + Math.sin(t * 17 + i) * .02)); });
+    this.voile.position.set(x, y); this.voile.scale.set(Math.max(2600 * ecart, large * 2.4) / 512); this.voile.alpha = this.k; this.lueurs.forEach((s, i) => { const p = this.lampes[i]; s.visible = !eteint.has(p.v); s.alpha = this.k * .8; s.scale.set(p.r * 2 / 512 * (calme ? 1 : 1 + Math.sin(t * 7 + i * 2.4) * .03 + Math.sin(t * 17 + i) * .02)); });
   }
 }
 
