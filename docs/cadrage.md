@@ -432,6 +432,28 @@ Retours de jeu : en quelques parties à plusieurs, tout le monde avait plus de q
 - Base : migration n° 12, table `cv`.
 - Code : `salles.ts` et `embauche.ts` dans le moteur, `render/salle.ts` et `ui/cv.ts` à l'écran. Tests : `salles.test.ts`, `cv.test.ts`. `SANSR=1` dans `tools/pilote.mts` : le robot ignore les règles.
 
+## Livré : V1.27.0 (28/12/2026), le Bois Éteint et Ombeline Portée
+
+Demande : une carte dans le noir, avec des torches à récolter, ouverte quand l'Ombre du village a été vaincue, et une héroïne sur le thème de cette Ombre.
+
+**Le Bois Éteint** (`lumiere.ts`, `bois.ts`)
+- **Il fait noir.** Chaque héros voit à 150 px autour de lui, et on ne vise que ce qu'on voit. Au-delà, on devine des yeux, et de petits éclats là où il y a un coffre ou une source. Tous les ronds sont vus par tout le monde.
+- **Les torches** : une près de chaque équipe, toujours. Elle ajoute 105 px à toute l'équipe pendant 24 s, 60 s au plus avec plusieurs. Une luciole battue en laisse 7 s.
+- **Le but** : rallumer quatre grandes lanternes. Trois secondes à côté, torche allumée, et la torche reste dedans : il en faut une par lanterne. À plusieurs, seule la torche la plus pleine y reste. Une lanterne éclaire à 330 px, soigne à moins de 220 px, et attire une douzaine de papillons.
+- **La ronde** : si les quatre brûlent avant trois minutes, l'Éteignoir finit sa ronde (60 s au plus, compte à rebours affiché) et les papillons arrivent en nombre. Sans cela, une équipe pressée le rencontrait à 1:05, niveau 5.
+- **L'Éteignoir** : trois grandes bougies dans son arène, qu'il souffle. Rester 1,1 s à côté en rallume une ; les trois ensemble l'éblouissent 4,4 s. Battu, il rend la lune : 120 px de vue en plus jusqu'à la fin.
+- **Six monstres** : papillon de nuit, pénombre (deux fois plus lente dans la lumière), hibou grognon, luciole économique, Croque-mitaine, Éteignoir.
+- Les donjons ouverts depuis le Bois sont éclairés : leurs règles demandent d'y voir. La torche attend dehors.
+- Ouverture : l'Ombre chassée une fois à Sainte-Méfiance. Migration n° 13 : celles déjà chassées comptent.
+
+**Ombeline Portée** (`ombeline.ts`), héroïne secrète, soutien
+- À moins de 320 px d'elle, tous les héros voient 110 px plus loin, de n'importe quelle équipe. Claire Delune fait la même chose pour 45 px. **Les deux s'ajoutent, deux fois la même ne compte qu'une fois.** Sur les autres cartes, cela écarte aussi le noir de la malédiction « Nuit noire », de la bougie du Maître, de la nuit au village et du roman d'horreur.
+- Un coup sur trois, son ombre frappe aussi, dans le dos. Attaques : Ombre portée (une ligne, clouée au sol), Extinction des feux (les ennemis proches tâtonnent et ne frappent personne), Ombres chinoises (un loup, un lapin, une main).
+
+- À l'écran : `render/bois.ts` (le noir est une petite image de 220 px percée à chaque image, puis agrandie : le coût ne dépend pas de l'écran), `render/ombeline.ts`, `art/bois.ts`, `art/ombeline.ts`. Bandeau des lanternes et de la torche, consigne, flèches vers la torche et la lanterne les plus proches.
+- Mesuré au robot : l'Éteignoir vers 2:15, battu en un peu plus de deux minutes par une équipe de quatre.
+- Essais : `PARTIE=bois npm run essai`, `tools/duo-bois.mts` (à deux joueurs), `REGION=bois npx tsx tools/robot.mts`, `npx tsx tools/boss.mts eteignoir`, tests `bois.test.ts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

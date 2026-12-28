@@ -1,9 +1,9 @@
-// Ce qu'il faut faire maintenant, en une ligne sous le chrono. Seulement là où il y a une histoire : trône, village, route, archives.
+// Ce qu'il faut faire maintenant, en une ligne sous le chrono. Seulement là où il y a une histoire : trône, village, route, archives, bois.
 import { F, GENS, type Snap } from '@pw/engine';
 
 /** Vide quand il n'y a rien à dire de plus que « tapez dessus ». moi : ma place dans la liste des équipes */
 export function consigne(s: Snap, moi: number): string {
-  if (s.vil) return village(s); if (s.lieu) return ''; if (s.conv) return route(s.conv, moi); if (s.arch) return archives(s.arch, moi);
+  if (s.vil) return village(s); if (s.bois) return bois(s, s.bois, moi); if (s.lieu) return ''; if (s.conv) return route(s.conv, moi); if (s.arch) return archives(s.arch, moi);
   const roi = s.c.some((c) => c[1] === 'roi'), n = s.c.filter((c) => c[1] === 'pilone' && !c[4]).length; return !roi ? '' : n > 1 ? `Brisez les pylônes, encore ${n}` : n ? 'Brisez le dernier pylône' : 'Restez à côté du roi pour le réveiller';
 }
 /** En donjon : la règle de la salle, ou celle du boss */
@@ -28,6 +28,12 @@ function archives(v: NonNullable<Snap['arch']>, moi: number): string {
   if (v.p === 1) return 'Soignez-vous près du catalogue : l’Auteur arrive'; if (v.p) return ''; const st = (n: number) => v.c.filter((c) => c[0] === n);
   if (v.c.every((c) => !c[0])) return 'Restez près du catalogue pour avoir une fiche'; if (st(2).some((c) => c[2] === moi)) return 'Rapportez le chapitre au catalogue'; if (st(3).length) return 'Ramassez le chapitre tombé par terre';
   return st(1).length ? st(1).length > 1 ? 'Trouvez les étagères des fiches, et restez devant' : 'Trouvez l’étagère de la fiche, et restez devant' : st(2).length ? 'Protégez l’équipe qui porte le chapitre' : 'Le catalogue cherche la fiche suivante';
+}
+/** Au Bois, même pendant l'arène : c'est là qu'il faut penser aux bougies */
+function bois(s: Snap, v: NonNullable<Snap['bois']>, moi: number): string {
+  if (v.p === 1) return v.s > 8 ? 'L’Éteignoir finit sa ronde : battez les papillons' : 'Soignez-vous près d’une lanterne : l’Éteignoir descend'; if (v.p === 2) { const l = s.c.filter((c) => c[1] === 'bougie'), n = l.filter((c) => c[4] !== 2).length; return !l.length ? '' : s.m.some((m) => m[1] === 'eteignoir' && m[5] & F.chute) ? 'Il est ébloui : frappez !' : n > 1 ? `Restez à côté des bougies éteintes, encore ${n}` : n ? 'Restez à côté de la dernière bougie éteinte' : 'Il va souffler les bougies : rallumez-les vite'; }
+  if (v.p || s.lieu) return ''; const n = 4 - v.n, feu = (v.t[moi] ?? 0) > 0; if (s.c.some((c) => c[1] === 'lanterne' && c[4] === 1)) return 'Restez là, la lanterne s’allume';
+  return feu ? n > 1 ? `Torche allumée : trouvez une lanterne, encore ${n}` : 'Torche allumée : trouvez la dernière lanterne' : 'Ramassez une torche pour allumer une lanterne';
 }
 
 /** Ce qu'on sait de chacun au village. parti : sa porte est tombée, ou on l'a accusé à tort */

@@ -10,7 +10,7 @@ export interface PorteOuverte { id: number; d: DonjonId; /** Le gardien, 0 sans 
 export interface Porte { next: number; last: DonjonId | ''; l?: PorteOuverte[] }
 export const PRES = 130, PORTES_MAX = 3;
 /** Ces cartes ont leur propre histoire : les portes et les événements y sont plus rares */
-export const histoire = (g: Game): boolean => ['village', 'convoi', 'archives'].includes(regionDe(g.seed));
+export const histoire = (g: Game): boolean => ['village', 'convoi', 'archives', 'bois'].includes(regionDe(g.seed));
 const attente = (g: Game): number => histoire(g) ? between(g, 165, 200) : between(g, 105, 140);
 export const newPorte = (next: number): Porte => ({ next, last: '', l: [] });
 /** Les portes posées. Une partie commencée avant la 1.25 n'en avait qu'une, écrite autrement. */

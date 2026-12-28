@@ -12,7 +12,7 @@ const fx = (g: Game, k: string, x: number, y: number, p = -1) => g.ev.push({ e: 
 const vers = (a: { x: number; y: number }, b?: { x: number; y: number } | null) => b ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
 const ecart = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 /** Le plus gros à portée : un boss passe toujours devant */
-const gros = (g: Game, h: Hero, r: number): Mob | undefined => mobsIn(g, h.x, h.y, r).filter((m) => !MOBS[m.k].invincible && !m.dort).sort((a, b) => b.hp - a.hp)[0];
+const gros = (g: Game, h: Hero, r: number): Mob | undefined => mobsIn(g, h.x, h.y, r).filter((m) => !MOBS[m.k].invincible && !m.dort && !m.noir).sort((a, b) => b.hp - a.hp)[0];
 /** Bonus d'expérience de la bibliothécaire, pour toutes les équipes */
 export const LECTRICE = .1, PAR_LORGNON = .04;
 /** Force gagnée à chaque duel, et combien de duels comptent */

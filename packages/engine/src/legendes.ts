@@ -43,6 +43,7 @@ export const LEGENDES: Record<HeroId, L> = {
   porteur: { nom: 'Sac sans fond', icone: 'sacsansfond', effet: 'Il lance deux objets à la fois.', blague: 'Le fond a été vendu, pour alléger.', mods: { force: .06, pv: .1 } },
   armoire: { nom: 'Boule de naphtaline', icone: 'naphtaline', effet: 'Un héros rangé ressort avec toute sa vie.', blague: 'Sent très fort. C’est ce qui réveille.', mods: { pv: .15, armure: 1 } },
   tatane: { nom: 'Ceinture arc-en-ciel', icone: 'ceinture', effet: 'Touché, il ne perd plus qu’un dixième de son combo.', blague: 'Toutes les couleurs. Il ne sait pas faire le nœud.', mods: { cadence: .1, pv: .08 } },
+  ombeline: { nom: 'Lampe à éclairer le noir', icone: 'lampenoire', effet: 'Son ombre frappe un coup sur deux, au lieu d’un sur trois.', blague: 'On l’allume, et il fait plus sombre. Elle en est ravie.', mods: { force: .12, pv: .08 } },
 };
 
 /** Forme ultime : elle vient quand une attaque atteint le niveau 5, et reste jusqu'à la fin de la partie */
@@ -83,4 +84,5 @@ export const ULTIMES: Record<HeroId, { nom: string; effet: string; cri: string }
   porteur: { nom: 'Nain Porte-Quoi, déménageur', effet: 'Toutes les 5 s, un piano tombe sur un groupe.', cri: 'Attention dessous ! Trop tard dessous !' },
   armoire: { nom: 'Norman Darmoire, dressing royal', effet: 'Toutes les 5 s, ses portes claquent et attirent tout. Il range un héros deux fois plus souvent.', cri: 'Il y a de la place pour tout le monde.' },
   tatane: { nom: 'Frère Tatane, dernier dan', effet: 'Son combo monte jusqu’à 80. Toutes les 4 s, un coup de pied balaie tout autour.', cri: 'Que la paix soit avec toi. TIENS !' },
+  ombeline: { nom: 'Ombeline, minuit pile', effet: 'Toutes les 4 s, l’ombre de chaque héros proche frappe un ennemi.', cri: 'Ce soir, je ne gratte plus. Je pousse la porte.' },
 };

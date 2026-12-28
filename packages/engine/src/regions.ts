@@ -1,7 +1,7 @@
 // Régions : où l'équipe part à l'aventure. La région voyage dans la graine de la carte (deux milliards de cartes chacune) : aucun message ne change.
 import { MOBS, type MobId } from './data';
-export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village' | 'convoi' | 'archives';
-const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives'];
+export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village' | 'convoi' | 'archives' | 'bois';
+const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives', 'bois'];
 export const regionDe = (seed: number): RegionId => ORDRE[Math.max(0, Math.min(ORDRE.length - 1, Math.floor(seed / TAILLE)))];
 export const graineDe = (r: RegionId, n: number): number => Math.floor(n) % TAILLE + ORDRE.indexOf(r) * TAILLE;
 /** Là où il neige : tempêtes, feux de camp et lacs gelés */
@@ -34,6 +34,11 @@ export const REGIONS: Record<RegionId, Region> = {
     id: 'archives', nom: 'Les Archives sans fin', effet: 'Un labyrinthe d’étagères, quatre chapitres à retrouver, et leur auteur. Or +40 %.', blague: 'Chut.',
     but: 'Retrouvez les quatre chapitres du roman, rapportez-les au catalogue, et battez l’Auteur.', etapes: ['Restez près du catalogue, au milieu. Sa fiche donne un rayon, et l’objet posé sur la bonne étagère.', 'Trouvez cette étagère, et restez devant deux secondes.', 'Rapportez le chapitre au catalogue. Au quatrième, l’Auteur arrive.'], or: .4, vie: 1.12, coups: 1.02, sortie: 'sort du cabinet', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['dico', 'troll', 'noir'],
     mobs: { rat: 12, avion: 8, livre: 7, chut: 7, encrier: 5, plume: 5, gelee: 4, squelette: 4, gobelin: 6, taupe: 3, gargouille: 3, pigeon: 5, dragonneau: 5, lion: 4 },
+  },
+  bois: {
+    id: 'bois', nom: 'Le Bois Éteint', effet: 'Il fait noir partout. Chacun ne voit que tout près de lui, et une torche aide un moment. Or +40 %.', blague: 'Quelqu’un a rangé la lune. Il dit que c’est pour les économies.',
+    but: 'Rallumez les quatre grandes lanternes, puis battez l’Éteignoir.', etapes: ['Ramassez une torche : toute l’équipe voit plus loin quelques secondes. On ne frappe que ce qu’on voit.', 'Restez trois secondes à côté d’une lanterne. La torche reste dedans : il en faut quatre.', 'L’Éteignoir descend. Rallumez les trois grandes bougies pour l’éblouir, et frappez.'], or: .4, vie: 1.08, coups: 1, sortie: 'sort du noir', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['croquemitaine', 'troll', 'noir'],
+    mobs: { papillon: 12, penombre: 10, hibou: 7, luciole: 4, squelette: 5, gobelin: 6, citrouille: 5, taupe: 3, gargouille: 3, pigeon: 5, dragonneau: 5, lion: 4 },
   },
 };
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];

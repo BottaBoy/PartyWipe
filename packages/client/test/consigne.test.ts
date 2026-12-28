@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REGIONS, REGION_IDS, essaiVillage, graineDe, newGame, snapshot, step, type Game, type RegionId, type Snap } from '@pw/engine';
+import { REGIONS, REGION_IDS, essaiBois, essaiVillage, graineDe, newGame, snapshot, step, type Game, type RegionId, type Snap } from '@pw/engine';
 import { consigne, suspects } from '../src/game/consigne';
 const partie = (r: RegionId) => newGame(graineDe(r, 7), [{ id: 'a', name: 'Zoé', owned: ['chevalier'], pity: 0, heroes: [{ id: 'chevalier', up: { pv: 20, force: 20, cadence: 20 }, items: [] }] }]);
 const vue = (g: Game): Snap => snapshot(g, 'a', []), run = (g: Game, s: number) => { for (let i = 0; i < s * 30; i++) { for (const h of g.players[0].heroes) { h.dead = 0; h.hp = h.max; } step(g); g.ev = []; } }, dit = (g: Game) => consigne(vue(g), 0);
@@ -20,6 +20,11 @@ describe('ce qu’il faut faire maintenant', () => {
   });
   it('aux Archives : le catalogue, l’étagère, le retour', () => {
     const g = partie('archives'); run(g, .2); const v = g.arch!; expect(dit(g)).toMatch(/près du catalogue/); v.ouv = true; v.ch[0].st = 1; expect(dit(g)).toMatch(/^Trouvez l’étagère/); v.ch[1].st = 1; expect(dit(g)).toMatch(/^Trouvez les étagères/); v.ch[0].st = 2; v.ch[0].par = 0; expect(dit(g)).toMatch(/^Rapportez/); v.ch[0].st = 3; expect(dit(g)).toMatch(/^Ramassez/); v.ch[0].st = 4; v.ch[1].st = 0; expect(dit(g)).toMatch(/fiche suivante/); v.ph = 'complet'; expect(dit(g)).toMatch(/Auteur arrive/);
+  });
+  it('au Bois : la torche, la lanterne, les soins, puis les bougies jusque dans l’arène', () => {
+    const g = partie('bois'); run(g, 1); g.players[0].torche = 0; expect(dit(g)).toMatch(/^Ramassez une torche/); essaiBois(g, 'torche'); expect(dit(g)).toMatch(/encore 4$/); const l = g.choses!.filter((c) => c.k === 'lanterne'); l[0].st = 1; expect(dit(g)).toMatch(/^Restez là/); l[0].st = 0; g.bois!.n = 3; expect(dit(g)).toMatch(/dernière lanterne$/);
+    g.bois!.ph = 'vient'; g.bois!.t = 30; expect(dit(g)).toMatch(/finit sa ronde/); g.bois!.t = 6; expect(dit(g)).toMatch(/^Soignez-vous/); g.bois!.ph = 'cherche'; essaiBois(g, 'eteignoir'); expect(dit(g)).toMatch(/souffler les bougies/); const b = g.choses!.filter((c) => c.k === 'bougie'); b[0].st = b[1].st = 0; expect(dit(g)).toMatch(/encore 2$/); b[0].st = 2; expect(dit(g)).toMatch(/dernière bougie/);
+    run(g, 4); const m = g.mobs.find((q) => q.k === 'eteignoir')!; m.st = 'chute'; m.stT = 3; expect(dit(g)).toMatch(/ébloui/);
   });
   it('au trône : les pylônes, puis le roi', () => { const g = partie('trone'); run(g, .5); expect(dit(g)).toBe('Brisez les pylônes, encore 3'); for (const c of g.choses!) if (c.k === 'pilone') c.st = 1; g.mobs = []; expect(dit(g)).toMatch(/réveiller/); });
 });

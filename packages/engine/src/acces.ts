@@ -6,14 +6,14 @@ import { dit } from './repliques';
 import { REGION_IDS, regionDe, type RegionId } from './regions';
 
 /** Compteurs gardés d'une partie à l'autre : les monstres dont on se souvient, et ce qu'il faut pour les héros secrets */
-export const SUIVIS: MobId[] = ['balourd', 'lichen', 'roiescargot', 'roilapin', 'dragon', 'moine'];
+export const SUIVIS: MobId[] = ['balourd', 'lichen', 'roiescargot', 'roilapin', 'dragon', 'moine', 'ombre'];
 export const FAITS: string[] = [...new Set([...SUIVIS, ...SECRETS.flatMap((h) => HEROES[h].faut!.map(([k]) => k))])];
 export type Faits = Record<string, number>;
 /** Un indice par héros qui ne se trouve pas dans les coffres. Jamais la réponse. */
 export const INDICES: Partial<Record<HeroId, string>> = {
   demoniste: 'Il travaille pour un démon qui attire les mouches. Un très mauvais patron.', cuisiniere: 'Quelqu’un tient un barbecue sous un volcan. Elle attend qu’il ferme.', automate: 'Il attend au fond d’une mine, derrière un très gros maladroit.', bibliothecaire: 'Elle range des livres sous terre. Un moine boit son café juste à côté. Bruyamment.', mime: '(il mime une toile. Puis une très grosse mamie.)',
   vampire: 'Son cabinet ouvre quand les tavernes ferment.', touriste: 'Là-haut, quelqu’un adore les dessins dans les champs.', mouton: 'Dans la meute, il y en a un qui bêle.', aventurier: 'Il visite tous les vieux couloirs. Il a perdu un chapeau dans chacun.', barbare: 'Il prend des cours chez un garde violet.', ecchymose: 'Ses collègues tombent. Lui prend des notes.', faucheuse: 'Elle aime les équipes qui se relèvent. Surtout quand elles retombent.', prince: 'Une mère n’oublie pas qui a ramené son petit.',
-  soleil: 'Après la neige, le beau temps. Après beaucoup de neige, elle.', lune: 'Elle ne sort que si on éteint vraiment tout.', cavalier: 'Il cherche quelqu’un pour faire le tour du propriétaire. Au galop.', paysan: 'Il compte les escargots dans ses salades. Il n’en peut plus.', roi: 'Il ne reçoit que ceux qui ont corrigé plus prétentieux que lui. Plusieurs fois.', arcaniste: 'Il a prêté ses dés à un grand roux. Il aimerait les revoir.', fee: 'Elle admire les gens qui ne font rien. Vraiment rien.', porteur: 'Il passe derrière vous et fouille les coffres. Un jour, il n’a plus rien trouvé.', armoire: 'Son cousin mord quand on l’ouvre. Lui, il range.', tatane: 'Frère Tisane a un frère. Il en parle seulement quand il est débordé.',
+  soleil: 'Après la neige, le beau temps. Après beaucoup de neige, elle.', lune: 'Elle ne sort que si on éteint vraiment tout.', cavalier: 'Il cherche quelqu’un pour faire le tour du propriétaire. Au galop.', paysan: 'Il compte les escargots dans ses salades. Il n’en peut plus.', roi: 'Il ne reçoit que ceux qui ont corrigé plus prétentieux que lui. Plusieurs fois.', arcaniste: 'Il a prêté ses dés à un grand roux. Il aimerait les revoir.', fee: 'Elle admire les gens qui ne font rien. Vraiment rien.', porteur: 'Il passe derrière vous et fouille les coffres. Un jour, il n’a plus rien trouvé.', armoire: 'Son cousin mord quand on l’ouvre. Lui, il range.', tatane: 'Frère Tisane a un frère. Il en parle seulement quand il est débordé.', ombeline: 'Elle gratte aux portes. Plus on la chasse, plus elle revient.',
 };
 /** Ce qu'il faut pour ce héros est fait ? */
 export const merite = (h: HeroId, f: Faits = {}): boolean => !!HEROES[h].faut?.every(([k, n]) => (f[k] ?? 0) >= n);
@@ -35,6 +35,7 @@ export const CLES: Partial<Record<RegionId, Cle>> = {
   montagne: { texte: 'Tiens 10 minutes dans une partie pour l’ouvrir.', blague: 'Le guide de montagne ne prend que les gens qui reviennent.', ok: (r) => r >= TENIR },
   trone: { texte: 'Bats le Balourd, au fond de la Mine de Rien, pour l’ouvrir.', blague: 'La clé du trône est dans sa poche. Il l’a oublié.', ok: (_r, f) => (f.balourd ?? 0) >= 1 },
   archives: { texte: 'Bats Dom Robusta, au fond de la Bibliothèque interdite, pour l’ouvrir.', blague: 'Il a la clé des Archives. Il remue son café avec.', ok: (_r, f) => (f.moine ?? 0) >= 1 },
+  bois: { texte: 'Chasse l’Ombre une fois, la nuit, à Sainte-Méfiance, pour l’ouvrir.', blague: 'Elle connaît le chemin. Elle vient de là.', ok: (_r, f) => (f.ombre ?? 0) >= 1 },
   convoi: { texte: 'Bats le Roi Escargot trois fois pour l’ouvrir. En plusieurs parties, si tu veux.', blague: 'Sa tante a entendu parler de vous. Trois fois.', ok: (_r, f) => (f.roiescargot ?? 0) >= 3 },
   village: { texte: 'Bats le Roi Escargot, Sa Majesté Lapin et le Dragon pour l’ouvrir. En plusieurs parties, si tu veux.', blague: 'Le village n’ouvre qu’aux gens recommandés. Par trois boss, au moins.', ok: (_r, f) => (['roiescargot', 'roilapin', 'dragon'] as const).every((k) => (f[k] ?? 0) >= 1) },
 };
@@ -60,8 +61,8 @@ function ouvre(g: Game, p: Party): void {
 export function retient(g: Game, k: string, n = 1, pi?: number): void { if (FAITS.includes(k)) for (const p of pi === undefined ? g.players : [g.players[pi]]) { (p.fa ??= {})[k] = (p.fa[k] ?? 0) + n; ouvre(g, p); } }
 /** Un fait qui ne compte qu'une fois par partie et par joueur */
 function unefois(g: Game, k: string, p: Party): void { const l = (p.dej ??= []); if (l.includes(k)) return; l.push(k); retient(g, k, 1, g.players.indexOf(p)); }
-/** Boss et gardien de donjon : on les bat ensemble, ils comptent pour tous. Le reste compte pour celui qui a porté le dernier coup. */
-const ENSEMBLE = (k: MobId): boolean => !!MOBS[k].boss || k === 'gardien';
+/** Boss, gardien de donjon et Ombre du village : on les bat ensemble, ils comptent pour tous. Le reste compte pour celui qui a porté le dernier coup. */
+const ENSEMBLE = (k: MobId): boolean => !!MOBS[k].boss || k === 'gardien' || k === 'ombre';
 /** Un ennemi est tombé sous les coups du joueur `pi` (−1 : personne en particulier) */
 export function abattu(g: Game, k: MobId, pi: number): void {
   if (ENSEMBLE(k)) return retient(g, k); const p = g.players[pi]; if (!p) return;

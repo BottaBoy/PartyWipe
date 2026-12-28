@@ -17,7 +17,7 @@ const fx = (g: Game, k: string, x: number, y: number, p = -1) => g.ev.push({ e: 
 const vers = (a: { x: number; y: number }, b?: { x: number; y: number } | null) => b ? Math.atan2(b.y - a.y, b.x - a.x) : 0;
 const ecart = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const vrai = (m: Mob) => m.hp > 0 && m.born <= 0 && !m.dort && !MOBS[m.k].invincible;
-const gros = (g: Game, h: { x: number; y: number }, r: number): Mob | undefined => mobsIn(g, h.x, h.y, r).filter(vrai).sort((a, b) => b.hp - a.hp)[0];
+const gros = (g: Game, h: { x: number; y: number }, r: number): Mob | undefined => mobsIn(g, h.x, h.y, r).filter((m) => vrai(m) && !m.noir).sort((a, b) => b.hp - a.hp)[0];
 const lourd = (m: Mob) => { const d = MOBS[m.k]; return !!d.boss || !!d.solide || !d.vitesse || !!m.dort; };
 /** Trop gros pour être avalé, retourné ou changé en canard */
 const costaud = (m: Mob) => lourd(m) || !!MOBS[m.k].semi || !!m.elite || m.k === 'pilone';
