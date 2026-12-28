@@ -9,11 +9,11 @@ import { SIZE } from './map';
 import { pick, rand } from './rng';
 
 /** Distance pour allumer une lanterne et secondes qu'il y faut ; pour ramasser une torche ; pour rallumer une grande bougie, et secondes */
-export const PRES_LANT = 100, ALLUME = 2.2, PRES_TORCHE = 64, PRES_BOUG = 68, RALLUME = 1.1;
+export const PRES_LANT = 100, ALLUME = 3, PRES_TORCHE = 64, PRES_BOUG = 68, RALLUME = 1.1;
 /** Ce que dure une torche, et le plus qu'on puisse garder d'avance. Ce que donne une luciole. Secondes entre deux torches nouvelles, par équipe. */
 export const TORCHE_T = 24, TORCHE_MAX = 60, LUCIOLE_T = 7, SEMIS_T = 10;
-/** À `SEUL_B` secondes de partie, l'Éteignoir vient tout seul. Rayon de son arène. Secondes où il reste ébloui. */
-export const SEUL_B = 900, ARENE_B = 400, EBLOUI = 4.4;
+/** Il ne descend jamais avant `RONDE_B` secondes de partie : il finit sa ronde. À `SEUL_B` secondes de partie, l'Éteignoir vient tout seul. Rayon de son arène. Secondes où il reste ébloui. */
+export const RONDE_B = 180, SEUL_B = 900, ARENE_B = 400, EBLOUI = 4.4;
 const MI = SIZE / 2;
 
 /** ph : on cherche, il arrive, il est là, c'est fini. n : lanternes allumées. t : secondes avant qu'il arrive. sem : pour chaque équipe, secondes avant une nouvelle torche. sans : dernière fois qu'on a dit qu'il faut une torche */
@@ -24,14 +24,14 @@ function etat(g: Game): Bois {
   return g.bois = { ph: 'cherche', n: 0, t: 0, sem: g.players.map((_, i) => .5 + i * .3), sans: -99 };
 }
 /** Monstres visés, en multiple : on se bat moins bien à tâtons */
-export const fouleN = (g: Game): number => !g.bois ? 1 : g.bois.ph === 'vient' ? .45 : g.bois.ph === 'fete' ? 1 : .84;
+export const fouleN = (g: Game): number => !g.bois ? 1 : g.bois.ph === 'vient' ? g.bois.t > 8 ? .84 : .45 : g.bois.ph === 'fete' ? 1 : .84;
 
 // ---------- à chaque pas, dehors
 export function boisStep(g: Game): void {
   if (!enBois(g)) return; const B = etat(g), P = up(g);
-  if (!B.mot && g.t > 4) { B.mot = true; annonce(g, 'bois', 'Rallumez les quatre grandes lanternes. Il faut une torche : ramassez-en une, elle éclaire aussi plus loin pendant quelques secondes. On ne frappe que ce qu’on voit.'); }
+  if (!B.mot && g.t > 4) { B.mot = true; annonce(g, 'bois', 'Rallumez les quatre grandes lanternes. Il faut une torche pour chacune, et elle éclaire plus loin en attendant. On ne frappe que ce qu’on voit.'); }
   torches(g, B, P); for (const c of de(g, 'lanterne')) if (c.st === 2) for (const p of P) if (dist(p, c) < 220) for (const h of p.heroes) if (h.dead <= 0) healHero(g, h, h.max * .009 * DT, true);
-  if (B.ph === 'fete') return; if (B.ph === 'vient') { B.t -= DT; if (B.t <= 0) duelBois(g, B); return; }
+  if (B.ph === 'fete') return; if (B.ph === 'vient') { const a = Math.ceil(B.t / 4); B.t -= DT; if (B.t > 8 && Math.ceil(B.t / 4) < a) for (const p of P) volee(g, p); if (B.t <= 0) duelBois(g, B); return; } // il finit sa ronde : la lumière attire tout ce qui vole
   if (age(g) >= SEUL_B && !B.seul) { B.seul = true; say(g, 'L’Éteignoir en a assez d’attendre. Il a vu de la lumière.', 'boss'); duelBois(g, B); return; }
   lanternes(g, B, P);
 }
@@ -53,11 +53,14 @@ function lanternes(g: Game, B: Bois, P: Party[]): void {
     if (c.st === 3 && g.t - B.sans > 9) { B.sans = g.t; for (const p of la) say(g, 'Il faut une torche allumée pour cette lanterne.', 'info', p.id); } if (c.pr >= 1) { allume(g, B, c, P); return; }
   }
 }
+/** Quelques papillons autour d'une équipe, moins s'il y en a déjà beaucoup */
+function volee(g: Game, p: Party): void { if (g.mobs.filter((m) => m.hp > 0 && dist(m, p) < 700).length > 16) return; const a = rand(g) * 6.283; for (let j = 0; j < 4; j++) { const q = spawnPos(g, p, a + j * .3, 420); addMob(g, 'papillon', q.x, q.y); } }
 function allume(g: Game, B: Bois, c: Chose, P: Party[]): void {
-  const min = age(g) / 60; c.st = 2; c.pr = 0; B.n++; fx(g, 'lanterne', c.x, c.y, B.n); pluie(g, c.x, c.y + 50, 12, 3 + Math.round(min * .7), 4 + Math.round(min * 1.3), 90); disent(g, 'coffre');
+  const porte = P.filter((p) => dist(p, c) < PRES_LANT * 1.2 && (p.torche ?? 0) > 0).sort((a, b) => b.torche! - a.torche!)[0]; if (porte) porte.torche = 0; // une torche par lanterne : elle reste dedans
+  const min = age(g) / 60; c.st = 2; c.pr = 0; B.n++; fx(g, 'lanterne', c.x, c.y, B.n); pluie(g, c.x, c.y + 50, 14, 6 + Math.round(min * .9), 4 + Math.round(min * 1.3), 90); disent(g, 'coffre');
   for (const p of P) if (dist(p, c) < 700) { const n = Math.round(6 + min * .8); for (let j = 0; j < n; j++) { const q = spawnPos(g, p, j / n * 6.283, 400); addMob(g, 'papillon', q.x, q.y); } } // la lumière attire du monde
-  if (B.n >= 4) { B.ph = 'vient'; B.t = 7; annonce(g, 'lanternes', 'Les quatre lanternes brûlent. Quelqu’un descend compter les bougies. Il n’est pas content.'); return; }
-  annonce(g, `lanterne:${B.n}`, `Encore ${4 - B.n}. ${B.n === 1 ? 'Près d’une lanterne allumée, on se soigne un peu.' : 'La lumière attire les papillons. Ils ont faim.'}`); if (B.n === 2) openChest(g);
+  if (B.n >= 4) { B.ph = 'vient'; B.t = Math.max(8, Math.min(60, RONDE_B - age(g))); annonce(g, 'lanternes', B.t > 12 ? 'Les quatre lanternes brûlent. L’Éteignoir finit sa ronde, puis il descend. En attendant, tous les papillons du bois arrivent.' : 'Les quatre lanternes brûlent. Quelqu’un descend compter les bougies. Il n’est pas content.'); return; }
+  annonce(g, `lanterne:${B.n}`, `Encore ${4 - B.n}. ${B.n === 1 ? 'La torche est restée dans la lanterne, il en faut une autre. Près de cette lumière, on se soigne un peu.' : 'La lumière attire les papillons. Ils ont faim.'}`); if (B.n === 2) openChest(g);
 }
 
 // ---------- l'Éteignoir
