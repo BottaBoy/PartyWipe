@@ -1,7 +1,9 @@
 // Régions : où l'équipe part à l'aventure. La région voyage dans la graine de la carte (deux milliards de cartes chacune) : aucun message ne change.
 import { MOBS, type MobId } from './data';
 export type RegionId = 'plaine' | 'montagne' | 'trone' | 'village' | 'convoi' | 'archives' | 'bois' | 'sommet';
-const TAILLE = 2 ** 31, ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives', 'bois', 'sommet'];
+const TAILLE = 2 ** 31;
+/** Toutes les cartes, dans l'ordre de l'aventure */
+export const ORDRE: RegionId[] = ['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives', 'bois', 'sommet'];
 export const regionDe = (seed: number): RegionId => ORDRE[Math.max(0, Math.min(ORDRE.length - 1, Math.floor(seed / TAILLE)))];
 export const graineDe = (r: RegionId, n: number): number => Math.floor(n) % TAILLE + ORDRE.indexOf(r) * TAILLE;
 /** Là où il neige : tempêtes, feux de camp et lacs gelés */

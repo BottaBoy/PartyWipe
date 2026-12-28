@@ -42,6 +42,11 @@ export function boussole(F: Falaises, p: { x: number; y: number }, c: { x: numbe
   if (e > 3 || Math.abs(da) < .24 || (f === e && Math.hypot(c.x - p.x, c.y - p.y) < 260)) return but; return surCercle(a + Math.sign(da) * .24, mitan(e));
 }
 
+/** Le même chemin, jusqu'au bout : par où partir, et combien de pixels il reste */
+export function sentier(F: Falaises, p: { x: number; y: number }, c: { x: number; y: number }): { x: number; y: number; d: number } {
+  const w = boussole(F, p, c); let q = p, d = 0; for (let i = 0; i < 90; i++) { const n = boussole(F, q, c); d += Math.hypot(n.x - q.x, n.y - q.y); q = n; if (n.x === c.x && n.y === c.y) break; } return { ...w, d };
+}
+
 /** La carte : un camp en bas, quatre escaliers qui montent en tournant, des rochers pour se cacher, et de l'or partout */
 export function ascension(s: Seeded): World {
   const places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], abris: Abri[] = [], tas: { x: number; y: number }[] = [], add = (k: PlaceKind, p: { x: number; y: number }) => { places.push({ id: places.length, k, ...p }); };

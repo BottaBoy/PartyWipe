@@ -57,30 +57,30 @@ export function sommetStep(g: Game): void {
   if (age(g) >= SEUL_S && !S.seul) { S.seul = true; reveille(g, S, 'Il est l’heure de sa tisane. Papy Romane se lève tout seul.'); return; }
   epreuve(g, S, P); if (S.n >= 4 && P.some((p) => Math.hypot(p.x - MILIEU, p.y - MILIEU) < 300)) duelPapy(g, S);
 }
-function reveille(g: Game, S: Sommet, mot: string): void { S.ph = 'reveil'; S.t = 4; S.tot = S.n < 4; S.so = { ph: 0, t: 99, r: 0 }; fx(g, 'reveil', MILIEU, MILIEU); annonce(g, 'reveil', mot); }
+function reveille(g: Game, S: Sommet, mot: string): void { S.ph = 'reveil'; S.t = 4; S.tot = S.n < 4; S.so = { ph: 0, t: 99, r: 0 }; fx(g, 'so-reveil', MILIEU, MILIEU); annonce(g, 'reveil', mot); }
 
 // ---------- il ronfle
 function ronfle(g: Game, S: Sommet, P: Party[]): void {
   const s = S.so, F = fal(g); s.t -= DT;
-  if (s.ph === 0) { if (s.t > 0) return; s.ph = 1; s.t = INSPIRE; S.all = false; fx(g, 'inspire', MILIEU, MILIEU); if (S.mot < 2) { S.mot = 2; annonce(g, 'ronfle', 'Il inspire. Cachez-vous derrière un gros rocher, du côté de la vallée. Quand il souffle, tout brûle.'); } else say(g, pick(g, ['Il inspire ! Derrière un rocher !', 'Attention, ça va ronfler !', 'Le sommet aspire les nuages. Cachez-vous.']), 'boss'); return; }
-  if (s.ph === 1) { for (const p of P) if (derriere(F, p)) p.serre = Math.max(p.serre ?? 0, .3); if (s.t <= 0) { s.ph = 2; s.r = PAROIS[3] - 60; fx(g, 'ronfle', MILIEU, MILIEU); } return; }
+  if (s.ph === 0) { if (s.t > 0) return; s.ph = 1; s.t = INSPIRE; S.all = false; fx(g, 'so-inspire', MILIEU, MILIEU); if (S.mot < 2) { S.mot = 2; annonce(g, 'ronfle', 'Il inspire. Cachez-vous derrière un gros rocher, du côté de la vallée. Quand il souffle, tout brûle.'); } else say(g, pick(g, ['Il inspire ! Derrière un rocher !', 'Attention, ça va ronfler !', 'Le sommet aspire les nuages. Cachez-vous.']), 'boss'); return; }
+  if (s.ph === 1) { for (const p of P) if (derriere(F, p)) p.serre = Math.max(p.serre ?? 0, .3); if (s.t <= 0) { s.ph = 2; s.r = PAROIS[3] - 60; fx(g, 'so-ronfle', MILIEU, MILIEU); } return; }
   const r0 = s.r; s.r += VAGUE * DT; const passe = (o: { x: number; y: number }) => { const d = Math.hypot(o.x - MILIEU, o.y - MILIEU); return d > r0 && d <= s.r; };
-  for (const p of P) if (passe(p)) { const pi = g.players.indexOf(p); if (derriere(F, p)) { fx(g, 'cache', p.x, p.y, pi); continue; } fx(g, 'grille', p.x, p.y, pi); for (const h of p.heroes) if (h.dead <= 0) hurtHero(g, pi, h, h.max * BRULE, 'papy'); zone(g, { k: 'flammes', x: p.x, y: p.y, r: 62, dur: 2, every: .5, dmg: 4 + age(g) / 60, foe: true, mob: -1 }); }
+  for (const p of P) if (passe(p)) { const pi = g.players.indexOf(p); if (derriere(F, p)) { fx(g, 'so-cache', p.x, p.y, pi); continue; } fx(g, 'so-grille', p.x, p.y, pi); for (const h of p.heroes) if (h.dead <= 0) hurtHero(g, pi, h, h.max * BRULE, 'papy'); zone(g, { k: 'flammes', x: p.x, y: p.y, r: 62, dur: 2, every: .5, dmg: 4 + age(g) / 60, foe: true, mob: -1 }); }
   for (const m of [...g.mobs]) if (m.hp > 0 && m.born <= 0 && !MOBS[m.k].boss && passe(m) && !derriere(F, m)) { hurtMob(g, m, m.max * .34, -1, { fin: true }); m.stun = Math.max(m.stun, .5); }
-  for (const c of de(g, 'brasero')) if (c.st === 1 && !S.all && passe(c)) { S.all = true; c.st = 2; c.pr = 0; fx(g, 'brasero', c.x, c.y, de(g, 'brasero').filter((q) => q.st === 2).length); }
-  for (const c of de(g, 'amas')) if (c.st < FONTE && passe(c)) { c.st++; fx(g, 'fond', c.x, c.y, c.st); if (c.st >= FONTE) annonce(g, 'fondu', 'L’or a fondu juste assez. Restez à côté de l’éboulement pour le pousser.'); else say(g, `L’éboulement ramollit. Encore ${FONTE - c.st} ${FONTE - c.st > 1 ? 'ronflements' : 'ronflement'}.`, 'evt'); }
+  for (const c of de(g, 'brasero')) if (c.st === 1 && !S.all && passe(c)) { S.all = true; c.st = 2; c.pr = 0; fx(g, 'so-brasero', c.x, c.y, de(g, 'brasero').filter((q) => q.st === 2).length); }
+  for (const c of de(g, 'amas')) if (c.st < FONTE && passe(c)) { c.st++; fx(g, 'so-fond', c.x, c.y, c.st); if (c.st >= FONTE) annonce(g, 'fondu', 'L’or a fondu juste assez. Restez à côté de l’éboulement pour le pousser.'); else say(g, `L’éboulement ramollit. Encore ${FONTE - c.st} ${FONTE - c.st > 1 ? 'ronflements' : 'ronflement'}.`, 'evt'); }
   if (s.r > 2900) { s.ph = 0; s.r = 0; s.t = dort(S); }
 }
 
 // ---------- l'or qui réveille
 const BRUITS: [number, string][] = [[25, 'Il a reniflé. Il rêve qu’on lui prend quelque chose.'], [50, 'Il compte ses pièces en dormant. Il recommence depuis le début.'], [75, 'Une paupière s’est ouverte. Une seule. Elle vous cherche.']];
 export function bruit(g: Game, S: Sommet, v: number): void {
-  const a = S.ev; S.ev = Math.min(100, S.ev + v); for (const [n, t] of BRUITS) if (a < n && S.ev >= n) { say(g, t, 'boss'); fx(g, 'grogne', MILIEU, MILIEU, n); }
+  const a = S.ev; S.ev = Math.min(100, S.ev + v); for (const [n, t] of BRUITS) if (a < n && S.ev >= n) { say(g, t, 'boss'); fx(g, 'so-grogne', MILIEU, MILIEU, n); }
   if (S.ev >= 100 && S.ph === 'monte') reveille(g, S, 'Trop d’or, trop de bruit : Papy Romane est réveillé. Et il a compté.');
 }
 function ramasse(g: Game, S: Sommet, P: Party[]): void {
   fal(g).tas.forEach((q, i) => {
-    if (S.ph !== 'monte' || pris(S, i)) return; const p = P.find((o) => (o.x - q.x) ** 2 + (o.y - q.y) ** 2 < PRES_TAS * PRES_TAS); if (!p) return; S.pris[i >> 5] |= 1 << (i & 31); fx(g, 'tas', q.x, q.y, g.players.indexOf(p));
+    if (S.ph !== 'monte' || pris(S, i)) return; const p = P.find((o) => (o.x - q.x) ** 2 + (o.y - q.y) ** 2 < PRES_TAS * PRES_TAS); if (!p) return; S.pris[i >> 5] |= 1 << (i & 31); fx(g, 'so-tas', q.x, q.y, g.players.indexOf(p));
     for (const o of g.players) { const or = paie(g, 7 + age(g) / 60); o.gold += or; compte(g, o, 'or', or); tresor(g, o, or); } bruit(g, S, BRUIT_TAS);
   });
 }
@@ -93,17 +93,17 @@ const OUVERT = [
   'Il s’est retourné. L’escalier est libre. Soignez-vous, puis montez.',
 ];
 function epreuve(g: Game, S: Sommet, P: Party[]): void {
-  if (S.att > 0) { S.att -= DT; if (S.att <= 0) { fx(g, 'retourne', MILIEU, MILIEU); ouvre(g, S, P); } return; }
+  if (S.att > 0) { S.att -= DT; if (S.att <= 0) { fx(g, 'so-retourne', MILIEU, MILIEU); ouvre(g, S, P); } return; }
   if (S.n === 0 || S.n === 3) {
     const c = de(g, 'amas').find((q) => q.nom === String(S.n)); if (!c) return ouvre(g, S, P); const pres = P.filter((p) => dist(p, c) < PRES_AMAS), la = pres.length;
     if (c.st < FONTE) { if (la && !S.dur) { S.dur = true; say(g, 'De l’or fondu, durci d’un seul bloc. Ses ronflements vont le ramollir.', 'evt'); } return; }
     if (la && c.st === FONTE && c.pr < .05) { for (let j = 0; j < 4 + g.players.length * 2; j++) { const q = spawnPos(g, pres[0], j * 1.1, 330); addMob(g, 'piecette', q.x, q.y); } if (S.n === 3) say(g, 'Doucement ! Chaque pièce qui roule le réveille un peu.', 'boss'); }
     c.st = la ? FONTE + 1 : FONTE; c.pr = Math.max(0, Math.min(1, c.pr + (la ? DT / (S.n ? DEGAGE4 : DEGAGE) * (1 + (la - 1) * .35) : -DT / 14))); if (la && S.n) bruit(g, S, BRUIT_AMAS * DT); if (S.ph !== 'monte' || c.pr < 1) return;
     if (S.n === 0) return ouvre(g, S, P);
-    ote(g, 'amas'); S.att = Math.max(8, Math.min(TOURNE_MAX, TOURNE_S - age(g))); fx(g, 'escalier', c.x, c.y, 3); annonce(g, 'queue', 'Dessous, il y avait sa queue. Elle barre l’escalier. Il va finir par se retourner : tenez bon, et sans bruit.'); return;
+    ote(g, 'amas'); S.att = Math.max(8, Math.min(TOURNE_MAX, TOURNE_S - age(g))); fx(g, 'so-escalier', c.x, c.y, 3); annonce(g, 'queue', 'Dessous, il y avait sa queue. Elle barre l’escalier. Il va finir par se retourner : tenez bon, et sans bruit.'); return;
   }
   if (S.n === 1) {
-    const l = de(g, 'brasero'); for (const c of l) { if (c.st) continue; const la = P.some((p) => dist(p, c) < PRES_BRAS); c.pr = Math.max(0, Math.min(1, c.pr + (la ? DT / COUVERCLE : -DT / 3))); if (c.pr < 1) continue; c.st = 1; c.pr = 0; fx(g, 'couvercle', c.x, c.y); const reste = l.filter((q) => !q.st).length; say(g, reste ? `Encore ${reste} ${reste > 1 ? 'couvercles' : 'couvercle'}. Chaque ronflement allume un brasero.` : 'Tout est ouvert. Cachez-vous, et laissez-le ronfler.', 'evt'); if (!reste && S.so.ph === 0) S.so.t = Math.min(S.so.t, 3); }
+    const l = de(g, 'brasero'); for (const c of l) { if (c.st) continue; const la = P.some((p) => dist(p, c) < PRES_BRAS); c.pr = Math.max(0, Math.min(1, c.pr + (la ? DT / COUVERCLE : -DT / 3))); if (c.pr < 1) continue; c.st = 1; c.pr = 0; fx(g, 'so-couvercle', c.x, c.y); const reste = l.filter((q) => !q.st).length; say(g, reste ? `Encore ${reste} ${reste > 1 ? 'couvercles' : 'couvercle'}. Chaque ronflement allume un brasero.` : 'Tout est ouvert. Cachez-vous, et laissez-le ronfler.', 'evt'); if (!reste && S.so.ph === 0) S.so.t = Math.min(S.so.t, 3); }
     if (l.length && l.every((c) => c.st === 2)) ouvre(g, S, P); return;
   }
   if (S.n !== 2) return;
@@ -111,7 +111,7 @@ function epreuve(g: Game, S: Sommet, P: Party[]): void {
   if (!g.mobs.some((m) => m.id === S.garde && m.hp > 0)) ouvre(g, S, P);
 }
 function ouvre(g: Game, S: Sommet, P: Party[]): void {
-  const F = fal(g), q = pied(F, S.n), min = age(g) / 60, k = S.n; g.choses = (g.choses ?? []).filter((c) => !(c.k === 'amas' && c.nom === String(k))); S.n++; fx(g, 'escalier', q.x, q.y, k); pluie(g, q.x, q.y, 14, 6 + Math.round(min * .9), 5 + Math.round(min * 1.4), 90); disent(g, 'coffre'); annonce(g, `palier:${S.n}`, OUVERT[k]);
+  const F = fal(g), q = pied(F, S.n), min = age(g) / 60, k = S.n; g.choses = (g.choses ?? []).filter((c) => !(c.k === 'amas' && c.nom === String(k))); S.n++; fx(g, 'so-escalier', q.x, q.y, k); pluie(g, q.x, q.y, 14, 6 + Math.round(min * .9), 5 + Math.round(min * 1.4), 90); disent(g, 'coffre'); annonce(g, `palier:${S.n}`, OUVERT[k]);
   for (const p of g.players) givesLevels(g, p, 1); if (k === 1) openChest(g); for (const p of g.players) for (const h of p.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max * .4); }
   for (const p of P) { const n = 4 + Math.round(min * .5); for (let j = 0; j < n; j++) { const o = spawnPos(g, p, j / n * 6.283, 410); addMob(g, 'kobold', o.x, o.y); } }
 }
@@ -139,7 +139,7 @@ export function areneSommet(g: Game, L: Arene): void {
 const PHASES: [string, string][] = [['envol', 'Il quitte son tas d’or. Il plane sur toute la longueur de l’arène : écartez-vous de la bande rouge, et frappez quand il se pose.'], ['volcan', 'Il a trop remué. La montagne déborde. Courez là où le sol n’est pas orange.']];
 function combat(g: Game, S: Sommet, L: Arene, m: Mob): void {
   const v = m.hp / m.max, f = v > ENVOL ? 0 : v > VOLCAN ? 1 : 2;
-  if (f > S.f) { S.f = f; m.st = ''; m.stT = 1.8; m.n = 0; g.zones = g.zones.filter((z) => !z.foe); S.lave = 2.5; fx(g, PHASES[f - 1][0], m.x, m.y); annonce(g, PHASES[f - 1][0], PHASES[f - 1][1]); }
+  if (f > S.f) { S.f = f; m.st = ''; m.stT = 1.8; m.n = 0; g.zones = g.zones.filter((z) => !z.foe); S.lave = 2.5; fx(g, `so-${PHASES[f - 1][0]}`, m.x, m.y); annonce(g, PHASES[f - 1][0], PHASES[f - 1][1]); }
   dentier(g, S, L, m); if (S.f === 2) coulee(g, S, L, m); aide(g, S, L, m, v);
 }
 const dit = (g: Game, m: Mob, l: string[]) => g.ev.push({ e: 'dit', m: m.id, t: pick(g, l) });
@@ -148,9 +148,9 @@ const dit = (g: Game, m: Mob, l: string[]) => g.ev.push({ e: 'dit', m: m.id, t: 
 /** Il vient de cracher du feu, et pas seulement du feu */
 export function crachat(g: Game, m: Mob): void {
   const S = g.som, L = g.lieu; if (!S || L?.k !== 'arene' || S.dent || S.sans > 0 || S.dentT > 0 || de(g, 'dentier').length) return; const a = Math.atan2(m.ay, m.ax) + between(g, -.5, .5), d = between(g, 190, 250); let x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d; const l = Math.hypot(x - L.x, y - L.y), R = L.r - 60; if (l > R) { x = L.x + (x - L.x) / l * R; y = L.y + (y - L.y) / l * R; }
-  chose(g, 'dentier', x, y); S.chu = 6; fx(g, 'dentier', x, y); say(g, 'Il a perdu son dentier ! Ramassez-le et courez.', 'evt'); dit(g, m, ['Mes gencives !', 'Personne ne bouge !', 'Ch’est à moi, cha !']);
+  chose(g, 'dentier', x, y); S.chu = 6; fx(g, 'so-dentier', x, y); say(g, 'Il a perdu son dentier ! Ramassez-le et courez.', 'evt'); dit(g, m, ['Mes gencives !', 'Personne ne bouge !', 'Ch’est à moi, cha !']);
 }
-const rend = (g: Game, S: Sommet, m: Mob, k: string): void => { const p = S.dent ? g.players[S.dent.par] : undefined; if (p) delete p.lent; S.dent = undefined; S.chu = 0; S.dentT = 13; ote(g, 'dentier'); fx(g, k, m.x, m.y); m.stT = Math.max(m.stT, 1.2); };
+const rend = (g: Game, S: Sommet, m: Mob, k: string): void => { const p = S.dent ? g.players[S.dent.par] : undefined; if (p) delete p.lent; S.dent = undefined; S.chu = 0; S.dentT = 13; ote(g, 'dentier'); fx(g, `so-${k}`, m.x, m.y); m.stT = Math.max(m.stT, 1.2); };
 function dentier(g: Game, S: Sommet, L: Arene, m: Mob): void {
   S.dentT -= DT; if (S.sans > 0) S.sans -= DT; const c = de(g, 'dentier')[0]; if (!c) { if (S.dent) rend(g, S, m, 'remet'); return; }
   if (S.dent) {
@@ -158,14 +158,14 @@ function dentier(g: Game, S: Sommet, L: Arene, m: Mob): void {
     p.lent = .92; c.x = Math.round(p.x); c.y = Math.round(p.y); c.st = S.dent.par + 1; if (dist(p, m) < 64) { strike(g, m, (h) => dist(h, m) < 96, m.dmg * 1.5); m.swing = .3; rend(g, S, m, 'clac'); dit(g, m, ['CLAC. Merci.', 'Et on se lave les mains !']); } return;
   }
   S.chu -= DT; c.pr = Math.max(0, Math.min(1, S.chu / 6)); const p = up(g).find((q) => dist(q, c) < PRES_DENT || q.heroes.some((h) => h.dead <= 0 && dist(h, c) < 34));
-  if (p) { S.dent = { par: g.players.indexOf(p), t: COURSE }; S.chu = 0; m.st = ''; g.zones = g.zones.filter((z) => z.mob !== m.id || z.k === 'coulee'); fx(g, 'vole', c.x, c.y, S.dent.par); dit(g, m, ['Mon dentier ! AU VOLEUR !', 'Rendez-moi mes dents, chenapan !', 'Mes quenottes !']); return; }
+  if (p) { S.dent = { par: g.players.indexOf(p), t: COURSE }; S.chu = 0; m.st = ''; g.zones = g.zones.filter((z) => z.mob !== m.id || z.k === 'coulee'); fx(g, 'so-vole', c.x, c.y, S.dent.par); dit(g, m, ['Mon dentier ! AU VOLEUR !', 'Rendez-moi mes dents, chenapan !', 'Mes quenottes !']); return; }
   if (S.chu <= 0) rend(g, S, m, 'remet');
 }
 /** Première étape : il ne quitte pas son tas d'or */
 export const enLit = (g: Game, m: Mob): boolean => !!g.som && !g.som.f && !g.som.dent && !(g.som.sans > 0) && m.st !== 'chute' && g.lieu?.k === 'arene';
 /** Ses gestes à lui, avant tout le reste. Vrai : il est occupé. */
 export function papy(g: Game, m: Mob): boolean {
-  const S = g.som; if (!S) return false;
+  const S = g.som; if (!S) return false; if (!m.st) m.aile = false;
   if (m.st === 'chute') { m.stT -= DT; m.vuln = Math.max(m.vuln, .1); if (m.stT <= 0) { m.st = ''; m.stT = .9; } return true; }
   if (enLit(g, m)) { const L = g.lieu as Arene, x = L.x - m.x, y = L.y - 24 - m.y, l = Math.hypot(x, y); m.kx = m.ky = 0; if (l < 5) return false; const v = Math.min(l / DT, 130); m.x += x / l * v * DT; m.y += y / l * v * DT; if (Math.abs(x) > 5) m.face = x > 0 ? 1 : -1; return true; } // il retourne se coucher
   if (!S.dent && !(S.sans > 0)) return false; // sans dents, il ne crache pas : il court, ou il boude
@@ -176,7 +176,7 @@ export function papy(g: Game, m: Mob): boolean {
 /** Secondes d'annonce, puis secondes où ça brûle */
 export const PREVIENT_LAVE = 2.6, COULE = 2.8;
 function coulee(g: Game, S: Sommet, L: Arene, m: Mob): void {
-  S.lave -= DT; if (S.lave > 0) return; S.lave = m.hp < m.max * .15 ? 9.5 : 12; const a0 = rand(g) * 6.283, l = S.nl++ % 2 ? [0, 1, 3] : [0, 2, 4]; for (const i of l) zone(g, { k: 'coulee', x: L.x, y: L.y, r: L.r, w: Math.PI / 6, a: a0 + i * Math.PI / 3, dur: PREVIENT_LAVE + COULE, every: .5, dmg: m.dmg * .26, foe: true, mob: m.id }); fx(g, 'coulee', L.x, L.y); // une fois en étoile, une fois surtout d'un côté
+  S.lave -= DT; if (S.lave > 0) return; S.lave = m.hp < m.max * .15 ? 9.5 : 12; const a0 = rand(g) * 6.283, l = S.nl++ % 2 ? [0, 1, 3] : [0, 2, 4]; for (const i of l) zone(g, { k: 'coulee', x: L.x, y: L.y, r: L.r, w: Math.PI / 6, a: a0 + i * Math.PI / 3, dur: PREVIENT_LAVE + COULE, every: .5, dmg: m.dmg * .26, foe: true, mob: m.id }); fx(g, 'so-coulee', L.x, L.y); // une fois en étoile, une fois surtout d'un côté
 }
 export function zoneSommet(g: Game, z: Zone): boolean {
   if (z.k !== 'coulee') return false; if (z.t < PREVIENT_LAVE) return true; z.next -= DT; if (z.next > 0) return true; z.next = z.every;
@@ -184,25 +184,25 @@ export function zoneSommet(g: Game, z: Zone): boolean {
 }
 
 // ---------- les anciens
-const trebuche = (g: Game, m: Mob, t: number) => { g.zones = g.zones.filter((z) => !z.foe); m.st = 'chute'; m.stT = t; m.kx = m.ky = 0; fx(g, 'trebuche', m.x, m.y); };
+const trebuche = (g: Game, m: Mob, t: number) => { g.zones = g.zones.filter((z) => !z.foe); m.st = 'chute'; m.stT = t; m.kx = m.ky = 0; fx(g, 'so-trebuche', m.x, m.y); };
 const AIDES: Record<string, [string, (g: Game, S: Sommet, m: Mob) => void]> = {
   auteur: ['L’Auteur écrit une phrase : « Le dragon trébucha. » Elle est très bien, cette phrase.', (g, _S, m) => trebuche(g, m, 4.4)],
   barriere: ['Dame Coquille klaxonne. Dame Barrière a levé la barrière, et toute l’équipe est soignée.', (g, _S, m) => { trebuche(g, m, 2.4); for (const p of g.players) for (const h of p.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max * .45); } }],
   lichen: ['Arthrose gèle tout ce qui coule. Il s’est levé exprès, et il le fait savoir.', (g, S, m) => { trebuche(g, m, 3.4); S.lave = 13; }],
   garou: ['Jean-Loup a vu quelque chose à rapporter. Il est parti avec le dentier.', (g, S, m) => { trebuche(g, m, .5); S.sans = 7; dit(g, m, ['Mon dentier ! Ici ! Au pied !', 'Vilain chien !']); }],
   eteignoir: ['L’Éteignoir a vu toutes ces flammes. Il a soufflé. Il a fait le compte.', (g, S, m) => { trebuche(g, m, 3); S.lave = 13; m.nu = 8; }],
-  maitre: ['Le Maître du Donjon lance le dé pour vous. Vingt. Il est aussi surpris que vous.', (g, _S, m) => { trebuche(g, m, 2.4); hurtMob(g, m, m.max * .05, -1, { fin: true }); fx(g, 'vingt', m.x, m.y); }],
+  maitre: ['Le Maître du Donjon lance le dé pour vous. Vingt. Il est aussi surpris que vous.', (g, _S, m) => { trebuche(g, m, 2.4); hurtMob(g, m, m.max * .05, -1, { fin: true }); fx(g, 'so-vingt', m.x, m.y); }],
 };
 /** Chacun vient une fois, à tour de rôle, tout au long du combat */
 function aide(g: Game, S: Sommet, L: Arene, m: Mob, v: number): void {
   S.ami -= DT; if (S.ami < 2.2 && de(g, 'ancien').length) ote(g, 'ancien'); if (!S.amis.length || S.ami > 0 || S.dent || S.sans > 0 || m.st || de(g, 'dentier').length) return; if (v > 1 - (S.na - S.amis.length + 1) / (S.na + 1)) return;
-  const k = S.amis.shift()!, c = m.x > L.x ? -1 : 1; S.ami = 6; chose(g, 'ancien', L.x + c * (L.r - 96), L.y - 40, { nom: k, st: c < 0 ? 1 : 0 }); fx(g, 'ancien', L.x + c * (L.r - 96), L.y - 40, ORDRE.indexOf(k)); AIDES[k][1](g, S, m); annonce(g, `ancien:${k}`, AIDES[k][0]);
+  const k = S.amis.shift()!, c = m.x > L.x ? -1 : 1; S.ami = 6; chose(g, 'ancien', L.x + c * (L.r - 96), L.y - 40, { nom: k, st: c < 0 ? 1 : 0 }); fx(g, 'so-ancien', L.x + c * (L.r - 96), L.y - 40, ORDRE.indexOf(k)); AIDES[k][1](g, S, m); annonce(g, `ancien:${k}`, AIDES[k][0]);
 }
 
 // ---------- la fin
 export function papyBattu(g: Game, m: Mob): void {
   const S = etat(g), min = age(g) / 60; S.ph = 'fete'; for (const p of g.players) delete p.lent; ote(g, 'dentier', 'ancien'); g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); givesLevels(g, p, 3); for (const h of p.heroes) { if (h.dead > 0) h.dead = Math.min(h.dead, .1); else healHero(g, h, h.max); } }
-  annonce(g, 'rendort', 'Papy Romane bâille, se retourne, et se rendort. Vous avez gagné. Pour de vrai, cette fois.'); fx(g, 'gagne', m.x, m.y); fx(g, 'rendort', m.x, m.y);
+  annonce(g, 'rendort', 'Papy Romane bâille, se retourne, et se rendort. Vous avez gagné. Pour de vrai, cette fois.'); fx(g, 'gagne', m.x, m.y); fx(g, 'so-rendort', m.x, m.y);
   pluie(g, m.x, m.y + 50, 34, 8 + Math.round(min * 1.4), 6 + Math.round(min), 160); for (const r of [2, 2, 1] as const) offre(g, () => ({ ...rollItem(g, 0), r })); openChest(g); disent(g, 'victoire');
 }
 /** Boutons d'essai */
