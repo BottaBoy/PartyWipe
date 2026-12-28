@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARTES, TENUE_BASE, effetDe, tenueSure, CARTE_IDS, DT, ENCRE_MAX, MJ_DUREE, MJ_REGIONS, MOBS, abandon, encreA, graineDe, hurtHero, hurtMob, joueCarte, newGame, orMaitre, ouvreTable, refus, results, snapshot, step, type Ev, type Game, type HeroId } from '../src';
+import { CARTES, TENUE_BASE, effetDe, feminine, tenueSure, CARTE_IDS, DT, ENCRE_MAX, MJ_DUREE, MJ_REGIONS, MOBS, abandon, encreA, graineDe, hurtHero, hurtMob, joueCarte, newGame, orMaitre, ouvreTable, refus, results, snapshot, step, type Ev, type Game, type HeroId } from '../src';
 const setup = (id = 'a', heroes: HeroId[] = ['chevalier', 'archere', 'pretre']) => ({ id, name: id, owned: heroes, pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 5, force: 5, cadence: 5 }, items: [] })) });
 const table = (n = 1, seed = 33): Game => { const g = newGame(seed, Array.from({ length: n }, (_, i) => setup('abcde'[i]))); ouvreTable(g, 'm', 'Morgane'); return g; };
 /** Une équipe qui ne tombe pas, et rien d'autre que ce que pose le Maître */
@@ -61,6 +61,8 @@ describe('contre le Maître, deuxième table', () => {
   });
   it('chaque face du dé a un nom et un effet, pendant l’aventure et pendant le duel', () => { for (const d of [true, false]) for (let n = 1; n <= 20; n++) { const e = effetDe(n, d); expect(e.nom && e.effet).toBeTruthy(); expect(!!e.bon).toBe(n === 1); } expect(effetDe(18, true).nom).toBe('Boule de feu'); });
   it('une tenue inconnue redevient celle de base, une bonne tenue part à tout le monde', () => {
-    for (const t of [undefined, '', '12', '9999999', 'aaaaaaa', 42]) expect(tenueSure(t)).toBe(TENUE_BASE); const g = newGame(33, [setup()]); ouvreTable(g, 'm', 'M', '1230412'); expect(snapshot(g, 'a', []).mj![6]).toBe('1230412');
+    for (const t of [undefined, '', '12', '9999999', 'aaaaaaa', '00000002', 42]) expect(tenueSure(t)).toBe(TENUE_BASE); const g = newGame(33, [setup()]); ouvreTable(g, 'm', 'M', '1230412'); expect(snapshot(g, 'a', []).mj![6]).toBe('12304120'); // une tenue d'avant la 1.34 n'a pas d'allure : elle reste masculine
+    expect(tenueSure('12304121')).toBe('12304121'); expect([feminine('1230412'), feminine('12304121'), feminine(undefined)]).toEqual([false, true, false]);
+    for (const [t, mot] of [['00000001', 'Battez-la'], ['00000000', 'Battez-le']]) { const q = newGame(33, [setup()]); ouvreTable(q, 'm', 'M', t).ph = 1; q.t = MJ_DUREE; const dits: string[] = []; for (let i = 0; i < 90 && !dits.some((d) => d.includes('Battez')); i++) { step(q); for (const e of q.ev) dits.push(JSON.stringify(e)); q.ev.length = 0; } expect(dits.join()).toContain(mot); }
   });
 });

@@ -1,5 +1,5 @@
 // « Contre le Maître », hors du combat : la section du salon, les règles, et ce que l'écran de fin en dit.
-import { CARTES, CARTE_IDS, MJ_DUREE, TENUE_BASE, type Result } from '@pw/engine';
+import { CARTES, CARTE_IDS, MJ_DUREE, TENUE_BASE, feminine, type Result } from '@pw/engine';
 import * as A from '../art/art';
 import { signe } from '../art/signes';
 import { GOUTTE, dessinCarte } from '../art/table';
@@ -35,11 +35,11 @@ export function regles(): void {
 export function dessinVictoire(all: Result[]): string {
   const P = [[70, 238], [280, 238], [122, 262], [228, 262], [28, 270], [322, 270]], l = all.flatMap((r) => r.team.map((id) => ({ id, epi: !!r.epi?.includes(id) }))).slice(0, 6);
   const hill = `<path d="M-130,190C-90,176 -60,186 -20,170C40,142 90,154 140,142C200,130 270,152 370,138C410,133 440,146 490,150V330H-130Z" fill="#B9C27C" stroke="${A.K}" stroke-width="3.200"/>`;
-  return `<svg viewBox="0 0 350 300">${hill}<g transform="translate(175 196) scale(.82)">${A.border(A.maitreChute(), 'ennemi', .8)}</g>${l.map((x, i) => `<g class="bob" style="animation-delay:${i * -.17}s"><g transform="translate(${P[i][0]} ${P[i][1]}) scale(.62)">${A.border(A.heroBody(x.id, x.epi ? ['epi'] : []), 'moi')}</g></g>`).join('')}</svg>`;
+  return `<svg viewBox="0 0 350 300">${hill}<g transform="translate(175 196) scale(.82)">${A.border(A.maitreChute(all.find((r) => r.mj)?.mj?.tenue), 'ennemi', .8)}</g>${l.map((x, i) => `<g class="bob" style="animation-delay:${i * -.17}s"><g transform="translate(${P[i][0]} ${P[i][1]}) scale(.62)">${A.border(A.heroBody(x.id, x.epi ? ['epi'] : []), 'moi')}</g></g>`).join('')}</svg>`;
 }
 /** Écran de fin des héros : ce qu'a donné la partie contre le Maître */
 export function finContre(r: Result): HTMLElement | null {
-  const m = r.mj; if (!m) return null; const g = m.gagne === 'heros';
-  return h('div.wmal.wcr', null, art(signe(g ? 'battu' : 'maitre'), 'mi'), h('span', null, h('small', null, 'Contre le Maître'), h('b', null, brut(m.nom)), h('span', null, g ? 'Battu en personne. Il demande une revanche, et un autre dé.' : m.gagne ? 'Il a gagné, et il le dira longtemps.' : 'La partie s’est arrêtée avant la fin.', ' ', bilanMaitre(m))));
+  const m = r.mj; if (!m) return null; const g = m.gagne === 'heros', elle = feminine(m.tenue);
+  return h('div.wmal.wcr', null, art(signe(g ? 'battu' : 'maitre'), 'mi'), h('span', null, h('small', null, 'Contre le Maître'), h('b', null, brut(m.nom)), h('span', null, g ? elle ? 'Battue en personne. Elle demande une revanche, et un autre dé.' : 'Battu en personne. Il demande une revanche, et un autre dé.' : m.gagne ? elle ? 'Elle a gagné, et elle le dira longtemps.' : 'Il a gagné, et il le dira longtemps.' : 'La partie s’est arrêtée avant la fin.', ' ', bilanMaitre(m))));
 }
 export const bilanMaitre = (m: NonNullable<Result['mj']>): string => `${m.n} carte${m.n > 1 ? 's' : ''} jouée${m.n > 1 ? 's' : ''}, ${m.chutes} héros au tapis.`;

@@ -8,7 +8,7 @@ import { SIZE } from './map';
 import { REGIONS, poidsDe, regionDe, type RegionId } from './regions';
 import { disent } from './repliques';
 import { between, pick, rand } from './rng';
-import { tenueSure } from './tenue';
+import { feminine, tenueSure } from './tenue';
 
 /** L'aventure, puis le duel. Le paravent apparaît un peu avant. */
 export const MJ_DUREE = 480, MJ_PARAVENT = 14;
@@ -92,7 +92,7 @@ export function joueCarte(g: Game, k: CarteId, x = 0, y = 0): boolean {
   else if (k === 'piege') { zone(g, { k: 'alerte', x: q.x, y: q.y, r: 92, dur: 1.35, dmg: main(g, 0, 0).dmg * 1.15, foe: true, mob: -7, w: 1 }); fx(g, 'dechute', q.x, q.y, 135); }
   else if (k === 'confiture') { zone(g, { k: 'confiture', x: q.x, y: q.y, r: 150, dur: 9, foe: true, mob: -7 }); fx(g, 'pose', q.x, q.y); }
   else if (k === 'couloir') { M.croix = 1.5; for (const a of [0, Math.PI / 2]) zone(g, { k: 'ligne', x: q.x - Math.cos(a) * 380, y: q.y - Math.sin(a) * 380, r: 760, w: 42, a, dur: 1.5, foe: true, mob: -8 }); }
-  else if (k === 'nuit') { M.nuit = 12; annonce(g, 'mj:nuit', 'On n’y voit plus rien. Le Maître dit que c’est pour l’ambiance.'); }
+  else if (k === 'nuit') { M.nuit = 12; annonce(g, 'mj:nuit', feminine(M.tenue) ? 'On n’y voit plus rien. La Maîtresse du Donjon dit que c’est pour l’ambiance.' : 'On n’y voit plus rien. Le Maître dit que c’est pour l’ambiance.'); }
   else if (k === 'zele') { M.zele = 8; annonce(g, 'mj:zele', 'Les monstres ont bu quelque chose. Ils courent.'); }
   else lanceDe(g);
   return true;
@@ -123,7 +123,7 @@ export function tableStep(g: Game): void {
   if (M.ph === 0 && g.t >= MJ_DUREE - MJ_PARAVENT && up(g).length) { const q = coin(g, pick(g, up(g)), 250, 310, 90); M.ph = 1; chose(g, 'paravent', q.x, q.y); fx(g, 'paravent', q.x, q.y); annonce(g, 'paravent', `Le paravent violet s’ouvre. ${M.name} range ses crayons et se lève.`); }
   if (M.ph === 1 && g.t >= MJ_DUREE && up(g).length) {
     const v = find(g, 'paravent'); g.choses = (g.choses ?? []).filter((c) => c.k !== 'paravent'); const c = v && up(g).some((p) => dist(p, v) < 620) ? v : coin(g, pick(g, up(g)), 250, 310, 70), m = addMob(g, 'maitre', c.x, c.y); m.hp = m.max = Math.round(m.max * (MJ_VIE + .1 * Math.max(0, Math.min(3, g.players.length - 2)) - (g.players.reduce((n, p) => n + p.heroes.length, 0) < 4 ? .15 : 0))); m.stT = 2.4; m.born = 1.1; M.ph = 2; M.m = m.id; M.x = c.x; M.y = c.y; M.jet = undefined;
-    fx(g, 'paravent', c.x, c.y); annonce(g, 'maitre', `${M.name} joue en personne. Battez-le, et la partie est gagnée !`); disent(g, 'boss');
+    fx(g, 'paravent', c.x, c.y); annonce(g, 'maitre', feminine(M.tenue) ? `${M.name} joue en personne. Battez-la, et la partie est gagnée !` : `${M.name} joue en personne. Battez-le, et la partie est gagnée !`); disent(g, 'boss');
   }
 }
 /** Pendant le duel : le joueur le fait marcher et lance le dé. Sinon il se débrouille tout seul. */
