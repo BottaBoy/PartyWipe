@@ -522,6 +522,27 @@ Demande : une carte finale pour l'aventure, qui se termine en disant bravo et qu
 - Téléphone : bouton vert rond au-dessus des capacités, sous le pouce droit, le gauche restant sur le joystick. PC : touche F ou clic droit. Le contour se vide pendant l'appel. Un conseil l'explique aux trois premières parties, sauf à qui s'en est déjà servi.
 - Essais : `PARTIE=jeu npm run essai`, `tools/duo-six.mts` (par le serveur), tests `ralliement.test.ts` et `cv.test.ts`.
 
+## Livré : V1.31.0 (28/12/2026), trouver un salon, composer son équipe, porter ses badges
+
+**« Trouver un salon »** (`/salons`, `ui/salons.ts`, `rooms.ts`)
+- Chaque salon a une porte : « Mes invités » (au départ), « Tout le monde », ou « Avec mot de passe ». Seul un hôte la règle. Un salon ouvert se montre dans la liste avec son hôte, sa carte, son cran, les héros déjà choisis et le nombre de joueurs.
+- L'hôte décide aussi s'il accepte ceux qui n'ont pas débloqué la carte. S'il refuse, la liste le dit et ne propose pas d'entrer. S'il accepte, la règle de l'équipe pressée s'applique (20 % de forces en moins).
+- La liste se relit toute seule. Les salons qui attendent passent avant les parties en cours ; celles-ci se regardent. Trois filtres : qui attendent du monde, sans mot de passe, carte.
+- Le code du salon ne circule jamais dans la liste. Un ami qui a le lien, le code ou une invitation entre sans mot de passe ni condition de carte. Cinq mauvais mots de passe par minute, pas plus. Un exclu ne rentre pas.
+- Un salon dont l'hôte est absent, ou parti jouer seul, disparaît de la liste.
+
+**Les rôles** (`roles.ts` dans le moteur, `ui/compo.ts`)
+- Tank, dégâts, soutien, soigneur. Chaque héros a un rôle principal, et 21 sur 50 en ont un deuxième. Attribués d'après les dégâts et les soins mesurés sur quatre minutes de combat, pas d'après leur légende.
+- Au-dessus de la grille, un filtre par rôle. Sur chaque portrait, le symbole de ses rôles.
+- La bande « Composition » range les portraits de toute l'équipe du salon par rôle, et dit ce qui manque. Un héros à deux rôles compte dans les deux.
+
+**Les badges** (`badges.ts` dans le moteur, migration n° 16, `ui/badges.ts`)
+- Quatre : le dragon de la dernière carte battu, le cran le plus haut ouvert, les parties à plusieurs (1, 5, 20, 50, 100), les parties avec le Maître du Donjon, comme Maître ou comme héros (1, 5, 20, 50, 100).
+- Une partie compte à partir d'une minute et de deux vraies personnes. Les anciennes parties ont été comptées, sauf les défaites contre le Maître, que rien ne gardait.
+- Annoncés dans une fenêtre au retour dans les menus, une seule fois. Visibles à côté du pseudo, dans le salon et chez les amis. Un badge ne se reprend jamais.
+
+- Essais : `tools/duo-salons.mts` (PC et téléphone, vrai serveur), tests `salons.test.ts` et `roles.test.ts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

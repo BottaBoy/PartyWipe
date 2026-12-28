@@ -61,6 +61,7 @@ jobs:
           - { nom: formes ultimes 2, outil: duo-ultimes, morceau: "2" }
           - { nom: taverne et bestiaire, outil: duo-tombes, morceau: "1" }
           - { nom: tombes des amis, outil: duo-tombes, morceau: "2" }
+          - { nom: "salons ouverts, rôles et badges", outil: duo-salons, morceau: "" }
           - { nom: contrats, outil: contrats, morceau: "" }
           - { nom: mise à jour 1, outil: maj, morceau: "1" }
           - { nom: mise à jour 2, outil: maj, morceau: "2" }
