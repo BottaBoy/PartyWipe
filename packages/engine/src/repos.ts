@@ -11,7 +11,7 @@ export const CALME_MJ = 7, SOUFFLE_MJ = .05;
 export const PRES_DANGER = 150, PRES_BOSS = 620;
 /** Quelque chose de méchant et de réveillé est tout près de cette équipe, ou un piège vient de se poser à côté */
 export const menacee = (g: Game, p: Party): boolean => g.zones.some((z) => z.foe && (z.k === 'alerte' || z.k === 'flammes' || z.k === 'confiture') && d2(z, p) < (z.r + 60) ** 2) || g.mobs.some((m) => m.hp > 0 && !m.dort && MOBS[m.k].degats > 0 && !(m.k === 'tresorier' && m.fixe) && d2(m, p) < (MOBS[m.k].boss ? PRES_BOSS : PRES_DANGER) ** 2);
-export function repos(g: Game): void {
+export function reposStep(g: Game): void {
   const attente = g.mj ? CALME_MJ : CALME, part = g.mj ? SOUFFLE_MJ : SOUFFLE;
   for (const p of g.players) {
     if (!alive(p) || p.vent || menacee(g, p)) { p.calme = 0; continue; } p.calme = (p.calme ?? 0) + DT; if (p.calme < attente) { p.souT = 0; continue; }

@@ -560,6 +560,18 @@ Demande : une carte finale pour l'aventure, qui se termine en disant bravo et qu
 - La 1.33.0 est gardée pour les mécaniques de donjon.
 - Essais : `tools/duo-contre.mts`, test `table.test.ts`.
 
+## Livré : V1.35.0 (28/12/2026), essai brut de la « Bataille de château »
+
+Un mode à venir : deux équipes, deux châteaux, des vagues de sbires. Cet essai est réservé à l'administrateur, seul contre des robots. Il répond à une question : un combat entre deux équipes qui attaquent toutes seules est-il amusant ? Rien n'est gagné, rien n'est gardé, le serveur ne change pas.
+
+- **Le terrain** (`champ.ts`) : deux routes ovales, trois tours par route, la Basse-Cour d'Abel Récolte en bas, la Cour du roi de Richard Cœur-de-Litière en haut. Le haut est le reflet exact du bas. La graine −777 est gardée pour lui.
+- **Une `Game` par château** (`bataille.ts`). Les « monstres » d'un camp sont les sbires, les tours et le château d'en face, plus une cible invisible par héros adverse : un coup sur la cible blesse le vrai héros. Attaques, cartes et passifs marchent donc sans rien changer. Plus tard, deux équipes sur le serveur suivront le même chemin.
+- **Règles** : une vague toutes les 25 secondes ; les tours tombent dans l'ordre ; le château attend une route ouverte ; sans sbires à côté, une tour ne prend que 30 % des dégâts ; à 20 minutes les Maîtres se lèvent et les châteaux s'effritent. Un héros tombé attend au château que son équipe passe le prendre. Rentrer prend cinq secondes. Les améliorations du compte comptent au quart.
+- **À l'écran** (`game/bataille.ts`, `render/bataille.ts`) : mon camp en bleu, l'autre en rouge, les deux vies en haut, une petite carte, « Rentrer » (B) et « Les héros d'abord » (V). Choisir une carte n'arrête pas la bataille.
+- **Format** : 1, 2 ou 3 joueurs par camp ; trois héros en duel, deux sinon ; robots faciles, normaux ou costauds (leur vie et leur force changent aussi, de −20 % à +25 % : à équipes égales, bien jouer pèse moins que la composition et les sbires). En pause, l'administrateur peut laisser un robot jouer, avancer de trois minutes ou voir la fin.
+- **Pas encore là** : les camps le long des routes, le boss, le troisième château, le jeu à plusieurs, les vrais sbires dessinés pour chaque château.
+- Mesures : `PAR=2 N=8 npx tsx tools/bataille.mts` (durée, équité, combats). Essais : `MORCEAU=1|2 ECRAN=pc|tel npx tsx tools/duo-bataille.mts`, tests `bataille.test.ts`.
+
 ## Livré : V1.36.0 (28/12/2026), les cartes à histoire respirent
 
 Retours de jeu : trop de messages sur les cartes qui ont déjà une histoire, des torches qui ne servaient qu'aux lanternes, un Dragobert qui n'avait pas la tête de Dragobert, et un Maître du Donjon sans dents.
