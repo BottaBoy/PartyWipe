@@ -211,7 +211,7 @@ export class Play {
   }
   protected loots(s: Snap): void {
     const key = JSON.stringify(s.loot); if (key === this.lootKey) return; this.lootKey = key;
-    this.hud.loot.replaceChildren(...s.loot.map((l) => { const d = ITEM[l.it.tpl]; return h('div.loot', null, art(A.icon(A.itemIcon(d.icone)), 'lic'), h('div', null, h('b', null, d.nom), h('small', null, `${RARITY[l.it.r].nom}. ${modsText(itemMods(l.it.tpl, l.it.r))}`), l.mine ? h('small', null, `Tu as choisi : ${{ b: 'Besoin', c: 'Cupidité', p: 'Passer' }[l.mine]}`) : h('div.lrow', null, ...([['b', 'Besoin'], ['c', 'Cupidité'], ['p', 'Passer']] as const).map(([v, t]) => h('button.btn', { onclick: () => { play('clic'); this.src.vote(l.id, v); } }, t)))), h('span.lt', null, String(l.t))); }));
+    this.hud.loot.replaceChildren(...s.loot.map((l) => { const d = ITEM[l.it.tpl]; return h(`div.loot.r${l.it.r}`, null, art(A.icon(A.itemIcon(d.icone)), 'lic'), h('div', null, h('b', null, d.nom), h('small', null, `${RARITY[l.it.r].nom}. ${modsText(itemMods(l.it.tpl, l.it.r))}`), l.mine ? h('small', null, `Tu as choisi : ${{ b: 'Besoin', c: 'Cupidité', p: 'Passer' }[l.mine]}`) : h('div.lrow', null, ...([['b', 'Besoin'], ['c', 'Cupidité'], ['p', 'Passer']] as const).map(([v, t]) => h('button.btn', { onclick: () => { play('clic'); this.src.vote(l.id, v); } }, t)))), h('span.lt', null, String(l.t))); }));
   }
   // ---------- flèches au bord de l'écran
   /** Ce que les flèches doivent contourner : panneau d'attaques, cartes de côté, boutons, joystick. Mesuré à chaque rafraîchissement, pas à chaque image. */
@@ -354,10 +354,10 @@ export class Play {
       else if (e.e === 'coffre' && e.it?.r === 3) { const d = ITEM[e.it.tpl]; this.note('', 'evt', { k: e.it.tpl, sur: 'Objet légendaire', titre: d.nom, texte: d.effet ?? '', gain: `Pour ${HEROES[d.pour!].nom}, à équiper à la taverne.`, ms: 6500, dessin: A.icon(A.itemIcon(d.icone)) }); play('coffre'); }
       else if (e.e === 'coffre') {
         const nom = e.hero ? HEROES[e.hero as HeroId].nom : ''; if (e.quoi === 'neuf') { this.note(`CV reçu : ${nom} !`, 'neuf'); play('niveau'); }
-        else if (e.quoi === 'butin') { this.note(`Récompense : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, 'bien'); play('coffre'); }
-        else this.note(e.quoi === 'doublon' ? `Encore le CV de ${nom}. +${e.or} or` : e.quoi === 'or' ? `Une bourse bien remplie : +${e.or} or` : e.quoi === 'exp' ? 'Un grimoire presque lisible : un niveau de plus !' : e.quoi === 'festin' ? 'Un festin encore tiède : l’équipe est soignée' : `Dans le coffre : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, 'bien');
+        else if (e.quoi === 'butin') { this.note(`Récompense : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, `bien.r${e.it!.r}`); play('coffre'); }
+        else this.note(e.quoi === 'doublon' ? `Encore le CV de ${nom}. +${e.or} or` : e.quoi === 'or' ? `Une bourse bien remplie : +${e.or} or` : e.quoi === 'exp' ? 'Un grimoire presque lisible : un niveau de plus !' : e.quoi === 'festin' ? 'Un festin encore tiède : l’équipe est soignée' : `Dans le coffre : ${ITEM[e.it!.tpl].nom} (${RARITY[e.it!.r].nom.toLowerCase()})`, e.it ? `bien.r${e.it.r}` : 'bien');
       }
-      else if (e.e === 'loot') { const n = ITEM[e.it.tpl].nom; this.note(e.qui ? e.jets ? `${e.qui} gagne : ${n}. ${e.jets}` : `Butin : ${n} (${RARITY[e.it.r].nom.toLowerCase()})` : `${n} : personne n’en a voulu.`, 'bien'); play('coffre'); }
+      else if (e.e === 'loot') { const n = ITEM[e.it.tpl].nom; this.note(e.qui ? e.jets ? `${e.qui} gagne : ${n}. ${e.jets}` : `Butin : ${n} (${RARITY[e.it.r].nom.toLowerCase()})` : `${n} : personne n’en a voulu.`, `bien.r${e.it.r}`); play('coffre'); }
     }
   }
   // ---------- pause, réglages, fiche
