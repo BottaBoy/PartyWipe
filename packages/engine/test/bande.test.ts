@@ -116,7 +116,7 @@ describe('Jean Goûte', () => {
 });
 
 describe('Sire Ène', () => {
-  it('il laisse des flaques où l’équipe se soigne et où les monstres glissent', () => { const { g, p, h, m, muet } = scene(['sirene', 'mage'], [['gobelin', 30, 0]]); const o = p.heroes[1]; o.hp = o.max * .3; g.ev = []; const n = note(g, 3, 'glisse', () => { muet(); m[0].x = h.x; m[0].y = h.y; o.x = h.x + 8; o.y = h.y; }); expect(n).toBeGreaterThan(0); expect(m[0].slow).toBeGreaterThan(0); expect(o.hp).toBeGreaterThan(o.max * .3); });
+  it('il laisse des flaques où l’équipe se soigne et où les monstres glissent', () => { const { g, p, h, m, muet } = scene(['sirene', 'mage'], [['gobelin', 30, 0]]); const o = p.heroes[1]; o.hp = o.max * .3; g.ev = []; const n = note(g, 3, 'glissade', () => { muet(); m[0].x = h.x; m[0].y = h.y; o.x = h.x + 8; o.y = h.y; }); expect(n).toBeGreaterThan(0); expect(m[0].slow).toBeGreaterThan(0); expect(o.hp).toBeGreaterThan(o.max * .3); });
   it('la vague emporte tout devant elle', () => { const { g, h, m, muet } = scene(['sirene'], [['gobelin', 60, 0]]); muet(); const d = () => Math.hypot(m[0].x - h.x, m[0].y - h.y), a = d(); lance(g, 'vague'); let max = 0; run(g, 1, () => { muet(); max = Math.max(max, d()); }); expect(max).toBeGreaterThan(a + 25); });
 });
 

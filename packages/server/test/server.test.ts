@@ -97,9 +97,17 @@ describe('contrats du tavernier', () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig13-')); let db = openDb(d, 12); db.prepare("INSERT INTO users(name,key,created,seen) VALUES('Ancien','ancien',1,1),('Neuf','neuf',1,1)").run(); db.prepare("INSERT INTO betes(user,mob,n) VALUES(1,'ombre',2),(2,'citrouille',40)").run(); db.close();
     db = openDb(d); const s = new Store(db); expect(s.faits(1)).toEqual({ ombre: 2 }); expect(s.zones(1)).toEqual(['plaine', 'bois']); expect(s.zones(2)).toEqual(['plaine']); db.close(); fs.rmSync(d, { recursive: true, force: true });
   });
+  it('mise à jour 14 : les pigeons déjà vaincus et les jours déjà joués comptent pour les nouveaux héros secrets', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig14-')); let db = openDb(d, 13); db.prepare("INSERT INTO users(name,key,created,seen) VALUES('Ancien','ancien',1,1),('Neuf','neuf',1,1)").run(); db.prepare("INSERT INTO betes(user,mob,n) VALUES(1,'pigeon',55),(1,'tombeau',3)").run(); db.prepare("INSERT INTO visites(user,jour) VALUES(1,'2026-12-20'),(1,'2026-12-21')").run(); db.close();
+    db = openDb(d); const s = new Store(db); expect(s.faits(1)).toEqual({ pigeon: 55, tombeau: 3, visites: 2 }); expect(s.faits(2)).toEqual({}); s.visite(1); s.visite(1); expect(s.faits(1).visites).toBe(3); db.close(); fs.rmSync(d, { recursive: true, force: true });
+  });
+  it('Sire Bêta ne s’obtient que d’un cadeau, et chaque testeur a son numéro ; l’administrateur n’en prend pas', () => {
+    const s = new Store(openDb(':memory:')), admin = s.create('Patronne', null, 'admin').id, a = s.create('Ada', null).id, b = s.create('Basile', null).id; expect(s.profile(admin).heroes.beta).toBeDefined(); expect(s.profile(admin).heroes.beta!.num).toBeUndefined(); expect(s.profile(a).heroes.beta).toBeUndefined();
+    expect(s.offre(a, 'Patronne', { hero: 'beta' })).toBe(true); expect(s.offre(a, 'Patronne', { hero: 'beta' })).toBe(false); s.creeCode('MERCI', { hero: 'beta' }, null); expect(s.utilise(b, 'merci')).toEqual({ hero: 'beta' }); expect(s.profile(a).heroes.beta!.num).toBe(1); expect(s.profile(b).heroes.beta!.num).toBe(2);
+  });
   it('une base d’avant les contrats se met à jour sans rien perdre', () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pw-mig-')); let db = openDb(d, 1); db.prepare("INSERT INTO users(name,key,created,seen,gold) VALUES('Vieux','vieux',1,1,42)").run(); db.prepare("INSERT INTO heroes(user,hero,pv) VALUES(1,'mage',4),(1,'mime',0)").run(); db.prepare("INSERT INTO runs(id,user,start,solo,t,done) VALUES('r1',1,1000,1,700,1)").run(); db.close();
-    db = openDb(d); const s = new Store(db); expect(s.profile(1)).toMatchObject({ gold: 42, cran: 0, maitres: 0, heroes: { mage: { pv: 4, epi: false } } }); expect(s.comptes()[0]).toMatchObject({ name: 'Vieux', jours: 1 }); expect(s.contrats(1)).toHaveLength(3); expect(s.faits(1)).toEqual({ arachnides: 1 }); db.close(); fs.rmSync(d, { recursive: true, force: true });
+    db = openDb(d); const s = new Store(db); expect(s.profile(1)).toMatchObject({ gold: 42, cran: 0, maitres: 0, heroes: { mage: { pv: 4, epi: false } } }); expect(s.comptes()[0]).toMatchObject({ name: 'Vieux', jours: 1 }); expect(s.contrats(1)).toHaveLength(3); expect(s.faits(1)).toMatchObject({ arachnides: 1 }); db.close(); fs.rmSync(d, { recursive: true, force: true });
   });
 });
 describe('crans de difficulté', () => {
@@ -150,7 +158,7 @@ describe('salon et parties', () => {
   });
   it('une partie de 10 minutes ouvre la montagne, et les compteurs ne baissent jamais', async () => {
     const a = await new Bot('Ferdinand').signup(); expect((await a.call('GET', '/api/me')).me.zones).toEqual(['plaine']); const fin = (t: number, faits: object) => { const run = app.store.startRun(a.id, true); app.store.db.prepare('UPDATE runs SET start=? WHERE id=?').run(Date.now() - 9e5, run); return a.call('POST', '/api/run', { run, r: { t, lvl: 9, gold: 5, kills: 5, bosses: 1, chests: 0, pity: 0, fresh: [], items: [], team: ['mage'], best: 'mage', cause: 'x', killer: 'noir', hero: 'mage', faits } }); };
-    expect((await fin(610, { balourd: 2, triche: 9 })).me).toMatchObject({ zones: expect.arrayContaining(['montagne']), faits: { balourd: 2 } }); expect((await fin(60, { balourd: 1 })).me.faits).toEqual({ balourd: 2 });
+    expect((await fin(610, { balourd: 2, triche: 9 })).me).toMatchObject({ zones: expect.arrayContaining(['montagne']), faits: { balourd: 2 } }); expect((await fin(60, { balourd: 1 })).me.faits).toMatchObject({ balourd: 2 });
   });
   it('l’administrateur voit tous les comptes, qui est venu et quand ; les autres non', async () => {
     const u = app.store.create('Intendante', null, 'admin'), p = new Bot('Intendante'); await p.call('POST', `/api/link/${makeLink(app.store.db, u.id)}`, { pass: 'motdepasse-a-elle' }); const n = await new Bot('Visiteur').signup(); await n.open(); await n.wait('salon');
