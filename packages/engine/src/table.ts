@@ -2,6 +2,7 @@
 import { ALLURE, MOBS, type MobId } from './data';
 import { coupsA } from './courbe';
 import { DT, addMob, dist, end, healHero, strike, tue, zone, type Game, type Mob } from './game';
+import { resteOmbres, simple } from './ombres';
 import { age, annonce, chose, coin, find, fx, pluie, up } from './events';
 import { boules, couloir, embrase, maitre, pluieDes } from './maitre';
 import { SIZE } from './map';
@@ -59,7 +60,7 @@ export const nombre = (g: Game, k: MobId): number => { const d = MOBS[k]; return
 const DEPART: Partial<Record<CarteId, number>> = { meute: 45, costaud: 20, boss: 100, nuit: 25, zele: 15, de: 30 };
 export function ouvreTable(g: Game, id: string, name: string, tenue?: unknown): Mj {
   const p = g.players[0]; g.mj = { id, name, on: true, encre: 30, rec: Object.fromEntries(CARTE_IDS.map((k) => [k, CARTES[k].ouvre ?? DEPART[k] ?? 0])) as Record<CarteId, number>, tenue: tenueSure(tenue), suite: { bande: 'escargot', meute: 'lapin', costaud: 'noir', boss: 'dragon' }, x: p.x, y: p.y, ix: 0, iy: 0, ph: 0, m: 0, nuit: 0, zele: 0, n: 0, chutes: 0, prix: 0, idee: 6 };
-  g.mj.suite = { bande: pick(g, enBande(g)), meute: pick(g, vifs(g)), costaud: pick(g, gros(g)), boss: pick(g, REGIONS[regionDe(g.seed)].bosses) }; return g.mj;
+  g.mj.suite = { bande: pick(g, enBande(g)), meute: pick(g, vifs(g)), costaud: pick(g, gros(g)), boss: simple(g) ? 'petiteombre' : pick(g, REGIONS[regionDe(g.seed)].bosses) }; return g.mj;
 }
 /** Le temps presse la plume : l'encre coule deux fois et demie plus vite à la fin qu'au début */
 export const pressee = (t: number): number => { const x = Math.min(1, t / MJ_DUREE); return 1 + .6 * x + .9 * x * x; };
@@ -69,7 +70,7 @@ export const SEUL_MJ = 1.2, PIEGE_D = 1.5, PIEGE_R = 1.1;
 export const encreA = (g: Game): number => { const n = g.players.reduce((a, p) => a + p.heroes.length, 0); const t = g.players.length; return (.2 + .29 * n + .42 * (t - 1) + .2 * Math.max(0, t - 2)) * pressee(g.t) * (t === 1 ? SEUL_MJ : 1) * (g.mj?.ph === 2 ? .24 : 1); };
 /** Pourquoi cette carte ne part pas ; vide, elle part */
 export function refus(g: Game, k: CarteId): string {
-  const M = g.mj!, c = CARTES[k]; if (g.over || !c) return 'non'; if (k === 'boss' && (M.ph || g.mobs.some((m) => m.hp > 0 && MOBS[m.k].boss))) return 'Un seul boss à la fois.'; if (k === 'de' && M.ph === 2) return 'non';
+  const M = g.mj!, c = CARTES[k]; if (g.over || !c) return 'non'; if (k === 'boss' && (M.ph || (simple(g) ? resteOmbres(g) > 0 : g.mobs.some((m) => m.hp > 0 && MOBS[m.k].boss)))) return 'Un seul boss à la fois.'; if (k === 'de' && M.ph === 2) return 'non';
   if (M.rec[k] > 0) return g.t < (c.ouvre ?? 0) ? 'Pas encore ouverte.' : 'Pas encore prête.'; if (M.encre < c.cout) return 'Plus assez d’encre.'; if ((k === 'bande' || k === 'meute' || k === 'costaud') && g.mobs.length > 118) return 'La table est pleine de monstres.'; return '';
 }
 /** Trop près des héros, on recule : personne n'apparaît sur leurs pieds */
@@ -90,6 +91,7 @@ export function joueCarte(g: Game, k: CarteId, x = 0, y = 0): boolean {
   if (k === 'bande') { const e = M.suite.bande, n = nombre(g, e), R = 26 + n * 6; for (let i = 0; i < n; i++) { const a = i / n * 6.283, m = addMob(g, e, q.x + Math.cos(a) * R, q.y + Math.sin(a) * R * .8, i === 0 && g.t > 150 && rand(g) < .22); m.born = .8; } fx(g, 'releve', q.x, q.y); M.suite.bande = autre(g, enBande(g), e); }
   else if (k === 'meute') { const e = M.suite.meute, n = enMeute(g); for (let i = 0; i < n; i++) { const a = i / n * 6.283, m = addMob(g, e, q.x + Math.cos(a) * 46, q.y + Math.sin(a) * 36); m.vite = MEUTE_VITE; m.hp = m.max = Math.max(1, Math.round(m.max * .6)); m.born = .7; } fx(g, 'releve', q.x, q.y); M.suite.meute = autre(g, vifs(g), e); }
   else if (k === 'costaud') { const e = M.suite.costaud, m = addMob(g, e, q.x, q.y); m.born = 1; fx(g, 'releve', q.x, q.y); M.suite.costaud = autre(g, gros(g), e); }
+  else if (k === 'boss' && simple(g)) { const n = 9 + 3 * (g.players.length - 1); for (let i = 0; i < n; i++) { const a = i / n * 6.283, r = 40 + (i % 2) * 34; addMob(g, 'petiteombre', q.x + Math.cos(a) * r, q.y + Math.sin(a) * r * .8).born = .8; } fx(g, 'paravent', q.x, q.y); g.ev.push({ e: 't', t: 'Une bande de petites ombres sort de derrière le paravent !', s: 'boss' }); disent(g, 'boss'); } // ici, pas de boss du château
   else if (k === 'boss') { const e = M.suite.boss; addMob(g, e, q.x, q.y); fx(g, 'paravent', q.x, q.y); g.ev.push({ e: 't', t: `${MOBS[e].nom} ${REGIONS[regionDe(g.seed)].sortie} !`, s: 'boss' }); disent(g, 'boss'); M.suite.boss = autre(g, REGIONS[regionDe(g.seed)].bosses, e); }
   else if (k === 'piege') { zone(g, { k: 'alerte', x: q.x, y: q.y, r: Math.round(92 * PIEGE_R), dur: 1.35, dmg: main(g, 0, 0).dmg * 1.15 * PIEGE_D, foe: true, mob: -7, w: 1 }); fx(g, 'dechute', q.x, q.y, 135); }
   else if (k === 'confiture') { zone(g, { k: 'confiture', x: q.x, y: q.y, r: Math.round(150 * PIEGE_R), dur: 9, foe: true, mob: -7 }); fx(g, 'pose', q.x, q.y); }

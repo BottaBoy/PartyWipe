@@ -22,7 +22,7 @@ function village(s: Snap): string {
 }
 function route(v: NonNullable<Snap['conv']>, moi: number): string {
   if (v.p === 1) return 'Choisissez la route : placez-vous près d’un panneau'; if (v.p === 2) return 'Tenez bon jusqu’à ce que Dame Coquille ressorte'; if (v.p) return '';
-  return v.c ? 'Battez les percepteurs qui tiennent les chaînes' : v.n[moi] ? 'Apportez la salade à Dame Coquille' : v.f ? v.f < 20 ? 'Elle aura bientôt faim : trouvez une salade' : 'Escortez Dame Coquille jusqu’au péage' : 'Dame Coquille a faim : trouvez une salade';
+  return v.c ? 'Battez les percepteurs qui tiennent les chaînes' : v.j ? 'Battez le Jardinier : il sale Dame Coquille' : v.n[moi] ? 'Apportez la salade à Dame Coquille' : v.f ? v.f < 20 ? 'Elle aura bientôt faim : trouvez une salade' : 'Escortez Dame Coquille jusqu’au péage' : 'Dame Coquille a faim : trouvez une salade';
 }
 function archives(v: NonNullable<Snap['arch']>, moi: number): string {
   if (v.p === 1) return 'Soignez-vous près du catalogue : l’Auteur arrive'; if (v.p) return ''; const st = (n: number) => v.c.filter((c) => c[0] === n);
@@ -46,7 +46,7 @@ function sommet(s: Snap, v: NonNullable<Snap['som']>, moi: number): string {
   if (v.s[0] && !(v.s[0] === 2 && v.s[2] > 2400)) return v.a[moi] ? 'Bien cachés : ne bougez plus' : 'Il ronfle : vite, derrière un rocher !';
   if (v.n === 0) { const c = de('amas')[0]; return !c ? '' : c[4] < 3 ? c[4] ? `Encore ${3 - c[4]} ${3 - c[4] > 1 ? 'ronflements' : 'ronflement'} pour ramollir l’éboulement` : 'Tenez bon : ses ronflements ramolliront l’éboulement' : 'Restez à côté de l’éboulement pour le pousser'; }
   if (v.n === 1) { const l = de('brasero'), n = l.filter((c) => !c[4]).length, f = l.filter((c) => c[4] < 2).length; return n > 1 ? `Ôtez les couvercles des braseros, encore ${n}` : n ? 'Ôtez le dernier couvercle' : f > 1 ? `Laissez-le ronfler : encore ${f} braseros à allumer` : 'Laissez-le ronfler : un dernier brasero à allumer'; }
-  if (v.n === 2) return s.m.some((m) => m[1] === 'dragon') ? 'Battez Dragobert, devant l’escalier' : 'Quelqu’un monte derrière vous : tenez bon';
+  if (v.n === 2) return s.m.some((m) => m[1] === 'dragobert') ? 'Battez Dragobert, devant l’escalier' : 'Quelqu’un monte derrière vous : tenez bon';
   return v.n === 3 ? v.q ? `Sa queue barre l’escalier : tenez bon, encore ${v.q} s` : 'Poussez le dernier éboulement : ça fait du bruit' : 'Montez au sommet';
 }
 

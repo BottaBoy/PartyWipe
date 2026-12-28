@@ -14,6 +14,7 @@ import { PIECE as OR, carte, montrePrime, rempli, type Prime } from './contrats'
 import { ligneCran } from './crans';
 import { cartePile, gobelin, phrase, piles } from './sac';
 import { wipePage } from './wipe';
+import { parchemin } from './parchemin';
 import { champMail, formeOubli, ligneMail } from './compte';
 import { pageStats, type Stats, type Vue } from './stats';
 import { Guide, mainDe, pageLecon, propose } from './tuto';
@@ -107,7 +108,7 @@ export class App {
   /** Les fichiers du combat ne viennent pas : une mise à jour les a remplacés, ou le réseau est tombé */
   private rate(seul: boolean): void { this.part = this.ouvre = false; if (navigator.onLine && recharge(seul)) return; toast('Le combat ne se charge pas. Vérifie le réseau, puis réessaie.', true); this.go(''); }
   private wipe(r: Result[], best: number, livre: Me['betes'], seed: number, spec = false): void {
-    const multi = r.length > 1 || !!r[0]?.mj; this.lastWipe = wipePage(r, String(this.me!.id), best, { livre, spec, heros: Object.keys(this.me!.heroes).length + (this.me!.cv?.length ?? 0), crans: this.me!.cran ?? 0, region: regionDe(seed), tavern: () => this.go('taverne'), again: () => { this.lastWipe = null; if (multi) { if (!spec && !this.seat()?.host) this.live!.send({ t: 'ready', v: true }); this.go(''); } else { this.go(''); this.live!.send({ t: 'start' }); } }, more: !multi ? 'On y retourne !' : spec || this.seat()?.host ? 'Retour au salon' : 'Prêt à rejouer' }); this.box.replaceChildren(this.lastWipe); scrollTo(0, 0);
+    const multi = r.length > 1 || !!r[0]?.mj; this.lastWipe = wipePage(r, String(this.me!.id), best, { livre, spec, heros: Object.keys(this.me!.heroes).length + (this.me!.cv?.length ?? 0), crans: this.me!.cran ?? 0, region: regionDe(seed), tavern: () => this.go('taverne'), again: () => { this.lastWipe = null; if (multi) { if (!spec && !this.seat()?.host) this.live!.send({ t: 'ready', v: true }); this.go(''); } else { this.go(''); this.live!.send({ t: 'start' }); } }, more: !multi ? 'On y retourne !' : spec || this.seat()?.host ? 'Retour au salon' : 'Prêt à rejouer' }); this.box.replaceChildren(this.lastWipe); scrollTo(0, 0); parchemin(this.lastWipe);
   }
   /** Le résultat d'une partie solo attend sur l'appareil si le réseau manque */
   private async report(run: string, r: Result): Promise<void> { const k = `pw.fin.${this.me!.id}`, l = JSON.parse(localStorage.getItem(k) ?? '[]') as { run: string; r: Result }[]; l.push({ run, r }); localStorage.setItem(k, JSON.stringify(l)); await this.flush(); }

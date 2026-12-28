@@ -79,7 +79,8 @@ export function petitD(o: Outils, k: string, x: number, y: number, p: number): b
     case 'verbalise': o.pop(x, y - 214, auHasard(['Contravention !', 'Papiers !', 'Trop vite !']), 'pwR', 25, 1.1, 22); break;
     case 'tamponne': o.pop(x, y - 214, auHasard(['Refusé !', 'Non.', 'Non conforme !']), 'pwR', 27, 1.1, 22); break;
     case 'renfort': o.pop(x, y - 214, 'Collègues !', 'pwR', 26, 1.2, 22); break;
-    case 'chaud': o.pop(x, y - 164, 'Chaud devant !', 'pwR', 26, 1.2, 22); break;
+    case 'chaud': o.pop(x, y - 164, auHasard(['Pas dans mes laitues !', 'Place ! Je désherbe !']), 'pwR', 25, 1.2, 22); break; // le Jardinier fonce, brouette en avant
+    case 'sel': o.pop(x + (Math.random() - .5) * 90, y - 196, auHasard(['Aïe, ça pique !', 'Du sel !']), 'pwR', 24, 1.1, 24); o.ring(x, y - 40, 92, 0xffffff, .5, 8); for (let i = 0; i < 12; i++) o.bit('gemme', x + (Math.random() - .5) * 150, y - 150 - Math.random() * 40, 0xffffff, .2 + Math.random() * .16, .75, (Math.random() - .5) * 60, 40, 420); break;
     default: return false;
   }
   return true;
