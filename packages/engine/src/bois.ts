@@ -1,5 +1,5 @@
 // Le Bois Éteint : il fait noir partout. On ramasse des torches, on rallume quatre grandes lanternes, puis l'Éteignoir descend compter les bougies.
-import { DT, addMob, dist, givesLevels, healHero, openChest, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
+import { DT, addMob, dist, givesLevels, healHero, ouvreCoffre, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
 import { age, annonce, arene, chose, coin, fermeArene, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
 import { estDonjon } from './donjon';
@@ -60,7 +60,7 @@ function allume(g: Game, B: Bois, c: Chose, P: Party[]): void {
   const min = age(g) / 60; c.st = 2; c.pr = 0; B.n++; fx(g, 'lanterne', c.x, c.y, B.n); pluie(g, c.x, c.y + 50, 14, 6 + Math.round(min * .9), 4 + Math.round(min * 1.3), 90); disent(g, 'coffre');
   for (const p of P) if (dist(p, c) < 700) { const n = Math.round(6 + min * .8); for (let j = 0; j < n; j++) { const q = spawnPos(g, p, j / n * 6.283, 400); addMob(g, 'papillon', q.x, q.y); } } // la lumière attire du monde
   if (B.n >= 4) { B.ph = 'vient'; B.t = Math.max(8, Math.min(60, RONDE_B - age(g))); annonce(g, 'lanternes', B.t > 12 ? 'Les quatre lanternes brûlent. L’Éteignoir finit sa ronde, puis il descend. En attendant, tous les papillons du bois arrivent.' : 'Les quatre lanternes brûlent. Quelqu’un descend compter les bougies. Il n’est pas content.'); return; }
-  annonce(g, `lanterne:${B.n}`, `Encore ${4 - B.n}. ${B.n === 1 ? 'La torche est restée dans la lanterne, il en faut une autre. Près de cette lumière, on se soigne un peu.' : 'La lumière attire les papillons. Ils ont faim.'}`); if (B.n === 2) openChest(g);
+  annonce(g, `lanterne:${B.n}`, `Encore ${4 - B.n}. ${B.n === 1 ? 'La torche est restée dans la lanterne, il en faut une autre. Près de cette lumière, on se soigne un peu.' : 'La lumière attire les papillons. Ils ont faim.'}`); if (B.n === 2) ouvreCoffre(g, c.x, c.y + 60);
 }
 
 // ---------- l'Éteignoir
@@ -96,7 +96,7 @@ export function eteignoir(_g: Game, m: Mob): boolean { if (m.st !== 'chute') ret
 export function eteignoirBattu(g: Game, m: Mob): void {
   const B = etat(g), min = age(g) / 60; B.ph = 'fete'; for (const c of [...de(g, 'bougie'), ...de(g, 'lanterne')]) { c.st = 2; c.pr = 0; } B.n = 4; g.zones = g.zones.filter((z) => !z.foe); for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); givesLevels(g, p, 2); }
   annonce(g, 'lune', 'Il a rendu la lune. Elle était dans un tiroir. On voit plus loin jusqu’à la fin. Un objet épique, un objet rare et deux niveaux par personne.');
-  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 28, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); openChest(g); disent(g, 'victoire');
+  fx(g, 'gagne', m.x, m.y); pluie(g, m.x, m.y + 50, 28, 5 + Math.round(min * 1.2), 6 + Math.round(min), 140); offre(g, () => ({ ...rollItem(g, 0), r: 2 })); offre(g, () => ({ ...rollItem(g, 0), r: 1 })); ouvreCoffre(g, m.x, m.y + 26); disent(g, 'victoire');
 }
 /** Des papillons de nuit, tout autour de l'arène */
 export function nuee(g: Game, m: Mob): boolean { if (g.mobs.filter((q) => q.k === 'papillon' && q.hp > 0).length > 7 + g.players.length * 2) return false; const L = g.lieu, A = L?.k === 'arene' ? L : { x: m.x, y: m.y, r: 330 }, n = 5 + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand(g), q = addMob(g, 'papillon', A.x + Math.cos(a) * (A.r - 44), A.y + Math.sin(a) * (A.r - 44)); q.fixe = true; } return true; }

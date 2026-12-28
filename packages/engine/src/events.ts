@@ -1,6 +1,6 @@
 // Événements au hasard : poule aux œufs d'or, héros en cage, œuf de dragon, autel maudit et son arène, tombes agitées, procession d'escargots.
 import { ALLURE, HEROES, HEROS_COFFRES, MOBS, type HeroId, type MobId, type ShotKind } from './data';
-import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLine, nextFoe, openChest, rollItem, speedOf, strike, worldOf, zone, type Game, type Hero, type Item, type Mob, type Party, type Pick, type Shot, type Zone } from './game';
+import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLine, nextFoe, ouvreCoffre, rollItem, speedOf, strike, worldOf, zone, type Game, type Hero, type Item, type Mob, type Party, type Pick, type Shot, type Zone } from './game';
 import { cocon, estDonjon, type Donjon, type DonjonId } from './donjon';
 import { SIZE, type World } from './map';
 import { compte } from './contrats';
@@ -228,7 +228,7 @@ export function areneStep(g: Game): void {
   } else if (L.ph === 1 && !g.mobs.some((m) => m.id === L.mob && m.hp > 0)) {
     const min = age(g) / 60; L.ph = 2; L.t = 0; for (const m of g.mobs) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0);
     if (L.demon === 'feufollet') { pluie(g, L.x, L.y, 8, 3 + Math.round(min * .8), 0); say(g, 'C’était donc ça, le démon.', 'bien'); }
-    else if (L.demon === 'demonmoyen') { pluie(g, L.x, L.y, 8, 3 + Math.round(min), 4 + Math.round(min)); say(g, 'Le démon moyen repasse au rattrapage.', 'bien'); openChest(g); }
+    else if (L.demon === 'demonmoyen') { pluie(g, L.x, L.y, 8, 3 + Math.round(min), 4 + Math.round(min)); say(g, 'Le démon moyen repasse au rattrapage.', 'bien'); ouvreCoffre(g, L.x, L.y + 30); }
     else if (L.demon !== 'belze') { if (L.demon && MOBS[L.demon].grand) say(g, `${MOBS[L.demon].nom} est vaincu !`, 'bien'); } // boss d'essai : pas le butin de Belzé
     else { for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); } pluie(g, L.x, L.y, 18, 4 + Math.round(min * 1.2), 5 + Math.round(min)); say(g, 'Belzé Ki Buth a été buté. Deux niveaux de plus !', 'bien'); offre(g, () => ({ ...rollItem(g, 0), r: rand(g) < .4 ? 2 : 1 })); for (const p of g.players) givesLevels(g, p, 2); }
   } else if (L.ph === 2 && L.t > 2.2) fermeArene(g, L);
