@@ -4,7 +4,7 @@ import { laLangue, tr } from '../i18n/tr';
 type Kid = Node | string | number | null | undefined | false | Kid[];
 type Attrs = Record<string, unknown> | null;
 /** Espaces insécables du français : « mot », pourquoi ?, 12 % */
-const colle = (s: string) => s.replace(/« /g, '«\u00A0').replace(/ ([»?!:;%])/g, '\u00A0$1').replace('Nécromancien', 'Nécro\u00ADmancien').replace('Bibliothécaire', 'Bibliothé\u00ADcaire');
+const colle = (s: string) => s.replace(/« /g, '«\u00A0').replace(/ ([»?!:;%])/g, '\u00A0$1').replace('Nécromancien', 'Nécro\u00ADmancien').replace('Bibliothécaire', 'Bibliothé\u00ADcaire').replace('Marionnettiste', 'Marion\u00ADnettiste').replace('Somnambule', 'Somnam\u00ADbule');
 /** Un texte prêt à afficher : le français garde ses espaces insécables, l'anglais est traduit */
 export const pret = (s: string): string => laLangue() === 'fr' ? colle(s) : tr(s);
 /** Un pseudo ou un message de joueur : on ne le traduit jamais */

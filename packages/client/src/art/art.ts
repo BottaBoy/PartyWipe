@@ -18,12 +18,14 @@ import { CHOSES, MONSTRES } from './monstres';
 import { COIFFE_C, GROS_C, HEROS_C, PASS_C, TENU_C, TETE_C, TIRS_C as TIRS_CO, TOURNE_C } from './cour';
 import { GLYPHES_C } from './courtenues';
 import { COIFFE_O, GLYPHES_O, HERO_O, PASS_O, TENU_O, TETE_O, TIRS_O, TOURNE_O } from './ombeline';
+import { HERO_BA, TETE_BA, beta } from './bande';
+import { COIFFE_BA, GLYPHES_BA, GROS_BA, PASS_BA, POSES_BA, TENU_BA, TIRS_BA, TOURNE_BA } from './bandetenues';
 import { CADRE_BO, CADRE_BOUG, CADRE_LANT, CADRE_TORCHE, CHOSES_BO, DECOR_BO, MONSTRES_BO } from './bois';
 import { COIFFE_R, GLYPHES_R, GROS_R, HEROS_R, PASS_R, TENU_R, TETE_R, TIRS_R, TOURNE_R } from './renfort';
 import { COIFFE_T, GLYPHES, GROS_T, HEROS_T, PASS_T, TETE_T, TIRS_T, TOURNE_T, arme as armeT } from './troupe';
 export { K, LA, VE, OR, VT, BC, MA, PA, glyph };
 export { CADRE_BOUG, CADRE_LANT, CADRE_MAISON, CADRE_TORCHE };
-Object.assign(HEROS, HEROS_T, HEROS_R, HEROS_C, HERO_O); Object.assign(COIFFE, COIFFE_T, COIFFE_R, COIFFE_C, COIFFE_O); Object.assign(TOURNE, TOURNE_T, TOURNE_R, TOURNE_C, TOURNE_O); Object.assign(glyph, GLYPHES, GLYPHES_R, GLYPHES_C, GLYPHES_O);
+Object.assign(HEROS, HEROS_T, HEROS_R, HEROS_C, HERO_O, HERO_BA, POSES_BA); Object.assign(COIFFE, COIFFE_T, COIFFE_R, COIFFE_C, COIFFE_O, COIFFE_BA); Object.assign(TOURNE, TOURNE_T, TOURNE_R, TOURNE_C, TOURNE_O, TOURNE_BA); Object.assign(glyph, GLYPHES, GLYPHES_R, GLYPHES_C, GLYPHES_O, GLYPHES_BA);
 const I = '#2B1840', C = { steel: '#DCE6F2', gold: '#FFC933', wood: '#A8643A', main: '#2F7BFF', pot: '#38C6B4', fire: '#FF6B2C', fire2: '#FFE05C', bone: '#FFF6E3', dark: I };
 const PIGM = PIG as Record<string, string>, F = FIG as Record<string, () => string>;
 export const recol = (s: string) => s.replace(/#[0-9A-Fa-f]{6}|#fff\b/g, (c) => PIGM[c] ?? c);
@@ -34,23 +36,23 @@ const flat = (s: string, c: string, w: number) => `<g stroke="${c}" stroke-width
 export const border = (s: string, camp: Camp, k = 1) => camp === 'aucun' ? s : camp === 'neutre' ? flat(s, CAMP.neutre, 14 * k) + s : flat(s, CAMP[camp], 21 * k) + flat(s, CAMP.neutre, 10 * k) + s;
 
 const crown = (x: number, y: number, s = 1, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${P('M-15,2L-19,-17L-8,-8L0,-22L8,-8L19,-17L15,2Z', '#FFC933')}<circle cx="0" cy="-4" r="3" fill="#FF3F5E"/><circle cx="-9" cy="-3" r="2.4" fill="#2F7BFF"/><circle cx="9" cy="-3" r="2.4" fill="#2F7BFF"/></g>`;
-const TETE: Record<HeroId, [number, number]> = { chevalier: [6, -84], archere: [8, -86], mage: [-10, -108], berserk: [2, -84], pretre: [2, -78], necro: [4, -90], demoniste: [4, -84], voleuse: [2, -84], artificier: [2, -80], paladine: [2, -88], druide: [2, -88], barde: [0, -88], ...TETE_T, ...TETE_R, ...TETE_C, ...TETE_O };
+const TETE: Record<HeroId, [number, number]> = { chevalier: [6, -84], archere: [8, -86], mage: [-10, -108], berserk: [2, -84], pretre: [2, -78], necro: [4, -90], demoniste: [4, -84], voleuse: [2, -84], artificier: [2, -80], paladine: [2, -88], druide: [2, -88], barde: [0, -88], ...TETE_T, ...TETE_R, ...TETE_C, ...TETE_O, ...TETE_BA };
 /** Arme en main : ce qu'on cherche dans le dessin, et sa version agrandie */
-const GROS: Record<string, [string, string]> = { fourche: ['translate(-36 -30) scale(1 1)', 'translate(-40 -34) rotate(-8) scale(1.45)'], surin: ['translate(38 -26) scale(0.95 0.95)', 'translate(42 -26) rotate(14) scale(1.7)'], calibre: ['translate(38 -24) scale(1 1)', 'translate(44 -28) scale(1.6)'], marteau: ['translate(36 -26) scale(0.9 0.9)', 'translate(40 -30) scale(1.35)'], luth: ['translate(6 -16) scale(0.86 0.86)', 'translate(8 -18) scale(1.25)'], ...GROS_T, ...GROS_R, ...GROS_C };
+const GROS: Record<string, [string, string]> = { fourche: ['translate(-36 -30) scale(1 1)', 'translate(-40 -34) rotate(-8) scale(1.45)'], surin: ['translate(38 -26) scale(0.95 0.95)', 'translate(42 -26) rotate(14) scale(1.7)'], calibre: ['translate(38 -24) scale(1 1)', 'translate(44 -28) scale(1.6)'], marteau: ['translate(36 -26) scale(0.9 0.9)', 'translate(40 -30) scale(1.35)'], luth: ['translate(6 -16) scale(0.86 0.86)', 'translate(8 -18) scale(1.25)'], ...GROS_T, ...GROS_R, ...GROS_C, ...GROS_BA };
 const halo = (x: number, y: number) => { const d = `M${x - 24},${y - 18}a26,8 0 1,0 52,0a26,8 0 1,0 -52,0`; return L(d, I, 11) + L(d, '#FFC933', 5); };
 const fleche = (r: number) => g(`translate(35 -28) rotate(${r})`, L('M-6,0H28', I, 6) + L('M-6,0H26', '#FFF6E3', 2.5) + P('M24,-6L37,0L24,6Z', C.steel, { w: 3 }));
 const COUVRE = new Set<string>(Object.entries(PASSIVES).filter(([, p]) => p.slot === 'tete').map(([k]) => k));
 /** Corps d'un héros avec ses passifs visibles sur la tête et dans la main */
 export function heroBody(id: HeroId, vis: string[] = []): string {
   if (vis.includes('ult')) vis = vis.filter((v) => !COUVRE.has(v)); // sa coiffure ultime prend toute la place
-  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = (has('nu') ? HEROS.moutonnu : F[id] ?? HEROS[id])(); if (has('epi')) s = habille(id, s); if (has('ult')) s = ULT[id].dos() + s;
+  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = id === 'beta' ? beta(has('ult') ? 5 : Number(vis.find((v) => /^trait\d$/.test(v))?.[5] ?? 2)) : (has('nu') ? HEROS.moutonnu : F[id] ?? HEROS[id])(); if (has('epi')) s = habille(id, s); if (has('ult')) s = ULT[id].dos() + s;
   for (const v of vis) if (GROS[v]) s = s.replaceAll(...GROS[v]); if (has('gland')) s += at(-33, -72, 1, arme.gland()); if (has('fleurmime')) s += at(54, -64, .95, g('rotate(14)', armeT.fleur()));
   if (has('epee')) s = s.replaceAll('translate(37 -26) scale(0.92 0.92)', 'translate(39 -30) rotate(16) scale(1.62)');
   if (has('hache')) s = s.replaceAll('translate(38 -22) scale(0.95 0.95)', 'translate(40 -24) scale(1.35 1.35)').replaceAll('#DCE6F2', '#8FD8F0');
   if (has('baton')) s = s.replaceAll('translate(-36 -30) scale(1 1)', 'translate(-40 -34) rotate(-8) scale(1.45)');
   if (has('cranegeant')) s = s.replaceAll('translate(-36 -28) scale(1 1)', 'translate(-40 -32) rotate(-8) scale(1.5)');
   if (has('theiere')) s = s.replaceAll('translate(40 -32) scale(0.95 0.95)', 'translate(46 -36) scale(1.42 1.42)');
-  for (const v of vis) s += (TENU_R[v] ?? TENU_C[v] ?? TENU_O[v])?.() ?? '';
+  for (const v of vis) s += (TENU_R[v] ?? TENU_C[v] ?? TENU_O[v] ?? TENU_BA[v])?.() ?? '';
   if (has('fleches')) s += fleche(-26) + fleche(26);
   if (has('couronne')) s += crown(tx, ty, 1, -6);
   if (has('chapeau')) s += at(tx - 2, ty - 6, 1.05, gear.flame(P, C));
@@ -92,7 +94,7 @@ const icons: Record<string, () => string> = {
 Object.assign(icons, LEG_ICONES);
 export const itemIcon = (k: string) => recol(icons[k]?.() ?? '');
 const PASS: Record<string, () => string> = {
-  ...PASS_T, ...PASS_R, ...PASS_C, ...PASS_O,
+  ...PASS_T, ...PASS_R, ...PASS_C, ...PASS_O, ...PASS_BA,
   couronne: icons.couronne, chapeau: icons.flamme, aureole: () => at(-2, 74, 1, halo(0, -60)), epee: icons.epee, hache: icons.hache, fleches: () => at(-24, 26, 1, g('rotate(-20) translate(-4 -4)', fleche(-26) + fleche(0) + fleche(26))), baton: () => g('rotate(25)', W('M-3,30V-8H3V30Z', C.wood) + at(0, -16, .9, gear.flame(P, C))), theiere: icons.theiere, cranegeant: icons.crane,
   ronces: () => [[-16, 0], [0, 6], [15, 0]].map(([x, y]) => at(x, y + 12, 1.1, W('M-9,3Q-6,-12 4,-20Q3,-8 9,3Z', '#249455', 3.5))).join(''), braises: () => [[-15, 4], [15, 4], [0, 10]].map(([x, y]) => at(x, y, .8, gear.flame(P, C))).join(''), vapeur: () => L('M-14,18C-24,6 -4,0 -14,-16M2,18C-8,6 12,0 2,-16M18,18C8,6 28,0 18,-16', '#38C6B4', 6), brume: () => L('M-24,-8H12M-14,4H26M-22,16H14', '#6A4FA0', 7),
   gobelin: () => at(0, 26, .62, F.gobelin()), ecus: () => at(-10, -4, .7, gear.shield(P, C)) + at(12, 6, .7, gear.shield(P, C)), cranes: () => at(-12, 0, .9, gear.skull(P, C)) + at(13, 10, .9, gear.skull(P, C)), theieres: () => at(-8, -8, .6, gear.teapot(P, C)) + at(6, 14, .6, gear.teapot(P, C)),
@@ -142,7 +144,7 @@ export const pic = (k: string, c: string = K) => `<svg viewBox="-13 -13 26 26" a
 export const svgWrap = (body: string, vb: string, cls = '') => `<svg viewBox="${vb}" aria-hidden="true" class="${cls}">${body}</svg>`;
 export const portrait = (id: HeroId, vis: string[] = []) => svgWrap(heroBody(id, vis), vis.includes('ult') ? '-46 -114 98 102' : id === 'mage' ? '-46 -106 92 92' : id === 'druide' || id === 'paladine' ? '-42 -104 90 92' : '-38 -98 80 84', 'port');
 /** Cadre du dessin d'un héros : les huit derniers tiennent des armes plus larges */
-export const large = (id: HeroId): boolean => id in HEROS_R || id in HEROS_C || id in HERO_O, cadreHero = (id: HeroId): [number, number, number, number] => large(id) ? [-88, -146, 184, 160] : [-84, -132, 168, 146];
+export const large = (id: HeroId): boolean => id in HEROS_R || id in HEROS_C || id in HERO_O || id in HERO_BA, cadreHero = (id: HeroId): [number, number, number, number] => large(id) ? [-88, -146, 184, 160] : [-84, -132, 168, 146];
 export const heroFull = (id: HeroId, vis: string[] = [], camp: Camp = 'neutre') => svgWrap(border(heroBody(id, vis), camp), vis.includes('ult') ? '-124 -182 250 202' : cadreHero(id).join(' '), 'full');
 export const tavernierFull = () => svgWrap(border(recol(tavernier()), 'neutre', .7), '-54 -118 146 130', 'full');
 export const mobFull = (id: MobId, camp: Camp = 'neutre') => svgWrap(border(mobBody(id), camp), CADRE[id]?.join(' ') ?? '-66 -120 132 130', 'full');
@@ -166,7 +168,7 @@ export const maitreChute = (t?: string) => recol(MAITRE_ART.maitrechute(t)), /**
 export const choseBody = (k: string, hero = '') => recol(k === 'paravent' ? MAITRE_ART.paravent(hero || undefined) : CHOSES[k](hero ? heroBody(hero as HeroId) : ''));
 /** Donjons : porte, obstacle, piège */
 export const balourdSansCasque = () => recol(balourdNu()), porteBody = (d: string, ouverte: boolean) => recol(porte(d, ouverte)), obstBody = (d: string, v: number) => recol(obstacle(d, v)), piegeBody = (k: string) => recol(PIEGES[k]());
-for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_TR, ...TIRS_T, ...TIRS_R, ...TIRS_CO, ...TIRS_V, ...TIRS_CV, ...TIRS_B, ...TIRS_O, vache, ame })) shotArt[k] = () => recol(f());
+for (const [k, f] of Object.entries({ ...TIRS_D, ...TIRS_H, ...TIRS_C, ...TIRS_M, ...TIRS_TR, ...TIRS_T, ...TIRS_R, ...TIRS_CO, ...TIRS_V, ...TIRS_CV, ...TIRS_B, ...TIRS_O, ...TIRS_BA, vache, ame })) shotArt[k] = () => recol(f());
 export const malIcon = (k: string) => recol(MALS[k]?.() ?? '');
 /** Petit paysage d'une région, pour la choisir au salon */
 export const paysage = (r: string) => {
