@@ -360,3 +360,4 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
 @media(max-width:1180px){.bat.wide .ralt{display:none}}
 .bat:not(.wide) .amis{position:fixed;left:12px;right:auto;top:calc(278px + env(safe-area-inset-top));bottom:auto;align-items:flex-start}.bat.gaucher:not(.wide) .amis{left:auto;right:12px;align-items:flex-end}
 @media(max-height:480px){.bat .amis{top:140px!important}}
+.bat .hrow .wait{font-size:16px;line-height:17px;min-width:0;width:auto;max-width:74px;padding:3px 6px;text-align:center;white-space:normal}
