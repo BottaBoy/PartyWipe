@@ -1,7 +1,7 @@
 // La carte de défaite : une image à envoyer aux amis. Dessinée sur l'appareil, rien ne passe par le serveur.
 import { CRANS, REGIONS, type RegionId, type Result } from '@pw/engine';
 import * as A from '../art/art';
-import { laLangue, tr } from '../i18n/tr';
+import { liaison, tr } from '../i18n/tr';
 import { clock, h, nb, toast } from './dom';
 import { lignes, liste } from './mots';
 export const CARTE = { l: 1080, h: 1350 }, /** Plus large que l'écran de fin, pour que les plus grands monstres tiennent en entier */ CADRAGE = '-97 -12 548 313'; const OR = '#F2C54B', ROUGE = '#A32815', VIF = '#C5341F', PA = '#F1E0B8', BC = '#FBF3DF', DOUX = '#6B4A22', POLICES = ['400 100px "Uncial Antiqua"', '800 100px "Grenze Gotisch"', '700 100px Alegreya', 'italic 700 100px Alegreya'];
@@ -23,7 +23,7 @@ export async function dessineCarte(p: Partie): Promise<HTMLCanvasElement> {
   x.fillStyle = BC; x.fillRect(60, 826, 960, 412); x.strokeStyle = A.K; x.lineWidth = 6; x.strokeRect(60, 826, 960, 412); x.strokeStyle = OR; x.lineWidth = 5; x.strokeRect(74, 840, 932, 384);
   texte(tr('Cause du décès'), L / 2, 896, '400 38px "Uncial Antiqua", serif', ROUGE); let t = 62, l: string[]; do { x.font = `italic 700 ${t}px Alegreya, serif`; l = lignes(tr(r.cause), 860, (m) => x.measureText(m).width); t -= 3; } while ((l.length > 3 || l.some((m) => x.measureText(m).width > 860)) && t > 26); t += 3; const pas = t * 1.16, y0 = 990 - (l.length - 1) * pas / 2 + t * .3; l.forEach((m, i) => texte(m, L / 2, y0 + i * pas, x.font, A.K));
   const st: [string, string][] = [[clock(r.t), bravo ? 'd’ascension' : 'de survie'], [`Niv. ${r.lvl}`, 'équipe'], [nb(r.kills), r.kills > 1 ? 'vaincus' : 'vaincu'], ...(r.bosses ? [[String(r.bosses), 'boss'] as [string, string]] : [])]; x.fillStyle = '#D9BC84'; x.fillRect(110, 1078, 860, 3); st.forEach(([v, n], i) => { const cx = 110 + 860 / st.length * (i + .5); texte(tr(v), cx, 1152, '800 74px "Grenze Gotisch", serif', ROUGE); texte(tr(n), cx, 1196, '700 32px Alegreya, serif', DOUX); });
-  const pied = [laLangue() === 'fr' ? liste(p.noms) : liste(p.noms).replace(/ et (?=\S+$)/, ' and '), tr(REGIONS[p.region].nom).replace(/^(L[ea]|The) /, (m) => m.toLowerCase()), r.cran ? `${tr(`Cran ${r.cran}`).toLowerCase()} (${tr(CRANS[r.cran - 1].nom)})` : ''].filter(Boolean).join(', '); let q = 34; do { x.font = `700 ${q}px Alegreya, serif`; q -= 2; } while (x.measureText(pied).width > 960 && q > 22); texte(pied, L / 2, 1282, x.font, A.K); return c;
+  const pied = [liste(p.noms).replace(/ et (?=\S+$)/, ` ${liaison()} `), tr(REGIONS[p.region].nom).replace(/^(L[ea]|The|D(er|ie|as)) /, (m) => m.toLowerCase()), r.cran ? `${tr(`cran ${r.cran}`)} (${tr(CRANS[r.cran - 1].nom)})` : ''].filter(Boolean).join(', '); let q = 34; do { x.font = `700 ${q}px Alegreya, serif`; q -= 2; } while (x.measureText(pied).width > 960 && q > 22); texte(pied, L / 2, 1282, x.font, A.K); return c;
 }
 /** La fenêtre : l'image, et de quoi l'envoyer */
 export function partage(p: Partie): void {

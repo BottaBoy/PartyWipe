@@ -335,7 +335,7 @@ Aucun ne se trouve dans un coffre. Un indice à la taverne et au salon, jamais l
 - **Choix de la langue** : celle du navigateur à la première visite ; un appareil qui jouait déjà reste en français. On change en bas de la page de connexion, ou dans les réglages. Le choix vaut pour l'appareil.
 - **À plusieurs**, chacun lit dans sa langue : le serveur envoie le français, l'appareil traduit au moment d'afficher. Les pseudos et les messages des joueurs ne sont jamais traduits.
 - **Le français reste la source.** On écrit en français dans le code ; `packages/client/src/i18n/tr.ts` cherche la phrase, puis un modèle à trous, puis les phrases une par une. Le dictionnaire (130 ko) n'est chargé que par ceux qui jouent en anglais.
-- **Ajouter un texte** : `npm run textes` dit ce qui manque ; `npm run textes -- liste f.txt`, traduire en `numéro|anglais`, `npm run textes -- pose f.txt`. Un pseudo se passe avec `brut(nom)` ; un texte changé sur place avec `ecrit(e, texte)`.
+- **Ajouter un texte** : `npm run textes` dit ce qui manque en anglais et en allemand ; pour chaque langue (`en`, `de`) : `npm run textes -- de liste f.txt`, traduire en `numéro|texte`, `npm run textes -- de pose f.txt`. Un pseudo se passe avec `brut(nom)` ; un texte changé sur place avec `ecrit(e, texte)`.
 - **Contrôles** : `packages/client/test/langue.test.ts` refuse un texte sans traduction et rejoue une partie dans chaque région ; `tools/anglais.mts` parcourt le jeu dans un navigateur anglais et liste tout mot français resté à l'écran.
 
 ## Livré : V1.21.0 (27/12/2026), les Archives sans fin

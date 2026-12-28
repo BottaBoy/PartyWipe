@@ -13,5 +13,5 @@ describe('ce qu’il reste après « Bravo ! »', () => {
   it('la phrase s’accorde, et ne parle que de ce qui manque', () => {
     expect(phraseReste({ heros: 14, cartes: 3, crans: 6 })).toBe('Il te reste 14 héros à trouver, 3 cartes à finir et 6 crans à ouvrir.'); expect(phraseReste({ heros: 0, cartes: 1, crans: 1 })).toBe('Il te reste une carte à finir et un cran à ouvrir.'); expect(phraseReste({ heros: 1, cartes: 0, crans: 0 })).toBe('Il te reste 1 héros à trouver.'); expect(phraseReste({ heros: 0, cartes: 0, crans: 0 })).toMatch(/^Il ne te reste rien/);
   });
-  describe('en anglais', () => { beforeAll(() => pose(en as Record<string, string>)); afterAll(() => pose(null)); it('chaque morceau est traduit', () => { expect(phraseReste({ heros: 14, cartes: 3, crans: 6 }, 'en')).toBe('You still have 14 heroes to find, 3 maps to finish and 6 tiers to open.'); }); });
+  describe('en anglais', () => { beforeAll(() => pose(en as Record<string, string>)); afterAll(() => pose(null)); it('chaque morceau est traduit', () => { expect(phraseReste({ heros: 14, cartes: 3, crans: 6 })).toBe('You still have 14 heroes to find, 3 maps to finish and 6 tiers to open.'); }); });
 });

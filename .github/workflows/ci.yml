@@ -70,9 +70,11 @@ jobs:
           - { nom: première leçon sur ordinateur, outil: tuto, morceau: "", ecran: pc }
           - { nom: en anglais sur téléphone, outil: anglais, morceau: "", ecran: tel }
           - { nom: en anglais sur ordinateur, outil: anglais, morceau: "", ecran: pc }
+          - { nom: en allemand sur téléphone, outil: anglais, morceau: "", ecran: tel, langue: de }
+          - { nom: en allemand sur ordinateur, outil: anglais, morceau: "", ecran: pc, langue: de }
           - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
           - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }
-    env: { MORCEAU: "${{ matrix.essai.morceau }}", ECRAN: "${{ matrix.essai.ecran }}" }
+    env: { MORCEAU: "${{ matrix.essai.morceau }}", ECRAN: "${{ matrix.essai.ecran }}", LANGUE: "${{ matrix.essai.langue }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -29,7 +29,7 @@ npm run admin -- UnPseudo
 | `npm run check` | les types |
 | `npm test` | le moteur et le serveur |
 | `npm run essai` | le jeu dans un vrai navigateur, avec de vrais clics (après `npm run build`, demande Google Chrome) |
-| `npm run textes` | ce qui manque dans la traduction anglaise (`packages/client/src/i18n/en.json`) ; le mode d'emploi est en tête de `tools/textes.mts` |
+| `npm run textes` | ce qui manque dans les traductions anglaise et allemande (`packages/client/src/i18n/en.json` et `de.json`) ; le mode d'emploi est en tête de `tools/textes.mts` |
 | `npx tsx tools/robot.mts 8` | la durée des parties, jouées par un robot |
 
 ## Organisation

@@ -1,9 +1,9 @@
-// Les textes du jeu à traduire. Le français du code est la source ; packages/client/src/i18n/en.json va du français à l'anglais.
-// npm run textes            ce qui manque, et ce qui ne sert plus
-// npm run textes -- liste f  écrit dans f les textes sans traduction, numérotés (numéro|texte)
-// npm run textes -- pose f   lit les mêmes numéros avec l'anglais, et complète en.json
+// Les textes du jeu à traduire. Le français du code est la source ; packages/client/src/i18n/en.json va du français à l'anglais, de.json à l'allemand.
+// npm run textes                 ce qui manque dans chaque langue, et ce qui ne sert plus
+// npm run textes -- de liste f   écrit dans f les textes sans traduction, numérotés (numéro|texte)
+// npm run textes -- de pose f    lit les mêmes numéros traduits, et complète de.json (« en » pour l'anglais)
 import ts from 'typescript'; import fs from 'node:fs'; import path from 'node:path';
-const RACINE = path.join(import.meta.dirname, '..'), EN = path.join(RACINE, 'packages/client/src/i18n/en.json');
+const RACINE = path.join(import.meta.dirname, '..'), I18N = path.join(RACINE, 'packages/client/src/i18n');
 /** Une phrase ou un mot pour des humains, pas un code, un sélecteur ou un dessin */
 const humain = (s: string): boolean => {
   const t = s.replace(/\{\w*\}/g, '').trim(); if (!/[A-Za-zÀ-ÿœŒ]{2}/.test(t) || t.startsWith('+-') || /<\/?\w|^[.#/]|https?:|^[\w-]+(\.[\w-]+)+\.?$|^M-?\d|[{};]\s*$|--\w|^\w+:\S/.test(t)) return false;
@@ -29,8 +29,9 @@ export function releve(): Texte[] {
   for (const t of AUSSI) if (!vus.has(t)) vus.set(t, { t, f: 'aussi' }); return [...vus.values()];
 }
 if (import.meta.main ?? process.argv[1]?.endsWith('textes.mts')) {
-  const [quoi, f] = process.argv.slice(2), en = fs.existsSync(EN) ? JSON.parse(fs.readFileSync(EN, 'utf8')) as Record<string, string> : {}, l = releve(), manque = l.filter((x) => en[x.t] === undefined);
-  if (quoi === 'liste') { let der = ''; fs.writeFileSync(f, l.map((x, i) => ({ x, i })).filter(({ x }) => en[x.t] === undefined).map(({ x, i }) => `${x.f !== der ? `# ${der = x.f}\n` : ''}${i}|${x.t.replace(/\n/g, '\\n')}`).join('\n')); console.log(`${manque.length} textes dans ${f}`); }
-  else if (quoi === 'pose') { let n = 0; for (const li of fs.readFileSync(f, 'utf8').split('\n')) { const m = /^(\d+)\|(.*)$/.exec(li); if (m && l[Number(m[1])]) { en[l[Number(m[1])].t] = m[2].replace(/\\n/g, '\n'); n++; } } fs.mkdirSync(path.dirname(EN), { recursive: true }); fs.writeFileSync(EN, `{\n${Object.entries(en).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`); console.log(`${n} traductions posées`); }
-  else { const uns = new Set(l.map((x) => x.t)), morts = Object.keys(en).filter((k) => !uns.has(k)); console.log(`${l.length} textes, ${manque.length} sans anglais, ${morts.length} traductions qui ne correspondent plus à un texte du code`); for (const x of manque.slice(0, 60)) console.log(`  ${x.f}  ${x.t.slice(0, 140)}`); process.exitCode = 0; }
+  const args = process.argv.slice(2), choix = args[0] === 'en' || args[0] === 'de' ? args.shift()! : null, [quoi, f] = args, l = releve(), chemin = (k: string) => path.join(I18N, `${k}.json`), lit = (k: string) => fs.existsSync(chemin(k)) ? JSON.parse(fs.readFileSync(chemin(k), 'utf8')) as Record<string, string> : {};
+  if (quoi && !choix) { console.error('Quelle langue ? npm run textes -- en|de liste|pose fichier'); process.exit(2); }
+  if (quoi === 'liste') { const d = lit(choix!), manque = l.map((x, i) => ({ x, i })).filter(({ x }) => d[x.t] === undefined); let der = ''; fs.writeFileSync(f, manque.map(({ x, i }) => `${x.f !== der ? `# ${der = x.f}\n` : ''}${i}|${x.t.replace(/\n/g, '\\n')}`).join('\n')); console.log(`${manque.length} textes dans ${f}`); }
+  else if (quoi === 'pose') { const d = lit(choix!); let n = 0; for (const li of fs.readFileSync(f, 'utf8').split('\n')) { const m = /^(\d+)\|(.*)$/.exec(li); if (m && l[Number(m[1])]) { d[l[Number(m[1])].t] = m[2].replace(/\\n/g, '\n'); n++; } } fs.writeFileSync(chemin(choix!), `{\n${Object.entries(d).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}\n`); console.log(`${n} traductions posées (${choix})`); }
+  else for (const k of choix ? [choix] : ['en', 'de']) { const d = lit(k), manque = l.filter((x) => d[x.t] === undefined), uns = new Set(l.map((x) => x.t)), morts = Object.keys(d).filter((x) => !uns.has(x)); console.log(`${k} : ${l.length} textes, ${manque.length} sans traduction, ${morts.length} traductions qui ne correspondent plus à un texte du code`); for (const x of manque.slice(0, 60)) console.log(`  ${x.f}  ${x.t.slice(0, 140)}`); }
 }
