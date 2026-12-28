@@ -10,7 +10,8 @@ import { finTombes } from './tombes';
 import { bilanMaitre, dessinVictoire, finContre } from './contre';
 import { CADRAGE, partage } from './partage';
 import { finCV } from './cv';
-import { dessinBravo, finies, reste, suiteBravo, titreBravo } from './bravo';
+import { dessinBravo, suiteBravo, titreBravo } from './bravo';
+import { finies, reste } from './reste';
 import { art, clock, h, nb, version, brut } from './dom';
 /** 940, 12,4 k, 1,2 M : court, pour tenir sur un téléphone */
 const court = (n: number) => n < 1e4 ? nb(n) : n < 1e6 ? `${(n / 1e3).toFixed(n < 1e5 ? 1 : 0).replace('.', ',')}\u00a0k` : `${(n / 1e6).toFixed(1).replace('.', ',')}\u00a0M`;

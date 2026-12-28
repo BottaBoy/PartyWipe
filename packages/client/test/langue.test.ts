@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { graineDe, newGame, snapshot, step, type RegionId } from '@pw/engine';
+import { essaiSommet, graineDe, newGame, snapshot, step, type RegionId } from '@pw/engine';
 import { pilote } from '../../../tools/pilote.mts';
 import { releve } from '../../../tools/textes.mts';
 import en from '../src/i18n/en.json';
@@ -20,9 +20,9 @@ describe('le jeu en anglais', () => {
   });
   it('les chiffres s’écrivent à l’anglaise, sans abîmer ceux qui le sont déjà', () => { expect(typo('12 345 / 2 500')).toBe('12,345 / 2,500'); expect(typo('+10 %')).toBe('+10%'); expect(typo('1,5 s')).toBe('1.5 s'); expect(tr('3\u202f235')).toBe('3,235'); expect(tr('Dame Barrière veut 4 000 pièces, et un justificatif de domicile. Dame Coquille EST son domicile.')).toContain('4,000'); });
   it('en français, rien ne change', () => { pose(null); expect(tr('Taverne')).toBe('Taverne'); pose(D); });
-  it.each(['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives', 'bois'] as RegionId[])('une partie dans la région %s : tout ce qui s’annonce est traduit', (r) => {
+  it.each(['plaine', 'montagne', 'trone', 'village', 'convoi', 'archives', 'bois', 'sommet'] as RegionId[])('une partie dans la région %s : tout ce qui s’annonce est traduit', (r) => {
     const g = newGame(graineDe(r, 41), ['a', 'b'].map((id) => ({ id, name: id === 'a' ? 'Zxa' : 'Zxb', owned: ['chevalier', 'archere', 'mage'], pity: 0, heroes: (['chevalier', 'archere', 'mage'] as const).map((h) => ({ id: h, up: { pv: 20, force: 20, cadence: 20 }, items: [] })) }))), joue = [pilote(g, 'a', .8), pilote(g, 'b', .8)]; manque.clear();
-    for (let i = 0; i < 30 * 240 && !g.over; i++) { for (const p of g.players) for (const h of p.heroes) { h.dead = 0; h.hp = h.max; } for (const j of joue) j(); step(g); if (i % 30) continue; const s = snapshot(g, 'a', g.ev); for (const e of g.ev) if (e.e === 't' || e.e === 'dit') tr(e.t); if (s.evt) tr(s.evt[0]); if (s.porte) tr(s.porte[0]); g.ev = []; }
+    for (let i = 0; i < 30 * 240 && !g.over; i++) { for (const p of g.players) for (const h of p.heroes) { h.dead = 0; h.hp = h.max; } for (const j of joue) j(); step(g); if (r === 'sommet' && !(i % 900) && i) for (const p of g.players) p.fa = { lichen: 1, garou: 1, barriere: 1, auteur: 1, eteignoir: 1, maitre: 1 }; if (r === 'sommet') { const q = i / 30; if (q === 40 || q === 60 || q === 70 || q === 90) essaiSommet(g, 'palier'); else if (q === 100) essaiSommet(g, 'papy'); else if (q > 110 && !(q % 13)) essaiSommet(g, q % 2 ? 'dentier' : 'ancien'); else if (q === 140 || q === 170) essaiSommet(g, 'phase'); else if (q === 220) essaiSommet(g, 'bravo'); } if (i % 30) continue; const s = snapshot(g, 'a', g.ev); for (const e of g.ev) if (e.e === 't' || e.e === 'dit') tr(e.t); if (s.evt) tr(s.evt[0]); if (s.porte) tr(s.porte[0]); g.ev = []; }
     expect([...manque]).toEqual([]);
   }, 60000);
 });

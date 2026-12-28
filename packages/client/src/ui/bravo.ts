@@ -1,19 +1,8 @@
 // La fin de l'aventure : « Party Wipe », où une plume raye « Wipe » et écrit « Bravo ! ». Toutes les cartes vues d'en haut, et ce qu'il reste à faire.
-import { HERO_IDS, MAX_CRAN, ORDRE, REGIONS, type MobId, type RegionId, type Result } from '@pw/engine';
+import { ORDRE, type RegionId, type Result } from '@pw/engine';
 import * as A from '../art/art';
-import type { Livre } from './bestiaire';
-import { h } from './dom';
-/** Celui qu'il faut avoir battu pour dire qu'une carte est finie */
-export const CHEFS: Record<RegionId, MobId> = { plaine: 'maitre', montagne: 'enrhume', trone: 'lichen', village: 'garou', convoi: 'barriere', archives: 'auteur', bois: 'eteignoir', sommet: 'papy' };
-/** Cartes finies, avec ce que cette partie vient d'ajouter */
-export const finies = (livre: Livre | undefined, r: Result): Set<RegionId> => new Set(ORDRE.filter((z) => z === 'sommet' || ((livre?.[CHEFS[z] as never] as number[] | undefined)?.[0] ?? 0) + (r.betes?.[CHEFS[z] as never] ?? 0) > 0));
-export interface Reste { heros: number; cartes: number; crans: number }
-export const reste = (heros: number, crans: number, f: Set<RegionId>): Reste => ({ heros: Math.max(0, HERO_IDS.length - heros), cartes: ORDRE.filter((z) => !f.has(z)).length, crans: Math.max(0, MAX_CRAN - crans) });
-/** « Il te reste 14 héros à trouver, 3 cartes à finir et 6 crans à ouvrir. » */
-export function phraseReste(q: Reste): string {
-  const l = [q.heros ? `${q.heros} héros à trouver` : '', q.cartes ? `${q.cartes} ${q.cartes > 1 ? 'cartes' : 'carte'} à finir` : '', q.crans ? `${q.crans} ${q.crans > 1 ? 'crans' : 'cran'} à ouvrir` : ''].filter(Boolean); if (!l.length) return 'Il ne te reste rien à trouver. À nous, si.';
-  return `Il te reste ${l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0]}.`;
-}
+import { brut, h } from './dom';
+import { phraseReste, type Reste } from './reste';
 // ---------- le titre : la plume raye, puis écrit
 const PLUME = `<svg class="bvpl" viewBox="-8 -76 74 82" aria-hidden="true"><path d="M0,0C8,-20 14,-34 24,-48C36,-64 52,-72 60,-70C62,-58 54,-38 40,-26C28,-16 16,-12 8,-10Z" fill="#FFFDF5" stroke="${A.K}" stroke-width="4" stroke-linejoin="round"/><path d="M0,0C12,-22 28,-44 50,-62M22,-28L36,-28M30,-38L44,-40" fill="none" stroke="${A.K}" stroke-width="3" stroke-linecap="round"/></svg>`;
 export const titreBravo = (): HTMLElement => h('h1.wtitle.bv', { 'aria-label': 'Bravo !' }, h('span.bva', { 'aria-hidden': 'true' }, 'Party ', h('i', null, 'Wipe', h('span.bvr', { html: `<svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M6,38C40,20 74,44 106,28C136,14 160,40 194,20" fill="none" stroke="${A.K}" stroke-width="9" stroke-linecap="round"/></svg>` }))), h('span.bvb', { 'aria-hidden': 'true' }, 'Bravo !'), h('span.bvp', { 'aria-hidden': 'true', html: PLUME }));
@@ -33,5 +22,4 @@ export function dessinBravo(all: Result[], f: Set<RegionId>, vue = '0 0 350 330'
     + eq.map((x, i) => `<g class="bob" style="animation-delay:${i * -.17}s"><g transform="translate(${P[i][0]} ${P[i][1]}) scale(.56)">${A.border(A.heroBody(x.id, x.epi ? ['epi'] : []), 'moi')}</g></g>`).join('') + '</svg>';
 }
 /** « C'était l'aventure. La première. » Puis merci. */
-export const suiteBravo = (q: Reste): HTMLElement => h('section.wcard.bvs', null, h('p.bvl', null, phraseReste(q)), h('p.bvf', null, 'C’était l’aventure. La première.'), h('p.wsmall', null, 'Merci à celles et ceux qui ont joué quand rien ne marchait encore. Les rayures sont d’origine.'));
-export const nomFin = REGIONS.sommet.nom;
+export const suiteBravo = (q: Reste): HTMLElement => h('section.wcard.bvs', null, h('p.bvl', null, brut(phraseReste(q))), h('p.bvf', null, 'C’était l’aventure. La première.'), h('p.wsmall', null, 'Merci à celles et ceux qui ont joué quand rien ne marchait encore. Les rayures sont d’origine.'));

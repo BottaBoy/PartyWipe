@@ -14,7 +14,7 @@ export async function dessineCarte(p: Partie): Promise<HTMLCanvasElement> {
   x.fillStyle = PA; x.fillRect(0, 0, L, H);
   // bandeaux de triangles, comme dans le jeu
   for (const y of [0, H - 44]) { x.fillStyle = ROUGE; x.fillRect(0, y, L, 44); x.fillStyle = OR; for (let i = -1; i < 19; i++) { x.beginPath(); x.moveTo(i * 60, y + 40); x.lineTo(i * 60 + 30, y + 6); x.lineTo(i * 60 + 60, y + 40); x.fill(); } x.fillStyle = A.K; x.fillRect(0, y ? y - 6 : 44, L, 6); }
-  const bravo = r.killer === 'bravo'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '400 136px "Uncial Antiqua", serif'; if (bravo) texte(tr('Bravo !'), L / 2, 190, '400 168px "Uncial Antiqua", serif', VIF); else { const a = x.measureText('Party ').width, b = x.measureText(tr('Wipe !')).width, x0 = (L - a - b) / 2; x.textAlign = 'left'; texte('Party ', x0, 186, x.font, A.K); texte(tr('Wipe !'), x0 + a, 186, x.font, VIF); x.textAlign = 'center'; }
+  const bravo = r.killer === 'bravo'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '400 136px "Uncial Antiqua", serif'; if (bravo) { x.font = '400 168px "Uncial Antiqua", serif'; texte(tr('Bravo !'), L / 2, 190, x.font, VIF); } else { const a = x.measureText('Party ').width, b = x.measureText(tr('Wipe !')).width, x0 = (L - a - b) / 2; x.textAlign = 'left'; texte('Party ', x0, 186, x.font, A.K); texte(tr('Wipe !'), x0 + a, 186, x.font, VIF); x.textAlign = 'center'; }
   // la scène, dans son cadre
   const S = { x: 60, y: 252, l: 960, h: 548 }; x.fillStyle = '#E7EDC9'; x.fillRect(S.x, S.y, S.l, S.h); x.drawImage(scene, S.x, S.y, S.l, S.h); x.strokeStyle = A.K; x.lineWidth = 8; x.strokeRect(S.x, S.y, S.l, S.h);
   // le tampon du scribe, de travers

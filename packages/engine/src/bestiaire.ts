@@ -37,7 +37,7 @@ export const FICHES: Record<BeteId, Fiche> = {
   kobold: ['Compte l’or du dragon. Il en manque toujours une pièce. C’est lui.', 'Il m’a demandé mes notes de frais. J’ai donné mon encrier. Il l’a gardé.', 'Trois kobolds, quatre opinions sur la retenue.'],
   piecette: ['Une pièce qui a trouvé des pattes. Elle n’a pas dit où.', 'Court plus vite que la main. C’est très bien pour les économies.', 'Côté pile, elle mord. Côté face, aussi, mais avec un profil.'],
   salamandre: ['On la dit de feu. Elle est à trente-huit. C’est de la fièvre.', 'Elle tousse des braises. Je lui ai conseillé une écharpe. Elle l’a brûlée.', 'Cousine pauvre du dragon. Elle vient aux repas de famille. Elle repart avec les restes.'],
-  notaire: ['Il tamponne d’abord. On signe ensuite, si on peut encore.', 'Il attend l’héritage de Papy Romane depuis neuf cents ans. Il garde le sourire. C’est le même.', 'J’ai lu tout le testament. Il y a un cuiller pour moi. Je suis très ému.'],
+  notaire: ['Il tamponne d’abord. On signe ensuite, si on peut encore.', 'Il attend l’héritage de Papy Romane depuis neuf cents ans. Il garde le sourire. C’est le même.', 'J’ai lu tout le testament. Il y a une cuiller pour moi. Je suis très ému.'],
   papy: ['Deux mille ans. Il en avoue neuf cents. Il ronfle comme trois mille.', 'Ses dents dorment dans un verre. Quand elles sortent, courez.', 'Il s’est rendormi. J’ai refermé le livre tout doucement. Chut.'],
   eteignoir: ['Passe derrière tout le monde pour éteindre. Le soleil l’évite.', 'Trois bougies ensemble, et il ne voit plus que la facture.', 'Il a soufflé la lune, puis il l’a rangée. Dans un tiroir. Avec les piles.'],
   // ---------- les Archives sans fin

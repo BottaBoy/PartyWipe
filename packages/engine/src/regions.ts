@@ -44,7 +44,7 @@ export const REGIONS: Record<RegionId, Region> = {
   },
   sommet: {
     id: 'sommet', nom: 'La montagne du Dragon', effet: 'Quatre terrasses à gravir, un dragon qui ronfle du feu, et beaucoup trop d’or. Or +50 %.', blague: 'Montez sans faire de bruit. Il a deux mille ans, et le sommeil léger.',
-    but: 'Montez jusqu’au sommet, et battez Papy Romane. C’est la fin de l’aventure.', etapes: ['Dégagez chaque escalier pour monter. Une flèche montre le chemin.', 'Quand il inspire, cachez-vous derrière un gros rocher. L’or que vous ramassez le réveille : moins il dort, plus il est fort.', 'Au sommet, battez Papy Romane. Quand il perd son dentier, ramassez-le et courez.'], or: .5, vie: 1.08, coups: 1, sortie: 'sort de la cabane du gardien', bosses: ['roilapin', 'mammouth', 'roiescargot'], semis: ['notaire', 'troll', 'noir'],
+    but: 'Montez jusqu’au sommet, et battez Papy Romane. C’est la fin de l’aventure.', etapes: ['Dégagez chaque escalier pour monter. Une flèche montre le chemin.', 'Quand il inspire, vite, derrière un gros rocher ! Chaque pièce ramassée le réveille, et il sera plus fort.', 'Au sommet, battez Papy Romane. Quand il perd son dentier, ramassez-le et courez.'], or: .5, vie: 1.08, coups: 1, sortie: 'sort de la cabane du gardien', bosses: ['roilapin', 'mammouth', 'roiescargot'], semis: ['notaire', 'troll', 'noir'],
     mobs: { kobold: 12, piecette: 10, salamandre: 7, gargouille: 5, squelette: 4, gobelin: 6, belier: 4, taupe: 3, pigeon: 4, dragonneau: 7, lion: 3 },
   },
 };
