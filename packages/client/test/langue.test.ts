@@ -4,6 +4,7 @@ import { pilote } from '../../../tools/pilote.mts';
 import { releve } from '../../../tools/textes.mts';
 import de from '../src/i18n/de.json';
 import en from '../src/i18n/en.json';
+import { cesures, mots } from '../src/i18n/cesures';
 import { manque, pose, tr, typo } from '../src/i18n/tr';
 const D = en as Record<string, string>, DE = de as Record<string, string>, DEUX = [['en', D], ['de', DE]] as const, trous = (s: string) => [...new Set(s.match(/\{\d\}/g) ?? [])].sort();
 describe.each(DEUX)('les traductions (%s)', (l, D) => {
@@ -36,4 +37,8 @@ describe('le jeu en allemand', () => {
     expect(tr('Escargot de combat')).toBe('Kampfschnecke'); expect(tr('escargot de combat')).toBe('Kampfschnecke'); expect(tr('Lapin armé')).toBe('Bewaffnetes Kaninchen'); expect(tr('lapin armé')).toBe('bewaffnetes Kaninchen'); expect(tr('le Roi Escargot')).toBe('der Schneckenkönig'); expect(tr('Niveau 12')).toBe('Level 12');
   });
   it('guillemets, pourcentages et milliers à l’allemande', () => { expect(typo('« Ouaf »')).toBe('„Ouaf“'); expect(typo('+10 %')).toBe('+10\u00a0%'); expect(typo('12 345 / 2 500')).toBe('12.345 / 2.500'); expect(typo('1,5 s')).toBe('1,5 s'); expect(tr('La taverne de Paul')).toBe('Die Taverne von Paul'); expect(tr('3 ennemis vaincus, 2 boss.')).toContain('2 Bosse'); });
+});
+describe('les coupures allemandes', () => {
+  it('ne changent aucune lettre, et ne se glissent que dans les mots prévus', () => { const s = 'Siebenmeilensocke, Bogenschützin und Papierflieger'; expect(cesures(s).replace(/\u00AD/g, '')).toBe(s); expect(cesures(s).split('\u00AD').length).toBeGreaterThan(6); expect(cesures('Runde starten')).toBe('Runde starten'); });
+  it('chaque mot de la liste sert encore', () => { const l = Object.values(DE).join(' '); expect(mots().filter((m) => !l.includes(m))).toEqual([]); });
 });
