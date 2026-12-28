@@ -2,7 +2,7 @@
 import { coupsA } from './courbe';
 import { ALLURE, MOBS, type MobId } from './data';
 import { DONJONS, planDonjon, type Donjon, type DonjonId, type Plan } from './donjon';
-import { annonce, fx, say, up } from './events';
+import { annonce, fx, say, tenu, up } from './events';
 import { DT, addMob, bounds, d2, dist, hurtHero, hurtMob, vieDe, type Game, type Mob, type Party } from './game';
 import type { Rect, World } from './map';
 import { between, pick, rand, type Seeded } from './rng';
@@ -108,7 +108,7 @@ const FAIT: Record<RegleK, string> = { cachette: 'Plus un livre en l’air. Le s
 /** Une équipe reste à côté : ça avance. Elle part : ça redescend doucement, sauf pour les dalles */
 function tient(g: Game, o: Objet, act: Party[]): boolean {
   const l = act.filter((p) => d2(p, o) < PRES_OBJET * PRES_OBJET); for (const p of l) p.serre = Math.max(p.serre ?? 0, .2);
-  o.pr = Math.max(0, Math.min(1, o.pr + (l.length ? DT / TIENT[o.k]! : o.k === 'dalle' ? 0 : -DT / 4))); return o.pr >= 1;
+  const a = o.pr; o.pr = Math.max(0, Math.min(1, o.pr + (l.length ? DT / TIENT[o.k]! : o.k === 'dalle' ? 0 : -DT / 4))); if (a < 1 && o.pr >= 1) tenu(g, o); return o.pr >= 1;
 }
 /** D'autres monstres arrivent tant que la règle n'est pas remplie */
 function renforts(g: Game, R: Regle, r: Rect): void { if (R.v <= 0 || R.n >= R.but) return; R.vt -= DT; const l = g.mobs.filter((m) => m.hp > 0).length; if (R.vt > 0 && l > 2) return; if (l > R.vn * 3.2) return; R.v--; R.vt = 7.5; arrive(g, R.vn, r); }

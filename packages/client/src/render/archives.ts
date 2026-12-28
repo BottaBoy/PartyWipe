@@ -4,6 +4,7 @@ import { CASES, HF, MARGE, PAS_A, PREVU, PRES_CAT, PRES_ET, PRES_POINT, RAYONS, 
 import * as A from '../art/art';
 import * as B from '../art/archives';
 import type { Outils } from './talents';
+import type { Enfle } from './salle';
 import { tx, type Tx } from './tex';
 import { cadran } from './village';
 import { tr } from '../i18n/tr';
@@ -43,7 +44,7 @@ interface Rang { s: Sprite; x: number; y: number; face: boolean; id: number; o?:
 const DUREE = .85;
 export class Rayonnage {
   private l = new Map<number, Rang>(); private cle = ''; private tour = -1; private tombees = new Set<number>(); private et: Map<number, number>; private lus = 0; private ring: number[] = [];
-  constructor(private w: World, private seed: number, private bind: (s: Sprite, t: Tx, k: number) => void, private ents: Container, private ground: Container) { this.et = new Map(w.arch!.et.map((e, i) => [e.id, i])); }
+  constructor(private w: World, private seed: number, private bind: (s: Sprite, t: Tx, k: number) => void, private ents: Container, private ground: Container, private enfle: Enfle) { this.et = new Map(w.arch!.et.map((e, i) => [e.id, i])); }
   /** Une étagère, dans les couleurs du rayon d'en face */
   private tex(id: number): Tx {
     const a = murA(id), v = id * 7 % 3; if (!a.face) return tx(`et:c${v}`, () => B.etagereCote(v), B.CADRE_L, 1.05);
@@ -78,6 +79,7 @@ export class Rayonnage {
       const vu = q.bas < 1 && inV(x, y + (q.face ? 0 : C / 2), q.face ? 150 : 190); q.s.visible = vu; if (q.o) q.o.visible = vu; if (!vu) continue; const t = bouge?.has(q.id) && !calme ? Math.sin(now * 46 + q.id) * 2.2 : 0;
       const der = q.face && miens.some((h) => Math.abs(h[0] - x) < C / 2 + 14 && h[1] < y - 8 && h[1] > y - 66); q.voit += ((der ? .5 : 1) - q.voit) * Math.min(1, dt * 9); // on voit toujours ses héros derrière
       q.s.position.set(x + t, y + q.bas * 40); q.s.alpha = (1 - q.bas) * q.voit; q.s.zIndex = q.face ? y : y + 1; if (q.o) { q.o.position.set(x + (q.o.x > q.x ? 62 : -62) + t, y - 44 + q.bas * 40); q.o.alpha = 1 - q.bas; }
+      const k = q.de || q.bas ? undefined : this.et.get(q.id); if (k !== undefined) { const v = this.enfle(q.id, 'etagere', x, y, A && !b.lieu && !(A.l & 1 << k) ? Math.max(0, ...A.q.map(([w, u]) => w === k ? u / 100 : 0)) : 0, dt), T = this.tex(q.id); if (T.ready) q.s.scale.set(v.g / T.res); q.s.rotation = v.r; q.s.position.y -= v.z; if (q.o) { q.o.position.x = x + (q.o.x - x) * v.g; q.o.position.y = y - 44 * v.g - v.z; } }
       const to = bouge?.get(q.id); if (to !== undefined) { const n = murA(to), al = .5 + (calme ? 0 : Math.sin(now * 8) * .2); if (n.face) low.roundRect(n.x + 4, n.y - 20, C - 8, 38, 6); else low.roundRect(n.x - 18, n.y + 4, 36, C - 8, 6); low.fill({ color: RED, alpha: .2 }).stroke({ color: RED, width: 4, alpha: al }); const dx = Math.sign(n.x - murA(q.id).x), dy = Math.sign(n.y - murA(q.id).y), cx = n.face ? n.x + C / 2 : n.x, cy = n.face ? n.y : n.y + C / 2; for (const e of [-26, 0, 26]) low.moveTo(cx + dx * e - dx * 9 - dy * 11, cy + dy * e - dy * 9 - dx * 11).lineTo(cx + dx * e, cy + dy * e).lineTo(cx + dx * e - dx * 9 + dy * 11, cy + dy * e - dy * 9 + dx * 11); low.stroke({ color: RED, width: 5, alpha: al, cap: 'round', join: 'round' }); }
     }
     if (!A || b.lieu) return; const moi = b.pl.find((p) => p.id === me);

@@ -1,11 +1,12 @@
 // Portes de donjon : elles s'ouvrent souvent, plusieurs à la fois, et restent là jusqu'à ce qu'on y entre. Ni le temps ni un boss ne les referment.
 import { DT, addMob, d2, type Game } from './game';
-import { chose, coin, annonce, fx, up, type Chose } from './events';
+import { ECLOT, chose, coin, annonce, fx, tenu, up, type Chose } from './events';
+import { sansDonjon } from './ombres';
 import { DONJONS, DONJON_IDS, entre, tireDonjon, type DonjonId } from './donjon';
 import { regionDe } from './regions';
 import { between, pick, rand } from './rng';
 
-export interface PorteOuverte { id: number; d: DonjonId; /** Le gardien, 0 sans */ garde: number; /** Équipes devant */ pres: number }
+export interface PorteOuverte { /** Tout le monde est là : secondes avant d'entrer */ va?: number; id: number; d: DonjonId; /** Le gardien, 0 sans */ garde: number; /** Équipes devant */ pres: number }
 /** Attente avant la prochaine, dernier donjon tiré, et celles qui sont là */
 export interface Porte { next: number; last: DonjonId | ''; l?: PorteOuverte[] }
 export const PRES = 130, PORTES_MAX = 3;
@@ -17,13 +18,14 @@ export const newPorte = (next: number): Porte => ({ next, last: '', l: [] });
 const posees = (e: Porte): PorteOuverte[] => { const v = e as Porte & Partial<PorteOuverte>; return (e.l ??= v.id ? [{ id: v.id, d: v.d!, garde: v.garde ?? 0, pres: 0 }] : []); };
 export function portes(g: Game): void {
   const e = (g.porte ??= newPorte(Math.max(20, attente(g) - g.t))), l = posees(e), act = up(g); e.next -= DT;
-  if (e.next <= 0 && act.length && l.length < (histoire(g) ? 2 : PORTES_MAX)) ouvre(g);
+  if (e.next <= 0 && !sansDonjon(g) && act.length && l.length < (histoire(g) ? 2 : PORTES_MAX)) ouvre(g);
   for (const q of [...l]) {
     const c = g.choses?.find((x) => x.id === q.id); if (!c) { l.splice(l.indexOf(q), 1); continue; }
     if (c.st === 0) { if (!g.mobs.some((m) => m.id === q.garde && m.hp > 0)) deverrouille(g, q, c); continue; }
+    if (q.va !== undefined) { q.va -= DT; if (q.va > 0) continue; l.splice(l.indexOf(q), 1); e.next = Math.max(e.next, 30); entre(g, q.d, c); return; }
     // toutes les équipes debout doivent être là ; celles à terre suivent
     const n = act.filter((p) => d2(p, c) < PRES * PRES).length; q.pres = n; c.pr = n && n === act.length ? Math.min(1, c.pr + DT / 2.2) : Math.max(0, c.pr - DT / 1.5);
-    if (c.pr >= 1) { l.splice(l.indexOf(q), 1); e.next = Math.max(e.next, 30); entre(g, q.d, c); return; }
+    if (c.pr >= 1) { q.va = ECLOT; tenu(g, c); }
   }
 }
 function deverrouille(g: Game, q: PorteOuverte, c: Chose): void { c.st = 1; q.garde = 0; fx(g, 'porte', c.x, c.y); annonce(g, `porte:${q.d}`, g.players.length > 1 ? 'La porte reste ouverte. Il faut être tous devant pour entrer.' : 'La porte reste ouverte. Reste devant pour entrer.'); }

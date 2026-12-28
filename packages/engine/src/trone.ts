@@ -1,7 +1,7 @@
 // Le trône givré : les pics de glace qui tombent du ciel, trois pylônes, et Arthrose, le Roi Lichen, assis sur son trône jusqu'à ce qu'on le dérange. Tant qu'un pylône est debout, on ne peut pas.
 import { ALLURE, MOBS, type MobId } from './data';
 import { DT, addMob, dist, drop, givesLevels, hurtHero, inLine, ouvreCoffre, rollItem, spawnPos, strike, vieDe, worldOf, zone, type Game, type Hero, type Mob, type Zone } from './game';
-import { age, annonce, arene, chose, fermeArene, find, fx, nearest, offre, pluie, say, up, type Arene } from './events';
+import { age, annonce, arene, chose, fermeArene, find, fx, nearest, offre, pluie, say, tenu, up, type Arene } from './events';
 import { coupsA } from './courbe';
 import { compte } from './contrats';
 import { disent } from './repliques';
@@ -101,7 +101,7 @@ export function roiStep(g: Game): void {
   const leve = R.leve ?? LEVE; if (vu) { R.vu = true; annonce(g, 'roivu', 'Restez trois secondes à côté pour le réveiller. Rien ne presse. Enfin, jusqu’à 10 minutes.'); }
   if (!R.dit && g.t >= leve - PREVIENT) { R.dit = true; annonce(g, 'roileve', 'Il se lève dans 20 secondes, et il vous fait venir. On entend déjà ses genoux.'); }
   t.pr = Math.max(0, Math.min(1, t.pr + (n ? DT / REVEIL : -DT / 2))); t.st = n; if (t.pr < 1 && g.t < leve) return;
-  combat(g);
+  if (t.pr >= 1) tenu(g, t); combat(g);
 }
 /** Le combat commence : tout le monde dans l'arène, autour du trône */
 export function combat(g: Game): void {

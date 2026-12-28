@@ -20,7 +20,7 @@ import { GLYPHES_C } from './courtenues';
 import { COIFFE_O, GLYPHES_O, HERO_O, PASS_O, TENU_O, TETE_O, TIRS_O, TOURNE_O } from './ombeline';
 import { HERO_BA, TETE_BA, beta } from './bande';
 import { COIFFE_BA, GLYPHES_BA, GROS_BA, PASS_BA, POSES_BA, TENU_BA, TIRS_BA, TOURNE_BA } from './bandetenues';
-import { CADRE_BO, CADRE_BOUG, CADRE_LANT, CADRE_TORCHE, CHOSES_BO, DECOR_BO, MONSTRES_BO } from './bois';
+import { CADRE_BO, CADRE_BOUG, CADRE_LANT, CADRE_TORCHE, CHOSES_BO, DECOR_BO, MONSTRES_BO, cueilleur } from './bois';
 import { CADRE_SO, CHOSES_SO, DECOR_SO, MONSTRES_SO, TIRS_SO } from './sommet';
 import { COIFFE_R, GLYPHES_R, GROS_R, HEROS_R, PASS_R, TENU_R, TETE_R, TIRS_R, TOURNE_R } from './renfort';
 import { COIFFE_T, GLYPHES, GROS_T, HEROS_T, PASS_T, TETE_T, TIRS_T, TOURNE_T, arme as armeT } from './troupe';
@@ -67,11 +67,11 @@ export const autreBody = (k: string) => recol(k === 'gerard' ? F.squelette() + a
 /** Couleur des rayons d'une forme ultime */
 export const rayonsUlt = (id: HeroId): number => ULT[id].c;
 /** Cadre des modèles plus grands que la normale */
-export const CADRE: Partial<Record<MobId, [number, number, number, number]>> = { dragon: [-142, -180, 284, 194], dragonne: [-142, -186, 284, 200], belze: [-136, -206, 276, 226], demonmoyen: [-84, -128, 168, 146], geolier: [-76, -128, 152, 142], tresorier: [-70, -116, 146, 130], pelerin: [-66, -106, 142, 118], lion: [-76, -124, 154, 140], dragonneau: [-76, -118, 162, 134], pigeon: [-76, -106, 148, 122], maitre: CADRE_MAITRE, ...CADRE_D, ...CADRE_M, ...CADRE_T, ...CADRE_V, ...CADRE_CO, ...CADRE_B, ...CADRE_BO, ...CADRE_SO };
+export const CADRE: Partial<Record<MobId, [number, number, number, number]>> = { dragon: [-142, -180, 284, 194], dragonne: [-142, -186, 284, 200], belze: [-136, -206, 276, 226], demonmoyen: [-84, -128, 168, 146], geolier: [-76, -128, 152, 142], tresorier: [-70, -116, 146, 130], pelerin: [-66, -106, 142, 118], lion: [-76, -124, 154, 140], dragonneau: [-76, -118, 162, 134], pigeon: [-76, -106, 148, 122], maitre: CADRE_MAITRE, dragobert: [-88, -146, 184, 160], ...CADRE_D, ...CADRE_M, ...CADRE_T, ...CADRE_V, ...CADRE_CO, ...CADRE_B, ...CADRE_BO, ...CADRE_SO };
 /** Le fantôme d'un héros : ses couleurs passées, ses jambes en moins */
 export const fantomeBody = (h: HeroId) => spectre(heroBody(h)) + traine(), steleBody = (st: number) => stele(st);
 export const mobBody = (id: MobId): string => {
-  if (id === 'fantome') return fantomeBody('chevalier');
+  if (id === 'fantome') return fantomeBody('chevalier'); if (id === 'dragobert') return heroBody('prince'); // le même que celui de la taverne : on le reconnaît
   const f = MONSTRES[id] ?? MONSTRES_D[id] ?? COSTAUDS[id] ?? MONSTRES_M[id] ?? MONSTRES_T[id] ?? MONSTRES_V[id] ?? MONSTRES_C[id] ?? MONSTRES_B[id] ?? MONSTRES_BO[id] ?? MONSTRES_SO[id] ?? MAITRE_ART[id]; if (f) return recol(f());
   if (id === 'roiescargot') return recol(F.escargot() + crown(-9, -62, .8, -8));
   if (id === 'roilapin') return recol(F.lapin().replace('scale(0.66 0.66)', 'scale(1.15 1.15)') + crown(4, -62, .72, 0));
@@ -79,7 +79,7 @@ export const mobBody = (id: MobId): string => {
   if (id === 'noir') return recol(F.chevalier().replaceAll('#AEBCD2', '#454348').replaceAll('#2F7BFF', '#232126').replaceAll('#7D8CA6', '#5B595F').replaceAll('#FFC933', '#C5341F'));
   return recol(F[id]());
 };
-export const chef = (id: MobId) => recol(crown({ escargot: -9, poule: 16, belier: 13, gargouille: 0 }[id as string] ?? 2, { escargot: -62, gelee: -52, lapin: -64, squelette: -92, gobelin: -72, coffre: -88, poule: -76, belier: -84, gargouille: -66, troll: 0, geleeroyale: 0, noir: 0, roiescargot: 0, roilapin: 0, dragon: 0, bonhomme: -98, tete: -62, manchot: -100, glacon: -80, sapin: -116, loup: -98, nain: -92, chauvesouris: -76, wagonnet: -84, goule: -100, banshee: -100, citrouille: -70, corbeau: -84, cane: -94, louveteau: -96, carton: -74, limace: -74, douanier: -100, percepteur: -102, rat: -80, avion: -64, chut: -112, papillon: -84, penombre: -96, hibou: -100, luciole: -90, kobold: -88, piecette: -74, salamandre: -98 }[id as string] ?? -80, .8, -6));
+export const chef = (id: MobId) => recol(crown({ escargot: -9, poule: 16, belier: 13, gargouille: 0 }[id as string] ?? 2, { escargot: -62, gelee: -52, lapin: -64, squelette: -92, gobelin: -72, coffre: -88, poule: -76, belier: -84, gargouille: -66, troll: 0, geleeroyale: 0, noir: 0, roiescargot: 0, roilapin: 0, dragon: 0, bonhomme: -98, tete: -62, manchot: -100, glacon: -80, sapin: -116, loup: -98, nain: -92, chauvesouris: -76, wagonnet: -84, goule: -100, banshee: -100, citrouille: -70, corbeau: -84, cane: -94, louveteau: -96, petiteombre: -74, timide: -76, carton: -74, limace: -74, douanier: -100, percepteur: -102, rat: -80, avion: -64, chut: -112, papillon: -84, penombre: -96, hibou: -100, luciole: -90, kobold: -88, piecette: -74, salamandre: -98 }[id as string] ?? -80, .8, -6));
 const W = (d: string, c: string, w = 4) => P(d, c, { w });
 const icons: Record<string, () => string> = {
   ecu: () => at(0, 0, .95, gear.shield(P, C)), theiere: () => at(-5, 3, .95, gear.teapot(P, C)), epee: () => g('rotate(35)', at(0, 20, .78, gear.sword(P, C))), hache: () => g('rotate(20)', at(0, 16, .82, gear.axe(P, C))), couronne: () => crown(0, 10, 1.15), crane: () => at(0, 5, 1.35, gear.skull(P, C)), flamme: () => at(0, 5, 1.35, gear.flame(P, C)), escargot: () => at(-2, 24, .56, F.escargot()),
@@ -159,7 +159,7 @@ export const dameBody = (p: PoseC) => recol(dameArt(p)), routeBody = (k: string)
 export const catalogueBody = (n: number, ouvert: boolean) => recol(catalogue(n, ouvert)), chapitreBody = (k: number) => recol(chapitre(k)), pointBody = () => recol(pointArt()), auteurASec = () => recol(MONSTRES_B.auteurasec()), etagereBody = (r: number, v: number, f = false, lue = false) => recol(etagereFace(r, v, f, lue)), objetBody = (o: number) => recol(OBJETS[o]());
 export { CADRE_CAT, CADRE_F, CADRE_O };
 /** Le Bois Éteint : lanterne et bougie (éteintes ou allumées), torche, et l'Éteignoir qui cligne des yeux */
-export const boisBody = (k: string) => recol(CHOSES_BO[k]()), eteignoirEbloui = () => recol(MONSTRES_BO.eteignoirebloui());
+export const boisBody = (k: string) => recol(CHOSES_BO[k]()), eteignoirEbloui = () => recol(MONSTRES_BO.eteignoirebloui()), timideRouge = () => recol(cueilleur(true));
 /** La montagne du Dragon : éboulements, braseros, dentier, or posé, et Papy Romane sans dents, en vol, par terre ou endormi */
 export const sommetBody = (k: string) => recol(CHOSES_SO[k]()), papyBody = (k: 'papy' | 'papysans' | 'papyvol' | 'papychute' | 'papydort') => recol(MONSTRES_SO[k]());
 /** Pylône brisé */

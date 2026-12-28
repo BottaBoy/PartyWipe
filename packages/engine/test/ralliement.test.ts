@@ -1,6 +1,6 @@
 // « Rassemblement ! » : toute l'équipe sur un point, le temps d'esquiver.
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, DT, HERO_IDS, RASS, SERRES, addMob, effet, newGame, rassemble, step, zone, type Game, type HeroId, type PlayerSetup } from '../src/index';
+import { BASE_HEROES, DT, HERO_IDS, RASS, REPOS_R, SERRES, addMob, effet, newGame, rassemble, snapshot, step, zone, type Game, type HeroId, type PlayerSetup } from '../src/index';
 const setup = (id: string, heroes: HeroId[]): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 9, force: 0, cadence: 0 }, items: [] })) });
 const calme = (g: Game) => { g.spawn = g.wave = g.semi = g.bossT = 1e9; g.evt = { next: 1e9, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 }; g.porte = { next: 1e9, last: '', l: [] }; for (const p of g.players) { p.cards = null; p.pend = 0; } };
 const pas = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < Math.round(s / DT) && !g.over; i++) { calme(g); f?.(); step(g); } };
@@ -24,8 +24,9 @@ describe('« Rassemblement ! »', () => {
     const touche = (r: boolean) => { const g = scene(SIX), p = g.players[0]; for (const h of p.heroes) { h.hp = h.max; h.sh = 0; } const t = Math.max(...p.heroes.map((h) => h.x)); zone(g, { k: 'alerte', x: t + 75, y: p.y, r: 85, dur: .9, dmg: 30, foe: true, mob: -1, w: 1 }); zone(g, { k: 'alerte', x: p.x * 2 - t - 75, y: p.y, r: 85, dur: .9, dmg: 30, foe: true, mob: -1, w: 1 }); if (r) rassemble(g, 'a'); pas(g, 1.1); return p.heroes.filter((h) => h.hp < h.max - 5).length; };
     expect(touche(false)).toBeGreaterThan(0); expect(touche(true)).toBe(0);
   });
-  it('seulement son équipe ; rappeler prolonge sans crier deux fois ; seul ou à terre, rien', () => {
-    const g = scene(SIX, ['chevalier', 'mage']); g.ev = []; rassemble(g, 'a'); expect(g.players[1].heroes.every((h) => !h.ras)).toBe(true); pas(g, .3); rassemble(g, 'a'); expect(g.ev.filter((e) => e.e === 'x' && e.k === 'rassemble')).toHaveLength(1); expect(g.players[0].ras).toBe(RASS); pas(g, 1.4); expect(loin(g)).toBeLessThan(SERRES + 14);
+  it('seulement son équipe ; il faut souffler deux secondes avant de recommencer ; seul ou à terre, rien', () => {
+    const g = scene(SIX, ['chevalier', 'mage']); g.ev = []; rassemble(g, 'a'); expect(g.players[1].heroes.every((h) => !h.ras)).toBe(true); expect(snapshot(g, 'a', []).me.ra).toBeCloseTo(RASS + REPOS_R, 1); expect(snapshot(g, 'b', []).me.ra).toBeUndefined();
+    pas(g, .3); expect(rassemble(g, 'a')).toBe(false); pas(g, RASS); expect(g.players[0].ras! > 0).toBe(false); expect(rassemble(g, 'a')).toBe(false); expect(rassemble(g, 'b')).toBe(true); pas(g, REPOS_R - .4); expect(rassemble(g, 'a')).toBe(false); pas(g, .2); expect(snapshot(g, 'a', []).me.ra).toBeUndefined(); expect(rassemble(g, 'a')).toBe(true); expect(g.ev.filter((e) => e.e === 'x' && e.k === 'rassemble' && e.p === 0)).toHaveLength(2);
     const s = scene(['chevalier']); expect(rassemble(s, 'a')).toBe(false); expect(rassemble(s, 'inconnu')).toBe(false); for (const h of g.players[1].heroes) h.dead = 5; expect(rassemble(g, 'b')).toBe(false);
   });
 });

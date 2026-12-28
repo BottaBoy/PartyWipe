@@ -4,10 +4,13 @@ import { F, LARGE, OMBRE, PRES_OBJET, VOIES, posWagon, type MobSnap, type Plan, 
 import * as A from '../art/art';
 import { tx, type Tx } from './tex';
 import type { Outils } from './talents';
+import type { Allure } from './gonfle';
 
 const INK = 0x3a2010, RED = 0xc5341f, CREAM = 0xfffbef, GOLD = 0xf2c54b, OR = 0xd99a1c, VERT = 0x4fa62e, MAUVE = 0x8a5bc0;
 type Bind = (sp: Sprite, t: Tx, k: number) => void;
 type Pt = [number, number];
+/** Ce qu'on tient gonfle, puis éclate : c'est la scène qui s'en occupe */
+export type Enfle = (id: string | number, k: string, x: number, y: number, u: number, dt: number) => Allure;
 /** Cadre de chaque dessin, et sa taille à l'écran */
 const D: Record<string, [[number, number, number, number], number]> = {
   rayon: [[-92, -106, 184, 120], .94], chute: [[-124, -62, 248, 128], .86], totem0: [[-46, -132, 92, 144], .8], totem1: [[-60, -56, 120, 72], .8], levier0: [[-44, -78, 88, 92], .92], levier1: [[-44, -78, 88, 92], .92], levier2: [[-44, -78, 88, 92], .92], rocs: [[-64, -62, 128, 100], 1], pelote: [[-52, -66, 104, 80], .95], wagon: [[-52, -58, 104, 92], LARGE / 38],
@@ -15,18 +18,19 @@ const D: Record<string, [[number, number, number, number], number]> = {
 const dessin = (k: string) => tx(`sa:${k}`, () => A.piegeBody(k), D[k][0], 1.1);
 
 export class SalleVue {
-  private m = new Map<number, { sp: Sprite; k: string }>(); private rails: Graphics | null = null; private railsK = ''; private wagon: Sprite | null = null;
-  constructor(private plan: Plan, private root: Container, private ents: Container, private bind: Bind) {}
+  private m = new Map<number, { sp: Sprite; k: string }>(); private rails: Graphics | null = null; private railsK = ''; private wagon: Sprite | null = null; private der = 0;
+  constructor(private plan: Plan, private root: Container, private ents: Container, private bind: Bind, private enfle: Enfle) {}
   frame(a: Snap, b: Snap, k: number, t: number, low: Graphics, high: Graphics): void {
-    const R = b.re, L = b.lieu, garde = new Set<number>(); if (!R || L?.[0] !== 'donjon') { this.vide(); return; }
+    const R = b.re, L = b.lieu, garde = new Set<number>(), dt = Math.max(0, Math.min(.1, t - this.der)); this.der = t; if (!R || L?.[0] !== 'donjon') { this.vide(); return; }
     const o = a.re?.k === R.k && a.re.st === R.st ? a.re : undefined, u = (o && o.u <= R.u ? o.u + (R.u - o.u) * k : R.u) / 100, r = this.plan.rects[L[3] * 2], fini = R.ph === 2;
     if (R.k === 'cachette') this.cachette(R, r, L[3], u, t, low, high); if (R.k === 'lave') this.lave(R, r, L[3], u, t, low); if (R.k === 'fils') this.fils(R, r, u, t, low); this.voie(R, r, L[3], a, k, t, low);
     for (const [id, kind, x, y, st, pr] of R.o) {
-      if (kind === 'ilot') continue; if (kind === 'dalle') { this.dalle(x, y, pr / 100, !!st, t, low); this.jauge(high, x, y - 74, st ? 0 : pr / 100, OR); continue; }
+      if (kind === 'ilot') continue; if (kind === 'dalle') { this.enfle(id, kind, x, y, st ? 0 : pr / 100, dt); this.dalle(x, y, pr / 100, !!st, t, low); this.jauge(high, x, y - 74, st ? 0 : pr / 100, OR); continue; }
       const d = kind === 'etagere' ? st ? 'rayon' : 'chute' : kind === 'totem' ? `totem${st ? 1 : 0}` : kind === 'levier' ? `levier${st}` : kind === 'gravats' ? 'rocs' : 'pelote', la = !(kind === 'gravats' && !st) && !(kind === 'pelote' && st); if (!la) continue;
       garde.add(id); let e = this.m.get(id); if (!e || e.k !== d) { if (!e) { e = { sp: new Sprite(), k: d }; this.m.set(id, e); } e.k = d; this.bind(e.sp, dessin(d), D[d][1] * (kind === 'gravats' ? 1.1 : 1)); (d === 'chute' ? this.root : this.ents).addChild(e.sp); }
       e.sp.position.set(x, y + (kind === 'etagere' ? 8 : 4)); e.sp.zIndex = y; if (d === 'chute') { e.sp.position.y = y + 14; e.sp.alpha = .8; }
       if (kind === 'gravats') { const z = (.95 + st * .26) / dessin(d).res; if (dessin(d).ready) e.sp.scale.set(z); }
+      if (kind === 'totem' || kind === 'levier' || kind === 'pelote') { const v = this.enfle(id, kind, x, y, fini || (kind === 'levier' ? st !== 1 : st) ? 0 : pr / 100, dt); if (dessin(d).ready) e.sp.scale.set(D[d][1] / dessin(d).res * v.g); e.sp.rotation = v.r; e.sp.position.y = y + 4 - v.z; }
       if (d !== 'chute') low.ellipse(x, y + 2, kind === 'etagere' ? 76 : kind === 'gravats' ? 44 + st * 14 : 30, kind === 'etagere' ? 15 : 12).fill({ color: INK, alpha: .24 });
       const tenir = !fini && (kind === 'levier' ? st === 1 : kind === 'totem' || kind === 'pelote'); if (tenir) { const c = kind === 'totem' ? MAUVE : OR, q = PRES_OBJET + Math.sin(t * 2.6) * 3; low.circle(x, y, q).fill({ color: kind === 'totem' ? MAUVE : GOLD, alpha: .16 }).stroke({ color: c, width: 4, alpha: .92 }); if (pr > 0) low.circle(x, y, PRES_OBJET * pr / 100).fill({ color: c, alpha: .38 }); this.jauge(high, x, y - (kind === 'totem' ? 118 : 86), pr / 100, c); }
     }

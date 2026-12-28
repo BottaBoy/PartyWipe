@@ -30,12 +30,14 @@ export const FICHES: Record<BeteId, Fiche> = {
   // ---------- le Bois Éteint
   papillon: ['Vole vers la lumière. Puis vers mon pull.', 'J’ai soufflé ma bougie. Il est allé voir le voisin.', 'Il a mangé mon capuchon. Il a laissé la couture.'],
   penombre: ['Une demi-ombre. L’autre moitié arrive toujours en retard.', 'Elle ralentit à la lumière. Moi aussi, le matin.', 'J’ai voulu la dessiner. J’ai renversé l’encrier. C’était très ressemblant.'],
+  timide: ['Il crache des noyaux depuis le noir. À la lumière, il devient rouge, et il s’excuse.', 'Je lui ai demandé son nom. Il l’a murmuré à sa sarbacane.', 'Il vise très bien, tant que personne ne regarde. Comme moi au billard.'],
   hibou: ['Il fait « hou ». Il le pense.', 'Voit tout, la nuit. Commente tout, la nuit.', 'Je lui ai demandé l’heure. Il m’a dit « hou ». Il avait raison.'],
   luciole: ['Éclaire à vingt pour cent. Le reste est en option.', 'Qui la bat garde un peu de sa lumière. Elle n’a rien signé pour ça.', 'Je lisais grâce à elle. Elle s’est éteinte au dernier chapitre. Exprès.'],
   croquemitaine: ['Ne croque que les mitaines. Il oublie d’enlever les mains.', 'Il attrape de loin, et il ramène dans le noir. Rentrez vos manches.', 'Il habite sous un lit. Je ne dirai pas lequel. C’est le mien.'],
   // ---------- la montagne du Dragon
   kobold: ['Compte l’or du dragon. Il en manque toujours une pièce. C’est lui.', 'Il m’a demandé mes notes de frais. J’ai donné mon encrier. Il l’a gardé.', 'Trois kobolds, quatre opinions sur la retenue.'],
   piecette: ['Une pièce qui a trouvé des pattes. Elle n’a pas dit où.', 'Court plus vite que la main. C’est très bien pour les économies.', 'Côté pile, elle mord. Côté face, aussi, mais avec un profil.'],
+  dragobert: ['Petit-fils de Papy Romane. Il est venu voir si l’héritage était prêt.', 'Il a compté l’or de son grand-père à voix basse. Il s’est trompé en sa faveur.', 'Il a embrassé son papy sur le front, et il est reparti avec la lampe.'],
   salamandre: ['On la dit de feu. Elle est à trente-huit. C’est de la fièvre.', 'Elle tousse des braises. Je lui ai conseillé une écharpe. Elle l’a brûlée.', 'Cousine pauvre du dragon. Elle vient aux repas de famille. Elle repart avec les restes.'],
   notaire: ['Il tamponne d’abord. On signe ensuite, si on peut encore.', 'Il attend l’héritage de Papy Romane depuis neuf cents ans. Il garde le sourire. C’est le même.', 'J’ai lu tout le testament. Il y a une cuiller pour moi. Je suis très ému.'],
   papy: ['Deux mille ans. Il en avoue neuf cents. Il ronfle comme trois mille.', 'Ses dents dorment dans un verre. Quand elles sortent, courez.', 'Il s’est rendormi. J’ai refermé le livre tout doucement. Chut.'],
@@ -51,7 +53,7 @@ export const FICHES: Record<BeteId, Fiche> = {
   carton: ['Fragile. C’est écrit dessus. Il ne l’est pas.', 'J’en ai ouvert un. Il y avait un carton plus petit, très fâché.', 'Sur le côté : « Haut ». Il se promène la tête en bas.'],
   limace: ['Elle avait une maison. Elle a joué aux dés. Elle a un champignon.', 'Elle dit qu’elle est entre deux coquilles. Depuis onze ans.', 'Je lui ai prêté mon capuchon. Elle a emménagé.'],
   douanier: ['Il vérifie tout. Il a vérifié ma plume. Elle est en règle, provisoirement.', 'Il a deux tampons : NON, et NON en rouge.', 'J’ai déclaré « rien ». Il a voulu savoir combien.'],
-  demenageur: ['Il porte ce piano depuis le troisième étage. Du siècle dernier.', 'Il demande où il le pose. Ne répondez pas « ici ».', 'Il joue très bien. Il faudrait juste qu’il puisse lâcher.'],
+  jardinier: ['Il a compté ses laitues hier soir. Il les a recomptées ce matin. Depuis, il sale.', 'Une brouette, une pelle, douze kilos de sel. Pas une seule graine.', 'Dame Coquille dit qu’elle ne le connaît pas. Il a gardé la photo.'],
   percepteur: ['Poli, ponctuel, et relié à vous par une chaîne.', 'Il m’a taxé sur l’encre qui a servi à écrire ceci.', 'Il a compté mes orteils. J’en ai un de trop, selon lui.'],
   barriere: ['Trente ans qu’elle lève et qu’elle baisse. Elle préfère quand elle baisse.', 'J’ai franchi la ligne pour dessiner. Il me reste deux sous.', 'Un coup de klaxon, et ses bras partent tout seuls. Elle en rêve la nuit.'],
   // ---------- Sainte-Méfiance
@@ -60,6 +62,7 @@ export const FICHES: Record<BeteId, Fiche> = {
   cane: ['Elle sait tout sur tout le monde. Le reste, elle l’invente.', 'Je lui ai confié un secret. Il est revenu avant moi au couvent.', 'On raconte que je raconte. C’est elle qui raconte.'],
   louveteau: ['En stage. Il apprend à hurler. Pour l’instant, il éternue.', 'Il m’a apporté un formulaire à signer. Avec des traces de dents.', 'Note finale : 14 sur 20. Mord bien. Écoute peu.'],
   epouvantard: ['Il a tout vu, tout fait, tout battu. Il est planté là depuis avril.', 'Il dit qu’il connaît le roi. Le roi dit qu’il ne connaît pas de paille.', 'Un moineau niche dans sa manche. Il m’a demandé de ne pas l’écrire.'],
+  petiteombre: ['Elles se tiennent par la main. La dernière tient un coffre.', 'Trop petites pour gratter aux portes. Elles sonnent, et elles restent.', 'J’en ai trouvé une dans ma capuche. Il faisait plus frais.'],
   ombre: ['Très grande, très noire, et personne devant.', 'Elle gratte aux portes. J’ai laissé la mienne ouverte. Elle a été déçue.', 'À midi, elle est toute petite. Je l’ai caressée.'],
   garou: ['Charmant le jour. La nuit, il perd ses poils et ses manières.', 'Il s’excuse beaucoup. J’ai onze lettres. Elles sont mâchées.', 'J’ai lancé un bâton. Il l’a rapporté. Nous n’en avons plus reparlé.'],
   // ---------- la montagne
@@ -115,16 +118,16 @@ export const PAGES: { titre: string; intro: string; l: BeteId[] }[] = [
   { titre: 'La plaine', intro: 'Observés depuis un buisson. Le buisson a peu apprécié.', l: ['escargot', 'gelee', 'lapin', 'poule', 'belier', 'squelette', 'gargouille', 'gobelin', 'taupe', 'coffre', 'pigeon', 'dragonneau', 'lion', 'geleeroyale', 'troll', 'noir', 'roiescargot', 'roilapin', 'dragon'] },
   { titre: 'La montagne', intro: 'Page écrite avec des moufles. Pardon pour les g.', l: ['bonhomme', 'tete', 'manchot', 'loup', 'glacon', 'sapin', 'yeti', 'mammouth', 'enrhume'] },
   { titre: 'Le trône givré', intro: 'Écrit très vite, et de dos. Je courais.', l: ['goule', 'banshee', 'recousu', 'bloc', 'ossidraga', 'pilone', 'lichen'] },
-  { titre: 'Le Grand Déménagement', intro: 'J’ai suivi l’escargot à pied. J’ai dû l’attendre deux fois. Elle m’a dépassé une.', l: ['carton', 'limace', 'douanier', 'demenageur', 'percepteur', 'barriere'] },
+  { titre: 'Le Grand Déménagement', intro: 'J’ai suivi l’escargot à pied. J’ai dû l’attendre deux fois. Elle m’a dépassé une.', l: ['carton', 'limace', 'douanier', 'jardinier', 'percepteur', 'barriere'] },
   { titre: 'Les Archives sans fin', intro: 'Je connais bien l’endroit. Je m’y suis perdu onze fois, dont quatre exprès.', l: ['rat', 'avion', 'chut', 'dico', 'censeur', 'auteur'] },
-  { titre: 'Le Bois Éteint', intro: 'Page écrite dans le noir. Les lignes se croisent. Moi aussi, avec quelque chose.', l: ['papillon', 'penombre', 'hibou', 'luciole', 'croquemitaine', 'eteignoir'] },
-  { titre: 'La montagne du Dragon', intro: 'Écrite tout en haut, sur la pointe des pieds. La dernière page. Enfin, la dernière pour l’instant.', l: ['kobold', 'piecette', 'salamandre', 'notaire', 'papy'] },
-  { titre: 'Sainte-Méfiance', intro: 'Village charmant. On m’a demandé onze fois où j’étais la nuit dernière.', l: ['citrouille', 'corbeau', 'cane', 'louveteau', 'epouvantard', 'ombre', 'garou'] },
+  { titre: 'Le Bois Éteint', intro: 'Page écrite dans le noir. Les lignes se croisent. Moi aussi, avec quelque chose.', l: ['papillon', 'penombre', 'timide', 'hibou', 'luciole', 'croquemitaine', 'eteignoir'] },
+  { titre: 'La montagne du Dragon', intro: 'Écrite tout en haut, sur la pointe des pieds. La dernière page. Enfin, la dernière pour l’instant.', l: ['kobold', 'piecette', 'salamandre', 'notaire', 'dragobert', 'papy'] },
+  { titre: 'Sainte-Méfiance', intro: 'Village charmant. On m’a demandé onze fois où j’étais la nuit dernière.', l: ['citrouille', 'corbeau', 'cane', 'louveteau', 'epouvantard', 'petiteombre', 'ombre', 'garou'] },
   { titre: 'Les donjons', intro: 'J’y suis entré par conscience. J’en suis sorti par la fenêtre.', l: ['gardien', 'livre', 'encrier', 'plume', 'moine', 'saucisse', 'braisette', 'gril', 'golem', 'arachnee', 'sauteuse', 'cocon', 'aragne', 'nain', 'chauvesouris', 'wagonnet', 'balourd'] },
   { titre: 'Les occasions', intro: 'Ceux qui ne viennent pas tous les jours. Remercions-les.', l: ['pouledor', 'geolier', 'tombeau', 'pelerin', 'tresorier', 'feufollet', 'demonmoyen', 'belze', 'fantome', 'maitre'] },
 ];
 /** Combien en vaincre pour chaque sceau */
-export const sceauxDe = (k: BeteId): [number, number, number] => k === 'lichen' || k === 'garou' || k === 'barriere' || k === 'auteur' || k === 'eteignoir' || k === 'papy' ? [1, 2, 5] : MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon', 'recousu', 'bloc', 'pilone', 'epouvantard', 'ombre', 'demenageur', 'percepteur', 'dico', 'censeur', 'croquemitaine', 'notaire'].includes(k) ? [1, 10, 40] : [1, 50, 300];
+export const sceauxDe = (k: BeteId): [number, number, number] => k === 'lichen' || k === 'garou' || k === 'barriere' || k === 'auteur' || k === 'eteignoir' || k === 'papy' ? [1, 2, 5] : MOBS[k].boss ? [1, 3, 10] : ['geolier', 'tombeau', 'pelerin', 'tresorier', 'gardien', 'pouledor', 'yeti', 'troll', 'noir', 'geleeroyale', 'fantome', 'feufollet', 'cocon', 'recousu', 'bloc', 'pilone', 'epouvantard', 'ombre', 'jardinier', 'percepteur', 'dico', 'censeur', 'croquemitaine', 'notaire'].includes(k) ? [1, 10, 40] : [1, 50, 300];
 /** Ce que le moine paie pour chaque sceau */
 export const OR_SCEAU = [20, 80, 250] as const;
 /** Sceaux gagnés, de 0 à 3 */

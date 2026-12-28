@@ -1,7 +1,7 @@
 // La montagne du Dragon : on grimpe quatre terrasses pendant qu'un très vieux dragon ronfle au sommet. Plus on prend d'or, moins il dort. À la fin, il se rendort, et c'est la seule vraie victoire du jeu.
 import { ALLURE, MOBS } from './data';
 import { DT, addMob, alive, dist, end, givesLevels, healHero, hurtHero, hurtMob, ouvreCoffre, paie, rollItem, spawnPos, speedOf, strike, worldOf, zone, type Game, type Mob, type Party, type Zone } from './game';
-import { age, annonce, arene, chose, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
+import { age, annonce, arene, chose, fx, offre, pluie, say, tenu, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
 import { estDonjon } from './donjon';
 import { MILIEU, PAROIS, boussole, cachette, derriere, etageDe, paroi, pied, surCercle, type Falaises } from './falaises';
@@ -99,15 +99,15 @@ function epreuve(g: Game, S: Sommet, P: Party[]): void {
     if (c.st < FONTE) { if (la && !S.dur) { S.dur = true; say(g, 'De l’or fondu, durci d’un seul bloc. Ses ronflements vont le ramollir.', 'evt'); } return; }
     if (la && c.st === FONTE && c.pr < .05) { for (let j = 0; j < 4 + g.players.length * 2; j++) { const q = spawnPos(g, pres[0], j * 1.1, 330); addMob(g, 'piecette', q.x, q.y); } if (S.n === 3) say(g, 'Doucement ! Chaque pièce qui roule le réveille un peu.', 'boss'); }
     c.st = la ? FONTE + 1 : FONTE; c.pr = Math.max(0, Math.min(1, c.pr + (la ? DT / (S.n ? DEGAGE4 : DEGAGE) * (1 + (la - 1) * .35) : -DT / 14))); if (la && S.n) bruit(g, S, BRUIT_AMAS * DT); if (S.ph !== 'monte' || c.pr < 1) return;
-    if (S.n === 0) return ouvre(g, S, P);
+    tenu(g, c); if (S.n === 0) return ouvre(g, S, P);
     ote(g, 'amas'); S.att = Math.max(8, Math.min(TOURNE_MAX, TOURNE_S - age(g))); fx(g, 'so-escalier', c.x, c.y, 3); annonce(g, 'queue', 'Dessous, il y avait sa queue. Elle barre l’escalier. Il va finir par se retourner : tenez bon, et sans bruit.'); return;
   }
   if (S.n === 1) {
-    const l = de(g, 'brasero'); for (const c of l) { if (c.st) continue; const la = P.some((p) => dist(p, c) < PRES_BRAS); c.pr = Math.max(0, Math.min(1, c.pr + (la ? DT / COUVERCLE : -DT / 3))); if (c.pr < 1) continue; c.st = 1; c.pr = 0; fx(g, 'so-couvercle', c.x, c.y); const reste = l.filter((q) => !q.st).length; say(g, reste ? `Encore ${reste} ${reste > 1 ? 'couvercles' : 'couvercle'}. Chaque ronflement allume un brasero.` : 'Tout est ouvert. Cachez-vous, et laissez-le ronfler.', 'evt'); if (!reste && S.so.ph === 0) S.so.t = Math.min(S.so.t, 3); }
+    const l = de(g, 'brasero'); for (const c of l) { if (c.st) continue; const la = P.some((p) => dist(p, c) < PRES_BRAS); c.pr = Math.max(0, Math.min(1, c.pr + (la ? DT / COUVERCLE : -DT / 3))); if (c.pr < 1) continue; c.st = 1; c.pr = 0; tenu(g, c); fx(g, 'so-couvercle', c.x, c.y); const reste = l.filter((q) => !q.st).length; say(g, reste ? `Encore ${reste} ${reste > 1 ? 'couvercles' : 'couvercle'}. Chaque ronflement allume un brasero.` : 'Tout est ouvert. Cachez-vous, et laissez-le ronfler.', 'evt'); if (!reste && S.so.ph === 0) S.so.t = Math.min(S.so.t, 3); }
     if (l.length && l.every((c) => c.st === 2)) ouvre(g, S, P); return;
   }
   if (S.n !== 2) return;
-  if (!S.garde) { if (!P.some((p) => p.et === 2)) return; if (age(g) < DRAGOBERT_S) { if (!S.bruits) { S.bruits = true; say(g, 'Quelqu’un monte derrière vous. Il est lourd, et il râle à chaque marche.', 'boss'); } return; } const q = pied(fal(g), 2), m = addMob(g, 'dragon', q.x, q.y); m.hp = m.max *= .6; S.garde = m.id; /* essoufflé : il a monté les marches */ g.bossT = Math.max(g.bossT, 90); annonce(g, 'dragobert', 'Dragobert a enfin retrouvé la montagne de son grand-père. Il est venu pour l’héritage. Il est un peu en avance.'); disent(g, 'boss'); return; }
+  if (!S.garde) { if (!P.some((p) => p.et === 2)) return; if (age(g) < DRAGOBERT_S) { if (!S.bruits) { S.bruits = true; say(g, 'Quelqu’un monte derrière vous. Il est lourd, et il râle à chaque marche.', 'boss'); } return; } const q = pied(fal(g), 2), m = addMob(g, 'dragobert', q.x, q.y); S.garde = m.id; g.bossT = Math.max(g.bossT, 90); annonce(g, 'dragobert', 'Dragobert a enfin retrouvé la montagne de son grand-père. Il est venu pour l’héritage. Il est un peu en avance.'); disent(g, 'boss'); return; }
   if (!g.mobs.some((m) => m.id === S.garde && m.hp > 0)) ouvre(g, S, P);
 }
 function ouvre(g: Game, S: Sommet, P: Party[]): void {

@@ -1,12 +1,13 @@
 // Le Bois Éteint : il fait noir partout. On ramasse des torches, on rallume quatre grandes lanternes, puis l'Éteignoir descend compter les bougies.
+import { ALLURE, MOBS } from './data';
 import { DT, addMob, dist, givesLevels, healHero, ouvreCoffre, rollItem, spawnPos, strike, worldOf, zone, type Game, type Mob, type Party } from './game';
-import { age, annonce, arene, chose, coin, fermeArene, fx, offre, pluie, say, up, type Arene, type Chose } from './events';
+import { age, annonce, arene, chose, coin, fermeArene, fx, offre, pluie, say, tenu, up, type Arene, type Chose } from './events';
 import { compte } from './contrats';
 import { estDonjon } from './donjon';
 import { enBois } from './lumiere';
 import { disent } from './repliques';
 import { SIZE } from './map';
-import { pick, rand } from './rng';
+import { between, pick, rand } from './rng';
 
 /** Distance pour allumer une lanterne et secondes qu'il y faut ; pour ramasser une torche ; pour rallumer une grande bougie, et secondes */
 export const PRES_LANT = 100, ALLUME = 3, PRES_TORCHE = 64, PRES_BOUG = 68, RALLUME = 1.1;
@@ -50,7 +51,7 @@ export function lucioleEteinte(g: Game, m: Mob): void { if (!enBois(g)) return; 
 function lanternes(g: Game, B: Bois, P: Party[]): void {
   for (const c of de(g, 'lanterne')) {
     if (c.st === 2) continue; const la = P.filter((p) => dist(p, c) < PRES_LANT), feu = la.some((p) => (p.torche ?? 0) > 0); c.st = feu ? 1 : la.length ? 3 : 0; c.pr = Math.max(0, Math.min(1, c.pr + (feu ? DT / ALLUME : -DT / 2)));
-    if (c.st === 3 && g.t - B.sans > 9) { B.sans = g.t; for (const p of la) say(g, 'Il faut une torche allumée pour cette lanterne.', 'info', p.id); } if (c.pr >= 1) { allume(g, B, c, P); return; }
+    if (c.st === 3 && g.t - B.sans > 9) { B.sans = g.t; for (const p of la) say(g, 'Il faut une torche allumée pour cette lanterne.', 'info', p.id); } if (c.pr >= 1) { tenu(g, c); allume(g, B, c, P); return; }
   }
 }
 /** Quelques papillons autour d'une équipe, moins s'il y en a déjà beaucoup */
@@ -61,6 +62,25 @@ function allume(g: Game, B: Bois, c: Chose, P: Party[]): void {
   for (const p of P) if (dist(p, c) < 700) { const n = Math.round(6 + min * .8); for (let j = 0; j < n; j++) { const q = spawnPos(g, p, j / n * 6.283, 400); addMob(g, 'papillon', q.x, q.y); } } // la lumière attire du monde
   if (B.n >= 4) { B.ph = 'vient'; B.t = Math.max(8, Math.min(60, RONDE_B - age(g))); annonce(g, 'lanternes', B.t > 12 ? 'Les quatre lanternes brûlent. L’Éteignoir finit sa ronde, puis il descend. En attendant, tous les papillons du bois arrivent.' : 'Les quatre lanternes brûlent. Quelqu’un descend compter les bougies. Il n’est pas content.'); return; }
   annonce(g, `lanterne:${B.n}`, `Encore ${4 - B.n}. ${B.n === 1 ? 'La torche est restée dans la lanterne, il en faut une autre. Près de cette lumière, on se soigne un peu.' : 'La lumière attire les papillons. Ils ont faim.'}`); if (B.n === 2) ouvreCoffre(g, c.x, c.y + 60);
+}
+
+// ---------- le Tireur timide
+/** Il reste dans le noir, à cette distance du héros le plus proche ; il tire jusqu'à celle-là. Secondes où l'on voit ses yeux s'écarquiller avant le tir, et combien ils sont au plus par équipe. */
+export const LOIN_T = 206, TIR_T = 300, VISE_T = .9, MAX_T = 3;
+/** Y a-t-il encore de la place pour un de plus ? */
+export const timides = (g: Game): boolean => g.mobs.filter((m) => m.k === 'timide' && m.hp > 0).length < MAX_T + Math.max(0, up(g).length - 1) * 2;
+/** Il ne tire que si on ne le voit pas, et jamais sur une équipe qui porte une torche. En pleine lumière, il rougit, puis il s'en va à reculons. */
+export function timide(g: Game, m: Mob): void {
+  let h: { x: number; y: number } | null = null, l = 1e9, q: Party | null = null; for (const p of up(g)) for (const o of p.heroes) if (o.dead <= 0) { const e = dist(o, m); if (e < l) { l = e; h = o; q = p; } } if (!h || !q) return;
+  const dx = (h.x - m.x) / (l || 1), dy = (h.y - m.y) / (l || 1), va = (k: number) => { const v = MOBS.timide.vitesse * ALLURE * k * (m.slow > 0 ? .5 : 1) * DT; m.x += dx * v; m.y += dy * v; }; m.stT -= DT; if (Math.abs(dx) > .05) m.face = dx > 0 ? 1 : -1;
+  if (enBois(g) && !m.noir) { if (m.st !== 'rougit') { m.st = 'rougit'; m.stT = 1.1; fx(g, 'rougit', m.x, m.y); } if (m.stT <= 0) va(-.85); return; }
+  if (m.st === 'rougit') { m.st = ''; m.stT = 1.3; }
+  const torche = (q.torche ?? 0) > 0; if (m.st === 'arme') {
+    if (torche || l > TIR_T + 60) { m.st = ''; m.stT = .8; return; } if (m.stT > 0) return; m.st = ''; m.stT = between(g, 2.1, 3.2); m.swing = .25; m.ax = dx; m.ay = dy; const v = 195 * ALLURE;
+    g.shots.push({ id: g.next++, k: 'noyau', x: m.x + dx * 16, y: m.y - 22, vx: dx * v, vy: dy * v, ttl: 1.75, r: 7, dmg: m.dmg, p: -1, h: 0, pierce: 0, boom: 0, hits: [], crit: false, slow: 0, big: false, src: m.k }); fx(g, 'crachenoyau', m.x, m.y);
+    if (!g.vus?.includes('timide')) { (g.vus ??= []).push('timide'); annonce(g, 'timide', 'Un Tireur timide vous vise depuis le noir. Prenez une torche : dès qu’on peut le voir, il n’ose plus tirer.'); } return;
+  }
+  if (l > LOIN_T + 24) va(1); else if (l < LOIN_T - 12) va(-1); if (!torche && m.stT <= 0 && l < TIR_T) { m.st = 'arme'; m.stT = VISE_T; }
 }
 
 // ---------- l'Éteignoir
@@ -80,7 +100,7 @@ export function areneBois(g: Game, L: Arene): void {
 /** Rester à côté d'une bougie la rallume. La troisième l'éblouit. */
 function bougies(g: Game, m: Mob): void {
   const l = de(g, 'bougie'), P = up(g); for (const c of l) {
-    if (c.st === 2) continue; const la = P.some((p) => dist(p, c) < PRES_BOUG || p.heroes.some((h) => h.dead <= 0 && dist(h, c) < 40)); c.st = la ? 1 : 0; c.pr = Math.max(0, Math.min(1, c.pr + (la ? DT / RALLUME : -DT / 2))); if (c.pr < 1) continue; c.st = 2; c.pr = 0; fx(g, 'bougie', c.x, c.y);
+    if (c.st === 2) continue; const la = P.some((p) => dist(p, c) < PRES_BOUG || p.heroes.some((h) => h.dead <= 0 && dist(h, c) < 40)); c.st = la ? 1 : 0; c.pr = Math.max(0, Math.min(1, c.pr + (la ? DT / RALLUME : -DT / 2))); if (c.pr < 1) continue; c.st = 2; c.pr = 0; tenu(g, c); fx(g, 'bougie', c.x, c.y);
     if (l.every((q) => q.st === 2) && m.st !== 'chute') { g.zones = g.zones.filter((z) => z.mob !== m.id); m.st = 'chute'; m.stT = EBLOUI; m.kx = m.ky = 0; fx(g, 'ebloui', m.x, m.y); say(g, 'Ébloui ! Frappez tant qu’il cligne des yeux.', 'bien'); g.ev.push({ e: 'dit', m: m.id, t: pick(g, ['AÏE. Trois ? TROIS ?', 'Je ne vois plus mes économies !', 'Qui a allumé tout ça ?!']) }); }
   }
 }

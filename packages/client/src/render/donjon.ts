@@ -3,7 +3,7 @@ import { Container, Graphics, Sprite } from 'pixi.js';
 import { boulePos, planDonjon, rand, type DonjonId, type PiegePlan, type Plan, type Seeded, type Snap } from '@pw/engine';
 import * as A from '../art/art';
 import { ready, tx, type Tx } from './tex';
-import { SalleVue } from './salle';
+import { SalleVue, type Enfle } from './salle';
 
 const INK = 0x3a2010, RED = 0xc5341f, CREAM = 0xfffbef, GOLD = 0xf2c54b, H = 50;
 interface Pal { fond: number; mur: number; face: number; sol: number; trait: number; tapis: number; bord: number }
@@ -19,7 +19,7 @@ interface Vue { q: PiegePlan; bas?: Sprite; haut?: Sprite; g?: Graphics }
 
 export class DonjonVue {
   root = new Container(); plan: Plan; private pal: Pal; private pieces: Graphics[][]; private portes: Container[] = []; private debout: { o: Sprite; salle: number; x: number; y: number }[] = []; private vues: Vue[] = []; private salle = 0; private ferme: Graphics; private regle: SalleVue;
-  constructor(public graine: number, public d: DonjonId, private bind: Bind, private ents: Container) {
+  constructor(public graine: number, public d: DonjonId, private bind: Bind, private ents: Container, enfle: Enfle) {
     const P = this.plan = planDonjon(graine, d), p = this.pal = PAL[d], s: Seeded = { rs: graine ^ 77 }, R = P.rects, couche = () => { const c = new Container(); this.root.addChild(c); return c; };
     this.root.addChild(new Graphics().rect(-1200, -1200, 6600, 6600).fill(p.fond)); const l0 = couche(), l1 = couche(), l2 = couche(), l3 = couche(), l4 = couche();
     // les couloirs d'abord, les salles par-dessus : on ne voit aucun raccord
@@ -44,7 +44,7 @@ export class DonjonVue {
       else if (q.k === 'boule') { const g = v.g = new Graphics(), e = boulePos(q, 1), f = boulePos(q, .02); g.moveTo(f.x, f.y).lineTo(e.x, e.y).stroke({ color: INK, width: q.r * 1.7, alpha: .13, cap: 'round' }); for (const o of [f, e]) g.ellipse(o.x, o.y, 34, 28).fill(INK).ellipse(o.x, o.y + 2, 27, 21).fill(0x120806); this.root.addChild(g); haut('boule', q.r / 40, q.x, q.y).visible = false; } if (q.k === 'wagon') haut('wagon', q.r / 38, q.x, q.y).visible = false;
       this.vues.push(v);
     }
-    this.regle = new SalleVue(P, this.root, ents, bind); void ready().then(() => { this.salle = 0; }); // un dessin qui vient d'arriver se remontre : on revoit qui doit être caché
+    this.regle = new SalleVue(P, this.root, ents, bind, enfle); void ready().then(() => { this.salle = 0; }); // un dessin qui vient d'arriver se remontre : on revoit qui doit être caché
   }
   /** Le wagon sort d'un tunnel, suit ses rails, et rentre dans l'autre */
   private rails(v: Vue, q: PiegePlan): void {

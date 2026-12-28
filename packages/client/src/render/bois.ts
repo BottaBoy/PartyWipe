@@ -9,7 +9,7 @@ const auHasard = (l: string[]) => l[Math.floor(Math.random() * l.length)];
 /** Un trou dans le noir. a : jusqu'où il perce, de 0 à 1 */
 interface Trou { x: number; y: number; r: number; a: number }
 /** Où sont les yeux sur chaque dessin : hauteur, écart, taille */
-const YEUX: Partial<Record<MobId, [number, number, number]>> = { papillon: [80, 9, 7], penombre: [56, 13, 9], hibou: [70, 12, 9], croquemitaine: [119, 12.5, 8], eteignoir: [138, 14, 9], ombre: [84, 24, 10], squelette: [64, 11, 6], citrouille: [40, 13, 7], taupe: [50, 10, 5], pigeon: [70, 8, 6], troll: [84, 12, 6], noir: [66, 9, 6] };
+const YEUX: Partial<Record<MobId, [number, number, number]>> = { papillon: [80, 9, 7], penombre: [56, 13, 9], timide: [47, 11, 9], hibou: [70, 12, 9], croquemitaine: [119, 12.5, 8], eteignoir: [138, 14, 9], ombre: [84, 24, 10], squelette: [64, 11, 6], citrouille: [40, 13, 7], taupe: [50, 10, 5], pigeon: [70, 8, 6], troll: [84, 12, 6], noir: [66, 9, 6] };
 /** Ce qui brille un peu dans le noir : on sait qu'il y a quelque chose, pas quoi */
 const REFLET: Record<string, number> = { coffre: GOLD, mimique: GOLD, source: 0x9fe4ea, autel: 0xe0b0f0 };
 const COTE = 220;
@@ -37,10 +37,11 @@ export class Noirceur {
   loin(x: number, y: number): number { let d = 1e9; for (const f of this.L) d = Math.min(d, Math.hypot(f.x - x, f.y + 14 - y) - f.r); return d; }
   /** La même règle que le moteur : on ne vise que ce qui est éclairé */
   voit(x: number, y: number, k: MobId): boolean { return this.dehors || this.loin(x, y) < MOBS[k].r * .6; }
-  /** Deux yeux dans le noir. Plus ils sont loin de la lumière, moins on les voit. */
-  yeux(id: number, k: MobId, x: number, y: number, s: number, gauche: boolean, gros: boolean): void {
-    const d = this.loin(x, y), al = gros ? 1 : Math.max(0, Math.min(1, 1.15 - d / 330)); if (al < .04) return; if (gros) this.faibles.push({ x, y: y - 100, r: 150, a: .42 });
-    const [h, e, r] = YEUX[k] ?? [58, 11, 6.5], cligne = Math.sin(this.t * 1.1 + id * 2.7) > .965 ? .12 : 1, X = x + (gauche ? -2.5 : 2.5) * s; for (const q of [-e, e]) this.g.ellipse(X + q * s, y - h * s, r * s, r * 1.1 * s * cligne).fill({ color: gros ? 0xffa040 : JAUNE, alpha: al }); if (cligne === 1) for (const q of [-e, e]) this.g.circle(X + q * s + (gauche ? -1.6 : 1.6) * s, y - h * s + s, r * .42 * s).fill({ color: NUIT, alpha: al });
+  /** Deux yeux dans le noir. Plus ils sont loin de la lumière, moins on les voit. `vise` : un tireur caché retient son souffle, et ses yeux s'allument. */
+  yeux(id: number, k: MobId, x: number, y: number, s: number, gauche: boolean, gros: boolean, vise = false): void {
+    if (vise) { s *= 1.35; const p = .5 + Math.sin(this.t * 16) * .5; this.g.circle(x, y - 26 * s, 34 + p * 8).fill({ color: 0xff5a3c, alpha: .2 + p * .14 }).stroke({ color: 0xff7a4c, width: 4, alpha: .9 }); }
+    const d = this.loin(x, y), al = gros || vise ? 1 : Math.max(0, Math.min(1, 1.15 - d / 330)); if (al < .04) return; if (gros) this.faibles.push({ x, y: y - 100, r: 150, a: .42 });
+    const [h, e, r] = YEUX[k] ?? [58, 11, 6.5], cligne = Math.sin(this.t * 1.1 + id * 2.7) > .965 ? .12 : 1, X = x + (gauche ? -2.5 : 2.5) * s; for (const q of [-e, e]) this.g.ellipse(X + q * s, y - h * s, r * s, r * 1.1 * s * cligne).fill({ color: vise ? 0xff6a4a : gros ? 0xffa040 : JAUNE, alpha: al }); if (cligne === 1) for (const q of [-e, e]) this.g.circle(X + q * s + (gauche ? -1.6 : 1.6) * s, y - h * s + s, r * .42 * s).fill({ color: NUIT, alpha: al });
   }
   /** Un petit éclat, pour un coffre ou une source qu'on n'éclaire pas encore */
   reflet(id: number, k: string, x: number, y: number, calme: boolean): void { const c = REFLET[k]; if (!c || this.loin(x, y) < 0) return; const u = calme ? .5 : (this.t * .55 + id * .37) % 1, s = Math.sin(u * Math.PI) ** 2 * 9; if (s > .6) this.g.star(x, y - 20, 4, s, s * .28, 0).fill({ color: c, alpha: .9 }); }
@@ -81,6 +82,8 @@ export function petitN(o: Outils, k: string, x: number, y: number, p: number): b
     case 'torchefin': o.pop(x, y - 96, auHasard(['Pfff…', 'Plus de torche !', 'Il fait noir…']), 'pwK', 24, 1.2, 22); break;
     case 'lanterne': o.secoue(.5); o.fx(1, (g, q) => { const e = 1 - (1 - q) ** 3; g.circle(x, y - 60, 40 + e * 420).fill({ color: 0xffe9a0, alpha: .4 * (1 - q) }).stroke({ color: JAUNE, width: 20 * (1 - q) + 2, alpha: 1 - q }); }); o.pop(x, y - 214, p > 3 ? 'LES QUATRE !' : 'LUMIÈRE !', 'pwO', 42, 1.8, 28); braises(o, x, y - 100, 14, 240); break;
     case 'bougie': o.ring(x, y, 100, FEU, .5, 10); o.pop(x, y - 128, auHasard(['Pof !', 'Rallumée !', 'Et une !']), 'pwO', 25, 1, 24); braises(o, x, y - 80, 6, 120); break;
+    case 'rougit': o.pop(x, y - 66, auHasard(['Oh ! Pardon.', 'On m’a vu !', 'Je… euh…']), 'pwR', 19, 1.1, 20); for (let i = 0; i < 5; i++) o.bit('gemme', x + (Math.random() - .5) * 24, y - 44, 0xee7a62, .22, .6, (Math.random() - .5) * 60, -50 - Math.random() * 40, 60); break;
+    case 'crachenoyau': o.fx(.3, (g, q) => { g.circle(x, y - 22, 8 + q * 22).stroke({ color: 0xffb08a, width: 5 * (1 - q) + 1, alpha: 1 - q }); }); break;
     case 'soufflee': o.pop(x, y - 128, auHasard(['Pffft !', 'Fuuut !']), 'pwK', 24, .9, 22); o.fx(.8, (g, q) => { for (let i = 0; i < 4; i++) g.circle(x + Math.sin(q * 6 + i * 2) * 9, y - 88 - q * 50 - i * 9, 6 + q * 9).fill({ color: 0xb9c0d4, alpha: .6 * (1 - q) }); }); break;
     case 'ebloui': o.secoue(.9); o.fx(.8, (g, q) => { const n = 16, R = 90 + (1 - (1 - q) ** 3) * 420; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .1, w = .07; g.moveTo(x + Math.cos(a) * 40, y - 60 + Math.sin(a) * 40).lineTo(x + Math.cos(a - w) * R, y - 60 + Math.sin(a - w) * R).lineTo(x + Math.cos(a + w) * R, y - 60 + Math.sin(a + w) * R).closePath(); } g.fill({ color: 0xfff0b0, alpha: .75 * (1 - q) }); g.circle(x, y - 60, 90 * (1 - q) + 20).fill({ color: 0xffffff, alpha: .8 * (1 - q) }); }); o.pop(x, y - 268, 'ÉBLOUI !', 'pwO', 50, 1.8, 28); break;
     case 'versailles': if (p === 0) break; o.secoue(1); o.fx(.7, (g, q) => { const R = 156 * (1 - (1 - q) ** 3); g.circle(x, y, R).fill({ color: NUIT, alpha: .6 * (1 - q) }).stroke({ color: 0x6c77a6, width: 16 * (1 - q) + 2, alpha: 1 - q }); g.circle(x, y, R * 2.6).stroke({ color: NUIT, width: 70 * (1 - q), alpha: .7 * (1 - q) }); }); o.pop(x, y - 250, 'CLIC !', 'pwR', 46, 1.4, 26); break;
