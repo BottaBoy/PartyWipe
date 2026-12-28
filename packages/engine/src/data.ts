@@ -553,7 +553,7 @@ export const MOBS: Record<MobId, MobDef> = {
   piecette: { id: 'piecette', nom: 'Pièce à pattes', pv: 13, degats: 6, vitesse: 126, portee: 22, cadence: 1, r: 10, xp: 1, or: .34, depuis: 0, poids: 0, groupe: 4, taille: .46 },
   salamandre: { id: 'salamandre', nom: 'Salamandre tiède', pv: 44, degats: 13, vitesse: 62, portee: 176, cadence: 2.4, r: 14, xp: 3, or: .26, depuis: 70, poids: 0, shot: 'postillon', taille: .56 },
   notaire: { id: 'notaire', nom: 'Le Notaire', pv: 440, degats: 30, vitesse: 54, portee: 44, cadence: 1.5, r: 27, xp: 17, or: 1, depuis: 100, poids: 0, semi: true, coup: 'choc', taille: .86 },
-  papy: { id: 'papy', nom: 'Papy Romane', pv: 2950, degats: 25, vitesse: 74, portee: 74, cadence: 1.5, r: 52, xp: 160, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: 1.18 },
+  papy: { id: 'papy', nom: 'Papy Romane', pv: 2600, degats: 21, vitesse: 74, portee: 74, cadence: 1.5, r: 52, xp: 160, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: 1.18 },
   // la fin de partie longue : ses règles sont dans maitre.ts
   maitre: { id: 'maitre', nom: 'Le Maître du Donjon', pv: 900, degats: 27, vitesse: 66, portee: 58, cadence: 1.5, r: 40, xp: 90, or: 1, depuis: 1e9, poids: 0, armure: 3, boss: true, grand: true, taille: 1 },
 };
