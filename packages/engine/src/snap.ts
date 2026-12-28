@@ -20,6 +20,7 @@ import { RING, alive, placeOf, speedOf, type Card, type Ev, type Game, type Hero
 import { especes } from './renfort';
 import { CARTE_IDS, ENCRE_MAX, MJ_DUREE, encreA, nombre, refus, type CarteId } from './table';
 import { jaugeC, midi, mine } from './cour';
+import { enBond, jaugeB } from './bande';
 import { regleSnap, type RegleSnap } from './salles';
 /** id, sorte, x, y, vie en %, drapeaux, élan x, élan y */
 /** Les boss ont deux valeurs de plus : leurs points de vie, et leur maximum. Un fantôme en a une : le rang du héros qu'il était. */
@@ -48,9 +49,9 @@ export function rangs(heroes: Game['players'][number]['heroes']): Map<object, nu
 }
 const GESTE = { nuee: HF.nuee, planifie: HF.prepare, reunion: HF.prepare, visite: HF.visite, envol: HF.vol, charge: 0 } as const;
 const GESTE_C = { cache: HF.cache, placard: HF.range, piste: HF.dash | HF.sandales, sandales: HF.sandales, avale: HF.avale } as const;
-const gestes = (h: Hero): number => (h.act ? GESTE[h.act.k] : 0) | ((h.masq ?? 0) > 0 ? HF.masque : 0) | ((h.agon ?? 0) > 0 ? HF.agonie : 0) | ((h.gn ?? 0) > 0 ? HF.noire : 0) | (h.ac ? GESTE_C[h.ac.k] : 0) | ((h.creme ?? 0) > 0 ? HF.creme : 0) | (midi(h) ? HF.midi : 0) | ((h.eq ?? 0) > 0 ? HF.equilibre : 0);
+const gestes = (h: Hero): number => (h.act ? GESTE[h.act.k] : 0) | ((h.masq ?? 0) > 0 ? HF.masque : 0) | ((h.agon ?? 0) > 0 ? HF.agonie : 0) | ((h.gn ?? 0) > 0 ? HF.noire : 0) | (h.ac ? GESTE_C[h.ac.k] : 0) | ((h.creme ?? 0) > 0 ? HF.creme : 0) | (midi(h) ? HF.midi : 0) | ((h.eq ?? 0) > 0 ? HF.equilibre : 0) | (enBond(h) ? HF.vol : 0);
 /** Ce que montre la jauge d'un héros, s'il en a une */
-const jauge = (p: Party, h: Hero): [] | [number] => h.id === 'vampire' ? [R((h.jg ?? 0) * 100)] : h.id === 'touriste' ? [especes(p)] : h.id === 'faucheuse' || h.id === 'prince' ? [h.jg ?? 0] : h.id === 'ombeline' ? [jaugeO(h)] : jaugeC(p, h);
+const jauge = (p: Party, h: Hero): [] | [number] => h.id === 'vampire' ? [R((h.jg ?? 0) * 100)] : h.id === 'touriste' ? [especes(p)] : h.id === 'faucheuse' || h.id === 'prince' ? [h.jg ?? 0] : h.id === 'ombeline' ? [jaugeO(h)] : jaugeB(p, h).length ? jaugeB(p, h) : jaugeC(p, h);
 const PK = { xp: 0, or: 1, dinde: 2 } as const;
 const mainDe = (g: Game): MainMaitre => { const M = g.mj!, m = M.ph === 2 ? g.mobs.find((q) => q.id === M.m) : null, near = m ? Math.min(...g.players.flatMap((p) => p.heroes.filter((h) => h.dead <= 0).map((h) => Math.hypot(h.x - m.x, h.y - m.y)))) : 0; return { e: Math.floor(Math.min(ENCRE_MAX, M.encre)), s: Math.round(encreA(g) * 10) / 10, c: Object.fromEntries(CARTE_IDS.map((k) => [k, [Math.ceil(M.rec[k]), refus(g, k) ? 0 : 1]])) as MainMaitre['c'], su: [M.suite.bande, M.suite.costaud, M.suite.boss, nombre(g, M.suite.bande), M.suite.meute], x: r1(M.x), y: r1(M.y), ch: M.chutes, n: M.n, ...(m ? { d: m.st || m.stT > 0 || m.born > 0 ? 0 as const : near > 460 ? 2 as const : 1 as const } : {}) }; };
 /** Pour les joueurs, autour de leur équipe ; pour celui qui joue le Maître, autour de ce qu'il regarde */
@@ -65,7 +66,7 @@ export function snapshot(g: Game, id: string, ev: Ev[], view = 1300): Snap {
     s: g.shots.filter(near).map((s) => [s.id, s.k, R(s.x), R(s.y), R(Math.atan2(s.vy, s.vx) * 100) / 100, s.big ? 1 : 0, s.p]),
     z: g.zones.filter((z) => near(z) && z.k !== 'ult').map((z) => [z.id, z.k, R(z.x), R(z.y), R(z.r), R(z.a * 100) / 100, R(z.w * 100) / 100, R(z.t / z.dur * 100) / 100, z.foe ? -1 : z.p]),
     k: g.picks.filter(near).map((k) => [k.id, PK[k.k], R(k.x), R(k.y), k.v]),
-    a: g.minions.map((q) => [q.id, q.p, r1(q.x), r1(q.y), R(q.hp / q.max * 100), q.face, q.swing > 0 ? 1 : 0, q.geant ? ':gerard' : q.k === 'sire' || q.k === 'paysan' ? `:${q.k}${mine(g, q)}` : q.k ? `:${q.k}${q.ttl > 1e5 ? q.pas ? '2' : '1' : ''}` : q.hero ?? '']),
+    a: g.minions.map((q) => [q.id, q.p, r1(q.x), r1(q.y), R(q.hp / q.max * 100), q.face, q.swing > 0 ? 1 : 0, q.geant ? ':gerard' : q.k === 'sire' || q.k === 'paysan' ? `:${q.k}${mine(g, q)}` : q.k === 'pantin' ? `:pantin/${q.mk ?? ''}` : q.k ? `:${q.k}${q.ttl > 1e5 ? q.pas ? '2' : '1' : ''}` : q.hero ?? '']),
     c: (g.choses ?? []).map((c) => [c.id, c.k, c.x, c.y, c.st, R(c.pr * 100), c.hero ?? c.d ?? c.nom ?? '']),
     lieu: estDonjon(L) ? ['donjon', L.graine, L.d, L.salle, L.ph] : L ? ['arene', R(L.x), R(L.y), L.r, L.ph] : null, pi: estDonjon(L) ? L.pieges.flatMap((q, i): [number, number, number][] => q.st ? [[i, q.st, R((1 - q.t / q.d) * 100)]] : []) : [],
     ...(estDonjon(L) && L.regle ? { re: regleSnap(L) } : {}),

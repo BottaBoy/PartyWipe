@@ -118,7 +118,7 @@ const SUITE: Record<EvtId, (g: Game, e: Evt) => void> = {
     if (l.some((m) => m.dort) && (l.some((m) => m.hp < m.max) || up(g).some((p) => p.heroes.some((h) => h.dead <= 0 && d2(h, c) < 250 * 250)))) { for (const m of l) { m.dort = false; m.atk = between(g, .3, .9); } fx(g, 'garde', c.x, c.y); }
     if (l.length) return;
     const pi = g.players.indexOf(nearest(g, c)), d = HEROES[c.hero], min = g.t / 60, hp = d.pv * (2.2 + min * .28);
-    g.minions.push({ id: g.next++, p: pi, x: c.x, y: c.y + 10, hp, max: hp, ttl: 60, atk: .4, dmg: d.force * (1.5 + min * .16), face: 1, swing: 0, hero: c.hero }); fx(g, 'libre', c.x, c.y, pi); fin(g, `${d.nom} est libre et se bat avec vous pendant 1 minute.`, 'bien');
+    g.minions.push({ id: g.next++, p: pi, x: c.x, y: c.y + 10, hp, max: hp, ttl: 60, atk: .4, dmg: d.force * (1.5 + min * .16), face: 1, swing: 0, hero: c.hero }); fx(g, 'libre', c.x, c.y, pi); retient(g, 'cage'); fin(g, `${d.nom} est libre et se bat avec vous pendant 1 minute.`, 'bien');
     for (const p of g.players) if (!p.owned.includes(c.hero) && rand(g) < .3) { p.owned.push(c.hero); p.fresh.push(c.hero); g.ev.push({ e: 'coffre', to: p.id, quoi: 'neuf', hero: c.hero, or: 0 }); }
   },
   oeuf(g, e) {
