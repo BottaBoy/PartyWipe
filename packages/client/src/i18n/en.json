@@ -5569,5 +5569,9 @@
 "Derrière !": "Behind!",
 "ET LA PORTE ! ON NE CHAUFFE PAS DEHORS !": "AND THE DOOR! WE’RE NOT HEATING THE OUTDOORS!",
 "ET LE CHAUFFAGE ?": "AND THE HEATING?",
-"Lanternes allumées : {0} sur 4. {1}": "Lanterns lit: {0} out of 4. {1}"
+"Lanternes allumées : {0} sur 4. {1}": "Lanterns lit: {0} out of 4. {1}",
+"Les quatre lanternes brûlent. L’Éteignoir finit sa ronde, puis il descend. En attendant, tous les papillons du bois arrivent.": "All four lanterns are burning. The Snuffer finishes his round, then comes down. Meanwhile, every moth in the woods is on its way.",
+"La torche est restée dans la lanterne, il en faut une autre. Près de cette lumière, on se soigne un peu.": "The torch stayed in the lantern, you need another one. Near this light, you heal a little.",
+"Restez trois secondes à côté d’une lanterne. La torche reste dedans : il en faut quatre.": "Stand next to a lantern for three seconds. The torch stays inside: you need four.",
+"L’Éteignoir finit sa ronde : battez les papillons": "The Snuffer is finishing his round: fight the moths"
 }

@@ -37,7 +37,7 @@ export const REGIONS: Record<RegionId, Region> = {
   },
   bois: {
     id: 'bois', nom: 'Le Bois Éteint', effet: 'Il fait noir partout. Chacun ne voit que tout près de lui, et une torche aide un moment. Or +40 %.', blague: 'Quelqu’un a rangé la lune. Il dit que c’est pour les économies.',
-    but: 'Rallumez les quatre grandes lanternes, puis battez l’Éteignoir.', etapes: ['Ramassez une torche : toute l’équipe voit plus loin quelques secondes. On ne frappe que ce qu’on voit.', 'Torche allumée, restez deux secondes à côté d’une lanterne. Il y en a quatre.', 'L’Éteignoir descend. Rallumez les trois grandes bougies pour l’éblouir, et frappez.'], or: .4, vie: 1.08, coups: 1, sortie: 'sort du noir', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['croquemitaine', 'troll', 'noir'],
+    but: 'Rallumez les quatre grandes lanternes, puis battez l’Éteignoir.', etapes: ['Ramassez une torche : toute l’équipe voit plus loin quelques secondes. On ne frappe que ce qu’on voit.', 'Restez trois secondes à côté d’une lanterne. La torche reste dedans : il en faut quatre.', 'L’Éteignoir descend. Rallumez les trois grandes bougies pour l’éblouir, et frappez.'], or: .4, vie: 1.08, coups: 1, sortie: 'sort du noir', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['croquemitaine', 'troll', 'noir'],
     mobs: { papillon: 12, penombre: 10, hibou: 7, luciole: 4, squelette: 5, gobelin: 6, citrouille: 5, taupe: 3, gargouille: 3, pigeon: 5, dragonneau: 5, lion: 4 },
   },
 };

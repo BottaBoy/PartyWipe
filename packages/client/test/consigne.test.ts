@@ -23,7 +23,7 @@ describe('ce qu’il faut faire maintenant', () => {
   });
   it('au Bois : la torche, la lanterne, les soins, puis les bougies jusque dans l’arène', () => {
     const g = partie('bois'); run(g, 1); g.players[0].torche = 0; expect(dit(g)).toMatch(/^Ramassez une torche/); essaiBois(g, 'torche'); expect(dit(g)).toMatch(/encore 4$/); const l = g.choses!.filter((c) => c.k === 'lanterne'); l[0].st = 1; expect(dit(g)).toMatch(/^Restez là/); l[0].st = 0; g.bois!.n = 3; expect(dit(g)).toMatch(/dernière lanterne$/);
-    g.bois!.ph = 'vient'; g.bois!.t = 6; expect(dit(g)).toMatch(/^Soignez-vous/); g.bois!.ph = 'cherche'; essaiBois(g, 'eteignoir'); expect(dit(g)).toMatch(/souffler les bougies/); const b = g.choses!.filter((c) => c.k === 'bougie'); b[0].st = b[1].st = 0; expect(dit(g)).toMatch(/encore 2$/); b[0].st = 2; expect(dit(g)).toMatch(/dernière bougie/);
+    g.bois!.ph = 'vient'; g.bois!.t = 30; expect(dit(g)).toMatch(/finit sa ronde/); g.bois!.t = 6; expect(dit(g)).toMatch(/^Soignez-vous/); g.bois!.ph = 'cherche'; essaiBois(g, 'eteignoir'); expect(dit(g)).toMatch(/souffler les bougies/); const b = g.choses!.filter((c) => c.k === 'bougie'); b[0].st = b[1].st = 0; expect(dit(g)).toMatch(/encore 2$/); b[0].st = 2; expect(dit(g)).toMatch(/dernière bougie/);
     run(g, 4); const m = g.mobs.find((q) => q.k === 'eteignoir')!; m.st = 'chute'; m.stT = 3; expect(dit(g)).toMatch(/ébloui/);
   });
   it('au trône : les pylônes, puis le roi', () => { const g = partie('trone'); run(g, .5); expect(dit(g)).toBe('Brisez les pylônes, encore 3'); for (const c of g.choses!) if (c.k === 'pilone') c.st = 1; g.mobs = []; expect(dit(g)).toMatch(/réveiller/); });

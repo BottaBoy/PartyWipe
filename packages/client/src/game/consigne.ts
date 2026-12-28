@@ -31,7 +31,7 @@ function archives(v: NonNullable<Snap['arch']>, moi: number): string {
 }
 /** Au Bois, même pendant l'arène : c'est là qu'il faut penser aux bougies */
 function bois(s: Snap, v: NonNullable<Snap['bois']>, moi: number): string {
-  if (v.p === 1) return 'Soignez-vous près d’une lanterne : l’Éteignoir descend'; if (v.p === 2) { const l = s.c.filter((c) => c[1] === 'bougie'), n = l.filter((c) => c[4] !== 2).length; return !l.length ? '' : s.m.some((m) => m[1] === 'eteignoir' && m[5] & F.chute) ? 'Il est ébloui : frappez !' : n > 1 ? `Restez à côté des bougies éteintes, encore ${n}` : n ? 'Restez à côté de la dernière bougie éteinte' : 'Il va souffler les bougies : rallumez-les vite'; }
+  if (v.p === 1) return v.s > 8 ? 'L’Éteignoir finit sa ronde : battez les papillons' : 'Soignez-vous près d’une lanterne : l’Éteignoir descend'; if (v.p === 2) { const l = s.c.filter((c) => c[1] === 'bougie'), n = l.filter((c) => c[4] !== 2).length; return !l.length ? '' : s.m.some((m) => m[1] === 'eteignoir' && m[5] & F.chute) ? 'Il est ébloui : frappez !' : n > 1 ? `Restez à côté des bougies éteintes, encore ${n}` : n ? 'Restez à côté de la dernière bougie éteinte' : 'Il va souffler les bougies : rallumez-les vite'; }
   if (v.p || s.lieu) return ''; const n = 4 - v.n, feu = (v.t[moi] ?? 0) > 0; if (s.c.some((c) => c[1] === 'lanterne' && c[4] === 1)) return 'Restez là, la lanterne s’allume';
   return feu ? n > 1 ? `Torche allumée : trouvez une lanterne, encore ${n}` : 'Torche allumée : trouvez la dernière lanterne' : 'Ramassez une torche pour allumer une lanterne';
 }
