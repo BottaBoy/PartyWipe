@@ -1,4 +1,4 @@
-// Composer son équipe : le rôle de chaque héros, le filtre au-dessus de la grille, et la bande qui montre ce que toute l'équipe apporte.
+// Composer son équipe : le rôle de chaque héros, et la bande qui montre ce que toute l'équipe apporte. Elle sert aussi de filtre pour la grille.
 import { HEROES, POSTES, POSTE_IDS, duPoste, manquent, postes, tient, type HeroId, type Poste } from '@pw/engine';
 import * as A from '../art/art';
 import { h } from './dom';
@@ -15,16 +15,14 @@ export const coin = (id: HeroId): HTMLElement => h('span.ros', { 'aria-hidden': 
 export const nomPostes = (id: HeroId): string => postes(id).map((p, i) => i ? POSTES[p].un.toLowerCase() : POSTES[p].un).join(' et ');
 /** Dans une fiche : ses rôles, en toutes lettres */
 export const lignePostes = (id: HeroId): HTMLElement => h('div.frol', null, ...postes(id).map((p, i) => h('span', null, pastille(p, i ? '.sec' : ''), h('span', null, h('b', null, POSTES[p].un), h('small', null, POSTES[p].quoi)))));
-/** Le filtre : tous les héros, ou ceux d'un rôle. Le compte est celui des héros que ce joueur possède. */
-export function filtre(la: Poste | null, miens: HeroId[], va: (p: Poste | null) => void): HTMLElement {
-  const b = (p: Poste | null, nom: string, n: number) => h(`button.fil${la === p ? '.on' : ''}`, { 'aria-pressed': String(la === p), onclick: () => va(la === p ? null : p) }, p ? pastille(p) : null, h('b', null, nom), h('small', null, String(n)));
-  return h('div.fils', { role: 'group', 'aria-label': 'Montrer un rôle' }, b(null, 'Tous', miens.length), ...POSTE_IDS.map((p) => b(p, POSTES[p].nom, miens.filter((h) => tient(h, p)).length)));
-}
 /** La grille, réduite à un rôle : ceux dont c'est le rôle principal d'abord, sans changer l'ordre du reste */
 export const trie = (l: HeroId[], p: Poste | null): HeroId[] => p ? l.filter((x) => tient(x, p)) : l;
-/** Toute l'équipe du salon, rangée par rôle. Un héros à deux rôles compte dans les deux. `epi` : ceux qui portent leur tenue épique. */
-export function bande(l: HeroId[], epi: HeroId[] = []): HTMLElement {
-  const M = manquent(l), dit = l.length < 3 ? 'Un héros à deux rôles compte dans les deux.' : M.length ? POSTES[(['tank', 'soin', 'dps', 'soutien'] as const).find((p) => M.includes(p))!].manque : 'Tous les rôles sont tenus. C’est presque louche.';
-  return h('div.compo', { role: 'group', 'aria-label': 'Composition de l’équipe' }, h('div.cbs', null, ...POSTE_IDS.map((p) => { const q = duPoste(p).filter((x) => l.includes(x)); return h(`div.cb${q.length ? '' : '.vide'}`, { title: POSTES[p].quoi }, h('div.cbt', null, pastille(p), h('b', null, POSTES[p].un)), h('div.cbh', null, ...(q.length ? q.map((x) => h(`span.cbp${postes(x)[0] === p ? '' : '.sec'}`, { title: HEROES[x].nom, html: A.portrait(x, epi.includes(x) ? ['epi'] : []) })) : [h('small', null, 'Personne')]))); })), h('p.hint', null, dit));
+/** Le choix d'un rôle : celui qu'on montre dans la grille, et ce que toucher une case doit faire */
+export interface Choix { la: Poste | null; miens: HeroId[]; va: (p: Poste | null) => void }
+/** Toute l'équipe du salon, rangée par rôle. Un héros à deux rôles compte dans les deux. Toucher une case ne garde que ses héros dans la grille. `epi` : ceux qui portent leur tenue épique. */
+export function bande(l: HeroId[], epi: HeroId[] = [], f?: Choix): HTMLElement {
+  const M = manquent(l), dit = l.length < 3 ? 'Un héros à deux rôles compte dans les deux.' : M.length ? POSTES[(['tank', 'soin', 'dps', 'soutien'] as const).find((p) => M.includes(p))!].manque : 'Tous les rôles sont tenus. C’est presque louche.', n = f?.la ? f.miens.filter((x) => tient(x, f.la!)).length : 0;
+  const cases = POSTE_IDS.map((p) => { const q = duPoste(p).filter((x) => l.includes(x)), on = f?.la === p, cls = `${q.length ? '' : '.vide'}${on ? '.on' : ''}`, dedans = [h('span.cbt', null, pastille(p), h('b', null, POSTES[p].un)), h('span.cbh', null, ...q.map((x) => h(`span.cbp${postes(x)[0] === p ? '' : '.sec'}`, { title: HEROES[x].nom, html: A.portrait(x, epi.includes(x) ? ['epi'] : []) })))]; return f ? h(`button.cb${cls}`, { 'aria-pressed': String(on), title: POSTES[p].quoi, 'aria-label': `${POSTES[p].nom} : ${q.length ? q.map((x) => HEROES[x].nom).join(', ') : 'personne'}`, onclick: () => f.va(on ? null : p) }, dedans) : h(`div.cb${cls}`, { title: POSTES[p].quoi }, dedans); });
+  return h('div.compo', { role: 'group', 'aria-label': 'Composition de l’équipe' }, h('div.cbs', null, ...cases), f?.la ? h('div.cbf', null, h('b', null, `${POSTES[f.la].nom} : ${n} à toi`), h('button.link', { onclick: () => f.va(null) }, 'Montrer tous les héros')) : h('p.hint', null, dit, f ? ' Touche un rôle pour voir ses héros.' : null));
 }
 export const pf = (id: HeroId, epi = false): HTMLElement => h('span.pfr', { title: `${HEROES[id].nom} : ${nomPostes(id).toLowerCase()}` }, h('span.pf', { html: A.portrait(id, epi ? ['epi'] : []) }), pastille(postes(id)[0]));
