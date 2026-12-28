@@ -24,6 +24,8 @@ export function apiRoutes(app: FastifyInstance): void {
   on('POST', '/api/code', (id, q, r) => { const l = store.utilise(id, String(B(q).code ?? '').slice(0, 60)); if (typeof l === 'string') return no(r, l); hub.refresh(id); return { ...out(id), lot: l }; }, false, { rateLimit: { max: app.conf.tries, timeWindow: '1 minute' } });
   on('POST', '/api/cadeaux/vus', (id, q) => { db.prepare('UPDATE cadeaux SET vu=1 WHERE user=? AND id<=?').run(id, Number(B(q).jusqua) || 0); return out(id); });
 
+  on('POST', '/api/badges/vus', (id) => { db.prepare('UPDATE badges SET vu=1 WHERE user=?').run(id); return out(id); });
+
   // ---------- taverne
   /** La première leçon : jusqu'où il est allé. L'or du coffre n'est donné qu'une fois, à la fin. */
   on('POST', '/api/tuto', (id, q, r) => {
@@ -75,7 +77,7 @@ export function apiRoutes(app: FastifyInstance): void {
   on('POST', '/api/mesure', (id, q, r) => { const m = Mesure.safeParse(q.body); if (!m.success) return no(r, 'Mesure illisible.'); const d = m.data; db.prepare('INSERT INTO mesures(user,at,version,appareil,ecran,ips,lent,duree) VALUES(?,?,?,?,?,?,?,?)').run(id, Date.now(), VERSION, d.appareil, d.ecran, d.ips, d.lent, d.duree); return { ok: true }; });
 
   // ---------- amis
-  on('GET', '/api/friends', (id) => ({ friends: (db.prepare('SELECT u.id, u.name, u.best, u.taverne, f.ok, f.a FROM friends f JOIN users u ON u.id = CASE WHEN f.a=? THEN f.b ELSE f.a END WHERE f.a=? OR f.b=? ORDER BY f.ok, u.name').all(id, id, id) as { id: number; name: string; best: number; taverne: number; ok: number; a: number }[]).map((f) => ({ id: f.id, name: f.name, best: f.best, taverne: f.ok ? f.taverne : 0, ok: !!f.ok, asked: f.a === id, on: hub.online(f.id), room: f.ok ? hub.where(f.id) : null })) }));
+  on('GET', '/api/friends', (id) => ({ friends: (db.prepare('SELECT u.id, u.name, u.best, u.taverne, f.ok, f.a FROM friends f JOIN users u ON u.id = CASE WHEN f.a=? THEN f.b ELSE f.a END WHERE f.a=? OR f.b=? ORDER BY f.ok, u.name').all(id, id, id) as { id: number; name: string; best: number; taverne: number; ok: number; a: number }[]).map((f) => ({ id: f.id, name: f.name, best: f.best, taverne: f.ok ? f.taverne : 0, badges: f.ok ? store.badges(f.id) : [], ok: !!f.ok, asked: f.a === id, on: hub.online(f.id), room: f.ok ? hub.where(f.id) : null })) }));
   on('POST', '/api/friends', (id, q, r) => { const u = store.byName(String(B(q).name ?? '')); if (!u) return no(r, 'Aucun joueur avec ce pseudo.', 404); if (u.id === id) return no(r, 'C’est toi. Mais bien essayé.'); const inv = db.prepare('UPDATE friends SET ok=1 WHERE a=? AND b=?').run(u.id, id).changes; if (!inv && !db.prepare('SELECT 1 FROM friends WHERE a=? AND b=?').get(id, u.id)) db.prepare('INSERT INTO friends(a,b) VALUES(?,?)').run(id, u.id); hub.tell(u.id, { t: 'amis' }); return { ok: true }; });
   on('DELETE', '/api/friends/:f', (id, q) => { const f = Number(P(q).f); db.prepare('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)').run(id, f, f, id); hub.tell(f, { t: 'amis' }); return { ok: true }; });
 

@@ -54,7 +54,7 @@ export const JS = `
 const $=(i)=>document.getElementById(i),nf=(v,d=0)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d}),lignes=(t)=>[...$(t).tBodies[0].rows];
 const sans=(s)=>s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/’/g,"'");
 function heros(){const q=sans($('qh').value.trim()),r=$('rh').value,o=$('oh').value,s=$('sh').value,l=lignes('tabh');let n=0;
-  for(const t of l){const ok=(!q||sans(t.dataset.t).includes(q))&&(!r||t.dataset.role===r)&&(!o||t.dataset.o===o);t.hidden=!ok;n+=ok}
+  for(const t of l){const ok=(!q||sans(t.dataset.t).includes(q))&&(!r||t.dataset.role.split(' ').includes(r))&&(!o||t.dataset.o===o);t.hidden=!ok;n+=ok}
   l.sort((a,b)=>s==='n'?a.dataset.n.localeCompare(b.dataset.n,'fr'):s==='i'?a.dataset.i-b.dataset.i:b.dataset[s]-a.dataset[s]);$('tabh').tBodies[0].append(...l);
   $('tabh').classList.toggle('pft',$('th').value==='parfait');$('nh').textContent=n+' héros'}
 function mobs(){const q=sans($('qm').value.trim()),g=$('gm').value,r=$('rm').value,e=+$('em').value,c=+$('cm').value;let n=0;
