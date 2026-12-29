@@ -25,7 +25,7 @@ const GROUPES: { titre: string; note?: string; l: Cmd[] }[] = [
   ] },
   { titre: 'Avant une mise à jour', l: [
     { c: 'npm run banc:version -- ecris /tmp/parties', dit: 'Dans l’ancienne version : met 160 parties en cours de côté.', duree: '1 minute' },
-    { c: 'npm run banc:version -- relis /tmp/parties', dit: 'Dans la nouvelle version : reprend ces parties. Aucune ne doit casser.', duree: '1 minute' },
+    { c: 'npm run banc:version -- relis /tmp/parties', dit: 'Dans la nouvelle version : reprend ces parties. Aucune ne doit casser.', duree: '2 à 4 minutes' },
   ] },
 ];
 const e = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
