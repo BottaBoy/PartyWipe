@@ -634,6 +634,7 @@ La nuit, `.github/workflows/banc.yml` fait le passage « normal » sur GitHub, s
 - Saut écrasant (Gudrun), Réunion de chantier (Orcan Izé) et Visite à domicile (Blasphemouser Mockery) visaient « le monstre le plus proche » sans limite : leur héros pouvait partir à plus de 1 600 px. Au-delà de 700 px, une attaque ne vise plus personne.
 - « Bataille de château » : un robot poussait tout droit contre un rocher pendant plus d'une minute. Il en fait maintenant le tour.
 - Contre le Maître, quand son dé tombait sur un, « Un. Le dé est rond, ou quoi ? Les héros se soignent. » restait en français pour tout le monde.
+- En solo, un résultat avec plus de douze héros trouvés, ou plus de trente objets, était refusé en bloc : or, objets et héros perdus. Un compte neuf qui tient un quart d'heure trouve jusqu'à quinze héros. Le serveur accepte maintenant jusqu'à la taverne entière.
 - « Rejoindre » sans code et « Valider » sans mot de passe ne répondaient rien : le navigateur demande maintenant de remplir la case.
 
 ## Idées proposées (26/12/2026)
