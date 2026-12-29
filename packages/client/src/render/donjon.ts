@@ -97,12 +97,17 @@ export class DonjonVue {
   }
   private va(salle: number, ph: number): void {
     this.pieces.forEach((l, i) => { for (const o of l) o.visible = i <= salle * 2 && (ph < 2 || i === 8); }); this.portes.forEach((g, n) => { g.visible = n === salle; }); this.ferme.visible = ph >= 2;
-    const la = (n: number) => n <= salle && ph < 2; for (const o of this.debout) o.o.visible = la(o.salle); for (const v of this.vues) { const on = la(v.q.salle); if (v.g) v.g.visible = on; if (v.bas && v.q.k !== 'etagere') v.bas.visible = on; if (v.haut && (v.q.k === 'etagere' || !on)) v.haut.visible = on; if (v.q.k === 'etagere' && !on) v.bas!.visible = false; }
+    const la = (n: number) => n <= salle && ph < 2; for (const o of this.debout) o.o.visible = la(o.salle); for (const v of this.vues) { const on = la(v.q.salle); if (v.g) v.g.visible = on; if (v.bas && v.q.k !== 'etagere') v.bas.visible = on; if (v.haut && (v.q.k === 'etagere' || !on)) v.haut.visible = on; if (v.q.k === 'etagere' && !on) v.bas!.visible = false; if (on) this.dort(v, v.q.salle < salle); }
+  }
+  /** Salle finie : ses pièges ne font plus rien, et ça se voit */
+  private dort(v: Vue, fini: boolean): void {
+    const k = v.q.k, gris = fini ? 0x9a948e : 0xffffff; if (v.g) { v.g.alpha = fini ? k === 'encre' ? .3 : .55 : 1; if (fini && k === 'grisou') v.g.visible = false; } if (v.bas) { v.bas.tint = gris; v.bas.alpha = fini ? .55 : 1; if (fini && k === 'etagere') v.bas.visible = false; }
+    if (v.haut) { v.haut.tint = gris; if (fini) { v.haut.visible = k === 'etagere'; v.haut.rotation = 0; } }
   }
   frame(a: Snap, b: Snap, k: number, t: number, low: Graphics, high: Graphics, vu: (x: number, y: number, r: number) => boolean): void {
     this.regle.frame(a, b, k, t, low, high); const L = b.lieu as ['donjon', number, DonjonId, number, number], cle = L[3] * 10 + L[4]; if (cle !== this.salle) { this.salle = cle; this.va(L[3], L[4]); } const now = new Map((b.pi ?? []).map((q) => [q[0], q])), av = new Map((a.pi ?? []).map((q) => [q[0], q]));
     this.vues.forEach((v, i) => {
-      const q = v.q; if (q.salle > L[3] || L[4] > 1 || q.k === 'encre' || q.k === 'toile') return; const n = now.get(i), st = n?.[1] ?? 0, o = av.get(i), u = n ? (o && o[1] === st && o[2] <= n[2] ? o[2] + (n[2] - o[2]) * k : n[2]) / 100 : 0; if (!vu(q.x, q.y, 260)) return;
+      const q = v.q; if (q.salle !== L[3] || L[4] > 1 || q.k === 'encre' || q.k === 'toile') return; const n = now.get(i), st = n?.[1] ?? 0, o = av.get(i), u = n ? (o && o[1] === st && o[2] <= n[2] ? o[2] + (n[2] - o[2]) * k : n[2]) / 100 : 0; if (!vu(q.x, q.y, 260)) return;
       const danger = (x: number, y: number, r: number) => { low.ellipse(x, y, r, r * .9).fill({ color: RED, alpha: .16 }).stroke({ color: RED, width: 3.5 }).ellipse(x, y, r * u, r * .9 * u).fill({ color: RED, alpha: .3 }); };
       const bande = (x0: number, y0: number, l: number, e: number, g2: number) => { const c = Math.cos(q.a), s = Math.sin(q.a), P = (m: number, z: number) => [x0 + c * m - s * z, y0 + s * m + c * z]; low.poly([...P(0, -e), ...P(l, -e), ...P(l, e), ...P(0, e)]).fill({ color: RED, alpha: .16 }).stroke({ color: RED, width: 3.5 }).poly([...P(0, -e), ...P(l * g2, -e), ...P(l * g2, e), ...P(0, e)]).fill({ color: RED, alpha: .26 }); };
       if (q.k === 'etagere') { const x0 = q.x - Math.cos(q.a) * q.l / 2, y0 = q.y - Math.sin(q.a) * q.l / 2; v.bas!.visible = st === 2; v.haut!.visible = st !== 2; v.haut!.x = x0 + (st === 1 ? Math.sin(t * 46) * 2.4 : 0); v.haut!.rotation = st === 1 && Math.abs(Math.cos(q.a)) > .5 ? u * u * .5 * Math.sign(Math.cos(q.a)) : 0; v.bas!.alpha = st === 2 && u > .8 ? (1 - u) / .2 : 1; if (st === 1) bande(x0, y0, q.l, q.r, u); }

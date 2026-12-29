@@ -4,10 +4,10 @@ import { compte } from './contrats';
 import { retient } from './acces';
 import { disent } from './repliques';
 import { ITEMS, MOBS, type MobId } from './data';
-import { move, offre, pluie, say, souffle, fx, up, nearest, find } from './events';
+import { PLANTES, move, offre, pluie, say, souffle, fx, up, nearest, find } from './events';
 import { newPorte } from './portes';
-import { DT, addMob, alive, dist, drop, givesLevels, hurtHero, hurtMob, tue, type Game, type Item, type Mob, type Party, type Pick } from './game';
-import type { Rect, Rock, World } from './map';
+import { DT, addMob, calm, alive, dist, drop, givesLevels, hurtHero, hurtMob, tue, type Game, type Item, type Mob, type Party, type Pick } from './game';
+import { SIZE, type Rect, type Rock, type World } from './map';
 import { regionDe } from './regions';
 import { between, pick, rand, type Seeded } from './rng';
 import type { Chose, Dehors, Lieu } from './events';
@@ -108,11 +108,20 @@ function peuple(g: Game, L: Donjon, P: Plan): void {
   }
   poseSalle(g, L, P, n0);
 }
+/** En sortant, les monstres du dehors laissent ce temps-là avant de revenir */
+export const TREVE = 8;
+/** À chaque pas, dehors : pendant le répit, rien n'arrive ; après, ils reviennent tous, mais pas sur les pieds de quelqu'un */
+export function treveStep(g: Game): void {
+  if (!g.treve) return; g.treve -= DT; g.spawn = Math.max(g.spawn, .2); g.semi = Math.max(g.semi ?? 0, 4); g.wave = Math.max(g.wave, g.t + 5); g.bossT = Math.max(g.bossT, 3); if (g.evt && !g.evt.k) g.evt.next = Math.max(g.evt.next, 2); if (g.treve > 0) return;
+  delete g.treve; for (const m of g.mobs) { if (m.hp <= 0 || m.fixe || PLANTES.includes(m.k) || m.born <= 0) continue; m.born = .8 + (m.id % 7) * .06; m.stun = 0; if (m.st === 'arme' || m.st === 'roule') calm(g, m); ecarte(g, m, 390); }
+}
+const ecarte = (g: Game, m: Mob, r: number): void => { for (const p of g.players) { const l = dist(m, p) || 1; if (l < r) { m.x = Math.max(30, Math.min(SIZE - 30, p.x + (m.x - p.x) / l * r)); m.y = Math.max(40, Math.min(SIZE - 20, p.y + (m.y - p.y) / l * r)); } } };
 function sors(g: Game): void {
   const o = g.dehors as Dehors; g.lieu = null; g.dehors = null; g.zones = []; const reste = g.picks;
   g.players.forEach((p, i) => { const a = i / g.players.length * 6.283; move(p, (o.x ?? 2100) + (g.players.length > 1 ? Math.cos(a) * 70 : 0), (o.y ?? 2100) + (g.players.length > 1 ? Math.sin(a) * 50 : 0)); delete p.lent; for (const h of p.heroes) h.toile = 0; }); for (const q of g.minions) { const p = g.players[q.p]; q.x = p.x + 24; q.y = p.y + 24; }
-  // on sort loin des monstres, avec un instant pour se repérer
+  // on sort loin des monstres, et ceux du dehors laissent le temps de souffler
   for (const m of o.mobs) if (m.k !== 'dragonne') for (const p of g.players) { const l = dist(m, p) || 1; if (l < 390) { m.x = p.x + (m.x - p.x) / l * 390; m.y = p.y + (m.y - p.y) / l * 390; m.stun = Math.max(m.stun, MOBS[m.k].boss ? 0 : 1); } }
+  g.treve = TREVE; for (const m of o.mobs) if (!m.fixe && !PLANTES.includes(m.k)) m.born = TREVE;
   g.mobs = o.mobs; g.shots = []; g.picks = [...(o.picks ?? []), ...reste.map((k): Pick => ({ ...k, x: o.x ?? k.x, y: o.y ?? k.y, to: k.to < 0 ? 0 : k.to }))]; g.neutres = o.neutres ?? []; g.choses = o.choses ?? []; g.porte ??= newPorte(0); g.porte.next = Math.max(g.porte.next, 45); souffle(g); fx(g, 'arenefin', o.x ?? 0, o.y ?? 0);
 }
 /** Butin de donjon : 35 % commun, 45 % rare, 20 % épique, gardien ou pas */
@@ -128,12 +137,12 @@ export function donjonStep(g: Game): void {
     const r = P.rects[L.salle * 2], l = g.mobs.filter((m) => m.hp > 0), dorment = L.regle ? !L.regle.ph : l.some((m) => m.dort);
     if (dorment) { if (L.salle === 1) L.calme -= DT; const vu = act.some((p) => dedans(p, r, 14)) || l.some((m) => m.hp < m.max); if (vu || (L.salle === 1 && L.calme <= 0)) { L.calme = 0; reveilSalle(g, L); if (L.regle?.k !== 'fils') { for (const m of l) { m.dort = false; m.atk = between(g, .3, 1.1); } fx(g, 'garde2', r.x + r.w / 2, r.y + r.h / 2); } } }
     else if (!l.length && fait) {
-      L.salle++; const c = P.rects[L.salle * 2 - 1]; fx(g, 'grille', c.x + c.w / 2, c.y + c.h - 40); for (const p of act) drop(g, 'dinde', p.x + between(g, -40, 40), p.y - 30, 1); say(g, L.salle > 3 ? 'La dernière grille s’ouvre. Il y a quelqu’un au fond.' : 'La grille s’ouvre.', 'info'); peuple(g, L, P);
+      L.salle++; for (const s of L.pieges) if (s.st) { s.st = 0; s.vus = []; } const c = P.rects[L.salle * 2 - 1]; fx(g, 'grille', c.x + c.w / 2, c.y + c.h - 40); for (const p of act) drop(g, 'dinde', p.x + between(g, -40, 40), p.y - 30, 1); say(g, L.salle > 3 ? 'La dernière grille s’ouvre. Il y a quelqu’un au fond.' : 'La grille s’ouvre. Les pièges se rendorment.', 'info'); peuple(g, L, P);
     }
   } else if (L.ph === 1) {
     const r = P.rects[8], la = act.filter((p) => arrive(p, r)).length; if (la) L.att += DT;
     if (la === act.length || L.att > RETARD) { // la grille se referme derrière les derniers ; un joueur parti prendre un café est amené par les autres
-      L.ph = 2; g.players.forEach((p, i) => { if (!dedans(p, r, 10) || p.y > r.y + r.h - 60) { move(p, r.x + r.w / 2 + (i - 2.5) * 60, r.y + r.h - 110); fx(g, 'appel', p.x, p.y, i); } }); for (const q of g.minions) if (!dedans(q, r)) { q.x = g.players[q.p].x; q.y = g.players[q.p].y; }
+      L.ph = 2; g.players.forEach((p, i) => { if (!dedans(p, r, 10) || p.y > r.y + r.h - 60) { move(p, r.x + r.w / 2 + (i - (g.players.length - 1) / 2) * 60, r.y + r.h - 110); fx(g, 'appel', p.x, p.y, i); } }); for (const q of g.minions) if (!dedans(q, r)) { q.x = g.players[q.p].x; q.y = g.players[q.p].y; }
       const b = addMob(g, D.boss, r.x + r.w / 2, r.y + r.h * .34); b.hp = b.max *= VIE_BOSS; b.fixe = true; b.born = .9; b.stT = 1.9; b.atk = 1.5; L.mob = b.id; fx(g, 'demon', r.x + r.w / 2, r.y + r.h * .34); say(g, D.reveil, 'boss'); disent(g, 'boss'); poseBoss(g, L, P, b);
     }
   } else if (L.ph === 2) {
@@ -148,7 +157,7 @@ const tour = (q: PiegePlan): number => CYCLE[q.k][0] + CYCLE[q.k][1] + (ROULE.in
 const mal = (g: Game) => coupsA((g.t - (g.hors ?? 0)) / 60);
 function pieges(g: Game, L: Donjon, P: Plan): void {
   P.pieges.forEach((q, i) => {
-    if (q.salle > L.salle) return; const s = L.pieges[i]; if (!s) return;
+    if (q.salle !== L.salle) return; const s = L.pieges[i]; if (!s) return; // une salle finie : ses pièges se rendorment
     if (IMMOBILES.includes(q.k)) { // encre et toiles : on y marche au ralenti, les araignées non
       for (const p of g.players) if (alive(p) && dist(p, q) < q.r) p.lent = q.k === 'toile' ? .48 : .6; if (q.k === 'encre') for (const m of g.mobs) if (!m.dort && dist(m, q) < q.r) m.slow = Math.max(m.slow, .2); return;
     }

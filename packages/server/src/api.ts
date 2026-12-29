@@ -1,7 +1,7 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { tenueSure, LECONS, OR_TUTO, MAL_IDS, VERSION, type MalId, FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { tenueSure, LECONS, OR_TUTO, MAL_IDS, VERSION, type MalId, FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
 import { makeLink } from './auth';
 import { APPAREILS, stats } from './stats';
 import { cleCode, type HeroRow, type ItemRow, type Lot } from './db';
@@ -32,7 +32,7 @@ export function apiRoutes(app: FastifyInstance): void {
     const e = z.object({ e: z.number().int().min(0).max(LECONS.length) }).safeParse(q.body); if (!e.success) return no(r, 'Leçon inconnue.'); const st = store.profile(id).settings as { tuto?: number }, avant = st.tuto ?? -1, or = e.data.e === LECONS.length && avant < LECONS.length ? OR_TUTO : 0;
     db.prepare('UPDATE users SET settings=?, gold=gold+? WHERE id=?').run(JSON.stringify({ ...st, seen: true, tuto: Math.max(avant, e.data.e) }), or, id); return { ...out(id), or };
   });
-  on('POST', '/api/slot', (id, _q, r) => { const u = store.user(id)!; if (u.slots >= 6) return no(r, 'Toutes les places sont déjà ouvertes.'); if (!store.pay(id, SLOT_COST[u.slots])) return no(r, 'Pas assez d’or.'); db.prepare('UPDATE users SET slots=slots+1 WHERE id=?').run(id); hub.refresh(id); return out(id); });
+  on('POST', '/api/slot', (id, _q, r) => { const u = store.user(id)!; if (u.slots >= MAX_SOLO) return no(r, 'Toutes les places sont déjà ouvertes.'); if (!store.pay(id, SLOT_COST[u.slots])) return no(r, 'Pas assez d’or.'); db.prepare('UPDATE users SET slots=slots+1 WHERE id=?').run(id); hub.refresh(id); return out(id); });
   on('POST', '/api/hero/:h/up', (id, q, r) => {
     const h = Hero.safeParse(P(q).h), t = B(q).track as Track; if (!h.success || !(t in TRACKS)) return no(r, 'Héros inconnu.'); const row = store.heroes(id).find((x) => x.hero === h.data) as HeroRow | undefined; if (!row) return no(r, 'Ce héros n’est pas encore dans ta taverne.'); if (row[t] >= MAX_TRACK) return no(r, 'Déjà au maximum.');
     const cost = trackCost(row[t]); if (!store.pay(id, cost)) return no(r, 'Pas assez d’or.'); db.prepare(`UPDATE heroes SET ${t}=${t}+1, spent=spent+? WHERE user=? AND hero=?`).run(store.user(id)!.role === 'admin' ? 0 : cost, id, h.data); return out(id);
@@ -100,7 +100,7 @@ export function apiRoutes(app: FastifyInstance): void {
   });
 
   // ---------- administrateur
-  on('POST', '/api/admin/unlock', (id) => { for (const h of HERO_IDS) store.unlock(id, h); db.prepare('UPDATE users SET slots=6 WHERE id=?').run(id); hub.refresh(id); return out(id); }, true);
+  on('POST', '/api/admin/unlock', (id) => { for (const h of HERO_IDS) store.unlock(id, h); db.prepare('UPDATE users SET slots=? WHERE id=?').run(MAX_SOLO, id); hub.refresh(id); return out(id); }, true);
   on('POST', '/api/admin/items', (id) => { for (let i = 0; i < 6; i++) store.give(id, { tpl: ITEMS[Math.floor(Math.random() * ITEMS.length)].id, r: (i % 3) as 0 }); return out(id); }, true);
   on('POST', '/api/admin/legendes', (id) => { const a = new Set(store.items(id).map((i) => i.tpl)); for (const l of LEGENDAIRES) if (!a.has(l.id)) store.give(id, { tpl: l.id, r: 3 }); return out(id); }, true);
   on('POST', '/api/admin/contrats', (id) => { for (const c of store.contrats(id)) db.prepare('UPDATE contrats SET n=? WHERE user=? AND place=?').run(contrat(c.id)!.but, id, c.place); return out(id); }, true);
