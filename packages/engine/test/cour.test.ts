@@ -1,6 +1,6 @@
 // Les dix héros de la 1.18 : leurs attaques, ce qui les rend uniques, et la façon de les gagner.
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, COMBO, HEROES, HEROS_COFFRES, HERO_IDS, HF, F, INDICES, LEVER, NAVET, PASSIVES, PHASE, RANGE, SECRETS, SIZE, SKILLS, addMob, cast, elanC, graineDe, healHero, hurtHero, hurtMob, merite, newGame, openChest, retient, setInput, sireDe, snapshot, speedOf, step, ultime, zone, type Ev, type Game, type HeroId, type MalId, type MobId, type PlayerSetup, type SkillId } from '../src';
+import { BASE_HEROES, COMBO, HEROES, HEROS_COFFRES, HERO_IDS, HF, F, INDICES, LEVER, NAVET, PASSIVES, PHASE, RANGE, SECRETS, SIZE, SKILLS, addMob, cast, elanC, entre, estDonjon, graineDe, healHero, hurtHero, hurtMob, merite, newGame, openChest, planDonjon, retient, setInput, sireDe, snapshot, speedOf, step, ultime, zone, type Ev, type Game, type HeroId, type MalId, type MobId, type PlayerSetup, type SkillId } from '../src';
 const NEUFS: HeroId[] = ['soleil', 'lune', 'cavalier', 'paysan', 'roi', 'arcaniste', 'fee', 'porteur', 'armoire', 'tatane'];
 const setup = (id: string, heroes: HeroId[]): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const calme = (g: Game) => { g.spawn = 9; g.wave = g.t + 99; g.semi = 99; g.bossT = 200; if (g.evt) g.evt.next = g.t + 99; if (g.porte) g.porte.next = g.t + 99; if (g.maitre) g.maitre.t = g.t + 999; };
@@ -117,4 +117,17 @@ describe('comment on les gagne', () => {
   it('huit minutes dans la nuit noire, pas sous une autre malédiction', () => { const f = (mal: MalId | null, t: number) => { const g = partie('plaine', mal); g.t = t; run(g, 1.2, () => { g.mobs = []; }); return a(g, 'lune'); }; expect(f('nuit', 480)).toBe(true); expect(f('nuit', 300)).toBe(false); expect(f('famille', 480)).toBe(false); });
   it('une tempête qui passe compte, en montagne seulement', () => { const g = partie('montagne'); run(g, 1, () => { g.mobs = []; }); g.meteo!.ph = 2; g.meteo!.t = .1; run(g, .3, () => { g.mobs = []; }); expect(g.players.every((p) => p.fa?.tempetes === 1)).toBe(true); });
   it('Frère Tisane soigne beaucoup, son frère arrive', () => { const g = partie('plaine', null, ['pretre', 'chevalier']), [t, c] = g.players[0].heroes; t.soi = 4990; run(g, 1.1, () => { g.mobs = []; }); expect(moi(g, 'tatane')).toBe(false); c.hp = 1; healHero(g, c, 50, true, t); run(g, 1.1, () => { g.mobs = []; }); expect(moi(g, 'tatane')).toBe(true); });
+});
+describe('Sieur Galopin et les murs', () => {
+  const lance = (graine: number, d: 'biblio' | 'volcan' | 'mine' | 'arachnides') => { const g = newGame(graine, [{ id: 'a', name: 'a', owned: [], pity: 0, heroes: (['cavalier', 'chevalier'] as const).map((id) => ({ id, up: { pv: 20, force: 0, cadence: 0 }, items: [] })) }]); entre(g, d); step(g); const p = g.players[0], h = p.heroes[0]; g.mobs = []; return { g, p, h }; };
+  it.each(['biblio', 'volcan', 'mine', 'arachnides'] as const)('%s : l’équipe est deux salles plus loin, il la rejoint', (d) => {
+    const { g, p, h } = lance(77, d); if (!estDonjon(g.lieu)) throw new Error('pas de donjon'); const r = planDonjon(g.lieu.graine, d).rects, but = { x: r[4].x + r[4].w / 2, y: r[4].y + r[4].h / 2 };
+    for (let i = 0; i < 30 * 12; i++) { p.x = but.x; p.y = but.y; for (const o of p.heroes) o.hp = o.max; if (i === 0) { h.x = r[0].x + 30; h.y = r[0].y + r[0].h / 2; } g.mobs = []; step(g); }
+    expect(Math.hypot(h.x - p.x, h.y - p.y)).toBeLessThan(300);
+  });
+  it('à deux pas mais de l’autre côté du mur, il passe par la porte', () => {
+    const { g, p, h } = lance(77, 'biblio'); if (!estDonjon(g.lieu)) throw new Error('pas de donjon'); const r = planDonjon(g.lieu.graine, 'biblio').rects, haut = r[2], bas = r[0]; let dedans = 0;
+    for (let i = 0; i < 30 * 12; i++) { p.x = haut.x + 60; p.y = haut.y + haut.h - 60; for (const o of p.heroes) o.hp = o.max; if (i === 0) { h.x = bas.x + 20; h.y = bas.y + 20; } g.mobs = []; step(g); if (i > 240 && h.y < haut.y + haut.h) dedans++; }
+    expect(dedans).toBeGreaterThan(60);
+  });
 });

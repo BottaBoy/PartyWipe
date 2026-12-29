@@ -17,6 +17,7 @@ describe.each(DEUX)('les traductions (%s)', (l, D) => {
     expect([...manque]).toEqual([]);
   }, 60000);
 });
+it('le dé du Maître tombe sur un : la blague et sa suite sont traduites', () => { for (const [l, D] of DEUX) { pose(D, l); manque.clear(); for (const t of ['Un ? La table a bougé.', 'Un. On va dire que c’était pour rire.', 'Un. Le dé est rond, ou quoi ?']) expect(tr(`${t} Les héros se soignent.`)).not.toContain('soignent'); expect([...manque]).toEqual([]); } pose(null); });
 describe('le jeu en anglais', () => {
   beforeAll(() => pose(D)); afterAll(() => pose(null));
   it('un texte, un modèle, plusieurs phrases, une majuscule en plus', () => {

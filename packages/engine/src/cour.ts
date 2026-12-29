@@ -6,6 +6,7 @@ import { age } from './events';
 import { dit } from './repliques';
 import { between, rand } from './rng';
 import type { World } from './map';
+import { guide } from './donjon';
 import type { Lancer } from './talents';
 
 interface Ou { x: number; y: number; r: number }
@@ -86,10 +87,10 @@ export function mortsDe(g: Game, p: Party): Hero[] { const l = p.heroes.filter((
 export function galope(g: Game, pi: number, hi: number, h: Hero, p: Party, w: World): void {
   const q = (h.gal ??= { a: vers(p, h), v: 120, s: 0, vus: [] }), vmax = 285 * ALLURE * (1 + Math.min(.5, h.m.vitesse)) * (h.haste > 0 ? 1.15 : 1) * (h.ult ? 1.2 : 1) * ((h.toile ?? 0) > 0 ? 0 : 1); let t: Mob | null = null, b = 1e9;
   if (!h.repli) for (const m of g.mobs) if (vrai(m)) { const l = dist(m, p) - MOBS[m.k].r; if (l > 185) continue; const s = dist(m, h) + Math.abs(ecart(vers(h, m), q.a)) * 55; if (s < b) { b = s; t = m; } } h.tgt = t?.id ?? 0;
-  const loin = dist(h, p) > 235, R = 92, o = Math.atan2((h.y - p.y) / .8, h.x - p.x) + .75, but = loin ? p : t ?? { x: p.x + Math.cos(o) * R, y: p.y + Math.sin(o) * R * .8 };
+  const la = guide(w, h, p), loin = la !== p || dist(h, p) > 235, R = 92, /* en donjon, la porte d'abord : un cheval ne traverse pas les murs */ o = Math.atan2((h.y - p.y) / .8, h.x - p.x) + .75, but = loin ? la : t ?? { x: p.x + Math.cos(o) * R, y: p.y + Math.sin(o) * R * .8 };
   if (loin) q.s = 0; q.s -= DT; const e = q.s > 0 ? 0 : ecart(vers(h, but), q.a), tour = 5.6 * DT; q.a += Math.max(-tour, Math.min(tour, e));
   const veut = vmax * (!t && !loin ? .72 : 1) * (Math.abs(e) > .7 ? .55 : 1); q.v += Math.max(-900 * DT, Math.min(420 * DT, veut - q.v));
-  const x = h.x, y = h.y; h.x += Math.cos(q.a) * q.v * DT; h.y += Math.sin(q.a) * q.v * DT; bounds(h, w, 6, false, true); if (Math.hypot(h.x - x, h.y - y) < q.v * DT * .4) { q.a = vers(h, p); q.s = 0; q.v *= .7; } if (Math.abs(Math.cos(q.a)) > .15) h.face = Math.cos(q.a) > 0 ? 1 : -1;
+  const x = h.x, y = h.y; h.x += Math.cos(q.a) * q.v * DT; h.y += Math.sin(q.a) * q.v * DT; bounds(h, w, 6, false, true); if (Math.hypot(h.x - x, h.y - y) < q.v * DT * .4) { q.a = vers(h, la); q.s = 0; q.v *= .7; } if (dist(h, p) > (w.walk ? 380 : w.murs ? 420 : 520)) { h.x = p.x; h.y = p.y; } /* la même laisse que les autres, un peu plus longue */ if (Math.abs(Math.cos(q.a)) > .15) h.face = Math.cos(q.a) > 0 ? 1 : -1;
   const pause = HEROES.cavalier.cadence / (1 + h.m.cadence) / (h.haste > 0 ? 1.4 : 1); if (q.vus.length) q.vus = q.vus.filter(([, s]) => g.t - s < pause);
   for (const m of mobsIn(g, h.x, h.y, 24 * (1 + h.m.portee))) if (vrai(m) && !q.vus.some(([id]) => id === m.id)) {
     q.vus.push([m.id, g.t]); q.s = Math.max(q.s, .26); h.swing = .2; h.sx = Math.cos(q.a); h.sy = Math.sin(q.a); const crit = rand(g) < .05 + h.m.crit, cote = (m.y - h.y) * h.sx - (m.x - h.x) * h.sy >= 0 ? 1 : -1;

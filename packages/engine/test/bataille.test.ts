@@ -46,6 +46,11 @@ describe('les robots et l’image', () => {
     const murs = MURS[0]; MURS[0] = .12; /* des murs minces : la partie se finit plus vite, et le test aussi */ const b = newBataille([[eq('a', EQUIPES_B[0])], [eq('z', EQUIPES_B[1])]], 3); MURS[0] = murs; const R = [robotB(b, 0, 'a', 1), robotB(b, 1, 'z', 1)]; let loin = 0; avance(b, 1700, () => { for (const f of R) f(); for (const c of [0, 1]) if (!b.tr[1 - c].some((m) => m.hp <= 0) && Math.hypot(b.g[c].players[0].x - CHATEAUX[1 - c].x, b.g[c].players[0].y - CHATEAUX[1 - c].y) < FOYER) loin++; });
     expect(b.fin).not.toBeNull(); expect(b.t).toBeGreaterThan(120); expect(loin).toBe(0); expect(b.g[0].players[0].lvl).toBeGreaterThan(5); expect(Number.isFinite(b.g[0].players[0].x)).toBe(true);
   }, 60000);
+  it('un robot retenu par un décor essaie un côté, puis l’autre', () => {
+    const b = neuve(), p = b.g[0].players[0], go = robotB(b, 0, 'a0', 1), X = 1200, Y = 2100, tours: number[] = []; let droit: number | null = null;
+    for (let i = 0; i < 180; i++) { range(b, 0, X, Y); go(); if (Math.hypot(p.ix, p.iy) > .9) { const a = Math.atan2(p.iy, p.ix); droit ??= a; tours.push(Math.atan2(Math.sin(a - droit), Math.cos(a - droit))); } pasBataille(b); for (const g of b.g) g.ev = []; }
+    expect(Math.max(...tours)).toBeGreaterThan(1.1); expect(Math.min(...tours)).toBeLessThan(-1.1);
+  });
   it('l’écran reçoit mon camp d’abord, puis les équipes d’en face, marquées', () => {
     const b = neuve(2); avance(b, 12); const s = batSnap(b, 1, 'z1', [[], []]); expect(s.pl.map((p) => p.id)).toEqual(['z0', 'z1', 'a0', 'a1']); expect(s.pl.map((p) => !!p.en)).toEqual([false, false, true, true]); expect(s.bat!.t).toHaveLength(12); expect(s.bat!.c).toBe(1); expect(s.bat!.e.filter((e) => e[4])).toHaveLength(1); expect(s.bat!.s.length).toBe(20);
     range(b, 1, ...(({ x, y }) => [x, y] as const)(b.sb[1][0]), 1); const z = batSnap(b, 1, 'z1', [[], []]); expect(z.m.some((m) => m[5] & F.ami)).toBe(true); expect(new Set(z.m.map((m) => m[0])).size).toBe(z.m.length); expect(z.m.some((m) => m[1] === ('b_heros' as never))).toBe(false);

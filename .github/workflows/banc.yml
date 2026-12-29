@@ -1,0 +1,61 @@
+# Le banc d'essai : chaque nuit, et à la demande. Des robots jouent des centaines de parties, malmènent le salon et pressent chaque bouton des menus.
+name: Banc d'essai
+on:
+  schedule: [{ cron: "17 2 * * *" }]
+  workflow_dispatch:
+    inputs:
+      taille: { description: "Combien de parties", type: choice, options: [normal, complet, rapide], default: normal }
+permissions:
+  contents: read
+concurrency:
+  group: banc-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  parties:
+    name: Parties (${{ matrix.suites }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { suites: [cartes, heros, "crans,maledictions", "donjons,maitre", "attaques,chaos", bataille] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: OUVRIERS=4 SORTIE=banc npm run banc -- ${{ matrix.suites }} ${{ inputs.taille || 'normal' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "banc-${{ strategy.job-index }}", path: banc, retention-days: 30, if-no-files-found: ignore }
+  salon:
+    name: Salon malmené
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: for g in 1 2 3 4 5 6; do npm run banc:salon -- 8000 $g & p="$p $!"; done; r=0; for q in $p; do wait $q || r=1; done; exit $r
+  menus:
+    name: Menus (${{ matrix.ecran }}, compte ${{ matrix.compte }}, ${{ matrix.langue }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        ecran: [tel, pc]
+        compte: [riche, neuf]
+        langue: [fr]
+        include: [{ ecran: tel, compte: riche, langue: en }, { ecran: tel, compte: riche, langue: de }]
+    env: { ECRAN: "${{ matrix.ecran }}", COMPTE: "${{ matrix.compte }}", LANGUE: "${{ matrix.langue }}", TEMPS: "1200" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm run banc:menus captures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "menus-${{ matrix.ecran }}-${{ matrix.compte }}-${{ matrix.langue }}", path: captures, retention-days: 7, if-no-files-found: ignore }
