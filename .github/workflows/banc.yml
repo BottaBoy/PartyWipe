@@ -1,4 +1,4 @@
-# Le banc d'essai : chaque nuit, et à la demande. Des robots jouent des centaines de parties, malmènent le salon et pressent chaque bouton des menus.
+# Le banc d'essai : chaque nuit, et à la demande. Des robots jouent des centaines de parties, malmènent le salon, pressent chaque bouton des menus, montent des comptes neufs, chargent le serveur et coupent le réseau.
 name: Banc d'essai
 on:
   schedule: [{ cron: "17 2 * * *" }]
@@ -59,3 +59,53 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "menus-${{ matrix.ecran }}-${{ matrix.compte }}-${{ matrix.langue }}", path: captures, retention-days: 7, if-no-files-found: ignore }
+  carriere:
+    name: Progression
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: OUVRIERS=3 SORTIE=banc npm run banc:carriere -- ${{ inputs.taille == 'rapide' && '4' || inputs.taille == 'complet' && '40' || '12' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: carriere, path: banc, retention-days: 30, if-no-files-found: ignore }
+  charge:
+    name: Serveur sous la charge
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: SORTIE=banc npm run banc:charge -- 2,5,10,15,20,30,40 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: charge, path: banc, retention-days: 30, if-no-files-found: ignore }
+  appareil:
+    name: "${{ matrix.essai.nom }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        essai:
+          - { nom: Téléphone lent, outil: telephone, morceau: "1" }
+          - { nom: Longue partie, outil: telephone, morceau: "2" }
+          - { nom: Dix parties de suite, outil: telephone, morceau: "3" }
+          - { nom: Coupures de réseau à deux, outil: reseau, morceau: "1" }
+          - { nom: Coupures de réseau seul, outil: reseau, morceau: "2" }
+    env: { MORCEAU: "${{ matrix.essai.morceau }}", SORTIE: banc, CAPTURES: banc }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npm run banc:${{ matrix.essai.outil }}${{ matrix.essai.outil == 'telephone' && matrix.essai.morceau == '2' && ' -- 25' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "appareil-${{ matrix.essai.outil }}-${{ matrix.essai.morceau }}", path: banc, retention-days: 30, if-no-files-found: ignore }
