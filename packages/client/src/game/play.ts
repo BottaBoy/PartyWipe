@@ -92,7 +92,7 @@ export class Play {
     const S = this.survol, v = this.view; if (!S) return false; if (v) { const p = v.b.pl.find((q) => q.id === this.src.me), bas = !p ? !!this.o.spec : p.h.length > 0 && p.h.every((h) => h[3] > 0); if (bas && !S.on && !this.over) { S.entre(v.cam); if (p) this.note('Touche une équipe pour la suivre.', 'neuf'); } else if (!bas && S.on && !this.o.spec) S.sort(); }
     if (!S.on) return false; S.bouge(dt, this.over || this.menu ? [0, 0] : this.axis(), v?.b.pl ?? [], this.src.me); return true;
   }
-  protected size(): void { if (this.scene.app.renderer) this.scene.resize(); this.wide = this.root.clientWidth > 760; this.root.classList.toggle('wide', this.wide); }
+  protected size(): void { if (this.scene.app.renderer) this.scene.resize(); this.wide = this.root.clientWidth > 760 && this.root.clientHeight > 480; /* un téléphone couché reste un téléphone : le panneau de côté couvrirait le joystick */ this.root.classList.toggle('wide', this.wide); }
 
   // ---------- interface
   protected build(): void {

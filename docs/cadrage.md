@@ -645,6 +645,7 @@ Retours d'une partie sur téléphone : trop de choses à l'écran, et impossible
 - Au téléphone, trois petits repères au plus, et trois alliés ; un seul de chaque sorte, le plus proche. Une pastille ronde, sans nom : le dessin et la distance suffisent. Elle reste au bord et glisse le long du cadre si la place est prise.
 - Rien ne reste en haut de l'écran sauf l'or, l'heure et la pause. Une mission est une pastille au bord gauche : son dessin et son temps. Le temps se range sur la flèche quand elle est visible.
 - Un message tient sur une petite carte, 2 à 4 secondes au téléphone selon sa longueur (5 au plus sur ordinateur). Un appui l'enlève. Une consigne de carte s'efface après 7 secondes ; un appui sur l'heure la remontre.
+- Un téléphone tenu couché reste un téléphone : joystick et cases, pas le panneau de l'ordinateur. L'écran large commence à 760 pixels de large et 480 de haut.
 - Au téléphone, le compte à rebours du boss n'apparaît que dans la dernière minute, une seule bulle parle à la fois, et la vie en chiffres reste seulement sur les portraits.
 
 **Améliorer sans lâcher le joystick.**
