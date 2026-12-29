@@ -3,7 +3,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { BADGE_IDS, compteurs, estBadge, niveau, type BadgeId, VERSION, ETAGES_MAX, HEROES, SIZE, TOMBE_MIN, TRAVAUX, duMoine, estBete, orTombe, parQui, prixDe, sceaux, travail, type BeteId, type Tombe, BASE_HEROES, FAITS, horsZone, REGION_IDS, ouvertes, type Faits, type RegionId, MAX_CRAN, DECHIRER, HERO_IDS, ITEM, ITEMS, SLOT_COST, contrat, nouveau, type EtatContrat, type HeroId, type Item, type PlayerSetup, type Result, type Track } from '@pw/engine';
+import { BADGE_IDS, compteurs, estBadge, niveau, type BadgeId, VERSION, ETAGES_MAX, HEROES, SIZE, TOMBE_MIN, TRAVAUX, duMoine, estBete, orTombe, parQui, prixDe, sceaux, travail, type BeteId, type Tombe, BASE_HEROES, FAITS, horsZone, REGION_IDS, ouvertes, type Faits, type RegionId, MAX_CRAN, MAX_SOLO, DECHIRER, HERO_IDS, ITEM, ITEMS, SLOT_COST, contrat, nouveau, type EtatContrat, type HeroId, type Item, type PlayerSetup, type Result, type Track } from '@pw/engine';
 const MIGRATIONS = [`
 CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL UNIQUE, pass TEXT, role TEXT NOT NULL DEFAULT 'joueur', gold INTEGER NOT NULL DEFAULT 0, slots INTEGER NOT NULL DEFAULT 2, pity INTEGER NOT NULL DEFAULT 0, settings TEXT NOT NULL DEFAULT '{}', best INTEGER NOT NULL DEFAULT 0, runs INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0, bosses INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL);
 CREATE TABLE sessions(hash TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -84,12 +84,15 @@ INSERT INTO faits(user,k,n) SELECT user,'multi',count(*) FROM runs WHERE solo=0 
 INSERT INTO faits(user,k,n) SELECT user,'multi',sum(n) FROM faits WHERE k IN ('mjm','mjd') GROUP BY user ON CONFLICT(user,k) DO UPDATE SET n=n+excluded.n;
 `];
 export type Db = Database.Database;
+/** La sixième place n'existe plus : qui l'avait achetée retrouve son or. Une fois rendue, il n'y a plus rien à rendre. */
+export const SIXIEME = 2800;
 /** `jusqua` : s'arrêter à une ancienne version de la base, pour les essais de mise à jour */
 export function openDb(dir: string, jusqua = MIGRATIONS.length): Db {
   if (dir !== ':memory:') fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const db = new Database(dir === ':memory:' ? dir : path.join(dir, 'party-wipe.db')); db.pragma('journal_mode = WAL'); db.pragma('foreign_keys = ON'); db.pragma('synchronous = NORMAL');
   const v = db.pragma('user_version', { simple: true }) as number;
   for (let i = v; i < jusqua; i++) db.transaction(() => { db.exec(MIGRATIONS[i]); db.pragma(`user_version = ${i + 1}`); })();
+  if (jusqua) db.prepare("UPDATE users SET slots=?, gold=gold+CASE role WHEN 'admin' THEN 0 ELSE ? END WHERE slots>?").run(MAX_SOLO, SIXIEME, MAX_SOLO);
   return db;
 }
 export interface UserRow { id: number; name: string; key: string; pass: string | null; role: string; gold: number; slots: number; pity: number; settings: string; best: number; runs: number; kills: number; bosses: number; created: number; seen: number; /** Cran de difficulté le plus haut ouvert, et combien de fois le Maître a été battu */ cran: number; maitres: number; /** Travaux finis à la taverne */ taverne: number; /** Adresse e-mail facultative, confirmée ou non, et celle qui attend de la remplacer */ mail: string | null; mail_ok: number; mail_neuf: string | null }
@@ -120,7 +123,7 @@ export class Store {
   heroes = (id: number) => this.db.prepare('SELECT hero,pv,force,cadence,spent,epi,tenue,num FROM heroes WHERE user=?').all(id) as HeroRow[];
   items = (id: number) => this.db.prepare('SELECT id,user,tpl,r,hero FROM items WHERE user=? ORDER BY r DESC, id DESC').all(id) as ItemRow[];
   create(name: string, pass: string | null, role = 'joueur'): UserRow {
-    const now = Date.now(); return this.db.transaction(() => { const id = Number(this.db.prepare('INSERT INTO users(name,key,pass,role,created,seen) VALUES(?,?,?,?,?,?)').run(name, nameKey(name), pass, role, now, now).lastInsertRowid); for (const h of role === 'admin' ? HERO_IDS : BASE_HEROES) this.unlock(id, h); if (role === 'admin') this.db.prepare('UPDATE users SET slots=6 WHERE id=?').run(id); return this.user(id)!; })();
+    const now = Date.now(); return this.db.transaction(() => { const id = Number(this.db.prepare('INSERT INTO users(name,key,pass,role,created,seen) VALUES(?,?,?,?,?,?)').run(name, nameKey(name), pass, role, now, now).lastInsertRowid); for (const h of role === 'admin' ? HERO_IDS : BASE_HEROES) this.unlock(id, h); if (role === 'admin') this.db.prepare('UPDATE users SET slots=? WHERE id=?').run(MAX_SOLO, id); return this.user(id)!; })();
   }
   /** Ce héros entre dans la taverne pour de bon. S'il avait laissé un CV, on n'en a plus besoin. */
   unlock = (id: number, h: HeroId): boolean => { this.db.prepare('DELETE FROM cv WHERE user=? AND hero=?').run(id, h); const neuf = this.db.prepare('INSERT OR IGNORE INTO heroes(user,hero) VALUES(?,?)').run(id, h).changes > 0; if (neuf && HEROES[h].offert) this.db.prepare("UPDATE heroes SET num=(SELECT coalesce(max(num),0)+1 FROM heroes WHERE hero=?) WHERE user=? AND hero=? AND (SELECT role FROM users WHERE id=user)!='admin'").run(h, id, h); return neuf; };
@@ -151,7 +154,7 @@ export class Store {
   })();
   profile(id: number) {
     const u = this.user(id)!; let settings: Record<string, unknown> = {}; try { settings = JSON.parse(u.settings); } catch { /* réglages illisibles : valeurs de départ */ }
-    return { id: u.id, name: u.name, admin: u.role === 'admin', mail: u.mail, mailOk: !!u.mail_ok, mailNeuf: u.mail_neuf, gold: u.gold, slots: u.slots, nextSlot: u.slots < 6 ? SLOT_COST[u.slots] : null, settings, best: u.best, runs: u.runs, kills: u.kills, bosses: u.bosses, cran: this.cran(u), maitres: u.maitres, taverne: u.taverne, betes: Object.fromEntries(this.betes(id).map((b) => [b.mob, [b.n, b.pris]])) as Partial<Record<BeteId, [number, number]>>, vengeances: this.vengeances(id), cadeaux: this.cadeaux(id), zones: this.zones(id), faits: this.faits(id), cv: this.cv(id), heroes: Object.fromEntries(this.heroes(id).map((h) => [h.hero, { pv: h.pv, force: h.force, cadence: h.cadence, spent: h.spent, epi: !!h.epi, tenue: !!h.tenue, ...(h.num ? { num: h.num } : {}) }])), badges: this.badges(id), badgesNeufs: this.badgesNeufs(id), contrats: this.contrats(id).map((c) => ({ id: c.id, n: c.n })), items: this.items(id).map(({ id: i, tpl, r, hero }) => ({ id: i, tpl, r, hero })), trades: (this.db.prepare("SELECT count(*) n FROM trades WHERE b=? AND state='attente'").get(id) as { n: number }).n + (this.db.prepare('SELECT count(*) n FROM friends WHERE b=? AND ok=0').get(id) as { n: number }).n };
+    return { id: u.id, name: u.name, admin: u.role === 'admin', mail: u.mail, mailOk: !!u.mail_ok, mailNeuf: u.mail_neuf, gold: u.gold, slots: u.slots, nextSlot: u.slots < MAX_SOLO ? SLOT_COST[u.slots] : null, settings, best: u.best, runs: u.runs, kills: u.kills, bosses: u.bosses, cran: this.cran(u), maitres: u.maitres, taverne: u.taverne, betes: Object.fromEntries(this.betes(id).map((b) => [b.mob, [b.n, b.pris]])) as Partial<Record<BeteId, [number, number]>>, vengeances: this.vengeances(id), cadeaux: this.cadeaux(id), zones: this.zones(id), faits: this.faits(id), cv: this.cv(id), heroes: Object.fromEntries(this.heroes(id).map((h) => [h.hero, { pv: h.pv, force: h.force, cadence: h.cadence, spent: h.spent, epi: !!h.epi, tenue: !!h.tenue, ...(h.num ? { num: h.num } : {}) }])), badges: this.badges(id), badgesNeufs: this.badgesNeufs(id), contrats: this.contrats(id).map((c) => ({ id: c.id, n: c.n })), items: this.items(id).map(({ id: i, tpl, r, hero }) => ({ id: i, tpl, r, hero })), trades: (this.db.prepare("SELECT count(*) n FROM trades WHERE b=? AND state='attente'").get(id) as { n: number }).n + (this.db.prepare('SELECT count(*) n FROM friends WHERE b=? AND ok=0').get(id) as { n: number }).n };
   }
   /** Compteurs gardés d'une partie à l'autre */
   faits = (id: number): Faits => Object.fromEntries((this.db.prepare('SELECT k,n FROM faits WHERE user=?').all(id) as { k: string; n: number }[]).map((x) => [x.k, x.n]));

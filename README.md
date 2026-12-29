@@ -2,7 +2,7 @@
 
 Survie automatique en équipe : tu mènes jusqu'à 6 aventuriers contre des escargots, des lapins armés et un dragon susceptible. Personne ne gagne. On regarde juste combien de temps ça tient.
 
-Jeu web pour téléphone (debout) et PC, seul ou jusqu'à 6 joueurs.
+Jeu web pour téléphone (debout) et PC, seul ou jusqu'à 8 joueurs.
 
 ![Combat contre Sa Majesté Lapin, choix d'une carte de niveau, écran de fin](docs/captures/apercu.png)
 

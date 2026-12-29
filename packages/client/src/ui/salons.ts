@@ -1,5 +1,5 @@
 // « Trouver un salon » : la liste des salons ouverts, le mot de passe à l'entrée, et le réglage de l'hôte.
-import { CRANS, HEROES, deNom, REGIONS, REGION_IDS, type HeroId, type RegionId } from '@pw/engine';
+import { CRANS, HEROES, MAX_PLAYERS, deNom, REGIONS, REGION_IDS, type HeroId, type RegionId } from '@pw/engine';
 import * as A from '../art/art';
 import { signe } from '../art/signes';
 import { pf } from './compo';
@@ -13,7 +13,7 @@ const CLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7,11V8a5,5 0 
 const NON = { zone: 'Tu n’as pas encore ouvert cette carte', plein: 'Complet', exclu: 'Tu en as été exclu' };
 const garde = (l: Salon[], t: Tri): Salon[] => l.filter((s) => (!t.attente || s.t === null) && (!t.libre || !s.cle) && (!t.carte || s.region === t.carte));
 const ligne = (s: Salon, entre: (s: Salon) => void): HTMLElement => {
-  const plein = s.n >= 6, joue = s.t !== null; return h(`li${s.non ? '.non' : ''}${joue ? '.joue' : ''}`, null, h('span.sap', { html: A.paysage(s.region), 'aria-hidden': 'true' }),
+  const plein = s.n >= MAX_PLAYERS, joue = s.t !== null; return h(`li${s.non ? '.non' : ''}${joue ? '.joue' : ''}`, null, h('span.sap', { html: A.paysage(s.region), 'aria-hidden': 'true' }),
     h('div.sat', null, h('b.san', null, ...(laLangue() === 'fr' ? ['Salon ', brut(deNom(s.hote))] : [brut(s.hote)])), h('span', null, REGIONS[s.region].nom), h('div.sag', null, s.cle ? h('span.tag', null, art(CLE, 'cl'), 'Mot de passe') : null, joue ? h('span.tag.vif', null, `En partie, ${clock(s.t!)}`) : null, s.contre ? h('span.tag', null, 'Contre le Maître') : null, s.cran ? h('span.tag', null, `Cran ${s.cran} : ${CRANS[s.cran - 1].nom}`) : null, s.maudit ? h('span.tag', null, 'Maudite') : null)),
     h('div.sah', { role: 'img', 'aria-label': `Héros choisis : ${s.team.map((x) => HEROES[x].nom).join(', ')}` }, ...s.team.map((x) => pf(x))),
     h('div.sae', null, h('span', null, h('b', null, `${s.n} sur 6`), s.spec ? h('small', null, `${s.spec} spectateur${s.spec > 1 ? 's' : ''}`) : null), s.non ? h('p.hint', null, NON[s.non]) : h(`button.btn.sm${joue || plein ? '' : '.go'}`, { onclick: () => entre(s) }, joue || plein ? 'Regarder' : 'Entrer')));

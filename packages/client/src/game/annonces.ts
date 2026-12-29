@@ -11,4 +11,4 @@ export function depasse(avant: string, apres: string): boolean {
   return p >= 0 && q > p && i === j;
 }
 /** Millisecondes à l'écran d'une annonce quand une autre attend derrière */
-export const ecourte = (ms: number, finie: boolean): number => finie ? Math.min(ms, 1000) : Math.min(ms, Math.max(3400, ms * .65));
+export const ecourte = (ms: number, finie: boolean): number => finie ? Math.min(ms, 1000) : Math.min(ms, Math.max(1800, ms * .65));

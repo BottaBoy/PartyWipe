@@ -7006,5 +7006,18 @@
 "Choisi !": "Chosen!",
 "Mauvais livre !": "Wrong book!",
 "ombre": "shadow",
-"ombres": "shadows"
+"ombres": "shadows",
+"La grille s’ouvre. Les pièges se rendorment.": "The gate opens. The traps go back to sleep.",
+"Héros du salon : {0} sur {1}, {2} au plus par joueur. {3}": "Heroes in the room: {0} of {1}, {2} per player at most. {3}",
+"Jusqu’à {0} joueurs, et {1} spectateurs. Envoie ce lien, ou invite depuis « Amis ».": "Up to {0} players, and {1} spectators. Send this link, or invite from “Friends”.",
+"Tous les héros et toutes les places sont là.": "All heroes and all places are here.",
+"Toutes les places sont prises": "All places are taken",
+"Touche pour choisir. Appuie longtemps pour lire.": "Tap to choose. Hold to read.",
+"Répit": "Respite",
+"Un piège ? Le bouton vert rassemble ton équipe.": "A trap? The green button gathers your team.",
+"Neuf": "New",
+"Tournevis": "Screwdriver",
+"Ce salon est complet : {0} joueurs et {1} spectateurs.": "This room is full: {0} players and {1} spectators.",
+"Toutes les places sont prises : tu regardes. Si une place se libère avant la partie, tu pourras la prendre.": "All places are taken: you are watching. If one opens up before the game, you can take it.",
+"Toutes les places sont prises.": "All places are taken."
 }

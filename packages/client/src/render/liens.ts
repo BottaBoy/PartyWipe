@@ -4,7 +4,7 @@ import type { Ev, PartySnap } from '@pw/engine';
 import type { Outils } from './talents';
 const INK = 0x3a2010, CREAM = 0xfffbef, SOIN = 0x4fa62e, BONUS = 0xf0a81f;
 /** Une couleur par joueur, dans l'ordre de la partie. Ni le vert de sa propre équipe, ni le rouge des monstres. */
-export const COULEURS = ['#2F6FD6', '#D9771A', '#C23F86', '#178C86', '#8A5A2B', '#5B6B7A'];
+export const COULEURS = ['#2F6FD6', '#D9771A', '#C23F86', '#178C86', '#8A5A2B', '#5B6B7A', '#D8AE12', '#6DB3E8'];
 export const couleurDe = (pl: { id: string }[], id: string): string => COULEURS[Math.max(0, pl.findIndex((p) => p.id === id)) % COULEURS.length];
 export const teinte = (c: string): number => parseInt(c.slice(1), 16);
 type Lieu = (pi: number, hi: number) => { x: number; y: number } | null;

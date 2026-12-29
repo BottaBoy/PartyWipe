@@ -35,7 +35,7 @@ export function joue(f: Fiche): Bilan {
   let g: Game | null = null, ms = 0, pire = 0, pas = 0, fin: Fin = 'trop long', pile: string | undefined; const bas: number[][] = [], chutes: number[][] = [];
   try {
     const objets = (h: HeroId) => [...(f.objets < 0 ? [] : ['epeeb', 'bouclier', 'carotte'].map((tpl) => ({ tpl, r: f.objets }))), ...(f.complet ? LEGENDAIRES.filter((l) => l.pour === h).map((l) => ({ tpl: l.id, r: 3 })) : [])].slice(-3);
-    g = newGame(graineDe(f.carte, f.graine), f.equipes.map((e, i) => ({ id: `j${i}`, name: `Zx${'abcdef'[i]}`, owned: BASE_HEROES, pity: 0, heroes: e.map((id) => ({ id, up, items: objets(id) })) })), f.depuis ?? 0, f.mal ?? null, f.cran ?? 0);
+    g = newGame(graineDe(f.carte, f.graine), f.equipes.map((e, i) => ({ id: `j${i}`, name: `Zx${'abcdefgh'[i]}`, owned: BASE_HEROES, pity: 0, heroes: e.map((id) => ({ id, up, items: objets(id) })) })), f.depuis ?? 0, f.mal ?? null, f.cran ?? 0);
     const G = g; if (f.contre) ouvreTable(G, 'mj', 'Zxm').on = false; step(G);
     const calme = () => { G.bossT = Math.max(G.bossT, 400); if (G.evt) G.evt.next = 1e9; if (G.porte) G.porte.next = 1e9; };
     if (f.complet) for (const p of G.players) { givesLevels(G, p, 260); for (let k = 0; k < 400 && p.cards; k++) choose(G, p.id, Math.max(0, p.cards.findIndex((c) => c.k === 's'))); if (p.cards) note(F, G, 'menu de niveau jamais refermé', `encore ${p.pend} après 400 choix`); }

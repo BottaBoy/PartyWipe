@@ -13,13 +13,13 @@ const GROUPES: { titre: string; note?: string; l: Cmd[] }[] = [
     { c: 'npm run banc:carriere -- 4', dit: 'Trois joueurs virtuels partent d’un compte neuf et jouent quatre heures chacun. En combien de temps ouvre-t-on chaque chose, et tout ce qui est gagné arrive-t-il ?', duree: '1 à 2 minutes', plus: [['4', 'le nombre d’heures de jeu par joueur']] },
   ] },
   { titre: 'Le salon et les menus', l: [
-    { c: 'npm run banc:salon', dit: 'Neuf joueurs touchent à toutes les options du salon dans n’importe quel ordre.', duree: '30 secondes', plus: [['npm run banc:salon -- 20000 7', '20 000 gestes au lieu de 6 000, et une autre série de gestes']] },
+    { c: 'npm run banc:salon', dit: 'Treize joueurs touchent à toutes les options du salon dans n’importe quel ordre.', duree: '30 secondes', plus: [['npm run banc:salon -- 20000 7', '20 000 gestes au lieu de 6 000, et une autre série de gestes']] },
     { c: 'npm run build && npm run banc:menus', dit: 'Un navigateur ouvre chaque page et presse chaque bouton, sur un écran de téléphone.', duree: '3 minutes pour un compte neuf, jusqu’à 20 pour un compte bien rempli', plus: [['ECRAN=pc npm run banc:menus', 'sur un écran d’ordinateur'], ['COMPTE=neuf npm run banc:menus', 'avec un compte tout neuf'], ['LANGUE=en npm run banc:menus', 'en anglais ; LANGUE=de pour l’allemand'], ['PAGES=objets,amis npm run banc:menus', 'seulement ces pages']] },
     { c: 'npm run build && npm run essai', dit: 'Une vraie partie dans un vrai navigateur, avec de vrais clics, du salon à l’écran de fin.', duree: 'quelques minutes' },
     { c: 'npm run textes', dit: 'Quelles phrases manquent en anglais ou en allemand ?', duree: 'quelques secondes' },
   ] },
   { titre: 'Le serveur, le téléphone et le réseau', note: 'À lancer quand personne ne joue : ces tests occupent toute la machine.', l: [
-    { c: 'npm run banc:charge', dit: 'De plus en plus de salons jouent en même temps. À partir de combien les parties ralentissent-elles ?', duree: '1 à 2 minutes', plus: [['npm run banc:charge -- 2,10,20', 'les nombres de salons à essayer'], ['JOUEURS=6 npm run banc:charge', 'des salons de six au lieu de quatre']] },
+    { c: 'npm run banc:charge', dit: 'De plus en plus de salons jouent en même temps. À partir de combien les parties ralentissent-elles ?', duree: '1 à 2 minutes', plus: [['npm run banc:charge -- 2,10,20', 'les nombres de salons à essayer'], ['JOUEURS=8 npm run banc:charge', 'des salons de huit au lieu de quatre']] },
     { c: 'npm run build && MORCEAU=1 npm run banc:telephone', dit: 'Le jeu sur un processeur ralenti quatre fois, avec beaucoup de monstres : reste-t-il jouable ?', duree: '1 à 2 minutes', plus: [['MORCEAU=2 npm run banc:telephone -- 5', 'une longue partie de cinq minutes : la mémoire grimpe-t-elle ?'], ['MORCEAU=3 npm run banc:telephone', 'dix parties de suite sans recharger la page'], ['LENT=6 npm run banc:telephone', 'un téléphone encore plus vieux']] },
     { c: 'npm run build && npm run banc:reseau', dit: 'Coupures, tunnel, connexion qui meurt sans prévenir, serveur relancé en pleine partie : le joueur retrouve-t-il sa partie et son or ?', duree: '3 minutes' },
   ] },

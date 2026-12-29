@@ -1,6 +1,6 @@
 // Le serveur sous la charge : de plus en plus de salons de quatre jouent en même temps, chacun par une vraie connexion. Dit à partir de combien de salons les parties ralentissent.
 // Le serveur tourne à part, comme en vrai ; les parties sont prises vers dix minutes, avec du monde à l'écran, et leurs héros ne tombent pas.
-// Usage : npm run banc:charge -- [paliers, « 2,5,10,20,40 » par défaut] [secondes par palier, 8]. JOUEURS=6 pour des salons de six. S'arrête au premier palier trop lourd.
+// Usage : npm run banc:charge -- [paliers, « 2,5,10,20,40 » par défaut] [secondes par palier, 8]. JOUEURS=8 pour des salons de huit. S'arrête au premier palier trop lourd.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fork } from 'node:child_process'; import { monitorEventLoopDelay } from 'node:perf_hooks'; import { fileURLToPath } from 'node:url'; import WebSocket from 'ws';
 import { BASE_HEROES, HERO_IDS, VERSION, type Game } from '../../packages/engine/src/index.ts'; import { buildApp } from '../../packages/server/src/app.ts'; import { loadConfig } from '../../packages/server/src/config.ts'; import { COOKIE } from '../../packages/server/src/auth.ts'; import { sha, token } from '../../packages/server/src/db.ts';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), pct = (l: number[], p: number) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * p))] ?? 0;
