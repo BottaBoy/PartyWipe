@@ -5,7 +5,7 @@ import { GRANDS, IA, age, areneStep, evenements, grand, type Chose, type Dehors,
 import { glisse, meteo, type Meteo } from './meteo';
 import { MALUS, abattu, acces, festin, presses, retient, type Faits } from './acces';
 import { REGIONS, poidsDe, regionDe, type RegionId } from './regions';
-import { donjonStep, estDonjon, guide, mondeDonjon } from './donjon';
+import { donjonStep, treveStep, estDonjon, guide, mondeDonjon } from './donjon';
 import { portes, type Porte } from './portes';
 import { ombreChassee, ombresStep, simple } from './ombres';
 import { reposStep } from './repos';
@@ -66,7 +66,7 @@ export interface Ouverture { pi: number; x: number; y: number; t: number; xp?: n
 export const OUVRE = 1.25, LIT = 1.1;
 export type ChestKind = 'neuf' | 'doublon' | 'or' | 'exp' | 'festin' | 'objet' | 'butin';
 export interface Over { killer: string; hero: HeroId | null; cause: string; t: number }
-export interface Game { /** « Bataille de château » : le camp de cette équipe, 0 en bas, 1 en haut */ bat?: number; /** Coffres en train de s'ouvrir */ cof?: Ouverture[]; /** Prochaine fois qu'on regarde quelles équipes sont voisines */ voisT?: number; /** Ce que regarde chaque spectateur */ yeux?: Record<string, { x: number; y: number }>; /** La première leçon */ tuto?: Tuto; v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null }; semi?: number; evt?: Evt; choses?: Chose[]; neutres?: Mob[]; lieu?: Lieu | null; dehors?: Dehors | null; hors?: number; porte?: Porte; /** Malédiction de la partie */ mal?: MalId; bla?: Bla; /** Costauds déjà présentés */ vus?: MobId[]; /** Montagne : le temps qu'il fait */ meteo?: Meteo; /** Cran de difficulté, 0 sans */ cran?: number; /** Joueurs qui n'ont pas encore ouvert cette région */ presse?: string[]; /** Le Maître du Donjon : prochaine visite, défaites */ maitre?: Maitre; /** « Contre le Maître » : le joueur qui tient l'encrier */ mj?: Mj; /** Tombes d'amis de cette partie, et celles qu'on a vengées */ tombes?: EtatTombe[]; venges?: number[]; /** Le trône givré : son roi */ roi?: Roi; /** Sainte-Méfiance : l'enquête */ vil?: Village; /** Le Grand Déménagement : Dame Coquille */ conv?: Convoi; /** Les Archives sans fin : chapitres et étagères */ arch?: Arch; /** Le Bois Éteint : torches et lanternes */ bois?: Bois; /** La montagne du Dragon : l'ascension, et Papy Romane */ som?: Sommet; /** Heure de Paris au départ, en minutes, donnée par l'appelant ; secondes jouées tard la nuit */ mn?: number; nuit?: number; }
+export interface Game { /** « Bataille de château » : le camp de cette équipe, 0 en bas, 1 en haut */ bat?: number; /** Coffres en train de s'ouvrir */ cof?: Ouverture[]; /** Prochaine fois qu'on regarde quelles équipes sont voisines */ voisT?: number; /** Ce que regarde chaque spectateur */ yeux?: Record<string, { x: number; y: number }>; /** La première leçon */ tuto?: Tuto; v: number; seed: number; rs: number; t: number; next: number; players: Party[]; mobs: Mob[]; shots: Shot[]; zones: Zone[]; picks: Pick[]; minions: Minion[]; loot: Loot[]; ev: Ev[]; spawn: number; wave: number; bossT: number; bossN: number; used: Record<number, number>; over: Over | null; last: { k: string; h: HeroId | null }; semi?: number; evt?: Evt; choses?: Chose[]; neutres?: Mob[]; lieu?: Lieu | null; dehors?: Dehors | null; hors?: number; /** On sort d'un donjon : secondes avant que les monstres du dehors reviennent */ treve?: number; porte?: Porte; /** Malédiction de la partie */ mal?: MalId; bla?: Bla; /** Costauds déjà présentés */ vus?: MobId[]; /** Montagne : le temps qu'il fait */ meteo?: Meteo; /** Cran de difficulté, 0 sans */ cran?: number; /** Joueurs qui n'ont pas encore ouvert cette région */ presse?: string[]; /** Le Maître du Donjon : prochaine visite, défaites */ maitre?: Maitre; /** « Contre le Maître » : le joueur qui tient l'encrier */ mj?: Mj; /** Tombes d'amis de cette partie, et celles qu'on a vengées */ tombes?: EtatTombe[]; venges?: number[]; /** Le trône givré : son roi */ roi?: Roi; /** Sainte-Méfiance : l'enquête */ vil?: Village; /** Le Grand Déménagement : Dame Coquille */ conv?: Convoi; /** Les Archives sans fin : chapitres et étagères */ arch?: Arch; /** Le Bois Éteint : torches et lanternes */ bois?: Bois; /** La montagne du Dragon : l'ascension, et Papy Romane */ som?: Sommet; /** Heure de Paris au départ, en minutes, donnée par l'appelant ; secondes jouées tard la nuit */ mn?: number; nuit?: number; }
 
 const worlds = new Map<number, World>();
 export function worldOf(seed: number): World {
@@ -378,7 +378,7 @@ export function vieDe(g: Game, k: MobId): number {
 export function addMob(g: Game, k: MobId, x: number, y: number, elite = false): Mob {
   const d = MOBS[k], min = age(g) / 60;
   const R = REGIONS[regionDe(g.seed)], hp = vieDe(g, k) * (elite ? 3.6 : 1), dmg = d.degats * coupsA(Math.max(MINUTE[k] ?? 0, min)) * (R.coups ?? 1) * suiteCoups(g) * (aCran(g, 6) ? 1.15 : 1) * (elite ? 1.45 : 1);
-  const m: Mob = { id: g.next++, k, x: Math.max(30, Math.min(SIZE - 30, x)), y: Math.max(40, Math.min(SIZE - 20, y)), hp, max: hp, dmg, atk: between(g, .3, 1), born: d.boss ? 1 : .55, stun: 0, slow: 0, vuln: 0, elite, face: 1, hit: 0, swing: 0, hop: rand(g) * 2, kx: 0, ky: 0, st: '', stT: d.boss ? 4 : d.coup ? between(g, .3, 1.5) : 0, ax: 0, ay: 0, n: 0 };
+  const m: Mob = { id: g.next++, k, x: Math.max(30, Math.min(SIZE - 30, x)), y: Math.max(40, Math.min(SIZE - 20, y)), hp, max: hp, dmg, atk: between(g, .3, 1), born: g.treve ? g.treve + 1 : d.boss ? 1 : .55, stun: 0, slow: 0, vuln: 0, elite, face: 1, hit: 0, swing: 0, hop: rand(g) * 2, kx: 0, ky: 0, st: '', stT: d.boss ? 4 : d.coup ? between(g, .3, 1.5) : 0, ax: 0, ay: 0, n: 0 };
   g.mobs.push(m); return m;
 }
 const unlocked = (g: Game) => (Object.values(MOBS)).filter((d) => poidsDe(regionDe(g.seed), d.id) > 0 && d.depuis <= age(g) && (d.id !== 'timide' || timides(g)));
@@ -398,7 +398,7 @@ function ahead(g: Game, p: Party, spread = 1): number {
 }
 function director(g: Game): void {
   const T = age(g), min = T / 60, act = g.players.filter(alive), team = g.players.reduce((a, p) => a + p.heroes.length, 0) / g.players.length;
-  if (!act.length) return;
+  if (!act.length) return; treveStep(g);
   const duel = maitreLa(g) || g.mj?.ph === 2, trop = g.mal === 'famille' ? 1.34 : 1, cap = fouleA(min, team) * trop * (duel ? .4 : 1) * fouleV(g) * fouleC(g) * fouleB(g) * fouleN(g) * fouleS(g) * (g.mj ? MJ_FOULE : 1), max = Math.min(132, cap * (1 + (act.length - 1) * .7));
   g.spawn -= DT;
   if (g.spawn <= 0 && g.mobs.length - (g.roi?.pil ?? 0) < max) {
@@ -435,7 +435,7 @@ function director(g: Game): void {
   // semer les monstres ne sert à rien : ceux qui sortent de l'écran reviennent par-devant
   for (const m of g.mobs) {
     if (MOBS[m.k].boss || m.fixe || m.hp <= 0 || act.some((p) => Math.abs(m.x - p.x) < 730 && Math.abs(m.y - p.y) < 560)) continue;
-    const p = pick(g, act), q = spawnPos(g, p, ahead(g, p)); if (m.st) calm(g, m); m.x = q.x; m.y = q.y; m.born = .5; m.kx = m.ky = 0;
+    const p = pick(g, act), q = spawnPos(g, p, ahead(g, p)); if (m.st) calm(g, m); m.x = q.x; m.y = q.y; m.born = g.treve ? g.treve + 1 : .5; m.kx = m.ky = 0;
   }
 }
 /** Coup annoncé interrompu : la zone rouge disparaît */

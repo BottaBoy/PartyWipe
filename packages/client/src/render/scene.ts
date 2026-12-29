@@ -436,9 +436,9 @@ export class Scene {
         if (p.b) bouclier(high, x, y, p.b, this.tick, this.reduced);
         if (h[4] & HF.bless) low.ellipse(x, y, 28, 11).stroke({ color: GOLD, width: 3.5 }); if (h[4] & HF.haste) low.ellipse(x, y, 32, 13).stroke({ color: RED, width: 2.5, alpha: .8 });
         bars.barre(x, y + 7, 36, 7.5, h[2] / 100, h[2] < 30 || camp === 'ennemi' ? 0xe0533a : mine ? 0x8cc152 : 0x7fb2ec);
-        if (mine) { // points de vie en chiffres, sous la barre
+        if (mine && this.w > 760) { // points de vie en chiffres, sous la barre ; au téléphone, les portraits les donnent déjà
           if (!e.pv) { e.pv = new BitmapText({ text: '', style: { fontFamily: 'pwN', fontSize: 15 } }); e.pv.anchor.set(.5, 0); this.nums.addChild(e.pv); } const n = `${h[7]}/${h[8]}`; if (e.pv.text !== n) e.pv.text = n; e.pv.visible = true; e.pv.position.set(x, y + 14);
-        }
+        } else if (mine && e.pv) e.pv.visible = false;
         if (mine) { // cercle qui se referme : le bon moment, c'est quand il touche le héros
           const sk = b.me.h[i]?.sk ?? []; let best = 0; for (const s of sk) if (s.q > best) best = s.q; const last = this.ringQ.get(id) ?? 0, q2 = best > 0 ? Math.max(best, last > best || best - last > .3 ? best : last + dt / 1.7) : 0; this.ringQ.set(id, q2);
           if (q2 > 0) { const ok = q2 >= .68 && q2 <= .94, r = 34 + Math.max(0, .81 - q2) * 62; low.ellipse(x, y, 34, 14).stroke({ color: INK, width: 6 }).ellipse(x, y, 34, 14).stroke({ color: ok ? GOLD : CREAM, width: 3.2 }); low.ellipse(x, y, r, r * .42).stroke({ color: ok ? RED : 0xd9705a, width: ok ? 5 : 4, alpha: .55 + q2 * .45 }); }

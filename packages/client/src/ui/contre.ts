@@ -1,5 +1,5 @@
 // « Contre le Maître », hors du combat : la section du salon, les règles, et ce que l'écran de fin en dit.
-import { CARTES, CARTE_IDS, MJ_DUREE, TENUE_BASE, feminine, type Result } from '@pw/engine';
+import { CARTES, CARTE_IDS, MAX_HEROES, MAX_PLAYERS, MJ_DUREE, TENUE_BASE, feminine, type Result } from '@pw/engine';
 import * as A from '../art/art';
 import { signe } from '../art/signes';
 import { GOUTTE, dessinCarte } from '../art/table';
@@ -18,7 +18,7 @@ export function salonContre(me: Me, r: Room | null, prend: (v: boolean) => void,
 }
 /** Pour l'administrateur : des robots, quand personne n'est là pour essayer */
 function robots(r: Room, robot: (mj: boolean) => void): HTMLElement {
-  const plein = r.seats.filter((s) => !s.spec).length >= 6; return h('div.vctb', null, h('b', null, 'Personne sous la main ? (admin)'), h('p.hint', null, 'Des robots prennent les places vides. Ils jouent honnêtement, sans plus. L’or reste, les victoires ne comptent pas.'),
+  const plein = r.seats.filter((s) => !s.spec).length >= MAX_PLAYERS; return h('div.vctb', null, h('b', null, 'Personne sous la main ? (admin)'), h('p.hint', null, 'Des robots prennent les places vides. Ils jouent honnêtement, sans plus. L’or reste, les victoires ne comptent pas.'),
     h('div.row', null, h('button.btn.sm', { disabled: plein || r.seats.filter((s) => s.bot && !s.mj).length >= 5, onclick: () => robot(false) }, 'Ajouter un robot avec des héros'), leMaitre(r) ? null : h('button.btn.sm', { disabled: plein, onclick: () => robot(true) }, 'Confier l’encrier à un robot')));
 }
 export function regles(): void {
@@ -33,7 +33,7 @@ export function regles(): void {
 }
 /** Le Maître au tapis, les héros debout devant */
 export function dessinVictoire(all: Result[]): string {
-  const P = [[70, 238], [280, 238], [122, 262], [228, 262], [28, 270], [322, 270]], l = all.flatMap((r) => r.team.map((id) => ({ id, epi: !!r.epi?.includes(id) }))).slice(0, 6);
+  const P = [[70, 238], [280, 238], [122, 262], [228, 262], [28, 270], [322, 270], [175, 284], [76, 288]], l = all.flatMap((r) => r.team.map((id) => ({ id, epi: !!r.epi?.includes(id) }))).slice(0, MAX_HEROES);
   const hill = `<path d="M-130,190C-90,176 -60,186 -20,170C40,142 90,154 140,142C200,130 270,152 370,138C410,133 440,146 490,150V330H-130Z" fill="#B9C27C" stroke="${A.K}" stroke-width="3.200"/>`;
   return `<svg viewBox="0 0 350 300">${hill}<g transform="translate(175 196) scale(.82)">${A.border(A.maitreChute(all.find((r) => r.mj)?.mj?.tenue), 'ennemi', .8)}</g>${l.map((x, i) => `<g class="bob" style="animation-delay:${i * -.17}s"><g transform="translate(${P[i][0]} ${P[i][1]}) scale(.62)">${A.border(A.heroBody(x.id, x.epi ? ['epi'] : []), 'moi')}</g></g>`).join('')}</svg>`;
 }

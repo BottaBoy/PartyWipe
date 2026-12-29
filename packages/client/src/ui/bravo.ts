@@ -1,5 +1,5 @@
 // La fin de l'aventure : « Party Wipe », où une plume raye « Wipe » et écrit « Bravo ! ». Toutes les cartes vues d'en haut, et ce qu'il reste à faire.
-import { ORDRE, type RegionId, type Result } from '@pw/engine';
+import { MAX_HEROES, ORDRE, type RegionId, type Result } from '@pw/engine';
 import * as A from '../art/art';
 import { brut, h } from './dom';
 import { phraseReste, type Reste } from './reste';
@@ -11,7 +11,7 @@ const T = (d: string, f: string, w = 3) => `<path d="${d}" fill="${f}" stroke="$
 const ROND = 28, PLACES: [number, number][] = [[44, 100], [110, 84], [176, 78], [242, 84], [308, 100], [78, 158], [274, 158]];
 /** Du haut du sommet : chaque carte dans un rond, dans la brume tant qu'elle n'est pas finie. Devant, l'équipe, et lui qui dort. */
 export function dessinBravo(all: Result[], f: Set<RegionId>, vue = '0 0 350 330', taille = ''): string {
-  const eq = all.flatMap((r) => r.team.map((id) => ({ id, epi: !!r.epi?.includes(id) }))).slice(0, 6), P = [[58, 306], [292, 306], [242, 316], [18, 318], [334, 318], [104, 324]];
+  const eq = all.flatMap((r) => r.team.map((id) => ({ id, epi: !!r.epi?.includes(id) }))).slice(0, MAX_HEROES), P = [[58, 306], [292, 306], [242, 316], [18, 318], [334, 318], [104, 324], [276, 326], [146, 328]];
   const carte = (z: RegionId, i: number) => { const [x, y] = PLACES[i], fini = f.has(z), dedans = A.paysage(z).replace(/^<svg[^>]*>|<\/svg>$/g, ''); return `<g transform="translate(${x} ${y})"><circle r="${ROND + 4}" fill="${A.K}"/><g clip-path="url(#bvc)"><g transform="scale(.56) translate(-110 -52)">${dedans}</g>${fini ? '' : `<rect x="-34" y="-34" width="68" height="68" fill="#E9EEF2" opacity=".5"/>${nuage(-12, -12, .7, .8)}${nuage(12, 17, .75, .85)}`}</g><circle r="${ROND + 1}" fill="none" stroke="${fini ? '#F2C54B' : '#B9C4CE'}" stroke-width="4"/>${fini ? `<g transform="translate(20 -20)"><circle r="9.500" fill="#4FA62E" stroke="${A.K}" stroke-width="2.600"/><path d="M-4,0L-1,4L5,-4" fill="none" stroke="#FFFDF5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>` : ''}</g>`; };
   return `<svg viewBox="${vue}"${taille}><defs><clipPath id="bvc"><circle r="${ROND}"/></clipPath></defs><path d="M-110,-20H470V340H-110Z" fill="#F7CF8E"/><circle cx="176" cy="60" r="112" fill="#FCE3AC"/><circle cx="176" cy="60" r="74" fill="#FFF3CF"/>`
     // au loin, d'autres montagnes : on ne sait pas encore

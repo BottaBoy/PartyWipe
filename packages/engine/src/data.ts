@@ -75,7 +75,12 @@ export const connus = (a: (h: HeroId) => boolean): HeroId[] => HERO_IDS.filter((
 export const SECRETS: HeroId[] = HERO_IDS.filter((h) => HEROES[h].faut);
 /** Ceux qu'on gagne en battant ce boss une première fois */
 export const heroDe = (k: MobId): HeroId[] => HERO_IDS.filter((h) => HEROES[h].via === k);
-export const MAX_HEROES = 6, MAX_PLAYERS = 6, /** Places pour regarder, en plus des six joueurs */ MAX_SPECTATEURS = 4, RESPAWN = 20, MAX_SKILL_LVL = 5, MAX_PASSIVE_LVL = 5;
+/** Seul, cinq héros. À plusieurs, huit joueurs et huit héros en tout. */
+export const MAX_SOLO = 5, MAX_HEROES = 8, MAX_PLAYERS = 8, /** Places pour regarder, en plus des joueurs */ MAX_SPECTATEURS = 4, RESPAWN = 20, MAX_SKILL_LVL = 5, MAX_PASSIVE_LVL = 5;
+/** Héros au plus dans chaque équipe, quand il y en a n : cinq seul, trois à deux ou à trois, deux de quatre à sept, un à huit */
+export const herosMax = (n: number): number => n < 2 ? MAX_SOLO : Math.min(3, Math.ceil(MAX_HEROES / n));
+/** Et pour toutes ces équipes ensemble */
+export const tableMax = (n: number): number => Math.min(MAX_HEROES, Math.max(1, n) * herosMax(n));
 
 export type SkillId = 'garde' | 'charge' | 'cloche' | 'tir' | 'pluie' | 'filet' | 'feu' | 'gel' | 'foudre' | 'rage' | 'saut' | 'cri' | 'the' | 'benediction' | 'ebouillante' | 'releve' | 'malediction' | 'drain'
   | 'diablotin' | 'portail' | 'demon' | 'dos' | 'danse' | 'fumigene' | 'tourelle' | 'mines' | 'baril' | 'terresainte' | 'hardi' | 'jugement' | 'ours' | 'seve' | 'racines' | 'ritournelle' | 'bis' | 'berceuse'
@@ -611,6 +616,6 @@ export const MAX_TRACK = 10;
 export const trackCost = (lvl: number) => Math.round(30 * 1.42 ** lvl / 5) * 5;
 export const spentOn = (lvls: Record<Track, number>) => (Object.keys(TRACKS) as Track[]).reduce((a, t) => { for (let i = 0; i < lvls[t]; i++) a += trackCost(i); return a; }, 0);
 /** Prix de la 3e, 4e, 5e et 6e place */
-export const SLOT_COST = [0, 0, 120, 450, 1200, 2800];
+export const SLOT_COST = [0, 0, 120, 450, 1200];
 export const ITEM_SLOTS = 3, CHEST_PITY = 4;
 export const xpNeed = (lvl: number) => Math.round(15 + lvl * 5.5 + lvl * lvl * .27);

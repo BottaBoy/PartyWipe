@@ -3,6 +3,7 @@ import { ABRI, auFil, butSalle, choose, estDonjon, feuProche, guide, placeOf, pl
 /** Noms et équipes, dans l'ordre d'arrivée. Quand les places manquent, seuls les premiers héros viennent. */
 export const ROBOTS: { nom: string; team: HeroId[] }[] = [
   { nom: 'Boulon', team: ['chevalier', 'archere', 'pretre'] }, { nom: 'Cliquet', team: ['berserk', 'mage', 'necro'] }, { nom: 'Rivet', team: ['archere', 'pretre', 'chevalier'] }, { nom: 'Ressort', team: ['mage', 'chevalier', 'pretre'] }, { nom: 'Escabeau', team: ['necro', 'berserk', 'archere'] },
+  { nom: 'Tournevis', team: ['pretre', 'archere', 'berserk'] }, { nom: 'Manivelle', team: ['berserk', 'pretre', 'mage'] },
 ];
 export const ROBOT_MAITRE = 'Automaître';
 /** Améliorations de leurs héros, une fois sur combien ils réussissent un coup parfait quand l'occasion passe, et d'où ils reviennent vers une équipe humaine */

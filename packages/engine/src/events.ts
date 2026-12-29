@@ -40,7 +40,7 @@ export type ChoseKind = 'cage' | 'oeuf' | 'nid' | 'autelm' | 'porte' | 'paravent
 /** Posés là pour une autre raison qu'un événement : la fin d'un événement ne les enlève pas */
 const A_PART: ChoseKind[] = ['porte', 'paravent', 'stele', 'roi', 'pilone', 'cloche', 'gens', 'maison', 'trace', 'baton', 'coquille', 'salade', 'panneau', 'malle', 'catalogue', 'point', 'torche', 'lanterne', 'bougie', 'amas', 'brasero', 'dentier', 'ancien'];
 /** Plantés là : ni une arène ni la fin d'un événement ne les déplacent */
-const PLANTES: MobId[] = ['pilone', 'ombre', 'percepteur', 'censeur'];
+export const PLANTES: MobId[] = ['pilone', 'ombre', 'percepteur', 'censeur'];
 export interface Chose { id: number; k: ChoseKind; x: number; y: number; st: number; pr: number; hero?: HeroId; d?: DonjonId; /** Stèle : l'ami ; à Sainte-Méfiance : le numéro du villageois ; salade : sa sorte ; Dame Coquille : son côté */ nom?: string }
 /** Compte à rebours du prochain, événement en cours, temps qui lui reste, équipe qui porte l'œuf, avancée de la procession */
 export interface Evt { next: number; k: EvtId | ''; last: EvtId | ''; t: number; par: number; s: number; px: number; py: number; a: number }

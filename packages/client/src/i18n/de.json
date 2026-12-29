@@ -6960,5 +6960,18 @@
 "Choisi !": "Gewählt!",
 "Mauvais livre !": "Falsches Buch!",
 "ombre": "Schatten",
-"ombres": "Schatten"
+"ombres": "Schatten",
+"La grille s’ouvre. Les pièges se rendorment.": "Das Gitter öffnet sich. Die Fallen schlafen wieder ein.",
+"Héros du salon : {0} sur {1}, {2} au plus par joueur. {3}": "Helden im Raum: {0} von {1}, höchstens {2} pro Person. {3}",
+"Jusqu’à {0} joueurs, et {1} spectateurs. Envoie ce lien, ou invite depuis « Amis ».": "Bis zu {0} Spieler und {1} Zuschauer. Schick diesen Link oder lade über „Freunde“ ein.",
+"Tous les héros et toutes les places sont là.": "Alle Helden und alle Plätze sind da.",
+"Toutes les places sont prises": "Alle Plätze sind belegt",
+"Touche pour choisir. Appuie longtemps pour lire.": "Tippen zum Wählen. Gedrückt halten zum Lesen.",
+"Répit": "Atempause",
+"Un piège ? Le bouton vert rassemble ton équipe.": "Eine Falle? Der grüne Knopf sammelt dein Team.",
+"Neuf": "Neu",
+"Tournevis": "Schraubenzieher",
+"Ce salon est complet : {0} joueurs et {1} spectateurs.": "Dieser Raum ist voll: {0} Spieler und {1} Zuschauer.",
+"Toutes les places sont prises : tu regardes. Si une place se libère avant la partie, tu pourras la prendre.": "Alle Plätze sind belegt: Du schaust zu. Wird vor der Partie einer frei, kannst du ihn nehmen.",
+"Toutes les places sont prises.": "Alle Plätze sind belegt."
 }
