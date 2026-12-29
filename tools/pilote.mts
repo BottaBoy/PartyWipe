@@ -29,7 +29,7 @@ export const but = (g: Game, pi: number): { x: number; y: number } | null => {
   return null;
 };
 export const pilote = (g: Game, id: string, skill: number, bain = false) => {
-  const p = g.players.find((q) => q.id === id)!, w = worldOf(g.seed); let sx = 0, sy = 0;
+  const p = g.players.find((q) => q.id === id)!, w = worldOf(g.seed); let sx = 0, sy = 0, vie = 0, fige = 0, vide = 0; // en donjon : vie des ennemis réveillés, et depuis quand elle ne baisse plus
   const jouer = (): void => {
     p.heroes.forEach((h, i) => h.sk.forEach((s, j) => { if (s.ring > 1.35 && s.ring < 1.39 && Math.random() < skill) tap(g, id, i, j); }));
     if (p.cards) choose(g, id, Math.floor(Math.random() * p.cards.length));
@@ -59,6 +59,10 @@ export const pilote = (g: Game, id: string, skill: number, bain = false) => {
           if (D.regle?.boss && !process.env.SANSR) for (const f of D.regle.f) { const e = auFil(p, f); if (e > 62) continue; const fx = f[2] - f[0], fy = f[3] - f[1], fl = Math.hypot(fx, fy), c = Math.sign((p.x - f[0]) * -fy + (p.y - f[1]) * fx) || 1, n = { x: -fy / fl * c, y: fx / fl * c }, v = x * n.x + y * n.y; if (v < 0) { x -= v * n.x; y -= v * n.y; } if (e < 42) { x += n.x * 1.4; y += n.y * 1.4; } } // un fil : il le longe
           P.pieges.forEach((z, i) => { const s = D.pieges[i]; if (!s?.st || vite || z.k === 'encre' || z.k === 'toile') return; if (z.k === 'grisou' && s.st === 3) return; const c = ROULE.includes(z.k) ? boulePos(z, s.st === 2 ? 1 - s.t / s.d : .5) : z, l = Math.hypot(c.x - p.x, c.y - p.y) || 1; if (l < 120) { x -= (c.x - p.x) / l * 1.2; y -= (c.y - p.y) / l * 1.2; } });
         } else if (g.lieu) { const d = Math.hypot(g.lieu.x - p.x, g.lieu.y - p.y) || 1, k = d / g.lieu.r; x += (g.lieu.x - p.x) / d * k * 1.6; y += (g.lieu.y - p.y) / d * k * 1.6; } // arène : ne pas se coincer au bord
+        // une équipe de bagarreurs qui garde ses distances n'en finirait jamais : au bout de dix secondes sans rien blesser, elle y va
+        // salle vide : au bout de dix secondes devant une porte pleine de pièges, elle passe quand même
+        if (D && !g.mobs.length && !butSalle(g, g.players.indexOf(p))) { if (!vide) vide = g.t; if (g.t - vide > 10) { const P = planDonjon(D.graine, D.d), r = P.rects[D.ph ? 8 : D.salle * 2], q = guide(placeOf(g), p, { x: r.x + r.w / 2, y: r.y + r.h * .7 }), d = Math.hypot(q.x - p.x, q.y - p.y) || 1; x = (q.x - p.x) / d; y = (q.y - p.y) / d; } } else vide = 0;
+        if (D) { const l = g.mobs.filter((m) => m.hp > 0 && !m.dort && !m.prot && !m.st), v = l.reduce((a, m) => a + m.hp, 0); if (!l.length || v < vie - .5 || v > vie + .5) fige = g.t; vie = v; if (g.t - fige > 10 && !butSalle(g, g.players.indexOf(p))) { const m = l.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0], q = guide(placeOf(g), p, m), d = Math.hypot(q.x - p.x, q.y - p.y) || 1; x = d > 24 ? (q.x - p.x) / d : 0; y = d > 24 ? (q.y - p.y) / d : 0; } }
         const O = g.conv?.vo, A = g.lieu?.k === 'arene' ? g.lieu : null; if (O?.vise && A) { const o = -A.r + 2 * A.r * (O.sur + .5) / (O.n + 1), q = o - (O.v ? p.x - A.x : p.y - A.y), k = Math.abs(q) > 26 ? Math.sign(q) * 2.6 : 0; if (O.v) x += k; else y += k; } // au péage : la voie libre
         // les tireurs doivent rester à portée des gros
         const gros = g.mobs.find((m) => MOBS[m.k].boss || m.k === 'tombeau' || m.k === 'pouledor' || m.k === 'gardien' || m.k === 'cocon' || m.k === 'ombre'); if (gros) { const d = Math.hypot(gros.x - p.x, gros.y - p.y) || 1; if (d > (gros.k === 'pouledor' ? 90 : 200) && d < 700) { x += (gros.x - p.x) / d * .9; y += (gros.y - p.y) / d * .9; } }

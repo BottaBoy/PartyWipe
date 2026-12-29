@@ -25,6 +25,12 @@ afterAll(() => app.close());
 /** Chaque essai part sans salon ouvert : ceux d'avant ferment en partant */
 afterEach(() => { for (const x of [...app.hub.socks.values()]) x.close(); app.hub.rooms.clear(); });
 
+describe('la place du Maître', () => {
+  it('le dernier adversaire part regarder : le Maître rend l’encrier au lieu de rester seul derrière son paravent', async () => {
+    const [a, b] = await tous(['Encrier', 'Lassée']); app.store.db.prepare('UPDATE users SET maitres=1 WHERE id=?').run(a.id); b.send({ t: 'join', code: a.salle().code }); await a.wait('salon', (m) => m.room.seats.length === 2); a.send({ t: 'role', v: true }); await b.wait('salon', (m) => m.room.seats[0].mj);
+    b.send({ t: 'spec', v: true }); const r = (await a.wait('salon', (m) => m.room.seats[1].spec)).room; expect(r.seats[0].mj).toBeUndefined(); expect(r.seats[0].team.length).toBeGreaterThan(0); a.send({ t: 'start' }); expect(await a.wait('partie')).toBeTruthy(); for (const x of [a, b]) x.ws.close();
+  });
+});
 describe('trouver un salon', () => {
   it('fermé au départ ; ouvert, il est dans la liste des autres, sans son code, et on y entre', async () => {
     const [a, b] = await tous(['Ouvreuse', 'Passant']); expect(b.liste()).toEqual([]); a.send({ t: 'porte', v: 'ouvert' }); expect((await a.wait('salon')).room).toMatchObject({ porte: 'ouvert', tous: false });
