@@ -112,7 +112,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
-      - run: npm run banc:${{ matrix.essai.outil }}${{ matrix.essai.outil == 'telephone' && matrix.essai.morceau == '2' && ' -- 25' || '' }}
+      - run: npm run banc:${{ matrix.essai.outil }}${{ matrix.essai.outil == 'telephone' && matrix.essai.morceau == '2' && ' -- 10' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "appareil-${{ matrix.essai.outil }}-${{ matrix.essai.morceau }}", path: banc, retention-days: 30, if-no-files-found: ignore }
