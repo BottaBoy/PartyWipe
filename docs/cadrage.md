@@ -8,7 +8,7 @@
 - **Ton** : donjon et dragons cartoon et drôle, parodie de jeu de rôle, tout public. Héros nommés, avec un défaut comique.
 - **Partie** : 10 à 20 min, 30 min pour les très bonnes. Pas de victoire : la difficulté monte jusqu'à la défaite. Les boss donnent les grosses récompenses.
 - **Carte** : ouverte, générée à chaque partie, avec des lieux à explorer et une salle de boss. Les donjons peuvent se ressembler.
-- **Équipe** : 6 héros au maximum. On commence à 2, les places s'achètent. L'équipe attaque en marchant, sans choix de cible ni esquive.
+- **Équipe** : 5 héros au maximum quand on joue seul (1.38 ; 6 avant). On commence à 2, les places s'achètent. L'équipe attaque en marchant, sans choix de cible ni esquive.
 - **Placement** : groupe élastique (bagarreurs devant et côte à côte, tireurs et soutiens derrière), avec assez d'écart pour voir chaque héros. Un bagarreur frappe à bout de bras, recule si le monstre approche, et se replie derrière les autres sous 32 % de vie, le temps de remonter à 60 %.
 - **Attaques actives** : 3 au plus par héros. Un panneau, une ligne par héros (symbole + un minuteur par attaque). Réussir le timing donne un bonus ; rater ne coûte rien.
 - **Passifs** : certains se voient sur le héros (aura, couronne, arme plus grande, petit compagnon qui tourne autour).
@@ -21,7 +21,7 @@
 - **Débloquer un héros** : chevalier, archère et mage au départ, puis une chance de trouver un CV dans les coffres, à embaucher à la taverne (depuis la 1.26). Un héros déjà possédé donne de l'or et de l'expérience pour la partie en cours.
 - **Personnages et blagues** : validés pour Sire Cabosse, Gudrun la Calme, Fléchette, Pyrus, Frère Tisane et Mortimer.
 - **Objets** : permanents, rangés sur le compte. Gagnés en fin de partie, équipables et retirables sur les héros, vendables contre de l'or entre les parties. Échanges entre joueurs.
-- **Multijoueur** : 6 joueurs au plus, 6 héros au plus en tout, répartis comme les joueurs le veulent. Jouer à plusieurs débloque les places d'office. Déplacement libre, une caméra par joueur, flèche et distance des autres équipes au bord de l'écran. Pas de bonus de proximité, sauf capacités de zone.
+- **Multijoueur** : 8 joueurs au plus, 8 héros au plus en tout (1.38). 3 héros chacun à deux ou trois, 2 de quatre à sept, 1 à huit. Jouer à plusieurs débloque les places d'office. Déplacement libre, une caméra par joueur, flèche et distance des autres équipes au bord de l'écran. Pas de bonus de proximité, sauf capacités de zone.
 - **Téléphone debout**, version large sur PC. Web app installable.
 - **Compte pour tous**, e-mail facultatif.
 - **Compte administrateur** : or illimité, tous les héros et améliorations déblocables pour les essais. Mot de passe choisi par un lien à usage unique, jamais écrit dans les fichiers.
@@ -636,6 +636,27 @@ La nuit, `.github/workflows/banc.yml` fait le passage « normal » sur GitHub, s
 - Contre le Maître, quand son dé tombait sur un, « Un. Le dé est rond, ou quoi ? Les héros se soignent. » restait en français pour tout le monde.
 - En solo, un résultat avec plus de douze héros trouvés, ou plus de trente objets, était refusé en bloc : or, objets et héros perdus. Un compte neuf qui tient un quart d'heure trouve jusqu'à quinze héros. Le serveur accepte maintenant jusqu'à la taverne entière.
 - « Rejoindre » sans code et « Valider » sans mot de passe ne répondaient rien : le navigateur demande maintenant de remplir la case.
+
+## Livré : V1.38.0 (29/12/2026), un écran lisible au téléphone, et jusqu'à huit
+Retours d'une partie sur téléphone : trop de choses à l'écran, et impossible d'améliorer sans s'arrêter.
+
+**Règles d'affichage.** Elles sont écrites à un seul endroit, `client/src/game/lisible.ts`, et valent pour tout ce qu'on ajoutera.
+- Un seul but en gros. Dans l'ordre : l'œuf qu'on porte (son nid), la règle de la salle, le donjon, la mission, le boss. Les autres repères sont petits.
+- Au téléphone, trois petits repères au plus, et trois alliés ; un seul de chaque sorte, le plus proche. Une pastille ronde, sans nom : le dessin et la distance suffisent. Elle reste au bord et glisse le long du cadre si la place est prise.
+- Rien ne reste en haut de l'écran sauf l'or, l'heure et la pause. Une mission est une pastille au bord gauche : son dessin et son temps. Le temps se range sur la flèche quand elle est visible.
+- Un message tient sur une petite carte, 2 à 4 secondes au téléphone selon sa longueur (5 au plus sur ordinateur). Un appui l'enlève. Une consigne de carte s'efface après 7 secondes ; un appui sur l'heure la remontre.
+- Au téléphone, le compte à rebours du boss n'apparaît que dans la dernière minute, une seule bulle parle à la fois, et la vie en chiffres reste seulement sur les portraits.
+
+**Améliorer sans lâcher le joystick.**
+- La cause : un navigateur n'envoie de « clic » que pour un doigt seul. Tant que le pouce tenait le joystick, les boutons restaient muets. `client/src/game/doigts.ts` donne à chaque doigt le sien : la pause, les cartes et tous les autres boutons répondent aussi.
+- Trois petites cases près du pouce droit : un appui choisit, un appui long ouvre le détail. « Améliorer » clignote doucement tant qu'il reste un choix.
+- Un niveau gagné pendant l'appui ne redessine plus les cases : l'appui était perdu.
+
+**Donjon.** Les pièges d'une salle finie s'éteignent et deviennent gris. À la sortie, huit secondes de répit : dehors, plus aucun monstre, un sablier compte, et ils réapparaissent à 390 pas au moins.
+
+**Places.** Seul : 5 héros. À deux ou trois : 3 chacun. De quatre à sept : 2. À huit : 1. Jamais plus de 8 héros en tout. Contre le Maître, une équipe seule en a 5. La sixième place ne sert plus : ses 2 800 pièces sont rendues une seule fois, à l'ouverture de la base, sans numéro de migration.
+
+**Pour les essais.** Pour lever un seul doigt avec `Input.dispatchTouchEvent`, il faut `touchEnd` avec ce doigt : l'omettre dans `touchMove` ne lève rien.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
