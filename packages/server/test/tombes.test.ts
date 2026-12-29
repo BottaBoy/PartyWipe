@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
-import { OR_SCEAU, TRAVAUX, newGame, orTombe, travail, type Result } from '@pw/engine';
+import { OR_SCEAU, TRAVAUX, newGame, orTombe, plafondSolo, travail, type Result } from '@pw/engine';
 let app: FastifyInstance; const H = { 'x-party-wipe': '1' };
 beforeAll(async () => { app = await buildApp(loadConfig({ data: ':memory:', web: null, url: 'http://x', tries: 100 })); await app.ready(); });
 afterAll(() => app.close());
@@ -31,7 +31,7 @@ describe('tombes des amis', () => {
     const a = await new Joueur('Vera').signup(), b = await new Joueur('Vlad').signup(), c = await new Joueur('Vic').signup(); await amis(a, b); await a.joue({ t: 240 }); const [q] = app.store.tombes([b.id], 'plaine'), or = (await a.me()).gold;
     await c.joue({ venges: [q.id] }); expect((await a.me()).gold).toBe(or); // pas un ami
     await b.joue({ t: 100, venges: [q.id] }); expect((await a.me()).gold).toBe(or); // partie trop courte pour l'avoir vue
-    const g = (await b.me()).gold; await b.joue({ t: 300, gold: 5000, venges: [q.id] }); expect((await b.me()).gold - g).toBe(300 + 300 * 6 + orTombe(240)); const m = await a.me(); expect(m.gold).toBe(or + orTombe(240)); expect(m.vengeances).toEqual([{ id: q.id, qui: 'Vlad', t: 240, par: 'poule', team: ['chevalier', 'mage'], or: orTombe(240) }]);
+    const g = (await b.me()).gold; await b.joue({ t: 300, gold: 5000, venges: [q.id] }); expect((await b.me()).gold - g).toBe(plafondSolo(300).or + orTombe(240)); const m = await a.me(); expect(m.gold).toBe(or + orTombe(240)); expect(m.vengeances).toEqual([{ id: q.id, qui: 'Vlad', t: 240, par: 'poule', team: ['chevalier', 'mage'], or: orTombe(240) }]);
     await b.joue({ t: 300, venges: [q.id] }); expect((await a.me()).gold).toBe(or + orTombe(240)); expect((await a.call('POST', '/api/vengeances/vues')).me.vengeances).toEqual([]); expect(app.store.tombes([b.id], 'plaine')).toEqual([]);
   });
   it('trois tombes au plus, une par ami, d’abord celles à portée ; cinq gardées par joueur', async () => {

@@ -637,6 +637,21 @@ La nuit, `.github/workflows/banc.yml` fait le passage « normal » sur GitHub, s
 - En solo, un résultat avec plus de douze héros trouvés, ou plus de trente objets, était refusé en bloc : or, objets et héros perdus. Un compte neuf qui tient un quart d'heure trouve jusqu'à quinze héros. Le serveur accepte maintenant jusqu'à la taverne entière.
 - « Rejoindre » sans code et « Valider » sans mot de passe ne répondaient rien : le navigateur demande maintenant de remplir la case.
 
+## V1.39.0, la suite du banc d'essai : progression, charge, téléphone lent, réseau
+
+Quatre commandes de plus. Les trois dernières se lancent quand personne ne joue.
+
+- `npm run banc:carriere -- [heures] [graine]` : trois comptes neufs (un curieux, un fermier, un débutant) jouent des heures, dépensent leur or et passent par le vrai serveur. Dit en combien de temps chaque chose s'ouvre, et tient les comptes : tout ce qui est gagné doit arriver.
+- `npm run banc:charge -- [salons] [secondes]` : de plus en plus de salons de quatre jouent en même temps, contre un serveur à part. Dit à partir de combien les parties ralentissent, puis vérifie que tout se vide au départ des joueurs.
+- `npm run banc:telephone -- [minutes]` (après `npm run build`) : MORCEAU=1 un processeur ralenti quatre fois, 2 une longue partie en accéléré, 3 dix parties de suite. Regarde les images par seconde et la mémoire. Sans carte graphique : comparer d'une version à l'autre, pas à un vrai téléphone.
+- `npm run banc:reseau` (après `npm run build`) : coupure nette, tunnel, connexion morte sans prévenir, réponse perdue, serveur relancé en pleine partie.
+
+**Trouvé et corrigé :**
+
+- Une connexion morte sans prévenir (tunnel, passage du Wi-Fi à la 4G) laissait l'écran figé plus de trente secondes, et le serveur croyait le joueur toujours là. La page guette maintenant le silence du serveur (`Live` dans `net.ts`) : question au bout de 1,5 s en partie, « hors ligne » à 3 s, nouvelle connexion à 8 s. Le serveur appelle chaque joueur toutes les 4 s et lâche une connexion muette au bout de 12 s (`battement.ts`).
+- En solo, le serveur coupait des gains honnêtes sans rien dire : au-delà d'une douzaine de minutes, une bonne partie gagne jusqu'à une fois et demie le nombre d'objets qu'il acceptait, et l'or touchait le plafond avec une malédiction. Le plafond est maintenant dans `plafond.ts`, partagé par le serveur et le banc, bien au-dessus de la plus riche des parties mesurées. Le banc signale toute partie qui l'atteint.
+- Au-delà de vingt salons, les images à envoyer s'empilaient derrière la compression, et les ordres des joueurs attendaient dans la même file : jusqu'à 16 s de retard. Le serveur saute maintenant une image dès que trois sont en attente chez un joueur (`RETARD` dans `rooms.ts`).
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

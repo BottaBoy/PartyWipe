@@ -26,6 +26,7 @@ export * from './acces';
 export * from './embauche';
 export * from './meteo';
 export * from './maitre';
+export * from './plafond';
 export * from './trone';
 export * from './village';
 export * from './convoi';
