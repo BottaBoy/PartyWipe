@@ -604,6 +604,39 @@ Retours de jeu : trop de messages sur les cartes qui ont déjà une histoire, de
 - Une partie commencée avant la mise à jour continue après (`reprise.ts`) : un Déménageur devient Jardinier.
 - Essais : test `retours36.test.ts`.
 
+## Livré : V1.37.0 (29/12/2026), le banc d'essai
+
+Des robots jouent à notre place, en accéléré, pour trouver ce que personne n'a encore essayé. Quatre commandes :
+
+- `npm run banc` : 122 parties en quelques minutes ; `npm run banc -- heros normal` ou `complet` pour en jouer plus. Sort en erreur si le jeu casse ; un déséquilibre est signalé sans bloquer. Rapport dans `docs/prive/banc/rapport.html`. `REJOUE=docs/prive/banc/pannes.json npm run banc` rejoue exactement les parties fautives.
+- `npm run banc:salon` : neuf joueurs touchent à toutes les options du salon dans n'importe quel ordre, face au vrai serveur.
+- `npm run banc:version -- ecris DOSSIER` dans l'ancienne version, puis `-- relis DOSSIER` dans la nouvelle : quelque 160 parties en cours (chaque carte, chaque donjon, contre le Maître) passent la mise à jour et doivent continuer.
+- `npm run banc:menus` (après `npm run build`) : un navigateur ouvre chaque page et presse chaque bouton. ECRAN=pc|tel, COMPTE=riche|neuf, LANGUE=fr|en|de. SABOTE=1 plante des pannes exprès, pour vérifier qu'il les voit.
+
+Neuf suites de parties : `cartes`, `heros`, `crans`, `maledictions`, `donjons` (et événements), `maitre`, `attaques` (les 50 héros au maximum), `chaos` (ordres absurdes, coupures), `bataille` (« Bataille de château » : les mêmes équipes se rencontrent deux fois en changeant de côté). À chaque seconde de chaque partie, vingt et quelques règles sont vérifiées (`tools/banc/regles.mts`) : nombres cassés, héros perdu ou coincé, donjon figé, boss qui ne perd plus de vie, menu de niveau qui ne se ferme pas, partie qui se reprend mal, image trop lourde, texte à trous. À la fin, chaque phrase entendue est cherchée en anglais et en allemand, et l'or gagné par minute est comparé d'une carte à l'autre. `packages/engine/test/banc.test.ts` provoque chaque panne pour prouver qu'elle est vue.
+
+**Lire l'équilibre.** Les robots jouent moins bien qu'une bonne équipe : on compare les héros et les cartes entre eux. Un héros n'est dit trop fort ou trop faible qu'à trois écarts types. Un nouveau héros ou une nouvelle carte entre tout seul dans le banc ; pour une carte, remplir aussi `gagne()` dans `partie.mts`, `LONG` et `DOSE` dans `suites.mts`.
+
+**Premières mesures (1.36.0, 965 parties, 28/12/2026).**
+
+- Toutes les cartes se gagnent. Le trône givré (5 sur 24) et la montagne du Dragon (6 sur 24) sont les plus dures. Sainte-Méfiance est la plus facile : 23 sur 24, en moins de quatre minutes, même avec des débutants (5 sur 6).
+- La composition compte plus que le héros. Sans soigneur, une équipe de quatre gagne 51 % du temps ; avec un, 68 % ; avec deux, 81 %. Quatre héros de dégâts : 36 %.
+- Un seul héros sort du lot : la Fée Néante, +22 points de victoires sur 48 parties, dans les deux tirages. En bas, Barnabé Oups (−16) et Robertron (−15), sans certitude.
+- Crans, équipe moyenne sur la plaine : 11 victoires sur 12 au cran 0, 6 sur 12 au cran 5, 7 sur 12 au cran 10. Une équipe de six bien équipée gagne à tous les crans, avec trois fois plus d'or au dernier.
+- Contre le Maître : une équipe seule gagne 1 fois sur 12, deux équipes 3 sur 12, cinq équipes 9 sur 12.
+
+La nuit, `.github/workflows/banc.yml` fait le passage « normal » sur GitHub, sans charger la machine du jeu.
+
+**Trouvé et corrigé par le banc :**
+
+- Sieur Galopin restait coincé derrière un mur en donjon : pas de laisse, contrairement aux autres héros, et il fonçait tout droit. Le donjon attend tout le monde, donc la partie ne finissait jamais (5 parties sur 24 avec lui). Il passe maintenant par la porte, et rejoint l'équipe au-delà de 380 px.
+- Au salon, si le dernier adversaire partait regarder, le joueur qui tenait l'encrier restait seul et ne pouvait plus lancer de partie. Il rend maintenant l'encrier.
+- Saut écrasant (Gudrun), Réunion de chantier (Orcan Izé) et Visite à domicile (Blasphemouser Mockery) visaient « le monstre le plus proche » sans limite : leur héros pouvait partir à plus de 1 600 px. Au-delà de 700 px, une attaque ne vise plus personne.
+- « Bataille de château » : un robot poussait tout droit contre un rocher pendant plus d'une minute. Il en fait maintenant le tour.
+- Contre le Maître, quand son dé tombait sur un, « Un. Le dé est rond, ou quoi ? Les héros se soignent. » restait en français pour tout le monde.
+- En solo, un résultat avec plus de douze héros trouvés, ou plus de trente objets, était refusé en bloc : or, objets et héros perdus. Un compte neuf qui tient un quart d'heure trouve jusqu'à quinze héros. Le serveur accepte maintenant jusqu'à la taverne entière.
+- « Rejoindre » sans code et « Valider » sans mot de passe ne répondaient rien : le navigateur demande maintenant de remplir la case.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

@@ -325,6 +325,8 @@ export function cast(g: Game, pi: number, hi: number, s: SkillState, ok: boolean
   if (h.id === 'demoniste' && !h.leg && h.hp > h.max * .12) { const v = Math.min(h.max * .06, h.hp - h.max * .1); h.hp -= v; g.ev.push({ e: 'o', x: h.x, y: h.y, v: Math.round(v) }); } // tout se paie
   const tues = h.kills, avant = photo(g); effet(g, pi, hi, s, ok, eveil(h)); montre(g, pi, hi, avant); apres(g, pi, h, s, tues); apresC(g, h, s, ok);
 }
+/** Au-delà, une attaque ne vise personne : sans cette limite, un héros qui bondit sur « le plus proche » traversait toute la carte */
+const TROP_LOIN = 700;
 /** Ce que fait une attaque active, à cette puissance. Le mime s'en sert pour refaire celle d'un autre. */
 export function effet(g: Game, pi: number, hi: number, s: { id: SkillId; lvl: number }, ok: boolean, puissance = 1): void {
   const p = g.players[pi], h = p.heroes[hi], L = s.lvl, d = SKILLS[s.id], K = (ok ? 1.6 : 1) * (1 + h.m.sorts) * puissance, F = (1 + h.m.force * .7) * (h.bless > 0 ? 1.25 : 1) * elanR(h) * elanC(h), H = (1 + h.m.soin) * K;
@@ -332,7 +334,7 @@ export function effet(g: Game, pi: number, hi: number, s: { id: SkillId; lvl: nu
   if (h.id !== 'mime') p.der = { id: s.id, l: L };
   let x2 = h.x, y2 = h.y, r = d.reach;
   const friends = () => amisDe(g, p, h);
-  const near = [...g.mobs].filter((m) => m.hp > 0 && m.born <= 0 && !m.noir).sort((a, b) => d2(a, h) - d2(b, h));
+  const near = [...g.mobs].filter((m) => m.hp > 0 && m.born <= 0 && !m.noir && d2(m, h) < TROP_LOIN * TROP_LOIN).sort((a, b) => d2(a, h) - d2(b, h));
   const T = TALENTS[s.id] ?? RENFORT[s.id] ?? COUR[s.id] ?? OMBRES[s.id] ?? BANDE_SK[s.id]; if (T) { const o = T({ g, pi, hi, h, p, s, ok, L, K, F, H, D: ok ? 1.4 : 1, amis: friends(), pres: near }); x2 = o.x; y2 = o.y; r = o.r; }
   else switch (s.id) {
     case 'garde': for (const f of friends()) { f.sh = (14 + 11 * L) * K; f.shT = 4; } r = 95; if (h.leg) zone(g, { k: 'cheval', x: p.x, y: p.y, r: 122, dur: 6, every: .11, a: rand(g) * 6.283, dmg: (9 + 5 * L) * F * K * (1 + age(g) / 400), p: pi, h: hi }); for (const m of mobsIn(g, h.x, h.y, 95)) hurtMob(g, m, (8 + 5 * L) * F * K, pi, { kx: m.x - h.x, ky: m.y - h.y, k: 330, h: hi }); break;
