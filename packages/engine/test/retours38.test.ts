@@ -13,7 +13,7 @@ describe('les pièges d’une salle finie', () => {
     const g = partie('trone'); entre(g, d); const P = planDonjon(L(g).graine, d), miens = P.pieges.map((q, i) => ({ q, i })).filter((x) => x.q.salle === 1); expect(miens.length).toBeGreaterThan(2);
     const tete = miens.find((x) => x.q.alt !== undefined)!; let vu = false; run(g, 6, () => { va(g, tete.q.x, tete.q.y + 260); for (const m of g.mobs) m.dort = true; vu ||= L(g).pieges.some((s, i) => P.pieges[i].salle === 1 && s.st > 0); }); expect(vu).toBe(true);
     finie(g); expect(L(g).salle).toBe(2); expect(miens.every(({ i }) => L(g).pieges[i].st === 0)).toBe(true); const h = g.players[0].heroes; for (const x of h) { x.hp = x.max; x.dead = 0; }
-    for (const { q, i } of miens) for (let t = 0; t < 4 / DT; t += 1) { va(g, q.x, q.y); for (const m of g.mobs) { m.dort = true; m.stun = 9; } step(g); expect(L(g).pieges[i].st).toBe(0); expect(g.players[0].lent).toBeUndefined(); } expect(h.every((x) => x.hp === x.max)).toBe(true);
+    for (const { q, i } of miens) for (let t = 0; t < 4 / DT; t += 1) { va(g, q.x, q.y); for (const m of g.mobs) { m.dort = true; m.stun = 9; } step(g); expect(L(g).pieges[i].st).toBe(0); expect(g.players[0].lent).toBeUndefined(); if (q.y > P.rects[2].y + 150) expect(h.every((x) => x.hp === x.max)).toBe(true); else for (const x of h) x.hp = x.max; } // tout près de la sortie, ce sont les pièges du couloir suivant qui débordent
   });
   it('ceux de la salle suivante, eux, marchent', () => { const g = partie('trone'); entre(g, 'volcan'); finie(g); const P = planDonjon(L(g).graine, 'volcan'), q = P.pieges.find((x) => x.salle === 2 && x.alt !== undefined)!; let vu = false; run(g, 9, () => { va(g, q.x, q.y + 200); for (const m of g.mobs) m.dort = true; vu ||= snapshot(g, 'a', []).pi!.some(([i]) => P.pieges[i].salle === 2); }); expect(vu).toBe(true); });
 });
@@ -30,7 +30,7 @@ describe('en sortant d’un donjon', () => {
     const g = dehors(setup('a'), setup('b')); sors(g); g.spawn = g.semi = g.bossT = 0; g.wave = 0; g.evt!.next = 0; const n = g.mobs.length; run(g, 7.8); expect(g.mobs.length).toBe(n); expect(g.evt!.k).toBe(''); expect(g.bossT).toBeGreaterThan(0); run(g, 12); expect(g.mobs.length).toBeGreaterThan(n); expect(g.mobs.some((m) => MOBS[m.k].boss)).toBe(true);
   });
   it('un gardien reste devant sa porte', () => { const g = partie('plaine'); ouvre(g, 'volcan', true); entre(g, 'biblio'); sors(g); const q = g.mobs.find((m) => m.k === 'gardien')!; expect(q.born).toBeLessThan(1.2); });
-  it('une partie enregistrée pendant le répit reprend', () => { const g = dehors(); sors(g); run(g, 2); const r = JSON.parse(JSON.stringify(g)) as Game; run(r, 6.3); expect(r.treve).toBeUndefined(); expect(r.mobs.every((m) => m.born < 1.3)).toBe(true); });
+  it('une partie enregistrée pendant le répit reprend', () => { const g = dehors(); sors(g); run(g, 2); const r = JSON.parse(JSON.stringify(g)) as Game; run(r, 6.3); expect(r.treve).toBeUndefined(); expect(r.mobs.every((m) => m.born < 1.3)).toBe(true); expect(snapshot(r, 'a', []).tv).toBeUndefined(); });
 });
 
 describe('combien de héros par équipe', () => {

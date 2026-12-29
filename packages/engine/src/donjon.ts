@@ -121,7 +121,7 @@ function sors(g: Game): void {
   g.players.forEach((p, i) => { const a = i / g.players.length * 6.283; move(p, (o.x ?? 2100) + (g.players.length > 1 ? Math.cos(a) * 70 : 0), (o.y ?? 2100) + (g.players.length > 1 ? Math.sin(a) * 50 : 0)); delete p.lent; for (const h of p.heroes) h.toile = 0; }); for (const q of g.minions) { const p = g.players[q.p]; q.x = p.x + 24; q.y = p.y + 24; }
   // on sort loin des monstres, et ceux du dehors laissent le temps de souffler
   for (const m of o.mobs) if (m.k !== 'dragonne') for (const p of g.players) { const l = dist(m, p) || 1; if (l < 390) { m.x = p.x + (m.x - p.x) / l * 390; m.y = p.y + (m.y - p.y) / l * 390; m.stun = Math.max(m.stun, MOBS[m.k].boss ? 0 : 1); } }
-  g.treve = TREVE; for (const m of o.mobs) if (!m.fixe && !PLANTES.includes(m.k)) m.born = TREVE;
+  g.treve = TREVE; for (const m of o.mobs) if (!m.fixe && !PLANTES.includes(m.k)) m.born = TREVE + 1; // cachés jusque-là, treveStep les fait revenir
   g.mobs = o.mobs; g.shots = []; g.picks = [...(o.picks ?? []), ...reste.map((k): Pick => ({ ...k, x: o.x ?? k.x, y: o.y ?? k.y, to: k.to < 0 ? 0 : k.to }))]; g.neutres = o.neutres ?? []; g.choses = o.choses ?? []; g.porte ??= newPorte(0); g.porte.next = Math.max(g.porte.next, 45); souffle(g); fx(g, 'arenefin', o.x ?? 0, o.y ?? 0);
 }
 /** Butin de donjon : 35 % commun, 45 % rare, 20 % épique, gardien ou pas */

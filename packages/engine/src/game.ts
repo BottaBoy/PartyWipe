@@ -378,7 +378,7 @@ export function vieDe(g: Game, k: MobId): number {
 export function addMob(g: Game, k: MobId, x: number, y: number, elite = false): Mob {
   const d = MOBS[k], min = age(g) / 60;
   const R = REGIONS[regionDe(g.seed)], hp = vieDe(g, k) * (elite ? 3.6 : 1), dmg = d.degats * coupsA(Math.max(MINUTE[k] ?? 0, min)) * (R.coups ?? 1) * suiteCoups(g) * (aCran(g, 6) ? 1.15 : 1) * (elite ? 1.45 : 1);
-  const m: Mob = { id: g.next++, k, x: Math.max(30, Math.min(SIZE - 30, x)), y: Math.max(40, Math.min(SIZE - 20, y)), hp, max: hp, dmg, atk: between(g, .3, 1), born: Math.max(g.treve ?? 0, d.boss ? 1 : .55), stun: 0, slow: 0, vuln: 0, elite, face: 1, hit: 0, swing: 0, hop: rand(g) * 2, kx: 0, ky: 0, st: '', stT: d.boss ? 4 : d.coup ? between(g, .3, 1.5) : 0, ax: 0, ay: 0, n: 0 };
+  const m: Mob = { id: g.next++, k, x: Math.max(30, Math.min(SIZE - 30, x)), y: Math.max(40, Math.min(SIZE - 20, y)), hp, max: hp, dmg, atk: between(g, .3, 1), born: g.treve ? g.treve + 1 : d.boss ? 1 : .55, stun: 0, slow: 0, vuln: 0, elite, face: 1, hit: 0, swing: 0, hop: rand(g) * 2, kx: 0, ky: 0, st: '', stT: d.boss ? 4 : d.coup ? between(g, .3, 1.5) : 0, ax: 0, ay: 0, n: 0 };
   g.mobs.push(m); return m;
 }
 const unlocked = (g: Game) => (Object.values(MOBS)).filter((d) => poidsDe(regionDe(g.seed), d.id) > 0 && d.depuis <= age(g) && (d.id !== 'timide' || timides(g)));
@@ -435,7 +435,7 @@ function director(g: Game): void {
   // semer les monstres ne sert à rien : ceux qui sortent de l'écran reviennent par-devant
   for (const m of g.mobs) {
     if (MOBS[m.k].boss || m.fixe || m.hp <= 0 || act.some((p) => Math.abs(m.x - p.x) < 730 && Math.abs(m.y - p.y) < 560)) continue;
-    const p = pick(g, act), q = spawnPos(g, p, ahead(g, p)); if (m.st) calm(g, m); m.x = q.x; m.y = q.y; m.born = Math.max(g.treve ?? 0, .5); m.kx = m.ky = 0;
+    const p = pick(g, act), q = spawnPos(g, p, ahead(g, p)); if (m.st) calm(g, m); m.x = q.x; m.y = q.y; m.born = g.treve ? g.treve + 1 : .5; m.kx = m.ky = 0;
   }
 }
 /** Coup annoncé interrompu : la zone rouge disparaît */
