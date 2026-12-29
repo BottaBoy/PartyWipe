@@ -625,7 +625,7 @@ Neuf suites de parties : `cartes`, `heros`, `crans`, `maledictions`, `donjons` (
 - Crans, équipe moyenne sur la plaine : 11 victoires sur 12 au cran 0, 6 sur 12 au cran 5, 7 sur 12 au cran 10. Une équipe de six bien équipée gagne à tous les crans, avec trois fois plus d'or au dernier.
 - Contre le Maître : une équipe seule gagne 1 fois sur 12, deux équipes 3 sur 12, cinq équipes 9 sur 12.
 
-La nuit, `.github/workflows/banc.yml` fait le passage « normal » sur GitHub, sans charger la machine du jeu.
+La nuit, `.github/workflows/banc.yml` fait le passage « normal » sur GitHub, sans charger la machine du jeu. À la main : `gh workflow run banc.yml -f taille=rapide -f quoi=parties`.
 
 **Trouvé et corrigé par le banc :**
 
@@ -643,14 +643,14 @@ Quatre commandes de plus. Les trois dernières se lancent quand personne ne joue
 
 - `npm run banc:carriere -- [heures] [graine]` : trois comptes neufs (un curieux, un fermier, un débutant) jouent des heures, dépensent leur or et passent par le vrai serveur. Dit en combien de temps chaque chose s'ouvre, et tient les comptes : tout ce qui est gagné doit arriver.
 - `npm run banc:charge -- [salons] [secondes]` : de plus en plus de salons de quatre jouent en même temps, contre un serveur à part. Dit à partir de combien les parties ralentissent, puis vérifie que tout se vide au départ des joueurs.
-- `npm run banc:telephone -- [minutes]` (après `npm run build`) : MORCEAU=1 un processeur ralenti quatre fois, 2 une longue partie en accéléré, 3 dix parties de suite. Regarde les images par seconde et la mémoire. Sans carte graphique : comparer d'une version à l'autre, pas à un vrai téléphone.
+- `npm run banc:telephone -- [minutes]` (après `npm run build`) : MORCEAU=1 un processeur ralenti quatre fois, 2 une longue partie en accéléré, 3 dix parties de suite. Regarde le calcul par image et la mémoire. Sans carte graphique, les images par seconde ne disent rien : la vraie fluidité des joueurs se lit dans la page d'administration.
 - `npm run banc:reseau` (après `npm run build`) : coupure nette, tunnel, connexion morte sans prévenir, réponse perdue, serveur relancé en pleine partie.
 
 **Trouvé et corrigé :**
 
 - Une connexion morte sans prévenir (tunnel, passage du Wi-Fi à la 4G) laissait l'écran figé plus de trente secondes, et le serveur croyait le joueur toujours là. La page guette maintenant le silence du serveur (`Live` dans `net.ts`) : question au bout de 1,5 s en partie, « hors ligne » à 3 s, nouvelle connexion à 8 s. Le serveur appelle chaque joueur toutes les 4 s et lâche une connexion muette au bout de 12 s (`battement.ts`).
 - En solo, le serveur coupait des gains honnêtes sans rien dire : au-delà d'une douzaine de minutes, une bonne partie gagne jusqu'à une fois et demie le nombre d'objets qu'il acceptait, et l'or touchait le plafond avec une malédiction. Le plafond est maintenant dans `plafond.ts`, partagé par le serveur et le banc, bien au-dessus de la plus riche des parties mesurées. Le banc signale toute partie qui l'atteint.
-- Au-delà de vingt salons, les images à envoyer s'empilaient derrière la compression, et les ordres des joueurs attendaient dans la même file : jusqu'à 16 s de retard. Le serveur saute maintenant une image dès que trois sont en attente chez un joueur (`RETARD` dans `rooms.ts`).
+- Au-delà de vingt salons, les images à envoyer s'empilaient derrière la compression, et les ordres des joueurs attendaient dans la même file : jusqu'à 16 s de retard. Trois réglages : jusqu'à cent compressions à la fois au lieu de dix (`app.ts`), une image sautée dès que trois sont en attente chez un joueur (`RETARD`), et moins d'images par seconde quand le calcul d'un tour dépasse 16 ms (`rythme`, tous deux dans `rooms.ts`).
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.

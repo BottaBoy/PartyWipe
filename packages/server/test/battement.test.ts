@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APPEL, MUETTE, battement } from '../src/battement';
+import { rythme } from '../src/rooms';
 class Prise extends EventEmitter { readyState = 1; appels = 0; coupee = false; repond = true; ping() { this.appels++; if (this.repond) this.emit('pong'); } terminate() { this.coupee = true; this.readyState = 3; this.emit('close'); } }
 const pose = (p: Prise) => battement(p as unknown as Parameters<typeof battement>[0]);
 beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); });
@@ -10,3 +11,4 @@ describe('le pouls d’une connexion', () => {
   it('un message vaut une réponse', () => { const p = new Prise(); p.repond = false; pose(p); for (let i = 0; i < 30; i++) { vi.advanceTimersByTime(3000); p.emit('message', 'x'); } expect(p.coupee).toBe(false); });
   it('si c’est le serveur qui a dormi, personne n’est coupé', () => { const p = new Prise(); pose(p); vi.advanceTimersByTime(APPEL); vi.setSystemTime(Date.now() + 90_000); vi.advanceTimersByTime(APPEL); expect(p.coupee).toBe(false); vi.advanceTimersByTime(60_000); expect(p.coupee).toBe(false); });
 });
+describe('le serveur s’essouffle', () => { it('quinze images par seconde tant que tout va bien, puis moins, jamais zéro', () => { expect([0, 5, 16, 17, 24, 25, 200].map(rythme)).toEqual([2, 2, 2, 3, 3, 4, 4]); }); });
