@@ -23,7 +23,7 @@ export function trie(l: But[], tel: boolean, la: (q: But) => boolean): Vu[] {
   const P = tel ? PLACE.tel : PLACE.grand, n = new Map<string, number>(), o = l.map((q, i) => ({ q, i, r: rang(q) })).sort((a, b) => a.r - b.r || (famille(a.q) === famille(b.q) ? (a.q.m ?? 0) - (b.q.m ?? 0) : 0) || a.i - b.i), out: Vu[] = []; let petits = 0, amis = 0;
   if (tel) { const A = o.filter((x) => x.r === 8).sort((a, b) => (a.q.m ?? 0) - (b.q.m ?? 0)); o.splice(o.length - A.length, A.length, ...A); }
   o.forEach(({ q, r }, i) => {
-    const f = famille(q), k = n.get(f) ?? 0; n.set(f, k + 1); if (k >= P.pareils || la(q)) return; const gros = i === 0 && r < 7;
+    const f = famille(q), k = n.get(f) ?? 0, vu = la(q); /* au téléphone, celle qu'on voit déjà suffit ; ailleurs, il y a la place de montrer aussi les suivantes */ if (tel || !vu) n.set(f, k + 1); if (k >= P.pareils || vu) return; const gros = i === 0 && r < 7;
     if (gros) out.push({ ...q, gros }); else if (r === 8) { if (amis++ < P.amis) out.push({ ...q, gros }); } else if (petits++ < P.petits) out.push({ ...q, gros });
   }); return out;
 }

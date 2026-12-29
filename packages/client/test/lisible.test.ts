@@ -11,6 +11,7 @@ describe('les flèches du bord', () => {
     expect(noms(l, false)).toContain('c1'); expect(noms(l, false).filter((k) => k.startsWith('p'))).toHaveLength(5);
   });
   it('un but déjà à l’écran n’a pas de flèche, et n’en grossit pas une autre', () => { expect(noms([b('c1', 'nid'), b('c2', 'coffre')], true, (q) => q.k === 'c1')).toEqual(['c2']); });
+  it('trois traces, dont une à l’écran : elle suffit au téléphone, l’ordinateur montre les deux autres', () => { const l = [b('c1', 'trace', 10), b('c2', 'trace', 60), b('c3', 'trace', 90)], la = (q: But) => q.k === 'c1'; expect(noms(l, true, la)).toEqual([]); expect(noms(l, false, la)).toEqual(['c2', 'c3']); });
   it('un coffre ou un ami ne sont jamais le but principal', () => { expect(noms([b('coffre', 'coffre')])).toEqual(['coffre']); expect(noms([ami(1)])).toEqual(['p1']); });
 });
 describe('les messages', () => {
