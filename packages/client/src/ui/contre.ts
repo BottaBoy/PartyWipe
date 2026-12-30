@@ -12,8 +12,9 @@ export function salonContre(me: Me, r: Room | null, prend: (v: boolean) => void,
   const dit = moi ? 'Tu tiens l’encrier. Les autres amènent les héros, toi les ennuis.' : M ? [brut(M.name), ' tient l’encrier. Les autres amènent les héros.'] : 'Un joueur prend la place du Maître du Donjon. Les autres essaient de lui survivre, puis de le battre.';
   return h('div.contre', null, h('div.shead', null, h('h3', null, 'Qui tient l’encrier ?'), h('button.btn.sm', { onclick: regles, 'aria-haspopup': 'dialog' }, 'Les règles')),
     h('div.vctl', null, art(M ? A.maitreFull(M.tenue ?? TENUE_BASE) : signe('paravent'), 'vcti'), h('div.vctt', null, h('p', null, ...(Array.isArray(dit) ? dit : [dit])), gh + gm ? h('p.hint', null, `Avec les héros : ${S(gh)}. À la place du Maître : ${S(gm)}.`) : null)),
-    h('div.vcta', null, r?.play || spec ? null : moi ? h('button.btn', { onclick: () => prend(false) }, 'Rendre l’encrier') : M ? null : !sait ? h('p.hint.vctf', null, 'Bats le Maître du Donjon une fois pour pouvoir prendre sa place. Un ami qui l’a battu peut déjà le faire contre toi.') : seul ? h('p.hint', null, 'Sa place t’est ouverte. Il manque un ami en face : invite-le.') : h('button.btn.go', { onclick: () => prend(true) }, 'Jouer le Maître du Donjon'),
-      sait ? h('button.btn.sm.vcth', { onclick: habille, 'aria-haspopup': 'dialog' }, 'Habiller mon Maître') : null),
+    h('div.vcta', null, r?.play || spec ? null : moi ? h('button.btn.vctq', { onclick: () => prend(false) }, 'Rendre l’encrier') : M ? null : h('button.btn.go.vctm', { disabled: !sait, onclick: () => prend(true) }, 'Devenir le Maître du Donjon'),
+      sait ? h('button.btn.sm.vcth', { onclick: habille, 'aria-haspopup': 'dialog' }, 'Habiller mon Maître') : null,
+      r?.play || spec || (M && !moi) ? null : !sait ? h('p.hint.vctf', null, 'Bats le Maître du Donjon une fois pour pouvoir prendre sa place. Un ami qui l’a battu peut déjà le faire contre toi.') : seul ? h('p.hint', null, 'Il faudra au moins un ami en face, avec ses héros : invite-le.') : null),
     me.admin && r && !r.play && r.seats.find((s) => s.id === me.id)?.host ? robots(r, robot) : null);
 }
 /** Pour l'administrateur : des robots, quand personne n'est là pour essayer */

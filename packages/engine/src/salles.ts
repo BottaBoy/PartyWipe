@@ -2,7 +2,7 @@
 import { coupsA } from './courbe';
 import { ALLURE, MOBS, type MobId } from './data';
 import { DONJONS, planDonjon, type Donjon, type DonjonId, type Plan } from './donjon';
-import { annonce, fx, say, tenu, up } from './events';
+import { fx, tenu, up } from './events';
 import { DT, addMob, bounds, d2, dist, hurtHero, hurtMob, vieDe, type Game, type Mob, type Party } from './game';
 import type { Rect, World } from './map';
 import { between, pick, rand, type Seeded } from './rng';
@@ -15,27 +15,29 @@ export const COMMUNES: RegleK[] = ['dalles', 'cle', 'totems'];
 /** Le titre de la salle, et ce qu'on y fait */
 export const SALLES: Record<RegleK, { nom: string; dit: string; boss: string }> = {
   cachette: { nom: 'Chut !', dit: 'Quand la cloche sonne, cache-toi derrière une étagère. Celle qui t’a caché s’écroule ensuite.', boss: 'Après chaque café, il réclame le silence : cache-toi derrière une étagère.' },
-  lave: { nom: 'Le sol est de la lave', dit: 'Quand le sol chauffe, monte sur une dalle allumée. Elles changent de place et rétrécissent.', boss: 'Il va renverser ses braises : monte sur une dalle allumée.' },
+  lave: { nom: 'Le sol est de la lave', dit: 'Quand le sol chauffe, monte sur une dalle allumée. Chacune n’a que quelques places : il y en a pour tout le monde, mais pas sur la même.', boss: 'Il va renverser ses braises : monte sur une dalle allumée où il reste une place.' },
   fils: { nom: 'Ne réveillez pas Mamie', dit: 'Passe entre les fils sans les toucher, puis coupe la pelote au fond de la salle.', boss: 'Elle tend ses fils en travers de l’arène : ne les touche pas.' },
   aiguillages: { nom: 'Les aiguillages', dit: 'Reste deux secondes près du levier allumé : le wagon suivant ira casser l’éboulis.', boss: 'Son casque le protège. Reste près du levier allumé : un wagon le fera tomber.' },
   dalles: { nom: 'Les dalles', dit: 'Reste sur la dalle jusqu’à ce qu’elle s’enfonce, pendant que les monstres arrivent.', boss: '' },
-  cle: { nom: 'Le voleur de clé', dit: 'Un gobelin s’enfuit avec la clé. Coince-le : il s’essouffle vite.', boss: '' },
+  cle: { nom: 'Le voleur de clé', dit: 'Un gobelin s’enfuit avec la clé. Coince-le vite : sinon, il siffle des renforts, de plus en plus nombreux.', boss: '' },
   totems: { nom: 'Le chef protégé', dit: 'Rien ne le touche tant que ses totems tiennent debout. Reste deux secondes près de chacun.', boss: '' },
 };
 
-/** etagere : on se cache derrière. ilot : dalle au-dessus de la lave, `st` son rayon. gravats : `st` les coups qui restent. levier : 1 à tenir, 2 enclenché. dalle, totem, pelote : 1 quand c'est fait */
+/** etagere : on se cache derrière. ilot : dalle au-dessus de la lave, `st` son rayon, `pl` ses places, `qui` les équipes qui y ont la leur. gravats : `st` les coups qui restent. levier : 1 à tenir, 2 enclenché. dalle, totem, pelote : 1 quand c'est fait */
 export type ObjetK = 'etagere' | 'ilot' | 'dalle' | 'totem' | 'levier' | 'gravats' | 'pelote';
-export interface Objet { id: number; k: ObjetK; x: number; y: number; st: number; pr: number }
+export interface Objet { id: number; k: ObjetK; x: number; y: number; st: number; pr: number; pl?: number; qui?: string[] }
 /** st : 0 il attend, 1 il s'annonce, 2 il roule. s : 1 vers la droite, −1 vers la gauche. dev : il quitte la voie. y : sa voie */
 export interface Wagon { st: 0 | 1 | 2; t: number; d: number; s: 1 | -1; dev: boolean; y: number; vus: number[] }
 /** ph : 0 on n'est pas encore entré, 1 en cours, 2 c'est fait. st : 0 calme, 1 ça s'annonce, 2 ça frappe */
-export interface Regle { k: RegleK; ph: 0 | 1 | 2; st: 0 | 1 | 2; t: number; d: number; n: number; but: number; o: Objet[]; /** fils tendus : x, y, x, y */ f: [number, number, number, number][]; w?: Wagon; /** d'où part la volée */ sx: number; sy: number; /** renforts : combien d'arrivées, prochaine, taille */ v: number; vt: number; vn: number; al: number; boss?: boolean; /** Alertes déjà données */ dit?: number }
+export interface Regle { k: RegleK; ph: 0 | 1 | 2; st: 0 | 1 | 2; t: number; d: number; n: number; but: number; o: Objet[]; /** fils tendus : x, y, x, y */ f: [number, number, number, number][]; w?: Wagon; /** d'où part la volée */ sx: number; sy: number; /** renforts : combien d'arrivées, prochaine, taille */ v: number; vt: number; vn: number; al: number; boss?: boolean; /** Alertes déjà données, ou coups de sifflet du voleur */ dit?: number }
 
 /** Derrière une étagère, à l'opposé de la volée : longueur et demi-largeur */
 export const OMBRE = { l: 165, w: 78 };
 /** À cette distance d'un levier, d'une dalle, d'un totem ou d'une pelote, on s'en occupe */
 export const PRES_OBJET = 62;
-/** Rayon des dalles au-dessus de la lave, vague après vague */
+/** Le voleur de clé siffle au bout de ce temps-là, puis de plus en plus de monstres à chaque fois */
+export const SIFFLE = { avant: 8, puis: 6.5 };
+/** Rayon des dalles au-dessus de la lave, vague après vague. À plusieurs, une dalle est plus large quand elle a plus de places. */
 const ILOTS = [92, 80, 70];
 const TIENT: Partial<Record<ObjetK, number>> = { dalle: 8, totem: 2, levier: 2, pelote: 1.2 };
 /** Ce qu'une erreur coûte, en part de la vie */
@@ -71,7 +73,7 @@ export function poseSalle(g: Game, L: Donjon, P: Plan, n: number): void {
   if (k === 'lave') { R.o = l.map((q) => objet(g, 'ilot', q)); R.but = 3; R.t = R.d = 5; }
   if (k === 'dalles') { R.but = J > 3 ? 3 : J > 1 ? 2 : 1; R.o = l.slice(0, R.but).map((q) => objet(g, 'dalle', q)); R.v = 4; R.vt = 4; }
   if (k === 'totems') { R.but = J > 3 ? 3 : 2; R.o = l.slice(0, R.but).map((q) => objet(g, 'totem', q)); const e = L.d === 'biblio' ? 'encrier' : L.d === 'volcan' ? 'gril' : L.d === 'mine' ? 'wagonnet' : 'sauteuse', m = addMob(g, e, r.x + r.w / 2, r.y + 170, true); m.hp = m.max = m.max * (.55 + .16 * equipe(g)); m.fixe = m.dort = m.prot = true; }
-  if (k === 'cle') { const m = addMob(g, 'gobelin', r.x + r.w / 2, r.y + 120); m.hp = m.max = vieDe(g, 'gobelin') * 6 * (.55 + .16 * equipe(g)); m.fixe = m.dort = m.vole = true; m.stT = 3; R.al = m.id; }
+  if (k === 'cle') { const m = addMob(g, 'gobelin', r.x + r.w / 2, r.y + 120); m.hp = m.max = vieDe(g, 'gobelin') * 6 * (.55 + .16 * equipe(g)); m.fixe = m.dort = m.vole = true; m.stT = 3; R.al = m.id; R.v = 0; R.t = R.d = SIFFLE.avant; R.dit = 0; }
   if (k === 'aiguillages') { R.but = J > 1 ? 3 : 2; R.o = [...l.map((q, i) => objet(g, 'levier', q, i ? 0 : 1)), objet(g, 'gravats', { x: ex, y: r.y + 44 }, R.but)]; R.w = { st: 0, t: 3, d: 3, s: 1, dev: false, y: r.y + VOIE, vus: [] }; }
   if (k === 'fils') { // trois rangs, et le passage change de côté à chaque fois
     const bas = P.rects[L.salle * 2 - 1].x + 98 < r.x + r.w / 2; for (let i = 0; i < 3; i++) { const y = r.y + 388 - i * 116, d = (bas ? i % 2 === 0 : i % 2 === 1), T = 138, x = d ? r.x + r.w - T : r.x + T; R.f.push(d ? [r.x + 4, y, x, y - 8] : [x, y - 8, r.x + r.w - 4, y]); }
@@ -87,10 +89,9 @@ export function poseBoss(g: Game, L: Donjon, P: Plan, b: Mob | undefined): void 
   const k = SIGNATURE[L.d], r = P.rects[8], R = L.regle = vide(k), l = P.lieux[4]; R.ph = 1; R.boss = true; R.but = 0; if (b) b.hp = b.max = b.max * vieBoss(L.d, g.players.length);
   if (k === 'cachette') R.o = l.map((q) => objet(g, 'etagere', q, 1)); if (k === 'lave') R.o = l.map((q) => objet(g, 'ilot', q));
   if (k === 'aiguillages') { R.o = l.map((q, i) => objet(g, 'levier', q, i ? 0 : 1)); R.w = { st: 0, t: 1e9, d: 1, s: 1, dev: false, y: r.y + r.h / 2, vus: [] }; if (b) b.casq = true; }
-  annonce(g, `defi:${k}`, SALLES[k].boss);
 }
-/** On vient d'entrer : la salle dit sa règle */
-export function reveilSalle(g: Game, L: Donjon): void { const R = L.regle; if (!R || R.ph) return; R.ph = 1; annonce(g, `salle:${R.k}`, SALLES[R.k].dit); }
+/** On vient d'entrer. La salle ne dit plus sa règle : aux joueurs de la comprendre (choix de l'auteur du jeu, le 30/12/2026). */
+export function reveilSalle(L: Donjon): void { const R = L.regle; if (R && !R.ph) R.ph = 1; }
 
 // ---------- déroulé
 /** Un pas de la règle en cours. Vrai : la salle n'attend plus que ses derniers monstres */
@@ -99,12 +100,11 @@ export function regleStep(g: Game, L: Donjon, P: Plan): boolean {
   if (R.k === 'cachette') cachette(g, L, R, act); else if (R.k === 'lave') lave(g, R, act); else if (R.k === 'fils') fils(g, L, R, act, r); else if (R.k === 'aiguillages') wagons(g, L, R, P, act, r);
   if (!R.boss) {
     if (R.k === 'dalles' || R.k === 'totems') { for (const o of R.o) if (!o.st && tient(g, o, act)) { o.st = 1; R.n++; fx(g, o.k === 'dalle' ? 'declic' : 'totem', o.x, o.y); } if (R.k === 'totems' && R.n >= R.but) for (const m of g.mobs) if (m.prot) { m.prot = false; m.vuln = Math.max(m.vuln, 6); fx(g, 'nu', m.x, m.y); } }
-    if (R.k === 'cle' && !g.mobs.some((m) => m.id === R.al && m.hp > 0)) R.n = R.but;
-    renforts(g, R, r); if (R.n >= R.but) { R.ph = 2; R.st = 0; for (const o of R.o) if (o.k === 'ilot') o.st = 0; fx(g, 'reussi', r.x + r.w / 2, r.y + r.h / 2); say(g, FAIT[R.k], 'bien'); }
+    if (R.k === 'cle') { const m = g.mobs.find((q) => q.id === R.al && q.hp > 0); if (m) siffle(g, R, m, r); else R.n = R.but; }
+    renforts(g, R, r); if (R.n >= R.but) { R.ph = 2; R.st = 0; for (const o of R.o) if (o.k === 'ilot') o.st = 0; fx(g, 'reussi', r.x + r.w / 2, r.y + r.h / 2); }
   }
   return R.ph as number === 2;
 }
-const FAIT: Record<RegleK, string> = { cachette: 'Plus un livre en l’air. Le silence est revenu.', lave: 'Le sol est redevenu un sol.', fils: 'La pelote est coupée. Mamie ne dira rien.', aiguillages: 'L’éboulis est parti. Le wagon aussi.', dalles: 'Toutes les dalles sont enfoncées.', cle: 'Il a lâché la clé. Et trois fourchettes.', totems: 'Les totems sont par terre. Il a l’air moins sûr de lui.' };
 /** Une équipe reste à côté : ça avance. Elle part : ça redescend doucement, sauf pour les dalles */
 function tient(g: Game, o: Objet, act: Party[]): boolean {
   const l = act.filter((p) => d2(p, o) < PRES_OBJET * PRES_OBJET); for (const p of l) p.serre = Math.max(p.serre ?? 0, .2);
@@ -112,6 +112,10 @@ function tient(g: Game, o: Objet, act: Party[]): boolean {
 }
 /** D'autres monstres arrivent tant que la règle n'est pas remplie */
 function renforts(g: Game, R: Regle, r: Rect): void { if (R.v <= 0 || R.n >= R.but) return; R.vt -= DT; const l = g.mobs.filter((m) => m.hp > 0).length; if (R.vt > 0 && l > 2) return; if (l > R.vn * 3.2) return; R.v--; R.vt = 7.5; arrive(g, R.vn, r); }
+/** Le voleur court toujours : il appelle à l'aide, et chaque fois un peu plus fort. Jamais plus de monstres que la salle n'en supporte. */
+function siffle(g: Game, R: Regle, m: Mob, r: Rect): void {
+  R.t -= DT; if (R.t > 0) return; R.t = R.d = SIFFLE.puis; const l = g.mobs.filter((q) => q.hp > 0).length, n = Math.min(Math.round(R.vn * (.9 + .3 * R.dit!)), R.vn * 5 - l); R.dit!++; fx(g, 'appelle', m.x, m.y); if (n > 0) arrive(g, n, r);
+}
 /** Des monstres du donjon, loin des équipes */
 function arrive(g: Game, n: number, r: Rect): void {
   const L = g.lieu as Donjon, l = DONJONS[L.d].mobs.filter((q) => q[0] !== 'cocon').flatMap((q) => Array<MobId>(q[1] * Math.min(2, q[2])).fill(q[0])); for (let i = 0; i < n; i++) { let q = { x: 0, y: 0 }; for (let t = 0; t < 12; t++) { q = { x: between(g, r.x + 40, r.x + r.w - 40), y: between(g, r.y + 40, r.y + r.h - 60) }; if (up(g).every((p) => d2(p, q) > 190 * 190)) break; } const m = addMob(g, pick(g, l), q.x, q.y); m.fixe = true; if (i % 3 === 0) fx(g, 'terre', q.x, q.y); }
@@ -141,19 +145,38 @@ export function silence(g: Game, m: Mob, d: number): boolean { const R = regleBo
 // ---------- « Le sol est de la lave »
 /** Vrai au-dessus de la lave */
 export const surIlot = (o: { x: number; y: number }, l: Objet[], m = 0): boolean => l.some((q) => q.st > 0 && d2(o, q) < (q.st + m) ** 2);
+/** Les places de `d` dalles pour `n` équipes : en tout, assez pour chacune, et `libres` de plus ; sur une seule, jamais assez pour toutes */
+export function placesDalles(n: number, d: number, libres: number): number[] { const max = Math.max(1, n - 1), t = Math.max(d, n + libres), b = Math.floor(t / d); return Array.from({ length: d }, (_, i) => Math.min(max, b + (i < t % d ? 1 : 0))); }
+/** Chaque équipe vers une dalle où il reste une place : celles qui l'ont déjà la gardent, puis les plus proches choisissent d'abord */
+export function repartit(act: { id: string; x: number; y: number }[], l: Objet[]): Map<string, Objet> {
+  const m = new Map<string, Objet>(), n = new Map<Objet, number>(), pose = (id: string, o: Objet) => { m.set(id, o); n.set(o, (n.get(o) ?? 0) + 1); }; for (const p of act) { const o = l.find((q) => q.qui?.includes(p.id)); if (o) pose(p.id, o); }
+  for (const { p, o } of act.filter((p) => !m.has(p.id)).flatMap((p) => l.map((o) => ({ p, o, d: d2(p, o) }))).sort((a, b) => a.d - b.d)) if (!m.has(p.id) && (n.get(o) ?? 0) < (o.pl ?? 1)) pose(p.id, o); return m;
+}
+/** Premier arrivé, premier servi : une équipe a sa place tant que son chef reste sur la dalle. Dalle pleine : les suivantes brûlent. */
+function assoit(R: Regle, act: Party[]): void {
+  const l = R.o.filter((o) => o.st > 0), sur = (p: Party, o: Objet) => d2(p, o) < (o.st + 6) ** 2, pris = new Set<string>(); for (const o of l) { o.qui = (o.qui ?? []).filter((id) => { const p = act.find((q) => q.id === id); return !!p && !pris.has(id) && sur(p, o); }); o.qui.forEach((id) => pris.add(id)); }
+  for (const o of l) for (const p of act) if (!pris.has(p.id) && o.qui!.length < (o.pl ?? 1) && sur(p, o)) { o.qui!.push(p.id); pris.add(p.id); }
+}
+/** Ce héros est-il à l'abri : sur la dalle où son équipe a sa place, ou serré contre son chef qui y est */
+const assis = (R: Regle, h: { x: number; y: number }, p: Party): boolean => R.o.some((o) => o.st > 0 && !!o.qui?.includes(p.id) && (avec(h, p) || surIlot(h, [o], 12)));
 /** Des dalles qu'on a le temps d'atteindre, mais pas celle où l'on est déjà */
-function allume(g: Game, R: Regle, act: Party[], n: number, r: number): void {
-  let best: Objet[] = [], bs = 1e9; for (let t = 0; t < 24; t++) { const l = [...R.o], c: Objet[] = []; for (let i = 0; i < n; i++) c.push(l.splice(Math.floor(rand(g) * l.length), 1)[0]); let s = rand(g) * 60; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (dist(c[i], c[j]) < r * 2 + 26) s += 70; for (const p of act) { const d = Math.min(...c.map((o) => dist(o, p))); s += d > 270 ? (d - 270) * 4 : d < 100 ? 110 : 0; } if (s < bs) { bs = s; best = c; } }
-  for (const o of R.o) o.st = best.includes(o) ? r : 0;
+function allume(g: Game, R: Regle, act: Party[], n: number, r: number, pl: number[]): void {
+  for (const o of R.o) { delete o.qui; delete o.pl; } const Z = pl.map((q) => Math.min(ILOTS[0], act.length > 1 ? r + (q - 2) * 8 : r)); let best: Objet[] = [], bs = 1e9;
+  for (let t = 0; t < 60; t++) {
+    const l = [...R.o], c: Objet[] = []; for (let i = 0; i < n; i++) c.push(l.splice(Math.floor(rand(g) * l.length), 1)[0]); let s = rand(g) * 60; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const e = dist(c[i], c[j]) - Z[i] - Z[j]; s += e < 4 ? 2000 : e < 26 ? 70 : 0; }
+    const va = repartit(act, c.map((o, i) => ({ ...o, pl: pl[i] }))); for (const p of act) { const o = va.get(p.id), d = o ? dist(o, p) : 900; s += d > 270 ? (d - 270) * 4 : d < 100 ? 110 : 0; } if (s < bs) { bs = s; best = c; }
+  }
+  for (const o of R.o) { const i = best.indexOf(o); o.st = i < 0 ? 0 : Z[i]; if (i >= 0) { o.pl = pl[i]; o.qui = []; } }
 }
 function lave(g: Game, R: Regle, act: Party[]): void {
-  R.t -= DT; if (R.st) serre(act);
-  if (R.st === 0) { if (!R.boss && (R.t <= 0 || R.t > .6 && !g.mobs.some((m) => m.hp > 0))) chauffe(g, R, act, R.n ? 3.1 : 4.1); return; }
+  R.t -= DT; if (R.st) { serre(act); assoit(R, act); }
+  if (R.st === 0) { if (!R.boss && (R.t <= 0 || R.t > .6 && !g.mobs.some((m) => m.hp > 0))) chauffe(g, R, act, (R.n ? 3.1 : 4.1) + (act.length > 1 ? .7 : 0)); return; }
   if (R.st === 1) { if (R.t > 0) return; R.st = 2; R.t = R.d = 1.8; R.dit = 0; fx(g, 'coulee', R.o.find((o) => o.st)?.x ?? 0, R.o.find((o) => o.st)?.y ?? 0); }
-  if (Math.floor(((R.d - R.t) + DT) / .45) > (R.dit ?? 0)) { R.dit = (R.dit ?? 0) + 1; perd(g, (h, p) => !surIlot(h, R.o, 12) && !(avec(h, p) && surIlot(p, R.o)), PEINE.lave); }
-  if (R.t <= 0) { R.st = 0; R.n++; R.t = R.d = 5.2; for (const o of R.o) o.st = 0; }
+  if (Math.floor(((R.d - R.t) + DT) / .45) > (R.dit ?? 0)) { R.dit = (R.dit ?? 0) + 1; perd(g, (h, p) => !assis(R, h, p), PEINE.lave); }
+  if (R.t <= 0) { R.st = 0; R.n++; R.t = R.d = 5.2; for (const o of R.o) { o.st = 0; delete o.qui; delete o.pl; } }
 }
-function chauffe(g: Game, R: Regle, act: Party[], d: number): void { const i = Math.min(2, R.n), n = i < 2 || R.boss || act.length > 3 ? 3 : 2; R.st = 1; R.t = R.d = d; allume(g, R, act, n, ILOTS[i]); fx(g, 'chauffe', act[0].x, act[0].y); }
+/** Trois dalles, quatre au-delà de cinq équipes ; deux places de trop la première fois, une ensuite */
+function chauffe(g: Game, R: Regle, act: Party[], d: number): void { const i = Math.min(2, R.n), n = act.length > 5 ? 4 : i < 2 || R.boss || act.length > 1 ? 3 : 2; R.st = 1; R.t = R.d = d; allume(g, R, act, n, ILOTS[i], placesDalles(act.length, n, i || R.boss ? 1 : 2)); fx(g, 'chauffe', act[0].x, act[0].y); }
 /** Braséro renverse ses braises */
 export function braises(g: Game, d: number): boolean { const R = regleBoss(g, 'lave'); if (!R) return false; chauffe(g, R, up(g), d); return true; }
 
@@ -169,7 +192,7 @@ function fils(g: Game, L: Donjon, R: Regle, act: Party[], r: Rect): void {
   }
   if (R.boss && R.st !== 2) return; for (const p of act) for (const f of [...R.f]) if (auFil(p, f) < 13) { // touché : il casse, et tout le monde l'a senti
     R.f.splice(R.f.indexOf(f), 1); const i = g.players.indexOf(p); fx(g, 'filtouche', p.x, p.y, i); for (const h of p.heroes) if (h.dead <= 0) { h.toile = Math.max(h.toile ?? 0, 1.3); hurtHero(g, i, h, h.max * PEINE.fil, 'piege'); } p.gel = Math.max(p.gel ?? 0, 1.3); if (R.boss) continue;
-    for (const m of g.mobs) if (m.dort) reveille(g, m); if (R.al++ < 3) { arrive(g, Math.round(R.vn * 1.6), r); say(g, R.al > 1 ? 'Encore un fil. Mamie a mis ses lunettes.' : 'Le fil a vibré. Tout le monde est réveillé, Mamie aussi.', 'boss'); }
+    for (const m of g.mobs) if (m.dort) reveille(g, m); if (R.al++ < 3) arrive(g, Math.round(R.vn * 1.6), r);
   }
 }
 const reveille = (g: Game, m: Mob): void => { m.dort = false; m.atk = between(g, .3, 1.1); };
@@ -200,7 +223,7 @@ function wagons(g: Game, L: Donjon, R: Regle, P: Plan, act: Party[], r: Rect): v
   g.players.forEach((p, i) => p.heroes.forEach((h, j) => { const id = -(i * 6 + j + 1); if (h.dead > 0 || w.vus.includes(id) || !la(h, 5)) return; w.vus.push(id); hurtHero(g, i, h, h.max * PEINE.wagon, 'piege'); }));
   for (const m of [...g.mobs]) if (m.hp > 0 && m !== b && !m.dort && !w.vus.includes(m.id) && la(m, MOBS[m.k].r * .5)) { w.vus.push(m.id); hurtMob(g, m, 130 * mal(g), -1); m.stun = Math.max(m.stun, .8); }
   if (b && !w.vus.includes(b.id) && Math.abs(q.x - b.x) < 60 && Math.abs(b.y - w.y) < r.h * .16 + 24) { // en plein casque
-    w.vus.push(b.id); b.casq = false; b.stun = 3; b.vuln = Math.max(b.vuln, 3); b.st = ''; R.t = R.d = 14; R.n++; fx(g, 'bong', b.x, b.y); if (R.n === 1) say(g, 'Son casque est parti avec le wagon. C’est le moment.', 'bien');
+    w.vus.push(b.id); b.casq = false; b.stun = 3; b.vuln = Math.max(b.vuln, 3); b.st = ''; R.t = R.d = 14; R.n++; fx(g, 'bong', b.x, b.y);
   }
   if (w.t > 0) return; w.st = 0; w.t = w.d = R.boss ? 1e9 : 2.5;
   if (R.boss) { if (b?.casq) for (const o of R.o) if (o.st === 2) { o.st = 1; o.pr = 0; } return; } // manqué : le même levier se rallume
@@ -228,7 +251,7 @@ export function voleur(g: Game, m: Mob, w: World): void {
 export function butSalle(g: Game, pi: number): { x: number; y: number } | null {
   const L = g.lieu; if (L?.k !== 'donjon' || !L.regle || L.regle.ph !== 1) return null; const R = L.regle, p = g.players[pi], pres = <T extends { x: number; y: number }>(l: T[]): T | null => [...l].sort((a, b) => d2(a, p) - d2(b, p))[0] ?? null;
   if (R.k === 'cachette') { if (!R.st) return null; const l = R.o.filter((o) => o.st).map((o) => { const d = Math.hypot(o.x - R.sx, o.y - R.sy) || 1; return { x: o.x + (o.x - R.sx) / d * 74, y: o.y + (o.y - R.sy) / d * 74 }; }); return pres(l); }
-  if (R.k === 'lave') return R.st ? pres(R.o.filter((o) => o.st)) : null;
+  if (R.k === 'lave') return R.st ? repartit(up(g), R.o.filter((o) => o.st)).get(p.id) ?? null : null;
   if (R.k === 'fils') { if (R.boss) return null; const f = [...R.f].filter((q) => q[1] < p.y + 24).sort((a, b) => b[1] - a[1])[0]; if (f) { const r = piece(L), x = f[0] - r.x < 20 ? (f[2] + r.x + r.w) / 2 : (f[0] + r.x) / 2; return Math.abs(p.x - x) > 24 ? { x, y: Math.max(f[1] + 44, Math.min(p.y, f[1] + 60)) } : { x, y: f[1] - 48 }; } return R.o[0]; }
   if (R.k === 'aiguillages') { const l = R.o.find((o) => o.k === 'levier' && o.st === 1), b = R.boss ? g.mobs.find((m) => m.id === L.mob) : null; return R.boss && !b?.casq ? null : l ?? null; }
   if (R.k === 'dalles') { const l = R.o.filter((o) => !o.st); return l[pi % Math.max(1, l.length)] ?? null; }
@@ -237,5 +260,5 @@ export function butSalle(g: Game, pi: number): { x: number; y: number } | null {
 
 // ---------- ce que voit l'écran
 /** sorte, étape, frappe, avancée en %, fait, à faire, objets, fils, wagon (étape, avancée, sens, dévié, voie), source de la volée, boss */
-export interface RegleSnap { k: RegleK; ph: number; st: number; u: number; n: number; but: number; o: [number, ObjetK, number, number, number, number][]; f?: [number, number, number, number][]; w?: [number, number, number, number, number]; s?: [number, number]; b?: 1 }
-export const regleSnap = (L: Donjon): RegleSnap | undefined => { const R = L.regle; if (!R) return undefined; const pc = (t: number, d: number) => Math.max(0, Math.min(100, Math.round((1 - t / d) * 100))); return { k: R.k, ph: R.ph, st: R.st, u: R.st ? pc(R.t, R.d) : 0, n: R.n, but: R.but, o: R.o.map((o) => [o.id, o.k, o.x, o.y, o.st, Math.round(o.pr * 100)]), ...(R.f.length ? { f: R.f } : {}), ...(R.w ? { w: [R.w.st, R.w.st ? pc(R.w.t, R.w.d) : 0, R.w.s, R.w.dev ? 1 : 0, R.w.y] as [number, number, number, number, number] } : {}), ...(R.k === 'cachette' ? { s: [Math.round(R.sx), Math.round(R.sy)] as [number, number] } : {}), ...(R.boss ? { b: 1 as const } : {}) }; };
+export interface RegleSnap { k: RegleK; ph: number; st: number; u: number; n: number; but: number; /** numéro, sorte, x, y, étape, avancée ; pour une dalle de lave : ses places, puis les rangs des équipes qui en ont une */ o: [number, ObjetK, number, number, number, number, number[]?][]; f?: [number, number, number, number][]; w?: [number, number, number, number, number]; s?: [number, number]; b?: 1 }
+export const regleSnap = (L: Donjon, equipes: { id: string }[] = []): RegleSnap | undefined => { const R = L.regle; if (!R) return undefined; const pc = (t: number, d: number) => Math.max(0, Math.min(100, Math.round((1 - t / d) * 100))); return { k: R.k, ph: R.ph, st: R.st, u: R.st ? pc(R.t, R.d) : 0, n: R.n, but: R.but, o: R.o.map((o): RegleSnap['o'][number] => o.k === 'ilot' && o.st ? [o.id, o.k, o.x, o.y, o.st, o.pl ?? 1, (o.qui ?? []).map((id) => equipes.findIndex((p) => p.id === id))] : [o.id, o.k, o.x, o.y, o.st, Math.round(o.pr * 100)]), ...(R.f.length ? { f: R.f } : {}), ...(R.w ? { w: [R.w.st, R.w.st ? pc(R.w.t, R.w.d) : 0, R.w.s, R.w.dev ? 1 : 0, R.w.y] as [number, number, number, number, number] } : {}), ...(R.k === 'cachette' ? { s: [Math.round(R.sx), Math.round(R.sy)] as [number, number] } : {}), ...(R.boss ? { b: 1 as const } : {}) }; };

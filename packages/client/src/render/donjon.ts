@@ -18,6 +18,7 @@ const C = { etagere: [-46, -104, 92, 116], chute: [-124, -62, 248, 128], bouche:
 interface Vue { q: PiegePlan; bas?: Sprite; haut?: Sprite; g?: Graphics }
 
 export class DonjonVue {
+  /** Le rang de mon équipe */ moi = -1;
   root = new Container(); plan: Plan; private pal: Pal; private pieces: Graphics[][]; private portes: Container[] = []; private debout: { o: Sprite; salle: number; x: number; y: number }[] = []; private vues: Vue[] = []; private salle = 0; private ferme: Graphics; private regle: SalleVue;
   constructor(public graine: number, public d: DonjonId, private bind: Bind, private ents: Container, enfle: Enfle) {
     const P = this.plan = planDonjon(graine, d), p = this.pal = PAL[d], s: Seeded = { rs: graine ^ 77 }, R = P.rects, couche = () => { const c = new Container(); this.root.addChild(c); return c; };
@@ -105,7 +106,7 @@ export class DonjonVue {
     if (v.haut) { v.haut.tint = gris; if (fini) { v.haut.visible = k === 'etagere'; v.haut.rotation = 0; } }
   }
   frame(a: Snap, b: Snap, k: number, t: number, low: Graphics, high: Graphics, vu: (x: number, y: number, r: number) => boolean): void {
-    this.regle.frame(a, b, k, t, low, high); const L = b.lieu as ['donjon', number, DonjonId, number, number], cle = L[3] * 10 + L[4]; if (cle !== this.salle) { this.salle = cle; this.va(L[3], L[4]); } const now = new Map((b.pi ?? []).map((q) => [q[0], q])), av = new Map((a.pi ?? []).map((q) => [q[0], q]));
+    this.regle.frame(a, b, k, t, low, high, this.moi); const L = b.lieu as ['donjon', number, DonjonId, number, number], cle = L[3] * 10 + L[4]; if (cle !== this.salle) { this.salle = cle; this.va(L[3], L[4]); } const now = new Map((b.pi ?? []).map((q) => [q[0], q])), av = new Map((a.pi ?? []).map((q) => [q[0], q]));
     this.vues.forEach((v, i) => {
       const q = v.q; if (q.salle !== L[3] || L[4] > 1 || q.k === 'encre' || q.k === 'toile') return; const n = now.get(i), st = n?.[1] ?? 0, o = av.get(i), u = n ? (o && o[1] === st && o[2] <= n[2] ? o[2] + (n[2] - o[2]) * k : n[2]) / 100 : 0; if (!vu(q.x, q.y, 260)) return;
       const danger = (x: number, y: number, r: number) => { low.ellipse(x, y, r, r * .9).fill({ color: RED, alpha: .16 }).stroke({ color: RED, width: 3.5 }).ellipse(x, y, r * u, r * .9 * u).fill({ color: RED, alpha: .3 }); };

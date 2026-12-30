@@ -83,6 +83,12 @@ jobs:
           - { nom: bataille à trois châteaux, outil: duo-bataille, morceau: fin, ecran: tel, chateaux: 3 }
           - { nom: bataille de château à deux joueurs, outil: duo-bataille, morceau: duo, ecran: pc }
           - { nom: la musique de chaque lieu, outil: musiques, morceau: "" }
+          - { nom: place libre à l'écran sur ordinateur 1, outil: ecran, morceau: "1", ecran: pc }
+          - { nom: place libre à l'écran sur ordinateur 2, outil: ecran, morceau: "2", ecran: pc }
+          - { nom: place libre à l'écran sur ordinateur 3, outil: ecran, morceau: "3", ecran: pc }
+          - { nom: place libre à l'écran sur téléphone 1, outil: ecran, morceau: "1", ecran: tel }
+          - { nom: place libre à l'écran sur téléphone 2, outil: ecran, morceau: "2", ecran: tel }
+          - { nom: place libre à l'écran sur téléphone 3, outil: ecran, morceau: "3", ecran: tel }
           - { nom: le salon à toutes les tailles, outil: salon, morceau: "" }
           - { nom: "le salon, en anglais", outil: salon, morceau: "", langue: en }
           - { nom: "le salon, en allemand", outil: salon, morceau: "", langue: de }

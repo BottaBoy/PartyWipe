@@ -5,6 +5,7 @@ import * as A from '../art/art';
 import { tx, type Tx } from './tex';
 import type { Outils } from './talents';
 import type { Allure } from './gonfle';
+import { couleurDe, teinte } from './liens';
 
 const INK = 0x3a2010, RED = 0xc5341f, CREAM = 0xfffbef, GOLD = 0xf2c54b, OR = 0xd99a1c, VERT = 0x4fa62e, MAUVE = 0x8a5bc0;
 type Bind = (sp: Sprite, t: Tx, k: number) => void;
@@ -20,10 +21,10 @@ const dessin = (k: string) => tx(`sa:${k}`, () => A.piegeBody(k), D[k][0], 1.1);
 export class SalleVue {
   private m = new Map<number, { sp: Sprite; k: string }>(); private rails: Graphics | null = null; private railsK = ''; private wagon: Sprite | null = null; private der = 0;
   constructor(private plan: Plan, private root: Container, private ents: Container, private bind: Bind, private enfle: Enfle) {}
-  frame(a: Snap, b: Snap, k: number, t: number, low: Graphics, high: Graphics): void {
+  frame(a: Snap, b: Snap, k: number, t: number, low: Graphics, high: Graphics, moi = -1): void {
     const R = b.re, L = b.lieu, garde = new Set<number>(), dt = Math.max(0, Math.min(.1, t - this.der)); this.der = t; if (!R || L?.[0] !== 'donjon') { this.vide(); return; }
     const o = a.re?.k === R.k && a.re.st === R.st ? a.re : undefined, u = (o && o.u <= R.u ? o.u + (R.u - o.u) * k : R.u) / 100, r = this.plan.rects[L[3] * 2], fini = R.ph === 2;
-    if (R.k === 'cachette') this.cachette(R, r, L[3], u, t, low, high); if (R.k === 'lave') this.lave(R, r, L[3], u, t, low); if (R.k === 'fils') this.fils(R, r, u, t, low); this.voie(R, r, L[3], a, k, t, low);
+    if (R.k === 'cachette') this.cachette(R, r, L[3], u, t, low, high); if (R.k === 'lave') this.lave(R, r, L[3], u, t, low, b.pl, moi); if (R.k === 'fils') this.fils(R, r, u, t, low); this.voie(R, r, L[3], a, k, t, low);
     for (const [id, kind, x, y, st, pr] of R.o) {
       if (kind === 'ilot') continue; if (kind === 'dalle') { this.enfle(id, kind, x, y, st ? 0 : pr / 100, dt); this.dalle(x, y, pr / 100, !!st, t, low); this.jauge(high, x, y - 74, st ? 0 : pr / 100, OR); continue; }
       const d = kind === 'etagere' ? st ? 'rayon' : 'chute' : kind === 'totem' ? `totem${st ? 1 : 0}` : kind === 'levier' ? `levier${st}` : kind === 'gravats' ? 'rocs' : 'pelote', la = !(kind === 'gravats' && !st) && !(kind === 'pelote' && st); if (!la) continue;
@@ -46,7 +47,7 @@ export class SalleVue {
     this.sol(low, r, salle).fill({ color: RED, alpha: R.st === 1 ? .1 + .2 * u : .34 * (1 - u) }); if (R.st === 2) { this.volee(sx, sy, r, u, high); return; }
     for (const [, , x, y, st] of R.o) if (st) { // l'ombre de l'étagère : la place où l'on ne risque rien
       const l = Math.hypot(x - sx, y - sy) || 1, c = (x - sx) / l, s = (y - sy) / l, P = (m: number, o: number): Pt => dans([x + c * m - s * o, y + s * m + c * o]), q = [P(2, -OMBRE.w), P(OMBRE.l, -OMBRE.w), P(OMBRE.l, OMBRE.w), P(2, OMBRE.w)].flat(), v = .5 + Math.sin(t * 9) * .5;
-      low.poly(q).fill({ color: 0xb9e39a, alpha: .55 + v * .12 }).stroke({ color: VERT, width: 4.5, join: 'round' }); const [fx, fy] = P(OMBRE.l * .56, 0); for (const o of [-1, 1]) low.moveTo(fx + o * 15, fy - 12 - v * 5).lineTo(fx, fy + 3 - v * 5).stroke({ color: VERT, width: 7, cap: 'round' });
+      low.poly(q).fill({ color: 0xb9e39a, alpha: .55 + v * .12 }).stroke({ color: VERT, width: 4.5, join: 'round' });
     }
     const n = 3; for (let i = 0; i < n; i++) { const q = ((t * 1.1 + i / n) % 1), z = 26 + q * 90, x = sx, y = Math.max(r.y - 30, sy - 60); low.circle(x, y, z).stroke({ color: RED, width: 5 * (1 - q), alpha: .8 * (1 - q) }); } // la cloche
   }
@@ -55,12 +56,13 @@ export class SalleVue {
     const col = [0xa32815, 0x2f5aae, 0x5fa63a, 0xe0ac34, 0x6b3fa0, 0xc0607e], boss = sy > r.y, n = boss ? 34 : 30;
     for (let i = 0; i < n; i++) { const a = boss ? i / n * 6.283 + i % 3 * .05 : Math.PI / 2 + (i / (n - 1) - .5) * 1.3, l = (boss ? 40 : 250) + (u * (1.05 + i % 4 * .13)) * 620, x = sx + Math.cos(a) * l, y = sy + Math.sin(a) * l - 18; if (x < r.x || x > r.x + r.w || y < r.y - 20 || y > r.y + r.h) continue; const w = u * 16 + i, c = Math.cos(w), s = Math.sin(w), P = (p: number, q: number) => [x + p * c - q * s, y + p * s + q * c]; g.poly([...P(-14, -9), ...P(14, -9), ...P(14, 9), ...P(-14, 9)]).fill(col[i % 6]).stroke({ color: INK, width: 3, join: 'round' }).moveTo(P(-10, 5)[0], P(-10, 5)[1]).lineTo(P(12, 5)[0], P(12, 5)[1]).stroke({ color: CREAM, width: 3 }); }
   }
-  private lave(R: RegleSnap, r: Rect, salle: number, u: number, t: number, low: Graphics): void {
+  private lave(R: RegleSnap, r: Rect, salle: number, u: number, t: number, low: Graphics, pl: Snap['pl'], moi: number): void {
     if (R.st) { const p = R.st === 1 ? .12 + .42 * u * (.8 + .2 * Math.sin(t * 11)) : Math.min(1, u * 8, (1 - u) * 6) * .95; this.sol(low, r, salle).fill({ color: R.st === 1 ? 0xe0702a : 0xe8551a, alpha: Math.max(0, p) });
       if (R.st === 2) { for (let i = 0; i < 16; i++) { const x = r.x + 40 + (i * 173) % (r.w - 80), y = r.y + 30 + (i * 97) % (r.h - 60), q = .5 + Math.sin(t * 3 + i * 1.9) * .5; low.ellipse(x, y, 16 + q * 26, 5 + q * 8).fill({ color: 0xffc23a, alpha: p * .75 }); } for (let i = 0; i < 7; i++) { const y = r.y + (i + .5) / 7 * r.h; low.moveTo(r.x, y); for (let q = 1; q <= 8; q++) low.quadraticCurveTo(r.x + (q - .5) / 8 * r.w, y + (q % 2 ? 9 : -9) * Math.sin(t * 2.4 + i), r.x + q / 8 * r.w, y); low.stroke({ color: 0xffe05c, width: 3, alpha: p * .5 }); } } }
-    for (const [, , x, y, st] of R.o) {
-      const z = st || 58; low.ellipse(x, y + 8, z, z * .9).fill({ color: INK, alpha: st ? 1 : .4 }).ellipse(x, y, z, z * .9).fill({ color: st ? 0xd9cdbf : 0x7e6a62, alpha: st ? 1 : R.st === 2 ? .35 : .8 }).stroke({ color: INK, width: 4, alpha: st ? 1 : .5 });
-      if (!st) continue; const q = z * .84 + Math.sin(t * 7) * 2; low.ellipse(x, y, q, q * .9).stroke({ color: VERT, width: 6 }); if (R.st === 1) { low.ellipse(x, y, q * u, q * .9 * u).fill({ color: VERT, alpha: .3 }); for (const o of [-1, 1]) low.moveTo(x + o * 17, y - 14 + Math.sin(t * 9) * 4).lineTo(x, y + 3 + Math.sin(t * 9) * 4).stroke({ color: VERT, width: 8, cap: 'round' }); }
+    for (const [, , x, y, st, places, qui = []] of R.o) {
+      const z = st || 58, assis = qui.includes(moi), plein = !!st && !assis && qui.length >= places, c = plein ? RED : VERT; low.ellipse(x, y + 8, z, z * .9).fill({ color: INK, alpha: st ? 1 : .4 }).ellipse(x, y, z, z * .9).fill({ color: st ? 0xd9cdbf : 0x7e6a62, alpha: st ? 1 : R.st === 2 ? .35 : .8 }).stroke({ color: INK, width: 4, alpha: st ? 1 : .5 });
+      if (!st) continue; const q = z * .84 + Math.sin(t * 7) * 2; low.ellipse(x, y, q, q * .9).stroke({ color: c, width: assis ? 9 : 6 }); if (R.st === 1) low.ellipse(x, y, q * u, q * .9 * u).fill({ color: c, alpha: .3 });
+      if (pl.length > 1) for (let i = 0; i < places; i++) { const X = x + (i - (places - 1) / 2) * 30, Y = y + z * .56, p = pl[qui[i]]; low.circle(X, Y, 11).fill({ color: p ? teinte(couleurDe(pl, p.id)) : CREAM, alpha: p ? 1 : .75 }).stroke({ color: INK, width: 3.5 }); } // une pastille par place, à la couleur de l'équipe qui l'a prise
     }
   }
   private fils(R: RegleSnap, r: Rect, u: number, t: number, low: Graphics): void {
@@ -107,10 +109,10 @@ export function marqueSalle(low: Graphics, bars: Graphics, m: MobSnap, x: number
 /** Petits effets des salles. Vrai si c'en était un */
 export function petitS(o: Outils, k: string, x: number, y: number): boolean {
   const eclats = (n: number, c: number, v = 150) => { for (let i = 0; i < n; i++) o.bit('gemme', x + (Math.random() - .5) * 60, y - 10, c, .5, .7, (Math.random() - .5) * v, -60 - Math.random() * 90, 320); };
-  if (k === 'clochette') o.pop(x, y - 26, 'Ding !', 'pwR', 34, 1.2, 14); else if (k === 'silence') { o.secoue(.7); o.pop(x, y - 164, 'SILENCE !', 'pwR', 44, 1.9, 14); } else if (k === 'volee') o.secoue(.9);
-  else if (k === 'apporte') { o.ring(x, y, 70, GOLD, .6, 8); eclats(5, 0xc9a26c); } else if (k === 'chauffe') o.pop(x, y - 120, 'Ça chauffe !', 'pwR', 30, 1.3, 16); else if (k === 'coulee') o.secoue(.8);
-  else if (k === 'filtendu') o.pop(x, y - 118, 'Attention aux fils !', 'pwR', 24, 1.2, 14); else if (k === 'filtouche') { o.secoue(.6); o.ring(x, y, 90, 0xc0607e, .7, 9); o.pop(x, y - 84, 'Gling !', 'pwR', 34, 1.2, 24); } else if (k === 'pelote') { o.ring(x, y, 110, 0xc0607e, .8, 10); o.pop(x, y - 76, 'Coupé !', 'pwG', 30, 1.2, 24); }
+  if (k === 'clochette') o.pop(x, y - 26, 'Ding !', 'pwR', 34, 1.2, 14); else if (k === 'silence') o.secoue(.7); else if (k === 'volee') o.secoue(.9);
+  else if (k === 'apporte') { o.ring(x, y, 70, GOLD, .6, 8); eclats(5, 0xc9a26c); } else if (k === 'coulee') o.secoue(.8);
+  else if (k === 'appelle') { o.ring(x, y - 30, 120, RED, .7, 8); o.pop(x, y - 118, 'À l’aide, les copains !', 'pwR', 28, 1.2, 18); } else if (k === 'filtouche') { o.secoue(.6); o.ring(x, y, 90, 0xc0607e, .7, 9); o.pop(x, y - 84, 'Gling !', 'pwR', 34, 1.2, 24); } else if (k === 'pelote') { o.ring(x, y, 110, 0xc0607e, .8, 10); o.pop(x, y - 76, 'Coupé !', 'pwG', 30, 1.2, 24); }
   else if (k === 'levier') { o.ring(x, y, 66, GOLD, .5, 8); o.pop(x, y - 84, 'Clac !', 'pwG', 28, .9, 20); } else if (k === 'declic') { o.secoue(.4); o.ring(x, y, 84, GOLD, .7, 9); o.pop(x, y - 66, 'Clonk !', 'pwG', 28, 1, 22); } else if (k === 'totem') { o.secoue(.5); o.ring(x, y, 80, MAUVE, .7, 9); eclats(9, 0xb58ae0); }
-  else if (k === 'nu') { o.ring(x, y, 100, MAUVE, .8, 10); o.pop(x, y - 110, 'Plus de bulle !', 'pwG', 26, 1.3, 22); } else if (k === 'bong') { o.secoue(1); o.ring(x, y, 130, GOLD, .8, 12); o.pop(x, y - 190, 'BONG !', 'pwR', 46, 1.6, 20); eclats(8, 0xffc933, 260); } else if (k === 'casque2') o.pop(x, y - 190, 'Casque de secours !', 'pwR', 26, 1.6, 20);
-  else if (k === 'gravats') { o.secoue(1); o.ring(x, y, 110, 0x8c95a3, .7, 11); eclats(12, 0xa7adb8, 260); } else if (k === 'reussi') o.ring(x, y, 170, VERT, .9, 12); else return false; return true;
+  else if (k === 'nu') { o.ring(x, y, 100, MAUVE, .8, 10); } else if (k === 'bong') { o.secoue(1); o.ring(x, y, 130, GOLD, .8, 12); o.pop(x, y - 190, 'BONG !', 'pwR', 46, 1.6, 20); eclats(8, 0xffc933, 260); } 
+  else if (k === 'gravats') { o.secoue(1); o.ring(x, y, 110, 0x8c95a3, .7, 11); eclats(12, 0xa7adb8, 260); } else if (k === 'reussi') o.ring(x, y, 170, VERT, .9, 12); else return k === 'chauffe' || k === 'filtendu' || k === 'casque2'; /* rien d'écrit : le sol rougit, le fil s'annonce, le casque se voit */ return true;
 }

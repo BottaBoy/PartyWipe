@@ -7167,5 +7167,20 @@
 "À plusieurs dans un château, deux héros chacun.": "Zu mehreren in einer Burg: zwei Helden pro Kopf.",
 "Deux ou trois châteaux, et chacun veut celui des autres.": "Zwei oder drei Burgen, und jeder will die der anderen.",
 "Y revenir": "Dorthin zurück",
-"Les donjons, le trône givré, la montagne du Dragon et Sainte-Méfiance ont leurs musiques à eux, composées pour le jeu. Instruments : FluidR3, de Frank Wen, licence MIT.": "Die Verliese, der Frostthron, der Drachenberg und Sankt Misstrauen haben eigene Musik, komponiert für das Spiel. Instrumente: FluidR3, von Frank Wen, MIT-Lizenz."
+"Les donjons, le trône givré, la montagne du Dragon et Sainte-Méfiance ont leurs musiques à eux, composées pour le jeu. Instruments : FluidR3, de Frank Wen, licence MIT.": "Die Verliese, der Frostthron, der Drachenberg und Sankt Misstrauen haben eigene Musik, komponiert für das Spiel. Instrumente: FluidR3, von Frank Wen, MIT-Lizenz.",
+"Quand le sol chauffe, monte sur une dalle allumée. Chacune n’a que quelques places : il y en a pour tout le monde, mais pas sur la même.": "Wenn der Boden heiß wird, stell dich auf eine leuchtende Platte. Auf jede passen nur wenige: Es reicht für alle, aber nicht auf derselben.",
+"Il va renverser ses braises : monte sur une dalle allumée où il reste une place.": "Gleich kippt er seine Glut aus: Stell dich auf eine leuchtende Platte, auf der noch Platz ist.",
+"Un gobelin s’enfuit avec la clé. Coince-le vite : sinon, il siffle des renforts, de plus en plus nombreux.": "Ein Goblin haut mit dem Schlüssel ab. Schnapp ihn schnell, sonst pfeift er immer mehr Verstärkung herbei.",
+"Devenir le Maître": "Meister werden",
+"Il en faut un pour lancer la partie.": "Ohne ihn geht es nicht los.",
+"Invite un ami qui l’a déjà battu, ou reviens à « Aventure ».": "Lade einen Freund ein, der ihn schon besiegt hat, oder geh zurück zu „Abenteuer“.",
+"Il manque des héros en face": "Es fehlen Helden als Gegner",
+"Invite un ami : il amène les siens.": "Lade einen Freund ein: Er bringt seine mit.",
+"Devenir le Maître du Donjon": "Dungeon-Meister werden",
+"Il faudra au moins un ami en face, avec ses héros : invite-le.": "Du brauchst mindestens einen Freund als Gegner, mit seinen Helden: Lade einen ein.",
+"{0} : {1} %{2}. Héros vaincus : {3}": "{0}: {1} %{2}. Besiegte Helden: {3}",
+"Plus personne debout : {0}": "Niemand steht mehr: {0}",
+"Tour tombée : {0}": "Turm gefallen: {0}",
+"Vous entrez dans le donjon": "Ihr betretet den Dungeon",
+"À l’aide, les copains !": "Jungs, zu Hilfe!"
 }

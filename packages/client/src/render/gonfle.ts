@@ -1,6 +1,6 @@
 // Rester près d'un objectif : il sautille, il gonfle, il tremble, puis il éclate, et un grand mot dit si c'était bon. Comme un coffre.
 import { BitmapText, Container, Graphics } from 'pixi.js';
-import { CHOISI, FAUSSE, MAUVAIS, RATE_G, REUSSI } from '@pw/engine';
+import { CHOISI, ENTRE, FAUSSE, MAUVAIS, RATE_G, REUSSI } from '@pw/engine';
 import { tr } from '../i18n/tr';
 import type { Outils } from './talents';
 
@@ -11,7 +11,7 @@ const TAILLE: Record<string, [number, number, number, number]> = {
   etagere: [.16, 7, 2.6, 128], totem: [.36, 14, 2.6, 118], levier: [.42, 14, 2.6, 92], pelote: [.6, 18, 3.2, 88], dalle: [0, 0, 1.4, 84],
 };
 /** Le mot de la fin. Vrai : c'est une réussite. */
-const MOT: Record<number, [string, boolean]> = { [REUSSI]: ['Réussi !', true], [FAUSSE]: ['Fausse piste !', false], [RATE_G]: ['Raté !', false], [CHOISI]: ['Choisi !', true], [MAUVAIS]: ['Mauvais livre !', false] };
+const MOT: Record<number, [string, boolean]> = { [REUSSI]: ['Réussi !', true], [FAUSSE]: ['Fausse piste !', false], [RATE_G]: ['Raté !', false], [CHOISI]: ['Choisi !', true], [MAUVAIS]: ['Mauvais livre !', false], [ENTRE]: ['Vous entrez dans le donjon', true] };
 interface Suivi { k: string; x: number; y: number; u: number; but: number; ph: number; n: number; vu: number; g: number; z: number; r: number }
 interface Eclat { x: number; y: number; h: number; ok: boolean; t: number; o: BitmapText; a: number }
 export interface Allure { g: number; z: number; r: number }
@@ -30,10 +30,10 @@ export class Gonfle {
     s.g = 1 + T[0] * q * (.35 + .65 * q) + b; s.z = calme || !monte ? 0 : Math.sin(w * Math.PI) * T[1] * (.4 + .6 * q); s.r = calme ? 0 : (Math.sin(s.ph * 40) * .05 * q * q + (monte ? (s.n % 2 ? -1 : 1) * .045 * Math.sin(w * Math.PI) : 0)) * Math.min(1, T[0] * 4); s.g *= 1 - sol * .05;
     if (q < .01 && u <= 0 && !e) { this.m.delete(cle); return TEL; } return s;
   }
-  /** On a tenu jusqu'au bout. `quoi` : REUSSI, FAUSSE, RATE_G, CHOISI ou MAUVAIS */
+  /** On a tenu jusqu'au bout. `quoi` : REUSSI, FAUSSE, RATE_G, CHOISI, MAUVAIS ou ENTRE */
   eclate(x: number, y: number, quoi: number, calme: boolean): void {
     const [mot, ok] = MOT[quoi] ?? MOT[REUSSI], d = [...this.m.values()].filter((s) => Math.hypot(s.x - x, s.y - y) < 60).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0], T = TAILLE[d?.k ?? ''], h = T ? T[3] * (1 + T[0] * .3) : 110, c = ok ? GOLD : RED;
-    const o = new BitmapText({ text: tr(mot), style: { fontFamily: ok ? 'pwG' : 'pwR', fontSize: 38 } }); o.anchor.set(.5); o.visible = false; this.ciel.addChild(o); this.l.push({ x, y, h, ok, t: 0, o, a: Math.random() * 6 }); this.son(ok ? 'boum' : 'soupir', x, y);
+    const o = new BitmapText({ text: tr(mot), style: { fontFamily: ok ? 'pwG' : 'pwR', fontSize: quoi === ENTRE ? 25 : 38 } }); o.anchor.set(.5); o.visible = false; this.ciel.addChild(o); this.l.push({ x, y, h, ok, t: 0, o, a: Math.random() * 6 }); this.son(ok ? 'boum' : 'soupir', x, y);
     this.outils.ring(x, y - 10, ok ? 170 : 120, c, .6, 13); this.outils.ring(x, y - 10, ok ? 105 : 70, CREAM, .42, 15); if (calme) return; if (ok) this.outils.secoue(.4);
     for (let j = 0; j < (ok ? 16 : 8); j++) this.outils.bit(ok ? 'gemme2' : 'gemme', x + (Math.random() - .5) * 24, y - h * .4, ok ? [GOLD, VERT, 0xffffff, 0x4f9fd6][j % 4] : 0xb9a58c, .4 + Math.random() * .25, .8 + Math.random() * .3, (Math.random() - .5) * 330, -130 - Math.random() * 190, 560);
   }

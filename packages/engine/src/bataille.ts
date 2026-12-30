@@ -29,7 +29,7 @@ export interface Bataille {
   /** Qui joue le premier : un camp différent à chaque pas */ tour: number; /** Châteaux tombés, dans l'ordre */ ko: number[]; lieux: EtatLieu[]; /** Secondes de fanfare, par camp */ fanf: number[]; /** Intérimaires qui partiront avec les prochaines vagues : camp, route, vagues */ renf: { c: number; v: number; n: number }[]; /** Le boss signé marche encore */ marche: number; /** Solidité des murs */ M: number;
 }
 /** Une nouvelle pour tout le monde. `mort` : un héros est tombé ; `wipe` : tout un camp est à terre ; `camp` : un camp est signé ; `chateau` : un château est tombé ; `part` et `revient` : un joueur perd ou retrouve la liaison. `c` : le camp dont on parle ; `de` : celui qui l'a fait. */
-export interface Annonce { e: 'bk'; k: 'mort' | 'wipe' | 'camp' | 'chateau' | 'part' | 'revient'; c: number; n?: string; h?: HeroId; de?: [number, HeroId, string]; par?: 'tour' | 'sbire' | 'garde'; l?: LieuK }
+export interface Annonce { e: 'bk'; k: 'mort' | 'wipe' | 'camp' | 'tour' | 'chateau' | 'part' | 'revient'; c: number; /** Le camp qui a fait tomber cette tour */ vainc?: number; n?: string; h?: HeroId; de?: [number, HeroId, string]; par?: 'tour' | 'sbire' | 'garde'; l?: LieuK }
 
 /** Une vague toutes les tant de secondes, et la première. À 25, une équipe passait la moitié de la partie à marcher sans personne à frapper. */
 export const SALVE = 12, PREMIERE = 9, /** Les Maîtres perdent patience */ PATIENCE = 1200, /** À trois, dès qu'un château tombe, les autres n'attendent plus que ça */ PRESSES = 180, /** Retour au château, en secondes */ RAPPEL = 5, /** Tours et châteaux tirent jusque-là */ PORTEE_TOUR = 270;
@@ -158,7 +158,7 @@ export function tombeB(g: Game, pi: number, h: Hero, killer: string): void {
 /** Un sbire, une tour, un gardien ou un château tombe sous les coups d'une équipe (`pi`), ou d'un sbire (−1) */
 export function abattuB(g: Game, m: Mob, pi: number, hi?: number): void {
   const b = OU.get(g); if (!b || !m.b) return; const q = m.b, p = g.players[pi], e = g.bat!; if (p) { p.kills++; const h = hi !== undefined ? p.heroes[hi] : undefined; if (h) h.kills++; } g.ev.push({ e: 'k', k: visageB(b, m), x: m.x, y: m.y, b: q.r === 'tour' || q.r === 'costaud' || m.k === K.boss ? 1 : 0 });
-  if (q.r === 'tour') { b.score[e].t++; const v = cote(b, q.c, q.v); dire(b, e, q.n ? `Une tour ennemie tombe, ${b.n === 2 ? v : cote(b, e, q.v)} !` : `La route est ouverte ${b.n === 2 ? v : cote(b, e, q.v)} : à l’assaut du château !`, 'bien'); dire(b, q.c, q.n ? `Ta tour est tombée, ${v}.` : `Plus une tour ${v} : défends le château !`, 'info'); for (const x of g.players) gainXp(g, x, part(b, .8)); g.ev.push({ e: 'boom', k: 'feu', x: Math.round(m.x), y: Math.round(m.y - 20), r: 90 }); protege(b); return; }
+  if (q.r === 'tour') { b.score[e].t++; const v = cote(b, q.c, q.v); nouvelleB(b, { k: 'tour', c: q.c, vainc: e }); if (!q.n) { dire(b, e, `La route est ouverte ${b.n === 2 ? v : cote(b, e, q.v)} : à l’assaut du château !`, 'bien'); dire(b, q.c, `Plus une tour ${v} : défends le château !`, 'info'); } for (const x of g.players) gainXp(g, x, part(b, .8)); g.ev.push({ e: 'boom', k: 'feu', x: Math.round(m.x), y: Math.round(m.y - 20), r: 90 }); protege(b); return; }
   if (q.r === 'chateau') { chute(b, q.c, e); return; }
   if (q.r === 'garde') { if (p) for (const x of g.players) gainXp(g, x, part(b, (m.k === K.boss ? .5 : .1) / Math.sqrt(g.players.length))); return; }
   // l'expérience vole vers l'équipe la plus proche ; trop loin de tout le monde, elle est perdue

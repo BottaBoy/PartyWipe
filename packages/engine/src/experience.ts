@@ -2,9 +2,9 @@
 // Les petits niveaux donnent un petit plus. Les niveaux 5 et 10 donnent un vrai cadeau, selon le rôle.
 import { HEROES, PASSIVES, type HeroId, type Mod, type Mods } from './data';
 
-/** Points d'expérience par minute de jeu et par boss battu, pour chaque héros de l'équipe */
-export const EXP_MINUTE = 10, EXP_BOSS = 20;
-/** Total de points pour atteindre chaque niveau : le 5 vient en une heure environ, le 10 en six ou sept */
+/** Points d'expérience par minute de jeu et par boss battu, pour chaque héros de l'équipe. Ralenti d'un quart environ le 30/12/2026 : on baisse le gain et pas les seuils, pour que personne ne perde un niveau déjà gagné. */
+export const EXP_MINUTE = 8, EXP_BOSS = 15;
+/** Total de points pour atteindre chaque niveau : le 5 vient en un peu plus d'une heure, le 10 en sept ou huit */
 export const EXP_NIVEAUX = [0, 80, 220, 450, 800, 1300, 2000, 2900, 4000, 5400];
 export const MAX_NIVEAU = EXP_NIVEAUX.length, GRANDS_NIVEAUX: readonly number[] = [5, 10];
 /** `t` en secondes. En dessous d'une demi-minute, on n'a rien appris ; et personne ne bat plus d'un boss par minute. */

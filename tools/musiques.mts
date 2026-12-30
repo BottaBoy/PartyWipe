@@ -9,7 +9,7 @@ const CAS: [string, RegionId, string, (g: Game) => void][] = [
   ['plaine', 'plaine', '', () => {}], ['cimes', 'montagne', '', () => {}], ['bois', 'bois', '', () => {}],
   ['trone', 'trone', 'trone', () => {}], ['dragon', 'sommet', 'dragon', () => {}], ['village', 'village', 'village', () => {}], ['village-nuit', 'village', 'village-nuit', (g) => { essaiVillage(g, 'nuit'); avance(g, 2); }],
   ['village-boss', 'village', 'village-boss', (g) => { essaiVillage(g, 'garou'); eveil(g, 'garou'); }],
-  ...(['biblio', 'volcan', 'arachnides', 'mine'] as DonjonId[]).flatMap((d): [string, RegionId, string, (g: Game) => void][] => [[d, d === 'mine' ? 'montagne' : 'plaine', d, (g) => entre(g, d)], [`${d}-boss`, d === 'mine' ? 'montagne' : 'plaine', `${d}-boss`, (g) => { entre(g, d); saute(g); }]]),
+  ...(['biblio', 'volcan', 'arachnides', 'mine'] as DonjonId[]).flatMap((d): [string, RegionId, string, (g: Game) => void][] => [[d, d === 'mine' ? 'montagne' : 'plaine', d, (g) => entre(g, d)], [`${d}-boss`, d === 'mine' ? 'montagne' : 'plaine', d === 'arachnides' ? 'unholy-knight' : `${d}-boss`, (g) => { entre(g, d); saute(g); }]]),
   ['roi', 'trone', 'unholy-knight', (g) => { appelleRoi(g); eveil(g, 'lichen'); }], ['papy', 'sommet', 'unholy-knight', (g) => { essaiSommet(g, 'papy'); eveil(g, 'papy'); }], ['maitre', 'plaine', 'unholy-knight', (g) => { appelleMaitre(g); eveil(g, 'maitre'); }],
 ];
 /** Droit au boss : trois salles réussies d'un coup, puis tout le monde dans l'arène */

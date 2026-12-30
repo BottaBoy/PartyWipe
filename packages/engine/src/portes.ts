@@ -1,6 +1,6 @@
 // Portes de donjon : elles s'ouvrent souvent, plusieurs à la fois, et restent là jusqu'à ce qu'on y entre. Ni le temps ni un boss ne les referment.
 import { DT, addMob, d2, type Game } from './game';
-import { ECLOT, chose, coin, annonce, fx, tenu, up, type Chose } from './events';
+import { ECLOT, ENTRE, chose, coin, annonce, fx, tenu, up, type Chose } from './events';
 import { sansDonjon } from './ombres';
 import { DONJONS, DONJON_IDS, entre, tireDonjon, type DonjonId } from './donjon';
 import { regionDe } from './regions';
@@ -25,7 +25,7 @@ export function portes(g: Game): void {
     if (q.va !== undefined) { q.va -= DT; if (q.va > 0) continue; l.splice(l.indexOf(q), 1); e.next = Math.max(e.next, 30); entre(g, q.d, c); return; }
     // toutes les équipes debout doivent être là ; celles à terre suivent
     const n = act.filter((p) => d2(p, c) < PRES * PRES).length; q.pres = n; c.pr = n && n === act.length ? Math.min(1, c.pr + DT / 2.2) : Math.max(0, c.pr - DT / 1.5);
-    if (c.pr >= 1) { q.va = ECLOT; tenu(g, c); }
+    if (c.pr >= 1) { q.va = ECLOT; tenu(g, c, ENTRE); }
   }
 }
 function deverrouille(g: Game, q: PorteOuverte, c: Chose): void { c.st = 1; q.garde = 0; fx(g, 'porte', c.x, c.y); annonce(g, `porte:${q.d}`, g.players.length > 1 ? 'La porte reste ouverte. Il faut être tous devant pour entrer.' : 'La porte reste ouverte. Reste devant pour entrer.'); }

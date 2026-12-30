@@ -135,9 +135,9 @@ export function donjonStep(g: Game): void {
   if (L.ph < 3) pieges(g, L, P); if (!act.length) return; const fait = L.ph === 0 || L.ph === 2 ? regleStep(g, L, P) : false;
   if (L.ph === 0) {
     const r = P.rects[L.salle * 2], l = g.mobs.filter((m) => m.hp > 0), dorment = L.regle ? !L.regle.ph : l.some((m) => m.dort);
-    if (dorment) { if (L.salle === 1) L.calme -= DT; const vu = act.some((p) => dedans(p, r, 14)) || l.some((m) => m.hp < m.max); if (vu || (L.salle === 1 && L.calme <= 0)) { L.calme = 0; reveilSalle(g, L); if (L.regle?.k !== 'fils') { for (const m of l) { m.dort = false; m.atk = between(g, .3, 1.1); } fx(g, 'garde2', r.x + r.w / 2, r.y + r.h / 2); } } }
+    if (dorment) { if (L.salle === 1) L.calme -= DT; const vu = act.some((p) => dedans(p, r, 14)) || l.some((m) => m.hp < m.max); if (vu || (L.salle === 1 && L.calme <= 0)) { L.calme = 0; reveilSalle(L); if (L.regle?.k !== 'fils') { for (const m of l) { m.dort = false; m.atk = between(g, .3, 1.1); } fx(g, 'garde2', r.x + r.w / 2, r.y + r.h / 2); } } }
     else if (!l.length && fait) {
-      L.salle++; for (const s of L.pieges) if (s.st) { s.st = 0; s.vus = []; } const c = P.rects[L.salle * 2 - 1]; fx(g, 'grille', c.x + c.w / 2, c.y + c.h - 40); for (const p of act) drop(g, 'dinde', p.x + between(g, -40, 40), p.y - 30, 1); say(g, L.salle > 3 ? 'La dernière grille s’ouvre. Il y a quelqu’un au fond.' : 'La grille s’ouvre. Les pièges se rendorment.', 'info'); peuple(g, L, P);
+      L.salle++; for (const s of L.pieges) if (s.st) { s.st = 0; s.vus = []; } const c = P.rects[L.salle * 2 - 1]; fx(g, 'grille', c.x + c.w / 2, c.y + c.h - 40); for (const p of act) drop(g, 'dinde', p.x + between(g, -40, 40), p.y - 30, 1); say(g, L.salle > 3 ? 'La dernière grille s’ouvre. Il y a quelqu’un au fond.' : 'La grille s’ouvre.', 'info'); peuple(g, L, P);
     }
   } else if (L.ph === 1) {
     const r = P.rects[8], la = act.filter((p) => arrive(p, r)).length; if (la) L.att += DT;

@@ -1,6 +1,6 @@
 // La caméra libre : pour celui dont l'équipe est à terre, et pour celui qui regarde sans jouer. Le Maître se sert des mêmes gestes.
 import { SIZE, type PartySnap } from '@pw/engine';
-import type { Scene } from '../render/scene';
+import { LOUPE_JEU, type Scene } from '../render/scene';
 import type { Net } from './source';
 export const borne = (v: number): number => Math.max(60, Math.min(SIZE - 60, v));
 export interface Gestes { actif?: () => boolean; /** Glissé, en points de l'écran */ glisse: (dx: number, dy: number) => void; /** Deux doigts ou la molette : 1 plus près, −1 plus haut */ loupe: (d: number) => void; /** Un appui, sans glisser */ tape?: (x: number, y: number) => void }
@@ -16,9 +16,10 @@ export function gestes(p: HTMLElement, molette: HTMLElement, o: Gestes): void {
   p.addEventListener('pointerup', fin); p.addEventListener('pointercancel', fin); p.addEventListener('contextmenu', (v) => v.preventDefault());
   molette.addEventListener('wheel', (v) => { if (!la() || performance.now() - tour < 160 || (v.target as HTMLElement).closest?.('.modal')) return; tour = performance.now(); o.loupe(v.deltaY < 0 ? 1 : -1); }, { passive: true });
 }
-const LOUPES = [.5, .7, 1];
+/** Par rapport à la vue de ceux qui jouent */
+const LOUPES = [.62, .8, 1, 1.25];
 export class Survol {
-  /** Équipe suivie. Vide : on suivra la première venue. Null : on se promène. */ suit: string | null = null; on = false; private haut = 2; private envoi = 0; private saut = false;
+  /** Équipe suivie. Vide : on suivra la première venue. Null : on se promène. */ suit: string | null = null; on = false; private haut = 2; private base = LOUPE_JEU; private envoi = 0; private saut = false;
   constructor(private net: Net, private scene: Scene, private root: HTMLElement, pad: HTMLElement, /** Il regarde toute la partie, sans équipe à lui */ private spect: boolean) {
     gestes(pad, root, { actif: () => this.on, glisse: (dx, dy) => { const o = net.oeil; if (!o) return; this.suit = null; o.x = borne(o.x - dx / scene.zoom); o.y = borne(o.y - dy / scene.zoom); }, loupe: (d) => this.loupe(d) }); if (spect) this.entre({ x: SIZE / 2, y: SIZE / 2 });
   }
@@ -26,7 +27,9 @@ export class Survol {
   entre(c: { x: number; y: number }): void { if (this.on) return; this.on = true; this.net.oeil = { x: c.x, y: c.y }; this.net.regarde(c.x, c.y, true); this.suit = this.spect ? '' : null; this.root.classList.add('survol'); if (this.spect) this.loupe(-1); }
   sort(): void { if (!this.on) return; this.on = false; this.net.oeil = null; this.root.classList.remove('survol'); this.haut = 2; this.pose(); }
   loupe(d: number): void { this.haut = Math.max(0, Math.min(LOUPES.length - 1, this.haut + d)); this.pose(); }
-  private pose(): void { this.scene.loupe = LOUPES[this.haut]; if (this.scene.app.renderer) this.scene.resize(); }
+  /** La hauteur normale de ce mode de jeu */
+  regle(base: number): void { this.base = base; this.pose(); }
+  private pose(): void { this.scene.loupe = LOUPES[this.haut] * this.base; if (this.scene.app.renderer) this.scene.resize(); }
   /** On passe une porte : pas de longue glissade d'un lieu à l'autre */
   lieu(): void { this.saut = true; }
   suivre(id: string | null | undefined): void { if (id) this.suit = id; }
