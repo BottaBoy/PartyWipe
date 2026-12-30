@@ -82,6 +82,7 @@ jobs:
           - { nom: bataille de château sur ordinateur, outil: duo-bataille, morceau: jeu, ecran: pc }
           - { nom: bataille à trois châteaux, outil: duo-bataille, morceau: fin, ecran: tel, chateaux: 3 }
           - { nom: bataille de château à deux joueurs, outil: duo-bataille, morceau: duo, ecran: pc }
+          - { nom: la musique de chaque lieu, outil: musiques, morceau: "" }
           - { nom: le salon à toutes les tailles, outil: salon, morceau: "" }
           - { nom: "le salon, en anglais", outil: salon, morceau: "", langue: en }
           - { nom: "le salon, en allemand", outil: salon, morceau: "", langue: de }

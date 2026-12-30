@@ -4,7 +4,7 @@ import { GOUTTE, dessinCarte } from '../art/table';
 import { signe } from '../art/signes';
 import { art, brut, clock, ecrit, h, nb } from '../ui/dom';
 import { tr } from '../i18n/tr';
-import { music, play } from './audio';
+import { airDe } from './airs'; import { music, play } from './audio';
 import { Play, type Annonce } from './play';
 import type { Net, View } from './source';
 import { borne, gestes } from './survol';
@@ -69,7 +69,7 @@ export class PlayMaitre extends Play {
     const e = this.hud, m = s.mm, j = s.mj, T = this.T; if (!m || !j) return; const boss = s.m.filter(vif), duel = j[1] === 2;
     ecrit(e.time, clock(s.t)); ecrit(e.boss, duel ? 'Le duel !' : `Duel dans ${clock(j[2])}`); ecrit(e.tapis, String(m.ch)); dit(e.tapis.parentElement!, `Héros tombés : ${m.ch}`); if (T.tombes >= 0 && m.ch > T.tombes) super.note(m.ch - T.tombes > 1 ? 'Plusieurs d’un coup !' : 'Un héros au tapis !', 'bien'); T.tombes = m.ch;
     e.bhp.hidden = !boss.length; if (boss[0]) { ecrit(e.bn, MOBS[boss[0][1] as MobId].nom); e.bf.style.width = `${boss[0][4]}%`; const [, , , , , , , , x, max] = boss[0]; ecrit(e.bpv, x === undefined ? '' : `${nb(x)} / ${nb(max!)}`); }
-    if (!this.over) music(duel ? 'grand' : boss.length ? 'boss' : 'combat');
+    if (!this.over) music(duel ? 'grand' : airDe(s, this.src.seed, boss.map((q) => q[1])));
     e.enc.style.width = `${m.e / ENCRE_MAX * 100}%`; ecrit(e.encn, `Encre ${m.e} sur ${ENCRE_MAX}, +${String(m.s).replace('.', ',')} par seconde`); dit(e.enc.parentElement!, `Encre ${m.e} sur ${ENCRE_MAX}`);
     if (duel && !T.duel) { T.duel = true; T.choix = null; this.root.classList.add('duel'); this.scene.loupe = LOUPES[3] * .86; this.scene.resize(); e.mjde.hidden = false; this.aide(''); super.note('', 'evt', { k: 'maitre', sur: 'Le duel', titre: 'À toi de jouer !', texte: this.wide ? 'Marche, et lance le dé près des héros, avec la barre d’espace.' : 'Marche, et lance le dé près des héros.', ms: 5200 }); }
     const moi = duel ? boss.find((q) => q[1] === 'maitre') : undefined; e.vie.hidden = !moi; if (moi) { if (boss[0] === moi) e.bhp.hidden = true; const v = moi[4], bas = !!(moi[5] & F.chute); e.vief.style.width = `${v}%`; ecrit(e.vien, bas ? 'À terre !' : `${nb(moi[8] ?? 0)} / ${nb(moi[9] ?? 0)}`); e.vie.classList.toggle('bas', v < 30); if (v < T.pv) { e.vie.classList.remove('aie'); void e.vie.offsetWidth; e.vie.classList.add('aie'); } T.pv = v; dit(e.vie, `Ta vie : ${v} %`); }

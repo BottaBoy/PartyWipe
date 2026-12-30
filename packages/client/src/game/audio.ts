@@ -1,4 +1,5 @@
-// Bruitages et musique de combat fabriqués par le navigateur : luth, tambourin, foire médiévale. Menus et boss : deux morceaux de Kevin MacLeod (voir README).
+// Bruitages et musique de combat fabriqués par le navigateur : luth, tambourin, foire médiévale. Les morceaux enregistrés, et quand on les entend : airs.ts.
+import { FICHIERS, deBoss, estMorceau as filed, type Morceau as Filed } from './airs';
 export interface Sound { music: boolean; sfx: boolean; volume: number }
 let ac: AudioContext | null = null, master: GainNode, mus: GainNode, sfx: GainNode, noise: AudioBuffer, timer = 0, mode: 'menu' | 'combat' | Filed | null = null, conf: Sound = { music: true, sfx: true, volume: .7 };
 const plucks = new Map<number, AudioBuffer>(), last = new Map<string, number>();
@@ -12,24 +13,24 @@ export function unlock(): void {
 export function setSound(s: Sound): void { conf = s; if (!ac) return; const t = ac.currentTime; master.gain.setTargetAtTime(s.volume, t, .05); mus.gain.setTargetAtTime(s.music ? .34 : 0, t, .1); if (filed(mode)) { if (!s.music) { clearInterval(timer); stopTune(); } else if (!el || el.paused || loaded !== mode) startTune(mode); } sfx.gain.setTargetAtTime(s.sfx ? .8 : 0, t, .02); }
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { el?.pause(); void ac.suspend(); } else { void ac.resume(); if (filed(mode) && conf.music) startTune(mode); } });
 // ---------- morceaux enregistrés : lus au fil de l'eau, en boucle. S'ils manquent (hors ligne), le luth prend le relais.
-type Filed = 'menu' | 'boss' | 'grand';
-const FILES: Record<Filed, string> = { menu: '/musique/thatched-villagers.mp3', boss: '/musique/crunk-knight.mp3', grand: '/musique/unholy-knight.mp3' }, filed = (m: string | null): m is Filed => m === 'menu' || m === 'boss' || m === 'grand';
 /** Force des morceaux par rapport au luth */
 const TUNE = 1.7;
 // un seul lecteur pour tous les morceaux : les téléphones n'autorisent que celui qu'un geste a déjà lancé
-let el: HTMLAudioElement | null = null, tuneG: GainNode, loaded: Filed | null = null, swap = 0, menuAt = 0; const warm = new Set<Filed>();
+let el: HTMLAudioElement | null = null, tuneG: GainNode, loaded: Filed | null = null, swap = 0; const warm = new Set<Filed>(), ou = new Map<Filed, number>();
+/** On retient où en était le morceau : après un boss, il reprend là. Revenir au menu efface les autres. */
+const garde = (): void => { if (el && loaded && !deBoss(loaded)) ou.set(loaded, el.currentTime); };
 /** Charge un morceau un peu avant d'en avoir besoin */
-export function prepare(k: Filed): void { if (!ac || !conf.music || warm.has(k)) return; warm.add(k); void fetch(FILES[k]).then((r) => r.blob()).catch(() => warm.delete(k)); }
+export function prepare(k: Filed): void { if (!ac || !conf.music || warm.has(k)) return; warm.add(k); void fetch(FICHIERS[k]).then((r) => r.blob()).catch(() => warm.delete(k)); }
 function startTune(k: Filed): void {
   if (!ac) return; clearInterval(timer); clearTimeout(swap);
   if (!el) { el = new Audio(); el.loop = true; tuneG = ac.createGain(); tuneG.gain.value = 0; ac.createMediaElementSource(el).connect(tuneG); tuneG.connect(mus); el.addEventListener('error', () => { loaded = null; if (filed(mode) && conf.music) synth(mode); }); }
   const go = () => {
-    if (!ac || !el || mode !== k || !conf.music) return; if (loaded !== k) { if (loaded === 'menu') menuAt = el.currentTime; loaded = k; el.src = FILES[k]; el.currentTime = k === 'menu' ? menuAt : 0; }
+    if (!ac || !el || mode !== k || !conf.music) return; if (loaded !== k) { garde(); loaded = k; if (k === 'menu') for (const x of [...ou.keys()]) if (x !== 'menu') ou.delete(x); el.src = FICHIERS[k]; el.currentTime = ou.get(k) ?? 0; }
     tuneG.gain.cancelScheduledValues(ac.currentTime); tuneG.gain.setTargetAtTime(TUNE, ac.currentTime, .3); void el.play().catch((e: Error) => { if (e.name === 'NotAllowedError' && mode === k && conf.music) synth(k); });
   };
   if (loaded && loaded !== k && !el.paused) { tuneG.gain.setTargetAtTime(0, ac.currentTime, .12); swap = window.setTimeout(go, 420); } else go();
 }
-function stopTune(): void { if (!ac || !el || el.paused) return; clearTimeout(swap); tuneG.gain.setTargetAtTime(0, ac.currentTime, .22); swap = window.setTimeout(() => { el!.pause(); if (loaded !== 'menu') loaded = null; }, 1100); }
+function stopTune(): void { if (!ac || !el || el.paused) return; clearTimeout(swap); tuneG.gain.setTargetAtTime(0, ac.currentTime, .22); swap = window.setTimeout(() => { el!.pause(); garde(); if (loaded !== 'menu') loaded = null; }, 1100); }
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 /** Corde pincée (Karplus-Strong), calculée une fois par note */
 function pluck(n: number): AudioBuffer {
@@ -49,7 +50,7 @@ export function music(m: 'menu' | 'combat' | Filed | null): void {
   if (!filed(m)) synth(m); else if (conf.music) startTune(m);
 }
 function synth(m: 'menu' | 'combat' | Filed): void {
-  if (m === 'grand') m = 'boss';
+  if (m !== 'menu' && m !== 'combat') m = deBoss(m) ? 'boss' : 'combat';
   clearInterval(timer); if (!ac) return;
   let next = ac.currentTime + .08, i = 0, ph = PHR[0]; const beat = m === 'menu' ? .235 : m === 'combat' ? .175 : .145, tr = m === 'boss' ? -2 : 0;
   timer = window.setInterval(() => {

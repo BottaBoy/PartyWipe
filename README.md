@@ -31,6 +31,7 @@ npm run admin -- UnPseudo
 | `npm run essai` | le jeu dans un vrai navigateur, avec de vrais clics (après `npm run build`, demande Google Chrome) |
 | `npm run banc` | des robots jouent près de 150 parties en accéléré et vérifient que rien ne casse ; aussi `banc:or`, `banc:bataille` (l'équilibre des héros à la « Bataille de château », à lancer à part), `banc:salon`, `banc:menus`, `banc:version`, `banc:carriere`, `banc:charge`, `banc:telephone`, `banc:reseau` (voir « le banc d'essai » dans `docs/cadrage.md`) |
 | `npm run salon` | la page du salon à neuf tailles d'écran : rien ne déborde, rien n'est coupé (après `npm run build`) |
+| `npx tsx tools/musiques.mts` | chaque lieu joue sa musique : Chrome lance vingt et une parties et mesure le son qui sort (après `npm run build`) |
 | `npm run textes` | ce qui manque dans les traductions anglaise et allemande (`packages/client/src/i18n/en.json` et `de.json`) ; le mode d'emploi est en tête de `tools/textes.mts` |
 | `npx tsx tools/robot.mts 8` | la durée des parties, jouées par un robot |
 
@@ -49,4 +50,4 @@ Code, dessins et textes : tous droits réservés. Le dépôt est public pour êt
 
 Polices sous licence SIL Open Font License : Alegreya (et `alegreya-chiffres-700.woff2`, un extrait réduit aux chiffres), Grenze Gotisch, Uncial Antiqua.
 
-Musiques : « Thatched Villagers », « Crunk Knight » et « Unholy Knight », de Kevin MacLeod ([incompetech.com](https://incompetech.com)), sous licence [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Volume ajusté et fichiers recompressés. La musique de combat et les bruitages sont fabriqués par le jeu.
+Musiques : « Thatched Villagers », « Crunk Knight » et « Unholy Knight », de Kevin MacLeod ([incompetech.com](https://incompetech.com)), sous licence [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Volume ajusté et fichiers recompressés. Les musiques des quatre donjons et de leurs boss, du trône givré, de la montagne du Dragon et de Sainte-Méfiance sont originales, composées pour le jeu ; instruments : banque de sons FluidR3 de Frank Wen, sous licence MIT. La musique de combat et les bruitages sont fabriqués par le jeu.
