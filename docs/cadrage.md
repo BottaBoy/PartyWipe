@@ -701,7 +701,7 @@ Quatre commandes de plus. Les trois dernières se lancent quand personne ne joue
 Retour de jeu : le choix du mode se cachait au milieu de la page, il y avait beaucoup de vide, et il fallait beaucoup défiler pour trouver ce qui compte. Trois maquettes proposées, la première retenue.
 
 **La page tient sur un écran.**
-- En haut, les trois façons de jouer : « Aventure », « Contre le Maître » et, pour l'administrateur, « Bataille de château ». Le reste de la page suit ce choix.
+- En haut, les trois façons de jouer : « Aventure », « Contre le Maître » et « Bataille de château » (pour tous depuis la 1.42.0). Le reste de la page suit ce choix.
 - À partir de 1 280 pixels de large, trois colonnes : où l'on va, l'équipe, le salon. Chacune défile chez elle ; le bouton de départ reste en bas, avec le résumé de ce qui est choisi.
 - En dessous, trois cartes disent tout (la carte et son but, l'équipe, le salon) et chacune ouvre sa colonne en panneau. « C'est bon », la croix, Échap ou le bouton « retour » du téléphone la referment.
 
@@ -720,6 +720,39 @@ Retour de jeu : le choix du mode se cachait au milieu de la page, il y avait bea
 | Téléphone couché | 10,6 | 1,5 |
 
 **Où c'est.** `ui/table.ts` (modes, colonnes, résumés, places, sièges), `lobby()` dans `ui/app.ts`, `ui/presse.ts` (vignettes des cartes). `npm run salon` relève la page à neuf tailles d'écran et dans sept situations : rien ne déborde, rien n'est coupé, tout se touche au doigt, et le bouton de départ est à l'écran. Avec `L=en` ou `L=de`, aussi dans l'autre langue ; `TAILLES` et `CAS` en choisissent une partie.
+
+## V1.42.0, la « Bataille de château » ouverte à tous
+
+**Au salon.** Le troisième mode se choisit comme les autres. L'hôte l'ouvre pour tout le salon (`bat` dans `net.ts`, `batailles.ts` au serveur). Chacun choisit son château librement ; les places vides se remplissent de robots, dont l'hôte choisit le château, le niveau et les héros. Seul dans son château : trois héros. À plusieurs : deux chacun. Jusqu'à quatre par château à deux châteaux, deux par château à trois. Un joueur qui perd la liaison est remplacé par un robot au bout de huit secondes, et reprend sa place en revenant.
+
+**Trois châteaux** (`champ.ts`, `TRIPLE`). La Basse-Cour, la Cour du roi, et le Manoir de Minuit. Une route entre chaque paire, et le dernier debout gagne. Une équipe dont le château est tombé continue en fantôme, sans plus rien pouvoir gagner. Le terrain de chaque plan est un seul morceau, tourné d'un château à l'autre : personne n'a la meilleure place.
+
+**Le terrain.** L'espace entre les routes est réduit de 15 %, et on y passe plus facilement. Trois camps à signer, dessinés sur la carte et sur la petite carte, avec leur compte à rebours :
+| Camp | Vient à | Revient après | Ce qu'on y gagne |
+|---|---|---|---|
+| Les Intérimaires | 1 min 30 | 2 min 30 | des renforts avec les deux prochaines vagues |
+| La Fanfare | 3 min | 3 min | +12 % de dégâts et +10 % de vitesse pendant 45 s, pour tout le camp |
+| Le Gros Contrat | 6 min | 4 min | un boss qui marche avec la vague |
+
+On bat les gardiens, puis on reste trois secondes dans le cercle.
+
+**Les tours.** Elles blessent les héros 50 % plus fort (`MORSURE`). Elles visent les sbires d'abord ; mais frapper un héros sous sa tour la met en colère (`col`) : elle ne vise plus que l'équipe fautive, jusqu'à ce qu'elle sorte de son cercle. Un trait montre qui est visé, et l'écran le dit.
+
+**Les attaques attendent le joueur.** Ici elles ne partent jamais seules : Espace, ou un doigt sur la case. Une attaque prête brille, et le cercle du coup parfait revient toutes les trois secondes (`cercleB`). Hors de portée de tout ennemi, rien ne se prépare.
+
+**Rentrer (B)** arrête l'équipe tout de suite, même la souris au loin ou le pouce sur le joystick. Cinq secondes, un cercle et une colonne de lumière ; un coup reçu l'annule. Un clic, ou un nouveau geste, fait repartir. Un héros tombé revient avec toute sa vie.
+
+**Ce qu'on lit.** Une ligne pour tous quand un héros tombe, quand un camp est signé, quand un château tombe, quand un joueur part ou revient. Le niveau à côté du nom. Les tombes à la couleur du camp.
+
+**« Les héros d'abord » (V).** Allumé, mes héros visent les héros ennemis à leur portée avant le reste. Éteint, le plus proche.
+
+**Le paravent clignotait** : le Maître assis était dessiné trop grand puis réduit sans étapes intermédiaires. Il est dessiné à sa taille, avec des mipmaps.
+
+**L'or** (`OR_B`) : 45 pièces par minute (25 minutes au plus), 40 par tour, 8 par héros mis à terre, 300 pour la victoire. Ni objets, ni bestiaire, ni record de survie.
+
+**L'équilibre des héros dans ce mode.** `npm run banc:bataille` (`tools/banc/champions.mts`), à lancer à part : elle ne part jamais avec `npm run banc`. Des équipes tirées au sort, à un contre un, deux contre deux et trois châteaux, où chaque héros joue autant. Le calcul démêle tout ensemble : ce que vaut chaque héros, une fois mis de côté ses voisins, ses adversaires et son château. **Elle n'a encore jamais tourné.** Ses calculs sont vérifiés sur des résultats inventés (`banc-bataille.test.ts`). À 390 parties, elle voit un écart de plus de 20 points de victoires ; à 1 560, de 15.
+
+**Mesuré avec des robots.** Un contre un : 11 min 30 à 14 min 30. Deux contre deux : 14 min environ. Trois contre trois : 16. Trois châteaux : 14 à 17 min à un par château, 18 à 21 à deux. Quatre contre quatre prend 3 % d'un cœur du serveur.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.

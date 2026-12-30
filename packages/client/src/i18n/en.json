@@ -7207,5 +7207,9 @@
 "Ce château n’existe pas.": "That castle doesn’t exist.",
 "Ce château est complet.": "That castle is full.",
 "Trois châteaux, {0} joueurs au plus.": "Three castles, {0} players at most.",
-"{0} n’a personne. Ajoute un robot.": "{0} has nobody. Add a robot."
+"{0} n’a personne. Ajoute un robot.": "{0} has nobody. Add a robot.",
+"C’est l’hôte qui ouvre ou qui ferme la bataille.": "Only the host opens or closes the battle.",
+"Seul dans ton château, tu amènes trois héros.": "Alone in your castle, you bring three heroes.",
+"À plusieurs dans un château, deux héros chacun.": "Several players in one castle: two heroes each.",
+"Deux ou trois châteaux, et chacun veut celui des autres.": "Two or three castles, and everyone wants the others’."
 }
