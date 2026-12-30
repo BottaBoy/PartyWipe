@@ -3,12 +3,13 @@ interface Cmd { c: string; dit: string; duree: string; plus?: [string, string][]
 const GROUPES: { titre: string; note?: string; l: Cmd[] }[] = [
   { titre: 'Après chaque changement', l: [
     { c: 'npm run check', dit: 'Le code se tient-il ? Trouve les fautes d’écriture avant tout le reste.', duree: '30 secondes' },
-    { c: 'npm test', dit: 'Près de 900 petites vérifications des règles du jeu et du serveur.', duree: '1 à 2 minutes' },
-    { c: 'npm run banc', dit: 'Des robots jouent 122 parties en accéléré : chaque carte, chaque héros, chaque malédiction, chaque donjon. Dit ce qui casse et ce qui paraît déséquilibré.', duree: '2 à 5 minutes' },
+    { c: 'npm test', dit: 'Plus de 900 petites vérifications des règles du jeu et du serveur.', duree: '1 à 2 minutes' },
+    { c: 'npm run banc', dit: 'Des robots jouent près de 150 parties en accéléré : chaque carte, chaque héros, chaque malédiction, chaque donjon. Dit ce qui casse et ce qui paraît déséquilibré.', duree: '2 à 5 minutes' },
   ] },
   { titre: 'L’équilibre du jeu', l: [
     { c: 'npm run banc -- cartes normal', dit: 'Chaque carte se gagne-t-elle, avec quelle équipe, en combien de temps ?', duree: '5 à 10 minutes', plus: [['cartes', 'à remplacer par heros, crans, maledictions, donjons, maitre, attaques, chaos ou bataille ; plusieurs à la fois avec des virgules'], ['normal', 'à remplacer par rapide (moins de parties) ou complet (quatre fois plus, donc plus sûr)']] },
     { c: 'npm run banc -- heros complet', dit: 'Un héros gagne-t-il trop, ou jamais assez ? Plus il y a de parties, plus la réponse est sûre.', duree: '20 à 40 minutes', plus: [['GRAINE=1 npm run banc -- heros normal', 'd’autres équipes tirées au sort, pour confirmer un résultat']] },
+    { c: 'npm run banc:or', dit: 'À quelle vitesse gagne-t-on de l’or ? Par carte, par équipe, au fil de la partie, et en combien de temps on s’offre une place ou un héros. Compare avec la version d’avant.', duree: '1 à 2 minutes', plus: [['npm run banc:or -- normal', 'quatre fois plus de parties, donc des chiffres plus sûrs : 5 minutes environ']] },
     { c: 'REJOUE=docs/prive/banc/pannes.json npm run banc', dit: 'Rejoue exactement les parties où quelque chose a cassé, pour vérifier une correction.', duree: 'moins d’une minute' },
     { c: 'npm run banc:carriere -- 4', dit: 'Trois joueurs virtuels partent d’un compte neuf et jouent quatre heures chacun. En combien de temps ouvre-t-on chaque chose, et tout ce qui est gagné arrive-t-il ?', duree: '1 à 2 minutes', plus: [['4', 'le nombre d’heures de jeu par joueur']] },
   ] },

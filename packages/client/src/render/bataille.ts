@@ -32,8 +32,14 @@ export class MursB {
   private pose(id: string, t: Tx, k: string, z: number, x: number, y: number, prof = y): Sprite { let e = this.l.get(id); if (!e) { e = { sp: new Sprite(), k: '' }; this.ents.addChild(e.sp); this.l.set(id, e); } if (e.k !== k) { e.k = k; this.bind(e.sp, t, z); } e.sp.position.set(x, y); e.sp.zIndex = prof; return e.sp; }
   /** Protégé : rien ne l'entame tant qu'une tour tient devant lui. Un petit bouclier à la place de la vie. */
   private bouclier(g: Calque, x: number, y: number, k: number): void { g.moveTo(x - 11 * k, y - 11 * k).lineTo(x + 11 * k, y - 11 * k).lineTo(x + 11 * k, y + 1 * k).quadraticCurveTo(x + 9 * k, y + 10 * k, x, y + 14 * k).quadraticCurveTo(x - 9 * k, y + 10 * k, x - 11 * k, y + 1 * k).closePath().fill(0xd9d3c4).stroke({ color: INK, width: 2.6, join: 'round' }).moveTo(x, y - 7 * k).lineTo(x, y + 9 * k).stroke({ color: 0x9a8f7a, width: 2.4 * k, cap: 'round' }); }
+  /** La poussière derrière une équipe au trot */
+  private pas: { x: number; y: number; t: number }[] = [];
+  private trot(b: Snap, me: { x: number; y: number }, low: Calque, now: number, calme: boolean): void {
+    const d = this.pas[this.pas.length - 1]; if ((b.bat!.tr ?? 0) > .5 && !calme && (!d || Math.hypot(d.x - me.x, d.y - me.y) > 26)) this.pas.push({ x: me.x + Math.sin(now * 37) * 26, y: me.y + 16 + Math.cos(now * 53) * 9, t: now });
+    this.pas = this.pas.filter((q) => now - q.t < .7 && now >= q.t); for (const q of this.pas) { const k = (now - q.t) / .7; low.ellipse(q.x, q.y - k * 7, 8 + k * 13, 5 + k * 8).fill({ color: 0xfff6dc, alpha: .75 * (1 - k) }); }
+  }
   frame(b: Snap, me: { x: number; y: number } | undefined, low: Calque, bars: Calque, now: number, calme: boolean, inV: (x: number, y: number, r: number) => boolean): void {
-    const B = b.bat!; for (const [c, v, n, hp, prot] of B.t) {
+    const B = b.bat!; if (me) this.trot(b, me, low, now, calme); for (const [c, v, n, hp, prot] of B.t) {
       const q = placeTour(c, v, n), moi = c === B.c, camp = moi ? 'allie' : 'ennemi', K = CHATEAUX[c].id, vif = hp > 0, k = `${vif ? 't' : 'r'}:${K}:${camp}`, sp = this.pose(`t${c}${v}${n}`, vif ? tx(`bat:${k}`, () => A.border(tourB(K), camp, .7), CADRE_BAT.tour, 1.5) : tx(`bat:${k}`, () => A.border(ruineB(K), 'neutre', .7), CADRE_BAT.ruine, 1.3), k, .92, q.x, q.y + 16);
       sp.visible = inV(q.x, q.y - 60, 190); if (!sp.visible) continue; low.ombre(q.x, q.y + 16, 48, 17, INK, .26); if (!vif) continue; const l = me ? Math.hypot(me.x - q.x, me.y - q.y) : 9e9;
       if (!moi && l < PORTEE_TOUR + 230) { const R = PORTEE_TOUR + (calme ? 0 : Math.sin(now * 2.6) * 2); low.circle(q.x, q.y, R).fill({ color: CAMP_B.eux, alpha: l < PORTEE_TOUR ? .13 : .06 }).stroke({ color: CAMP_B.eux, width: l < PORTEE_TOUR ? 5 : 3.5, alpha: .7 }); }

@@ -73,6 +73,8 @@ jobs:
           - { nom: en anglais sur ordinateur, outil: anglais, morceau: "", ecran: pc }
           - { nom: en allemand sur téléphone, outil: anglais, morceau: "", ecran: tel, langue: de }
           - { nom: en allemand sur ordinateur, outil: anglais, morceau: "", ecran: pc, langue: de }
+          - { nom: expérience des héros sur téléphone, outil: experience, morceau: "", ecran: tel }
+          - { nom: expérience des héros sur ordinateur, outil: experience, morceau: "", ecran: pc }
           - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
           - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }
           - { nom: le salon à toutes les tailles, outil: salon, morceau: "" }

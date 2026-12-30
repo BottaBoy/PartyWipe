@@ -27,7 +27,7 @@
 - **Compte administrateur** : or illimité, tous les héros et améliorations déblocables pour les essais. Mot de passe choisi par un lien à usage unique, jamais écrit dans les fichiers.
 - **Salon** : plusieurs hôtes possibles, exclure un joueur, bouton retour partout, réglages au salon et en jeu, sans spectateurs.
 - **Public** : l'utilisateur et ses amis d'abord, vente possible plus tard. Français, textes prêts à traduire.
-- **Style** : V1 « Enluminure autocollant », menus compris, avec des blagues médiévales (escargots, lapins armés) et un message de fin adapté à ce qui a tué l'équipe. Interface et écran de fin écrits comme la V3 (Uncial Antiqua pour les textes du terrain et de la fin, Alegreya pour les chiffres et boutons), menus en Grenze Gotisch.
+- **Style** : V1 « Enluminure autocollant », menus compris, avec des blagues médiévales (escargots, lapins armés) et un message de fin adapté à ce qui a tué l'équipe. Interface et écran de fin écrits comme la V3 : Uncial Antiqua pour le grand titre de fin seulement (1.40), Alegreya partout ailleurs, menus en Grenze Gotisch. **Jamais d'écriture épaisse pour un texte à lire** (demandé le 30/12/2026) : les lettres se bouchent, surtout au téléphone.
 - **Bords de couleur** : vert = mes héros, bleu = alliés, rouge = ennemis.
 - **Passifs visibles** : 4 places par héros (tête, main, pieds, autour). Une pastille par passif sous le portrait, toucher le portrait ouvre la fiche.
 - **Gaucher ou droitier** : réglage qui échange le côté des attaques et du joystick.
@@ -675,6 +675,26 @@ Quatre commandes de plus. Les trois dernières se lancent quand personne ne joue
 - Au-delà de vingt salons, les images à envoyer s'empilaient derrière la compression, et les ordres des joueurs attendaient dans la même file : jusqu'à 16 s de retard. Quatre réglages : les parties se calculent par tranches de 8 ms, et les messages passent entre deux (`tour`) ; jusqu'à cent compressions à la fois au lieu de dix (`app.ts`) ; une image sautée dès que trois sont en attente chez un joueur (`RETARD`) ; moins d'images par seconde quand le calcul d'un tour dépasse 16 ms (`rythme`, dans `rooms.ts` comme `tour`). Mesuré sur une machine de GitHub, salons de quatre : à 30 salons, un ordre attend 0,1 s au lieu de 16 ; 40 salons tiennent, au lieu de 20.
 
 **Mesuré le 29/12/2026.** Un compte neuf a ses places 3 et 4 dès la première partie, son premier héros embauché vers 15 minutes et une équipe complète (cinq héros) entre 29 minutes et 1 h 23. En quatre heures : 4 ou 5 cartes sur 8. Cinq héros au maximum : 3 h de jeu ; tous : 28 h. Dix parties de suite sans recharger la page : rien ne s'accumule.
+
+## V1.40.0, l'expérience des héros, et des retours de jeu
+
+**Des textes lisibles.** Les récompenses, le butin des coffres et les mots du terrain étaient en Uncial Antiqua avec un contour : on ne distinguait plus les lettres. Ils sont en Alegreya. `polices/alegreya-chiffres-700.woff2` est l'Alegreya réduite à des chiffres tous de même hauteur, pour les dégâts et les compteurs.
+
+**L'expérience des héros** (`experience.ts` dans le moteur et dans l'écran). Chaque héros emmené gagne 10 points par minute et 20 par boss, du niveau 1 au niveau 10, sans or. Le 5 vient en une heure environ, le 10 en six ou sept. Petit bonus à chaque niveau, gros bonus au 5 et au 10, selon le métier : encaisser, frapper de près, tirer, soigner, mener des renforts, soutenir. Les anciennes parties comptent : la migration 17 remplit la colonne `xp` de `heroes` depuis `runs`. Les niveaux achetés à la taverne s'appellent maintenant « Entraînement ». L'expérience ne compte pas dans la « Bataille de château ». Essai : `npx tsx tools/experience.mts`.
+
+**Les tireurs** (`loin.ts`). Une zone autour d'un héros qui reste derrière ne touchait personne. Pour eux, les zones et les orbes tournent autour du monstre qu'ils visent. Sur la même cible, chaque héros décale un peu son dessin.
+
+**La montagne.** Le vent se lève 10 % plus tôt (5,4 s de préavis, 6,3 s avant le gel). Dehors, il souffle, ralentit et mord de plus en plus fort ; au bout de six secondes de gel de plus, il tue. Le bonhomme de neige a sa propre page de fin.
+
+**Réglages.** Démon moyen : +15 % de vie et de dégâts. Fée Néante : coup de baguette moins fort, « Debout, toi » et « Sieste » plus courts, recharge de 36 s au lieu de 30, forme ultime autour de sa cible.
+
+**« Bataille de château ».** Mesuré avec les robots : la moitié de la partie se passait à marcher sans ennemi autour, un tiers à se battre. Maintenant la moitié à se battre.
+- Une vague toutes les 12 secondes au lieu de 25 ; murs plus épais à deux et trois par camp (`MURS`). Une partie dure 10 à 15 minutes selon le format, avec de grands écarts à trois contre trois.
+- Loin de tout ennemi depuis deux secondes, une équipe trotte (jusqu'à +70 %, `TROT`), et les sbires pressent le pas (`PRESSE`).
+- Les deux camps ont exactement les mêmes sbires, seul le dessin change (`visageB`) : le corps plus large des geôliers et des lions désavantageait la Cour du roi. Un pas sur deux, l'autre camp joue le premier.
+- La petite carte s'efface quand un héros se bat dessous.
+
+**Le banc mesure l'or.** `npm run banc:or` (`tools/banc/or.mts`) : or par minute selon la carte, l'équipe et le moment de la partie, et temps de jeu pour s'offrir une place ou un héros. Le rapport garde les chiffres de chaque version et signale une carte deux fois moins généreuse que les autres, ou un gain qui bouge beaucoup. Mesuré le 30/12/2026, 96 parties : 81 pièces par minute en moyenne, plus les objets revendus. Place 3 en une minute environ, place 5 en 7 à 13, un héros au maximum en 40 à 75 minutes. Le Grand Déménagement rapporte deux fois moins que les autres cartes.
 
 ## V1.41.0, le salon refait : « La table de départ »
 

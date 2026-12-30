@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ABRI, BASE_HEROES, DT, GRANDS, MOBS, REGIONS, abrite, addMob, choose, contrat, entre, estDonjon, feux, graineDe, hurtMob, newGame, paie, planDonjon, poidsDe, regionDe, setInput, snapshot, speedOf, step, surGlace, tempete, tireDonjon, worldOf, type Donjon, type Game, type MobId, type PlayerSetup } from '../src';
+import { ABRI, BASE_HEROES, DT, GEL, GRANDS, TUE, ventDe, MOBS, REGIONS, abrite, addMob, choose, contrat, entre, estDonjon, feux, graineDe, hurtMob, newGame, paie, planDonjon, poidsDe, regionDe, setInput, snapshot, speedOf, step, surGlace, tempete, tireDonjon, worldOf, type Donjon, type Game, type MobId, type PlayerSetup } from '../src';
 const setup = (id: string): PlayerSetup => ({ id, name: id, heroes: (['chevalier', 'archere'] as const).map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })), owned: BASE_HEROES, pity: 0 });
 const M = (n: number) => graineDe('montagne', n);
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s / DT && !g.over; i++) { f?.(); for (const p of g.players) if (p.cards) choose(g, p.id, 0); step(g); } };
@@ -33,13 +33,18 @@ describe('tempêtes', () => {
     const p = newGame(3, [setup('a')]); run(p, 5); expect(p.meteo).toBeUndefined(); expect(tempete(p)).toBe(false);
     const g = newGame(M(3), [setup('a')]); calme(g); const ph: number[] = []; let avant = 0; run(g, 125, () => { const k = g.meteo?.ph ?? 0; if (ph[ph.length - 1] !== k) ph.push(k); if (k === 1) avant += DT; }); expect(ph.slice(0, 4)).toEqual([0, 1, 2, 0]); expect(avant).toBeGreaterThan(5);
   });
-  it('dehors : le vent pousse, ralentit et gèle, sans jamais tuer. Près d’un feu : rien', () => {
+  it('dehors : le vent pousse, ralentit, gèle, puis finit par tuer. Près d’un feu : rien', () => {
     const g = newGame(M(3), [setup('a')]), w = worldOf(g.seed), p = g.players[0]; calme(g); step(g); const v0 = speedOf(p);
     const loin = (() => { for (let x = 400; x < 3900; x += 60) for (let y = 400; y < 3900; y += 60) if (feux(w).every((f) => Math.hypot(f.x - x, f.y - y) > ABRI + 330) && !surGlace(w, x, y, 260) && w.rocks.every((r) => Math.hypot(r.x - x, r.y - y) > 60)) return { x, y }; throw new Error('pas de place'); })();
     Object.assign(p, loin); for (const h of p.heroes) Object.assign(h, loin); tempete(g, .1); run(g, 1); expect(g.meteo!.ph).toBe(2); expect(p.vent).toBe(true); expect(speedOf(p)).toBeLessThan(v0 * .9); expect(Math.hypot(p.x - loin.x, p.y - loin.y)).toBeGreaterThan(15);
-    g.meteo!.t = 60; run(g, 45, () => { Object.assign(p, loin); }); expect(p.froid).toBe(1); for (const h of p.heroes) { expect(h.dead).toBe(0); expect(h.hp / h.max).toBeGreaterThan(.1); expect(h.hp / h.max).toBeLessThan(.6); } expect(g.over).toBeNull();
+    const v1 = speedOf(p), pousse = ventDe(p); g.meteo!.t = 60; run(g, GEL + TUE - 2, () => { Object.assign(p, loin); }); expect(p.froid).toBe(1); for (const h of p.heroes) { expect(h.dead).toBe(0); expect(h.hp / h.max).toBeGreaterThan(.1); expect(h.hp / h.max).toBeLessThan(.95); } expect(g.over).toBeNull();
+    expect(speedOf(p)).toBeLessThan(v1); expect(ventDe(p)).toBeGreaterThan(pousse); // plus on reste dehors, plus elle est forte
     const s = snapshot(g, 'a', []); expect(s.met![0]).toBe(2); expect(s.met![4]).toBe(100); expect(s.me.ve).toBeDefined();
-    const f = feux(w).find((q) => q.k === 'feu')!; Object.assign(p, { x: f.x + 40, y: f.y + 40 }); for (const h of p.heroes) Object.assign(h, { x: p.x, y: p.y }); g.meteo!.t = 60; run(g, 3); expect(abrite(w, p)).toBe(true); expect(p.vent).toBeUndefined(); expect(p.froid).toBe(0); expect(speedOf(p)).toBeCloseTo(v0); expect(snapshot(g, 'a', []).met![3]).toBe(1);
+    const f = feux(w).find((q) => q.k === 'feu')!; Object.assign(p, { x: f.x + 40, y: f.y + 40 }); for (const h of p.heroes) Object.assign(h, { x: p.x, y: p.y }); g.meteo!.t = 60; run(g, 5); expect(abrite(w, p)).toBe(true); expect(p.vent).toBeUndefined(); expect(p.froid).toBe(0); expect(speedOf(p)).toBeCloseTo(v0); expect(snapshot(g, 'a', []).met![3]).toBe(1);
+  });
+  it('rester dehors jusqu’au bout tue toute l’équipe, et le froid est nommé', () => {
+    const g = newGame(M(3), [setup('a')]), w = worldOf(g.seed), p = g.players[0]; calme(g); const l = (() => { for (let x = 400; x < 3900; x += 60) for (let y = 400; y < 3900; y += 60) if (feux(w).every((f) => Math.hypot(f.x - x, f.y - y) > ABRI + 330)) return { x, y }; throw new Error('pas de place'); })();
+    tempete(g, .1); let t = 0; const tient = () => { Object.assign(p, l); if (g.meteo?.ph === 2) g.meteo.t = 60; }; while (!g.over && t < 60) { run(g, .5, tient); t += .5; } expect(g.over?.killer).toBe('froid'); expect(t).toBeGreaterThan(GEL + TUE); expect(t).toBeLessThan(40);
   });
   it('sous terre, le temps qu’il fait attend', () => { const g = newGame(M(3), [setup('a')]); calme(g); tempete(g, .1); run(g, 1); const t = g.meteo!.t; entre(g, 'mine'); run(g, 3); expect(g.meteo!.t).toBe(t); expect(g.players[0].vent).toBeUndefined(); expect(snapshot(g, 'a', []).met).toBeUndefined(); });
   it('sur un lac gelé, on glisse encore après s’être arrêté', () => {

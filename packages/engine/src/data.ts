@@ -190,7 +190,7 @@ export const SKILLS: Record<SkillId, SkillDef> = {
   missiles: S('missiles', 'arcaniste', 'Missiles perdus', 9, 290, 'Huit projectiles qui trouvent toujours quelqu’un.', 'Perdus, mais pas pour tout le monde.'),
   contretemps: S('contretemps', 'arcaniste', 'Contretemps', 16, 200, 'Les ennemis et leurs tirs passent au ralenti pendant 4 s.', 'Il s’excuse du retard. Pas du sien.'),
   baguette: S('baguette', 'fee', 'Coup de baguette', 11, 220, 'Soigne les deux plus blessés. Avec du pain.', 'Tradition, pas trop cuite.', 'blesse'),
-  debout: S('debout', 'fee', 'Debout, toi', 30, 260, 'Relève tout de suite un héros tombé.', 'C’est elle qui dit ça.', 'mort'),
+  debout: S('debout', 'fee', 'Debout, toi', 36, 260, 'Relève tout de suite un héros tombé.', 'C’est elle qui dit ça.', 'mort'),
   sieste: S('sieste', 'fee', 'Sieste générale', 17, 220, 'Pendant 5 s, l’équipe récupère de la vie. Trois fois plus si elle ne bouge pas.', 'Chut.', 'blesse'),
   enclume: S('enclume', 'porteur', 'Enclume', 10, 250, 'Une enclume tombe sur le plus gros et l’assomme.', 'C’est pour ça que le sac était lourd.'),
   videgrenier: S('videgrenier', 'porteur', 'Vide-grenier', 14, 160, 'Jette tout autour de lui, trois fois de suite.', 'Ni repris, ni échangé.'),
@@ -486,7 +486,7 @@ export const MOBS: Record<MobId, MobDef> = {
   /** Sort de la tombe d'un ami : il a la tête d'un de ses héros */
   fantome: { id: 'fantome', nom: 'Fantôme d’équipe', pv: 78, degats: 12, vitesse: 66, portee: 28, cadence: 1.3, r: 16, xp: 6, or: 0, depuis: 1e9, poids: 0, taille: .56 },
   feufollet: { id: 'feufollet', nom: 'Mini feu follet', pv: 62, degats: 6, vitesse: 88, portee: 24, cadence: 1.1, r: 14, xp: 4, or: 1, depuis: 1e9, poids: 0, taille: .56 },
-  demonmoyen: { id: 'demonmoyen', nom: 'Démon moyen', pv: 1100, degats: 24, vitesse: 70, portee: 48, cadence: 1.3, r: 28, xp: 24, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, grand: true, taille: .98 },
+  demonmoyen: { id: 'demonmoyen', nom: 'Démon moyen', pv: 1265, degats: 27.6, vitesse: 70, portee: 48, cadence: 1.3, r: 28, xp: 24, or: 1, depuis: 1e9, poids: 0, armure: 2, boss: true, grand: true, taille: .98 },
   belze: { id: 'belze', nom: 'Belzé Ki Buth, roi des démons', pv: 1600, degats: 24, vitesse: 62, portee: 64, cadence: 1.4, r: 44, xp: 60, or: 1, depuis: 1e9, poids: 0, armure: 4, boss: true, grand: true, taille: 1.12 },
   // monstres des donjons
   gardien: { id: 'gardien', nom: 'Sire Aubergine', pv: 1000, degats: 30, vitesse: 74, portee: 50, cadence: 1.3, r: 26, xp: 34, or: 1, depuis: 1e9, poids: 0, armure: 4, semi: true, coup: 'hallebarde', taille: .92 },

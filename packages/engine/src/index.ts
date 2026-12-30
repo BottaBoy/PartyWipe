@@ -7,6 +7,8 @@ export * from './texts';
 export * from './map';
 export * from './game';
 export * from './talents';
+export * from './loin';
+export * from './experience';
 export * from './troupe';
 export * from './renfort';
 export * from './cour';

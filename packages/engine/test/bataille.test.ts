@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ATTENTE, CHAMP, CHATEAUX, EQUIPES_B, F, FOYER, HEROES, MOBS, MURS, PATIENCE, PREMIERE, RAPPEL, ROUTES, SALVE, SIZE, abattuB, auFoyer, batSnap, enRoute, hurtMob, newBataille, ouverte, pasBataille, placeTour, rappelle, robotB, surVoie, trempe, viseHeros, worldOf, type Bataille, type HeroId, type PlayerSetup } from '../src/index';
+import { ATTENTE, CHAMP, CHATEAUX, EQUIPES_B, F, FOYER, HEROES, MOBS, MURS, PATIENCE, PREMIERE, RAPPEL, ROUTES, SALVE, SIZE, TROT, abattuB, auFoyer, batSnap, enRoute, hurtHero, hurtMob, newBataille, ouverte, pasBataille, placeTour, rappelle, robotB, speedOf, surVoie, trempe, viseHeros, visageB, worldOf, type Bataille, type HeroId, type PlayerSetup } from '../src/index';
 const eq = (id: string, l: HeroId[] = ['chevalier', 'archere', 'pretre'], up = 0): PlayerSetup => ({ id, name: id, owned: l, pity: 0, heroes: l.map((h) => ({ id: h, up: { pv: up, force: up, cadence: up }, items: [] })) });
 const neuve = (n = 1): Bataille => newBataille([Array.from({ length: n }, (_, i) => eq(`a${i}`)), Array.from({ length: n }, (_, i) => eq(`z${i}`))], 5);
 const avance = (b: Bataille, s: number, chaque?: () => void): void => { for (let i = 0; i < s * 30 && !b.fin; i++) { chaque?.(); pasBataille(b); for (const g of b.g) g.ev = []; } };
@@ -36,6 +36,15 @@ describe('les héros', () => {
   });
   it('le retour prend cinq secondes, et bouger l’annule', () => {
     const b = neuve(), g = b.g[0], p = g.players[0]; range(b, 0, 2100, 2100); rappelle(b, 0, 'a0'); expect(p.rap).toBeTruthy(); avance(b, 2); p.ix = 1; avance(b, .2); expect(p.rap).toBeUndefined(); p.ix = 0; range(b, 0, 2100, 2100); rappelle(b, 0, 'a0'); avance(b, RAPPEL + .3); expect(auFoyer(g, p)).toBe(true);
+  });
+  it('loin de tous, l’équipe trotte ; un ennemi en vue ou un coup reçu l’arrête', () => {
+    const b = neuve(), p = b.g[0].players[0], v = () => speedOf(p); range(b, 0, 2100, 2100); range(b, 1, 2100, 60); for (const h of b.g[1].players[0].heroes) h.inv = 0; p.iy = -1; avance(b, 1); const pas = v(); expect(p.trot ?? 0).toBe(0); avance(b, 2.5); expect(p.trot).toBe(1); expect(v()).toBeCloseTo(pas * (1 + TROT), 3);
+    range(b, 1, p.x, p.y - 300); avance(b, .4); expect(p.trot).toBe(0); range(b, 1, 2100, 60); range(b, 0, 2100, 2100); avance(b, 3); expect(p.trot).toBe(1); p.heroes[0].inv = 0; hurtHero(b.g[0], 0, p.heroes[0], 5, 'lapin'); avance(b, .5); expect(p.trot).toBe(0);
+    p.iy = 0; avance(b, 4); expect(p.trot).toBe(0);
+  });
+  it('les deux camps ont les mêmes sbires, seul le dessin change', () => {
+    const b = neuve(); b.nv = 5; avance(b, PREMIERE + .1); const [u, z] = b.sb.map((l) => l.map((m) => [m.b!.r, m.max, m.dmg, MOBS[m.k].r])); expect(u).toHaveLength(12); expect(u).toEqual(z); expect(b.sb[0].map(visageB)).not.toEqual(b.sb[1].map(visageB));
+    const o = b.sb[0][0]; range(b, 0, o.x, o.y + 60); const s = batSnap(b, 0, 'a0', [[], []]); expect(s.m.some((m) => m[1] === 'lapin')).toBe(true); expect(s.m.some((m) => /^b_(fantassin|tireur|siege|costaud)/.test(String(m[1])))).toBe(false);
   });
   it('viser les héros se coupe et se remet', () => { const b = neuve(), p = b.g[0].players[0]; viseHeros(b, 0, 'a0'); expect(p.vise).toBe(true); viseHeros(b, 0, 'a0'); expect(p.vise).toBe(false); });
   it('les améliorations du compte ne comptent qu’au quart', () => { const pv = (up: number) => newBataille([[eq('a', ['chevalier'], up)], [eq('z')]], 1).g[0].players[0].heroes[0].max; expect(pv(0)).toBe(HEROES.chevalier.pv); const plus = pv(10) / pv(0) - 1; expect(plus).toBeGreaterThan(0); expect(plus).toBeLessThan(.2); });
