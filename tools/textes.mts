@@ -7,7 +7,7 @@ const RACINE = path.join(import.meta.dirname, '..'), I18N = path.join(RACINE, 'p
 /** Une phrase ou un mot pour des humains, pas un code, un sélecteur ou un dessin */
 const humain = (s: string): boolean => {
   const t = s.replace(/\{\w*\}/g, '').trim(); if (!/[A-Za-zÀ-ÿœŒ]{2}/.test(t) || t.startsWith('+-') || /<\/?\w|^[.#/]|https?:|^[\w-]+(\.[\w-]+)+\.?$|^M-?\d|[{};]\s*$|--\w|^\w+:\S/.test(t)) return false;
-  if (/^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|AND|PRAGMA|WITH) /.test(t) || /\b(var|calc|translate|rotate|scale|inset|rgba?)\(/.test(t)) return false;
+  if (/^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|AND|PRAGMA|WITH) /.test(t) || /px |, serif$/.test(t) || /\b(var|calc|translate|rotate|scale|inset|rgba?)\(/.test(t)) return false;
   return /[À-ÿœŒ’«»…]/.test(t) || /^[A-Z][a-z]/.test(t) || /^[A-Z]{3,}[ !]/.test(t) || (/[a-z]{2,}[ ,.!?]+[a-zA-Z]{2,}/.test(t) && !/^[a-z-]+( [a-z0-9-]+)*$/.test(t)) || /^(?!(solid|normal|bold|ease|none|round|inset|sans|a|b|g|p) )[a-z]+ (de|du|des|la|le|les|un|une|en|au|aux|par|pour|sur|à|et|ou|pas|plus|dans|sans|sous|avec|fois|gagné|sont|est|a|ont|que|se|ne)\b/.test(t) || / (de|du|des|la|le|les|un|une|en|au|aux|par|pour|sur|dans|sans|sous|avec|est|sont|vaincus?)( |$)/.test(t);
 };
 /** Trop courts pour être reconnus comme des phrases, ou composés par le code */

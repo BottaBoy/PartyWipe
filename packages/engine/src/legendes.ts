@@ -93,7 +93,7 @@ export const ULTIMES: Record<HeroId, { nom: string; effet: string; cri: string }
   paysan: { nom: 'Jacques Rie, la révolution', effet: 'Toutes les 6 s, deux paysans de plus arrivent en courant.', cri: 'PLUS D’IMPÔTS ! Enfin, moins. Un peu moins !' },
   roi: { nom: 'Égo Iᵉʳ, monarque absolu', effet: 'Sire Mené est en or : plus de vie, et il frappe tout autour. Toutes les 5 s, il tournoie.', cri: 'L’État, c’est moi. Sire Mené, c’est lui.' },
   arcaniste: { nom: 'Perlin Pinpin, archimage', effet: 'Toutes les 4 s, cinq missiles partent tout seuls.', cri: 'Abracada… comment, déjà ? BRA !' },
-  fee: { nom: 'La Fée Néante, bien reposée', effet: 'Toutes les 4 s, sa poussière soigne l’équipe et pique les ennemis proches.', cri: 'J’ai dormi. Vous allez voir.' },
+  fee: { nom: 'La Fée Néante, bien reposée', effet: 'Toutes les 4 s, sa poussière soigne l’équipe et pique tout un groupe d’ennemis.', cri: 'J’ai dormi. Vous allez voir.' },
   porteur: { nom: 'Nain Porte-Quoi, déménageur', effet: 'Toutes les 5 s, un piano tombe sur un groupe.', cri: 'Attention dessous ! Trop tard dessous !' },
   armoire: { nom: 'Norman Darmoire, dressing royal', effet: 'Toutes les 5 s, ses portes claquent et attirent tout. Il range un héros deux fois plus souvent.', cri: 'Il y a de la place pour tout le monde.' },
   tatane: { nom: 'Frère Tatane, dernier dan', effet: 'Son combo monte jusqu’à 80. Toutes les 4 s, un coup de pied balaie tout autour.', cri: 'Que la paix soit avec toi. TIENS !' },

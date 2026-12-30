@@ -69,7 +69,7 @@ A('game', 'costauds : premier à 1:44, un de plus toutes les 4 minutes, toutes l
 A('game', 'boss : un de plus à la fois tous les trois boss', '1 + Math.floor(g.bossN / 3)', "mal === 'horaires' ? 140 : BOSS_EVERY", 'cran >= 4 ? 30 : 0');
 A('game', 'rythme d’apparition', 'Math.max(.13, .62 - min * .045)', '(act.length - 1) * .7', 'Math.min(132, cap');
 A('game', 'monstres plus rapides : jusqu’à +40 %', 'Math.min(.4, age(g) / 2400)');
-A('game', 'vitesse de l’équipe', '122 * ALLURE', 'Math.min(.6, teamMod', '? 1.25 : 1) * ((p.selle', '? 1.7 : 1) * (p.lent', '? .72 : 1) * (p.vent ? .84 : 1)');
+A('game', 'vitesse de l’équipe', '122 * ALLURE', 'Math.min(.6, teamMod', '? 1.25 : 1) * ((p.selle', '? 1.7 : 1) * (p.lent', '? .72 : 1) * (p.vent ? lentVent(p) : 1)');
 A('game', 'rangs de l’équipe et laisse', '{ tank: 58, melee: 48, tireur: -14, soutien: -66 }', "d.role === 'tank' ? 105 : 150", '(h.repli ? .6 : .32)', 'h.max * .035');
 A('game', 'retour des héros', ': RESPAWN) * (1 - Math.min(.6, h.m.reveil)) * (aCran(g, 5) ? 1.3 : 1)');
 A('ensemble', 'retour des héros, loin des monstres et sous bouclier', 'h.hp = h.max * .7; h.x = p.x', 'if (p.wipe) h.inv = BOUCLIER');
@@ -92,7 +92,7 @@ A('portes', 'portes de donjon', 'between(g, 165, 200) : between(g, 105, 140)', '
 A('donjon', 'donjons', 'L.att > RETARD', 'b.hp = b.max *= VIE_BOSS', 'givesLevels(g, p, 1)', "q.k === 'toile' ? .48 : .6");
 A('donjon', 'butin de donjon', 'r < .2 ? 2 : r < .65 ? 1 : 0');
 A('salles', 'règles des salles : une erreur coûte autour d’un tiers de la vie', 'volee: .34, lave: .1, wagon: .3, fil: .12', 'joueurs > 3 ? 1.12 : 1');
-A('meteo', 'tempêtes', 'Math.max(20, 75 - g.t)', '(T ? 9 : 18) + Math.min(10, g.t / 60)', 'between(g, 52, 80) : between(g, 100, 140)', 'h.max * .03', 'vx * 1.14');
+A('meteo', 'tempêtes', 'Math.max(20, 75 - g.t)', '(T ? 9 : 18) + Math.min(10, g.t / 60)', 'between(g, 52, 80) : between(g, 100, 140)', 'Math.min(MORD_MAX, MORD + MORD_PLUS * e0)', 'h.hp - h.max * .15', 'vx * 1.14');
 A('maitre', 'le dé du Maître', "? .76 : .9) ? 20", 'r < .16', 'PARAVENT = .6', '1 + .24 *', '1 + .16 *', 'givesLevels(g, p, 2)', 'c >= 3 || rand(g) < .4 ? 2 : 1');
 A('table', 'contre le Maître', 'if (n === 1)', 'if (n < 8)', 'if (n < 14)', 'if (n < 20)', 'h.max * .3', '.2 + .29 * n', "'maitre' ? 1.1 : .75");
 A('trone', 'le roi et ses pylônes', 'givesLevels(g, p, 3)', 'r: 2 })', 'SEUILS = [.7, .36], PAUSE = 11', '[120, 255]', 'm.stT = 3.3', '3 + l.length', 'givesLevels(g, p, 1)');

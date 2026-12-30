@@ -167,12 +167,12 @@ export const COUR: Partial<Record<SkillId, (c: Lancer) => Ou>> = {
   missiles: (c) => { const { g, h, L } = c; grele(g, c.pi, c.hi, h, 8 + Math.floor(L / 2), (10 + 4.6 * L) * c.F * c.K, c.ok); return moi(h, 60); },
   contretemps: (c) => { const { g, h, L } = c, r = 225 + 9 * L; zone(g, { k: 'contretemps', x: h.x, y: h.y, r, dur: (4 + .3 * (L - 1)) * c.D, every: 1, dmg: (6 + 3 * L) * c.F * c.K, p: c.pi, h: c.hi }); return moi(h, r); },
   // ---------- La Fée Néante
-  baguette: (c) => { const { g, h, L } = c, l = c.amis.filter((o) => o.hp < o.max).sort((a, b) => a.hp / a.max - b.hp / b.max).slice(0, 2); for (const o of l) { healHero(g, o, (28 + 14 * L) * c.H + o.max * .06, false, h); fx(g, 'pain', o.x, o.y, c.pi); } return { x: l[0]?.x ?? h.x, y: l[0]?.y ?? h.y, r: 50 }; },
+  baguette: (c) => { const { g, h, L } = c, l = c.amis.filter((o) => o.hp < o.max).sort((a, b) => a.hp / a.max - b.hp / b.max).slice(0, 2); for (const o of l) { healHero(g, o, (25 + 12 * L) * c.H + o.max * .05, false, h); fx(g, 'pain', o.x, o.y, c.pi); } return { x: l[0]?.x ?? h.x, y: l[0]?.y ?? h.y, r: 50 }; },
   debout: (c) => {
     const { g, h, p, L } = c, l = mortsDe(g, p).sort((a, b) => b.dead - a.dead); if (!l.length) { const o = [...c.amis].sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (o) healHero(g, o, (30 + 14 * L) * c.H, false, h); return { x: o?.x ?? h.x, y: o?.y ?? h.y, r: 40 }; }
-    for (const o of h.leg ? l : l.slice(0, 1)) { const qi = g.players.findIndex((q) => q.heroes.includes(o)), q = g.players[qi]; o.dead = 0; o.hp = o.max * Math.min(1, (.34 + .09 * L) * c.K); o.sh = 20 + 10 * L; o.shT = 4; o.x = q.x; o.y = q.y + 12; fx(g, 'retour', o.x, o.y, qi); fx(g, 'debout', o.x, o.y, qi); dit(g, 'retour', qi, q.heroes.indexOf(o)); } return { x: l[0].x, y: l[0].y, r: 40 };
+    for (const o of h.leg ? l : l.slice(0, 1)) { const qi = g.players.findIndex((q) => q.heroes.includes(o)), q = g.players[qi]; o.dead = 0; o.hp = o.max * Math.min(1, (.3 + .08 * L) * c.K); o.sh = 20 + 10 * L; o.shT = 4; o.x = q.x; o.y = q.y + 12; fx(g, 'retour', o.x, o.y, qi); fx(g, 'debout', o.x, o.y, qi); dit(g, 'retour', qi, q.heroes.indexOf(o)); } return { x: l[0].x, y: l[0].y, r: 40 };
   },
-  sieste: (c) => { const { g, p, L } = c, r = 170; zone(g, { k: 'sieste', x: p.x, y: p.y, r, dur: 5, every: .5, next: .5, w: (4 + 2 * L) * c.H, a: .012, p: c.pi, h: c.hi }); return { x: p.x, y: p.y, r }; },
+  sieste: (c) => { const { g, p, L } = c, r = 170; zone(g, { k: 'sieste', x: p.x, y: p.y, r, dur: 5, every: .5, next: .5, w: (3.5 + 1.8 * L) * c.H, a: .01, p: c.pi, h: c.hi }); return { x: p.x, y: p.y, r }; },
   // ---------- Nain Porte-Quoi
   enclume: (c) => { const { g, h, L } = c, m = gros(g, h, 270); if (!m) return moi(h); zone(g, { k: 'enclume', x: m.x, y: m.y, r: 48, w: m.id, a: (1.3 + .12 * L) * c.D, dur: .6, dmg: (66 + 30 * L) * c.F * c.K, p: c.pi, h: c.hi }); fx(g, 'enclumetombe', m.x, m.y, 48); return { x: m.x, y: m.y, r: 48 }; },
   videgrenier: (c) => { const { g, h, L } = c; zone(g, { k: 'grenier', x: h.x, y: h.y, r: 150, dur: .95, every: .3, a: rand(g), w: 7 + L, dmg: (15 + 6.5 * L) * c.F * c.K, p: c.pi, h: c.hi }); return moi(h, 150); },
@@ -279,7 +279,7 @@ export const POULS_C: Partial<Record<Hero['id'], [number, (c: C) => boolean]>> =
   paysan: [6, (c) => { vilains(c.g, c.pi, c.hi, c.h, 2, 8, 24 * c.v); fx(c.g, 'u-paysan', c.h.x, c.h.y, 60); return true; }],
   roi: [5, (c) => { const q = sireDe(c.g, c.pi, c.hi); if (!q || (q.repos ?? 0) > 0) return false; q.swing = .3; fx(c.g, 'u-roi', q.x, q.y, 125); for (const m of mobsIn(c.g, q.x, q.y, 125)) hurtMob(c.g, m, 36 * c.v, c.pi, { h: c.hi, kx: m.x - q.x, ky: m.y - q.y, k: 200 }); return true; }],
   arcaniste: [4, (c) => { grele(c.g, c.pi, c.hi, c.h, 5, 20 * c.v, false); fx(c.g, 'u-arcaniste', c.h.x, c.h.y, 60); return true; }],
-  fee: [4, (c) => { onde(c, 150, 13, 60); for (const o of amisDe(c.g, c.p, c.h)) healHero(c.g, o, o.max * .05 * (1 + c.h.m.soin), false, c.h); return true; }],
+  fee: [4, (c) => { const t = c.g.mobs.find((m) => m.id === c.h.tgt && m.hp > 0); if (t) for (const m of mobsIn(c.g, t.x, t.y, 80)) hurtMob(c.g, m, 13 * c.v, c.pi, { h: c.hi }); fx(c.g, 'u-fee', t?.x ?? c.h.x, t?.y ?? c.h.y, 95); for (const o of amisDe(c.g, c.p, c.h)) healHero(c.g, o, o.max * .05 * (1 + c.h.m.soin), false, c.h); return true; }],
   porteur: [5, (c) => { const m = densest(c.g, c.h, 300, 84); if (!m) return false; zone(c.g, { k: 'ult', x: m.x, y: m.y, r: 88, dur: .62, dmg: 64 * c.v, p: c.pi, h: c.hi }); fx(c.g, 'u-porteur', m.x, m.y, 88); return true; }],
   armoire: [5, (c) => { onde(c, 145, 22, 300, .4); provoque(c.g, c.pi, c.hi, c.h, 200, 2.5); return true; }],
   tatane: [4, (c) => { onde(c, 132, 24 * (1 + PAR_COUP * (c.h.jg ?? 0)), 260); return true; }],

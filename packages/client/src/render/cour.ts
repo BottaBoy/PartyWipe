@@ -58,8 +58,8 @@ export function posesC(z: Z, t: number, calme: boolean): Pose[] {
 }
 
 /** Ce qui se voit autour des pieds : les étincelles, le petit nuage, les pieds à griffes, le tapis rouge */
-export function auraC(g: Graphics, haut: Graphics, id: string, n: number, x: number, y: number, t: number, calme: boolean): boolean {
-  const r = 54 + 5 * n, T = calme ? 0 : t;
+export function auraC(g: Graphics, haut: Graphics, id: string, x: number, y: number, t: number, calme: boolean, r: number): boolean {
+  const T = calme ? 0 : t;
   if (id === 'etincelles') { g.ellipse(x, y, r, r * .6).fill({ color: CIEL, alpha: .2 }); for (let i = 0; i < 11; i++) { const q = i * .571 + T * .5, f = (T * 1.3 + i * .37) % 1, d = r * (.5 + .45 * ((i * 7) % 5) / 4), px = x + Math.cos(q) * d, py = y + Math.sin(q) * d * .6, e = 8 * Math.sin(f * Math.PI); (Math.sin(q) > .3 ? haut : g).star(px, py - f * 8, 4, e, e * .34, 0).fill([GOLD, CIEL, 0xff9a3d][i % 3]).stroke({ color: INK, width: 1.2 }); } return true; }
   if (id === 'petitnuage') { g.ellipse(x, y, r, r * .6).fill({ color: LEAF, alpha: .2 }); for (let i = 0; i < 9; i++) { const q = i * .698 + T * .3, px = x + Math.cos(q) * r * .92, py = y + Math.sin(q) * r * .55; g.circle(px, py, 11 + i % 3 * 3).fill({ color: NUAGE, alpha: .95 }); } for (let i = 0; i < 3; i++) { const f = (T * .8 + i / 3) % 1, px = x + Math.cos(i * 2.1 + 1) * r * .6, py = y + Math.sin(i * 2.1 + 1) * r * .3 - f * 22; haut.rect(px - 1.8, py - 6, 3.6, 12).rect(px - 6, py - 1.8, 12, 3.6).fill({ color: 0x5e9a4c, alpha: 1 - f }); } return true; }
   if (id === 'cales') { const u = calme ? .8 : (t * .7) % 1; g.ellipse(x, y, r, r * .6).fill({ color: BOIS, alpha: .22 }).ellipse(x, y, r * u, r * .6 * u).stroke({ color: 0xc98b50, width: 4, alpha: 1 - u }); for (let i = 0; i < 9; i++) { const q = i * .698, C = Math.cos(q), S = Math.sin(q) * .6, d = r * .84; g.poly([x + C * d - S * 9, y + S * d + C * 6, x + C * (d + 17), y + S * (d + 17), x + C * d + S * 9, y + S * d - C * 6]).fill(0xc98b50).stroke({ color: INK, width: 2 }); } return true; }

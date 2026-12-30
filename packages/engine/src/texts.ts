@@ -2,7 +2,7 @@
 import type { HeroId, MobId } from './data';
 import { HEROES } from './data';
 
-type Killer = MobId | 'zone' | 'pic' | 'piege' | 'foule' | 'etagere' | 'abandon' | 'victoire' | 'bravo';
+type Killer = MobId | 'zone' | 'pic' | 'froid' | 'piege' | 'foule' | 'etagere' | 'abandon' | 'victoire' | 'bravo';
 
 // {h} = le dernier héros tombé
 const CAUSES: Record<Killer, string[]> = {
@@ -106,6 +106,7 @@ const CAUSES: Record<Killer, string[]> = {
   ombre: ['{h} a marché sur une ombre. L’ombre a mal pris la chose.', 'l’Ombre voulait entrer. {h} tenait la porte.', '{h} avait peur de son ombre. Ce n’était pas la sienne.'],
   garou: ['Jean-Loup Garou s’est excusé. Après.', '{h} a oublié de lancer le bâton.', '{h} a demandé à Jean-Loup s’il était vacciné.', 'le coupable était bien celui-là. {h} avait raison. Un instant.', 'Jean-Loup promet que c’est la dernière fois. {h} en est sûr aussi.'],
   foule: ['une tomate. Bien mûre. En pleine erreur judiciaire.', '{h} a accusé sans preuve. Le village avait des tomates.', 'le village n’a pas aimé la plaidoirie de {h}.'],
+  froid: ['la tempête. {h} cherchait ses moufles.', '{h} a voulu faire un dernier bonhomme de neige. C’est réussi.', 'le feu était juste là. {h} aussi, mais plus loin.', '{h} a dit « il ne fait pas si froid ». Il l’a dit une fois.'],
   pic: ['{h} a regardé en l’air pour voir. Il a vu.', 'un pic de glace. La météo l’avait dit.', '{h} cherchait un peu de fraîcheur.'],
   piege: ['{h} a marché exactement là où il ne fallait pas.', 'le piège était signalé. {h} a lu l’autre panneau.', '{h} a déclenché le piège « pour prévenir les autres ».'],
   zone: ['{h} est resté dans le rond rouge pour voir.', 'le rond rouge n’était pas une décoration.', '{h} trouvait le sol très joli à cet endroit.'],

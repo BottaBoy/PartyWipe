@@ -45,9 +45,10 @@ export function zoneTrone(g: Game, z: Zone): boolean {
 // ---------- le temps qu'il fait au trône
 /** Pendant une chute de pics : un nouveau pic par équipe à ce rythme, en secondes */
 const RYTHME = .5;
-export function pluiePics(g: Game, abri: (p: { x: number; y: number }) => boolean): void {
+export function pluiePics(g: Game, abri: (p: { x: number; y: number }) => boolean, force: (p: { dehors?: number }) => number = () => 0): void {
   const t = g.meteo!; if (Math.floor(t.t / RYTHME) === Math.floor((t.t + DT) / RYTHME)) return;
-  for (const p of up(g)) { if (abri(p)) continue; const a = rand(g) * 6.283, l = rand(g) < .3 ? 0 : between(g, 40, 190), x = p.x + Math.cos(a) * l + p.ix * 90, y = p.y + Math.sin(a) * l + p.iy * 90; if (!abri({ x, y })) pic(g, x, y, 50, 1.25, 15 * coupsA(age(g) / 60)); }
+  // plus on reste loin d'un feu, plus il en tombe, et plus ils font mal
+  for (const p of up(g)) { if (abri(p)) continue; const f = force(p); for (let i = 0; i < 1 + Math.round(f * 2); i++) { const a = rand(g) * 6.283, l = rand(g) < .3 ? 0 : between(g, 40, 190), x = p.x + Math.cos(a) * l + p.ix * 90, y = p.y + Math.sin(a) * l + p.iy * 90; if (!abri({ x, y })) pic(g, x, y, 50, 1.25, 15 * (1 + .5 * f) * coupsA(age(g) / 60)); } }
 }
 
 // ---------- les pylônes

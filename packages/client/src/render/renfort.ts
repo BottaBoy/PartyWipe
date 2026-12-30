@@ -66,8 +66,8 @@ export function posesR(z: Z, t: number, calme: boolean): Pose[] {
 }
 
 /** Ce qui se voit autour des pieds : le sable, les cônes */
-export function auraR(g: Graphics, haut: Graphics, id: string, n: number, x: number, y: number, t: number, calme: boolean): boolean {
-  const r = 54 + 5 * n, T = calme ? 0 : t;
+export function auraR(g: Graphics, haut: Graphics, id: string, x: number, y: number, t: number, calme: boolean, r: number): boolean {
+  const T = calme ? 0 : t;
   if (id === 'sable') { g.ellipse(x, y, r, r * .6).fill({ color: 0xe6c27a, alpha: .38 }); for (let i = 0; i < 3; i++) { const q = T * 1.3 + i * 2.094; for (let j = 0; j < 7; j++) { const e = q - j * .15, d = r * (.92 - j * .035); g.circle(x + Math.cos(e) * d, y + Math.sin(e) * d * .6, 3.6 - j * .4).fill({ color: j % 2 ? 0xc99a45 : 0xf3dda4 }); } } return true; }
   if (id === 'cones') { g.ellipse(x, y, r, r * .6).fill({ color: 0xf07a2a, alpha: .2 }).stroke({ color: 0xf07a2a, width: 2.4, alpha: .7 }); const m = 6; for (let i = 0; i < m; i++) { const q = i / m * 6.283 + T * .35, px = x + Math.cos(q) * r * .94, py = y + Math.sin(q) * r * .56, o = Math.sin(q) > .2 ? haut : g; o.poly([px - 9, py + 3, px + 9, py + 3, px + 9, py, px + 5.500, py, px + 1.800, py - 16, px - 1.800, py - 16, px - 5.500, py, px - 9, py]).fill(0xf07a2a).stroke({ color: INK, width: 2 }); o.poly([px - 4.200, py - 5, px + 4.200, py - 5, px + 3, py - 10, px - 3, py - 10]).fill(CREAM); } return true; }
   return false;
