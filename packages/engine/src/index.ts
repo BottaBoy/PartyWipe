@@ -54,4 +54,4 @@ export * from './bataille';
 export * from './robotsbat';
 export * from './batsnap';
 export * from './rng';
-export const VERSION = '1.40.0';
+export const VERSION = '1.41.0';

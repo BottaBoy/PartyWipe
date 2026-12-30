@@ -19,12 +19,17 @@ export function reglagesB(me: Me, team: HeroId[], o: Choix, graine: number): Reg
   const robot = (i: number): PlayerSetup => { const l = libres[(graine + i * 5) % libres.length].slice(0, mienne.length); return { id: `robot${i}`, name: NOMS_B[(graine + i) % NOMS_B.length], owned: l, pity: 0, heroes: l.map((id) => ({ id, up: { pv: m, force: m, cadence: m }, items: [] })) }; }, moi = [setup(me, mienne), ...Array.from({ length: o.n - 1 }, (_, i) => robot(i))], eux = Array.from({ length: o.n }, (_, i) => robot(o.n - 1 + i));
   return { c: o.c, niv: o.niv, graine, equipes: o.c ? [eux, moi] : [moi, eux] };
 }
-/** Le réglage, dans le salon de l'admin */
-export function salonB(me: Me, team: HeroId[], go: (r: ReglagesB) => void, refait: () => void): HTMLElement {
-  const groupe = <T,>(nom: string, l: [T, string | Node][], v: T, met: (v: T) => void) => h('div.bseg', { role: 'group', 'aria-label': nom }, h('b', null, nom), h('div.row', null, ...l.map(([k, t]) => h(`button.btn${k === v ? '.go' : ''}`, { 'aria-pressed': String(k === v), onclick: () => { play('clic'); met(k); refait(); } }, t)))), eq = team.slice(0, places(choix.n));
-  return h('section.sheet', null, h('h2', null, 'Bataille de château (essai)'), h('p', null, 'Deux châteaux, deux routes, trois tours par route. Casse les tours, puis le château. Toi seul vois cet essai : rien n’est gagné, rien n’est gardé.'),
-    groupe<Choix['n']>('Format', [[1, brut('1 vs 1')], [2, brut('2 vs 2')], [3, brut('3 vs 3')]], choix.n, (n) => { choix = { ...choix, n }; }), groupe('Ton château', CHATEAUX.map((q, i): [0 | 1, string] => [i as 0 | 1, q.nom]), choix.c, (c) => { choix = { ...choix, c }; }), groupe<NiveauB>('Les robots', [[0, 'Faciles'], [1, 'Normaux'], [2, 'Costauds']], choix.niv, (niv) => { choix = { ...choix, niv }; }),
-    h('p.hint', null, eq.length ? `Ton équipe : ${eq.map((id) => HEROES[id].nom).join(', ')}. ${choix.n === 1 ? 'En duel, trois héros au plus' : 'À plusieurs, deux héros par joueur'} : les premiers choisis plus haut.` : 'Choisis d’abord au moins un héros, plus haut.'), h('button.btn.go', { disabled: !eq.length, onclick: () => go(reglagesB(me, team, choix, Math.floor(Math.random() * 1e6))) }, 'Lancer la bataille'));
+const FORMATS = ['1 vs 1', '2 vs 2', '3 vs 3'], ROBOTS_B = ['Faciles', 'Normaux', 'Costauds'];
+/** Ce qui est réglé, en une ligne */
+export const resumeB = (): string => `${FORMATS[choix.n - 1]}, ${CHATEAUX[choix.c].nom}, robots ${ROBOTS_B[choix.niv].toLowerCase()}`;
+/** Une bataille avec les réglages du moment */
+export const lanceB = (me: Me, team: HeroId[]): ReglagesB => reglagesB(me, team, choix, Math.floor(Math.random() * 1e6));
+/** Le réglage, dans la colonne « Où partir ? » de l'admin */
+export function salonB(team: HeroId[], refait: () => void): HTMLElement[] {
+  const groupe = <T,>(nom: string, l: [T, string | Node][], v: T, met: (v: T) => void) => h('div.bseg', { role: 'group', 'aria-label': nom }, h('b', null, nom), h('div.row', null, ...l.map(([k, t]) => h(`button.btn${k === v ? '.on' : ''}`, { 'aria-pressed': String(k === v), onclick: () => { play('clic'); met(k); refait(); } }, t)))), eq = team.slice(0, places(choix.n)), cadre = (i: 0 | 1) => art(A.svgWrap(A.border(chateauB(CHATEAUX[i].id), i === choix.c ? 'moi' : 'ennemi', .6), CADRE_BAT.chateau.join(' ')));
+  return [h('div.bcha', { 'aria-hidden': 'true' }, cadre(choix.c), h('b', null, brut('vs')), cadre(choix.c ? 0 : 1)), h('p', null, 'Deux châteaux, deux routes, trois tours par route. Casse les tours, puis le château. Toi seul vois cet essai : rien n’est gagné, rien n’est gardé.'),
+    groupe<Choix['n']>('Format', FORMATS.map((t, i): [Choix['n'], Node] => [i + 1 as Choix['n'], brut(t)]), choix.n, (n) => { choix = { ...choix, n }; }), groupe('Ton château', CHATEAUX.map((q, i): [0 | 1, string] => [i as 0 | 1, q.nom]), choix.c, (c) => { choix = { ...choix, c }; }), groupe<NiveauB>('Les robots', ROBOTS_B.map((t, i): [NiveauB, string] => [i as NiveauB, t]), choix.niv, (niv) => { choix = { ...choix, niv }; }),
+    h('p.hint', null, eq.length ? `Ton équipe : ${eq.map((id) => HEROES[id].nom).join(', ')}. ${choix.n === 1 ? 'En duel, trois héros au plus' : 'À plusieurs, deux héros par joueur'} : les premiers choisis.` : 'Choisis d’abord au moins un héros.')];
 }
 const court = (n: number) => n < 1e4 ? nb(n) : `${(n / 1e3).toFixed(n < 1e5 ? 1 : 0).replace('.', ',')}\u00a0k`;
 /** Le bilan : les deux Maîtres, les deux camps, puis chaque héros */
