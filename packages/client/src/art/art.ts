@@ -30,8 +30,8 @@ Object.assign(HEROS, HEROS_T, HEROS_R, HEROS_C, HERO_O, HERO_BA, POSES_BA); Obje
 const I = '#2B1840', C = { steel: '#DCE6F2', gold: '#FFC933', wood: '#A8643A', main: '#2F7BFF', pot: '#38C6B4', fire: '#FF6B2C', fire2: '#FFE05C', bone: '#FFF6E3', dark: I };
 const PIGM = PIG as Record<string, string>, F = FIG as Record<string, () => string>;
 export const recol = (s: string) => s.replace(/#[0-9A-Fa-f]{6}|#fff\b/g, (c) => PIGM[c] ?? c);
-export type Camp = 'moi' | 'allie' | 'ennemi' | 'neutre' | 'aucun';
-export const CAMP: Record<Exclude<Camp, 'aucun'>, string> = { moi: '#4FA62E', allie: '#2F6FD6', ennemi: '#D8301C', neutre: '#FFFBEF' };
+export type Camp = 'moi' | 'allie' | 'ennemi' | /** « Bataille de château » : le deuxième adversaire */ 'tiers' | 'neutre' | 'aucun';
+export const CAMP: Record<Exclude<Camp, 'aucun'>, string> = { moi: '#4FA62E', allie: '#2F6FD6', ennemi: '#D8301C', tiers: '#8A45C4', neutre: '#FFFBEF' };
 const flat = (s: string, c: string, w: number) => `<g stroke="${c}" stroke-width="${w}" fill="${c}" stroke-linejoin="round" stroke-linecap="round">${s.replace(/<(circle|ellipse)[^>]*>/g, '').replace(/<path d="([^"]+)"([^>]*)\/>/g, (_, d, r) => `<path d="${d}"${/fill="none"/.test(r) ? ' fill="none"' : ''}/>`)}</g>`;
 /** Liseré crème puis bord de couleur : lisible sur tous les fonds */
 export const border = (s: string, camp: Camp, k = 1) => camp === 'aucun' ? s : camp === 'neutre' ? flat(s, CAMP.neutre, 14 * k) + s : flat(s, CAMP[camp], 21 * k) + flat(s, CAMP.neutre, 10 * k) + s;

@@ -1,11 +1,13 @@
 // Quelles parties jouer. Chaque suite répond à une question.
 import { DONJON_IDS, EVTS, HERO_IDS, MAL_IDS, MAX_CRAN, MJ_REGIONS, ORDRE, type HeroId, type MobId, type RegionId } from '../../packages/engine/src/index.ts';
-import type { Fiche } from './partie.mts';
+import type { Fiche } from './partie.mts'; import { SUITE_B, tiragesB } from './champions.mts';
 export type Taille = 'rapide' | 'normal' | 'complet';
+/** Trop longues pour partir avec les autres : il faut les nommer */
+export const A_PART: string[] = [SUITE_B];
 export const SUITES: Record<string, string> = {
   cartes: 'Chaque carte peut-elle être gagnée, par qui, et en combien de temps ?', heros: 'Un héros gagne-t-il trop, ou jamais assez ?', crans: 'Chaque cran est-il plus dur que le précédent, et le dernier reste-t-il possible ?', maledictions: 'Chaque malédiction laisse-t-elle une chance ?',
   donjons: 'Chaque donjon et chaque événement va-t-il jusqu’au bout, à 1, 3 et 8 joueurs ?', maitre: '« Contre le Maître » : chaque camp peut-il gagner ?', attaques: 'Les 50 héros, toutes leurs attaques au maximum et leur objet légendaire : rien ne casse ?', chaos: 'Des ordres absurdes, des joueurs qui coupent : la partie tient-elle ?',
-  bataille: '« Bataille de château » : la partie finit-elle, et les deux côtés se valent-ils ?', or: 'À quelle vitesse gagne-t-on de l’or, sur quelle carte, et d’où vient-il ?',
+  bataille: '« Bataille de château » : la partie finit-elle, et les châteaux se valent-ils ?', [SUITE_B]: '« Bataille de château » : un héros fait-il trop gagner son camp, ou jamais assez ?', or: 'À quelle vitesse gagne-t-on de l’or, sur quelle carte, et d’où vient-il ?',
 };
 const BASE: HeroId[] = ['chevalier', 'archere', 'mage', 'pretre'], CINQ: HeroId[] = ['chevalier', 'berserk', 'archere', 'mage', 'pretre'], HUIT: HeroId[] = [...CINQ, 'necro', 'voleuse', 'roi'], LONG: Record<RegionId, number> = { plaine: 1200, montagne: 1200, trone: 1500, village: 1200, convoi: 1500, archives: 1200, bois: 1200, sommet: 1500 };
 /** Trois équipes de référence, de plus en plus fortes. Les noms servent au rapport. */
@@ -26,7 +28,7 @@ export function tirages(tours: number): Fiche[] {
   } return out;
 }
 export function fiches(quoi: string[], T: Taille): Fiche[] {
-  const n = (r: number, m: number, c: number): number => T === 'rapide' ? r : T === 'normal' ? m : c, out: Fiche[] = [], veut = (s: string) => !quoi.length || quoi.includes(s), de = <X,>(k: number, f: (i: number) => X): X[] => Array.from({ length: k }, (_, i) => f(i));
+  const n = (r: number, m: number, c: number): number => T === 'rapide' ? r : T === 'normal' ? m : c, out: Fiche[] = [], veut = (s: string) => quoi.length ? quoi.includes(s) : !A_PART.includes(s), de = <X,>(k: number, f: (i: number) => X): X[] => Array.from({ length: k }, (_, i) => f(i));
   if (veut('cartes')) for (const carte of ORDRE) for (const P of PROFILS) for (const i of de(n(1, 6, 24), (x) => x)) out.push({ suite: 'cartes', ...P, carte, graine: 1000 + i * 77, jusqua: LONG[carte] });
   if (veut('heros')) out.push(...tirages(n(1, 12, 48)));
   if (veut('crans')) for (const cran of T === 'rapide' ? [3, MAX_CRAN] : de(MAX_CRAN + 1, (i) => i)) for (const i of de(n(1, 5, 20), (x) => x)) out.push({ suite: 'crans', nom: `cran ${cran}`, carte: 'plaine', graine: 2000 + i * 77, equipes: [BASE], or: 6, objets: 1, adresse: .65, cran, jusqua: 1200 });
@@ -39,9 +41,14 @@ export function fiches(quoi: string[], T: Taille): Fiche[] {
   if (veut('attaques')) for (const i of de(n(1, 2, 8), (x) => x)) { const l = melange(HERO_IDS, 500 + i); for (let k = 0; k < l.length; k += 5) { const e = l.slice(k, k + 5), carte = ORDRE[(k / 5 + i) % ORDRE.length]; out.push({ suite: 'attaques', nom: e.join(', '), carte, graine: 6000 + i * 100 + k, equipes: [e], or: 10, objets: 2, adresse: .9, complet: true, depuis: 300, jusqua: n(90, 240, 420) }); } }
   if (veut('chaos')) for (const [k, carte] of ORDRE.entries()) for (const i of de(n(1, 3, 12), (x) => x)) out.push({ suite: 'chaos', nom: k % 2 ? 'contre le Maître' : '3 joueurs', carte: k % 2 && !(MJ_REGIONS as string[]).includes(carte) ? 'plaine' : carte, graine: 7000 + k * 100 + i, equipes: [['chevalier', 'mage'], ['archere', 'pretre'], ['berserk', 'necro']], or: 8, objets: 1, adresse: .5, chaos: true, contre: k % 2 === 1, jusqua: n(240, 600, 900) });
   if (veut('or')) for (const carte of ORDRE) for (const P of PROFILS.slice(0, 3)) for (const i of de(n(1, 4, 16), (x) => x)) out.push({ suite: 'or', ...P, carte, graine: 9000 + i * 77, jusqua: 1200 });
-  if (veut('bataille')) for (const par of [1, 2, 3]) for (const i of de(n(2, 10, 40), (x) => x)) {
+  if (veut('bataille')) for (const par of [1, 2, 3, 4]) for (const i of de(n(2, 10, 40), (x) => x)) {
     // les deux mêmes équipes se rencontrent deux fois, en changeant de côté : seul le terrain peut alors faire pencher la balance
     const l = melange(HERO_IDS, 800 + par * 100 + (i >> 1)), h = par === 1 ? 3 : 2, camp = (c: number) => de(par, (j) => l.slice((c * par + j) * h, (c * par + j + 1) * h)), a = camp(0), b = camp(1); out.push({ suite: 'bataille', nom: `${par} contre ${par}`, carte: 'plaine', graine: 8000 + par * 100 + (i >> 1), equipes: [], or: 3, objets: -1, adresse: 1, jusqua: 2100, camps: { equipes: i % 2 ? [b, a] : [a, b], niv: [1, 1] } });
   }
+  if (veut('bataille')) for (const par of [1, 2]) for (const i of de(n(3, 9, 36), (x) => x)) {
+    // trois châteaux : les mêmes équipes tournent d'un château à l'autre
+    const l = melange(HERO_IDS, 1400 + par * 100 + Math.floor(i / 3)), h = par === 1 ? 3 : 2, camp = (c: number) => de(par, (j) => l.slice((c * par + j) * h, (c * par + j + 1) * h)); out.push({ suite: 'bataille', nom: `${par} contre ${par} contre ${par}`, carte: 'plaine', graine: 8500 + par * 100 + Math.floor(i / 3), equipes: [], or: 3, objets: -1, adresse: 1, jusqua: 2100, camps: { equipes: de(3, (c) => camp((c + i) % 3)), niv: [1, 1, 1] } });
+  }
+  if (veut(SUITE_B)) out.push(...tiragesB(n(90, 390, 1560), Number(process.env.GRAINE ?? 0)));
   return out;
 }

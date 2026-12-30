@@ -2,6 +2,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Ev, PartySnap } from '@pw/engine';
 import type { Outils } from './talents';
+import { CAMP_B } from './bataille';
 const INK = 0x3a2010, CREAM = 0xfffbef, SOIN = 0x4fa62e, BONUS = 0xf0a81f;
 /** Une couleur par joueur, dans l'ordre de la partie. Ni le vert de sa propre équipe, ni le rouge des monstres. */
 export const COULEURS = ['#2F6FD6', '#D9771A', '#C23F86', '#178C86', '#8A5A2B', '#5B6B7A', '#D8AE12', '#6DB3E8'];
@@ -31,14 +32,14 @@ export function impact(o: Outils, x: number, y: number, a: number): void {
 export function bouclier(g: Graphics, x: number, y: number, s: number, now: number, calme: boolean): void {
   const al = s < 1.4 && !calme ? .35 + .65 * (Math.sin(now * 16) > 0 ? 1 : 0) : 1; g.ellipse(x, y - 27, 33, 43).fill({ color: 0xffe08a, alpha: .26 * al }).stroke({ color: INK, width: 5, alpha: .5 * al }).ellipse(x, y - 27, 33, 43).stroke({ color: 0xffd34d, width: 3, alpha: al }); g.moveTo(x - 20, y - 50).quadraticCurveTo(x - 12, y - 62, x + 2, y - 63).stroke({ color: CREAM, width: 3.5, alpha: .9 * al, cap: 'round' });
 }
-/** Le nom de chaque joueur, au-dessus de son équipe */
+/** Le nom de chaque joueur, au-dessus de son équipe ; dans une bataille, son niveau est à côté, dans un rond à la couleur de son camp */
 export class Noms {
   readonly root = new Container(); private m = new Map<string, Container>();
   frame(pl: PartySnap[], moi: string, ou: Lieu, zoom: number, dpr: number): void {
     const vus = new Set<string>(); pl.forEach((p, i) => {
-      if (p.id === moi) return; let x = 0, n = 0, y = 1e9; p.h.forEach((h, j) => { if (h[3] > 0) return; const q = ou(i, j); if (!q) return; x += q.x; n++; y = Math.min(y, q.y); }); if (!n) return; vus.add(p.id); let e = this.m.get(p.id);
-      if (!e) { const o = new Container(), t = new Text({ text: p.n, style: { fontFamily: "'Alegreya', serif", fontWeight: '700', fontSize: 15, fill: '#3A2010' }, resolution: Math.min(4, Math.max(2, zoom * dpr * 1.2)) }); t.anchor.set(.5); const w = t.width + 16, g = new Graphics().roundRect(-w / 2, -11, w, 22, 7).fill({ color: CREAM, alpha: .94 }).stroke({ color: INK, width: 5 }).roundRect(-w / 2, -11, w, 22, 7).stroke({ color: p.en ? 0xc5341f : teinte(couleurDe(pl, p.id)), width: 2.6 }); o.addChild(g, t); this.root.addChild(o); this.m.set(p.id, e = o); }
-      /* vu de haut, le nom garde une taille lisible */ const g = Math.max(1, Math.min(2, .95 / zoom)); e.scale.set(g); e.position.set(x / n, y - 81 - 11 * g); e.alpha = p.on ? 1 : .55;
+      if (p.id === moi) return; let x = 0, n = 0, y = 1e9; p.h.forEach((h, j) => { if (h[3] > 0) return; const q = ou(i, j); if (!q) return; x += q.x; n++; y = Math.min(y, q.y); }); if (!n) return; vus.add(p.id); let e = this.m.get(p.id); if (e && p.lv !== undefined && e.label !== String(p.lv)) { e.destroy({ children: true }); this.m.delete(p.id); e = undefined; }
+      if (!e) { const o = new Container(), t = new Text({ text: p.n, style: { fontFamily: "'Alegreya', serif", fontWeight: '700', fontSize: 15, fill: '#3A2010' }, resolution: Math.min(4, Math.max(2, zoom * dpr * 1.2)) }); t.anchor.set(.5); const w = t.width + 16, col = p.lv !== undefined ? CAMP_B[p.en ?? 0] : p.en ? 0xc5341f : teinte(couleurDe(pl, p.id)), g = new Graphics().roundRect(-w / 2, -11, w, 22, 7).fill({ color: CREAM, alpha: .94 }).stroke({ color: INK, width: 5 }).roundRect(-w / 2, -11, w, 22, 7).stroke({ color: col, width: 2.6 }); o.addChild(g, t); if (p.lv !== undefined) { o.label = String(p.lv); const n = new Text({ text: String(p.lv), style: { fontFamily: "'Alegreya', serif", fontWeight: '700', fontSize: 15, fill: '#3A2010' }, resolution: t.resolution }), R = p.lv > 9 ? 14 : 12; n.anchor.set(.5); n.position.set(-w / 2 - R + 3, 0); o.addChild(new Graphics().circle(n.x, 0, R).fill(CREAM).stroke({ color: INK, width: 5.5 }).circle(n.x, 0, R).stroke({ color: col, width: 3.2 }), n); } this.root.addChild(o); this.m.set(p.id, e = o); }
+      /* vu de haut, le nom garde une taille lisible */ const g = Math.max(1, Math.min(2, .95 / zoom)); e.scale.set(g); e.position.set(x / n, y - 81 - 11 * g); e.alpha = p.on && !p.ko ? 1 : .55;
     });
     for (const [k, e] of this.m) if (!vus.has(k)) { e.destroy({ children: true }); this.m.delete(k); }
   }

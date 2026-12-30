@@ -1,7 +1,7 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { tenueSure, LECONS, OR_TUTO, MAL_IDS, VERSION, type MalId, FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, arriveeMaitre, plafondSolo, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { tenueSure, LECONS, OR_TUTO, MAL_IDS, VERSION, type MalId, FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, arriveeMaitre, plafondSolo, plafondB, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
 import { makeLink } from './auth';
 import { APPAREILS, stats } from './stats';
 import { cleCode, type HeroRow, type ItemRow, type Lot } from './db';
@@ -66,6 +66,7 @@ export function apiRoutes(app: FastifyInstance): void {
   // ---------- fin d'une partie solo : calculée sur l'appareil, bornée ici
   on('POST', '/api/run', (id, q, r) => {
     const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done, cran, region FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null; cran: number; region: string } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
+    if (row.region === 'bataille') { const x = b.data.r, t = Math.round(Math.min(x.t, (Date.now() - row.start) / 1000 + 30)); store.endRun(b.data.run, id, { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, plafondB(t)), bosses: 0, chests: 0, fresh: [], items: [], betes: undefined, maitre: undefined, contrats: undefined, faits: undefined, bat: 1 } as Result); return out(id); } // ni record, ni objets, ni bestiaire
     const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)), venges = store.venge(x.venges ?? [], [id], store.user(id)!.name, t); for (const v of venges) hub.tell(v.user, { t: 'profil' });
     // le bestiaire ne compte pas plus de monstres que la partie
     const max = plafondSolo(t, row.cran, x.mal); let reste = x.kills; const betes = Object.fromEntries(Object.entries(x.betes ?? {}).filter(([k]) => estBete(k)).map(([k, n]) => { const v = Math.min(n, reste); reste -= v; return [k, v]; })); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, max.or + venges.reduce((a, v) => a + v.or, 0)), items: [], betes, maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
