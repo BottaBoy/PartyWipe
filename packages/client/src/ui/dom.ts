@@ -7,7 +7,7 @@ type Attrs = Record<string, unknown> | null;
 /** Espaces insécables du français : « mot », pourquoi ?, 12 % */
 const colle = (s: string) => s.replace(/« /g, '«\u00A0').replace(/ ([»?!:;%])/g, '\u00A0$1').replace('Nécromancien', 'Nécro\u00ADmancien').replace('Bibliothécaire', 'Bibliothé\u00ADcaire').replace('Marionnettiste', 'Marion\u00ADnettiste').replace('Somnambule', 'Somnam\u00ADbule');
 /** Les deux longs noms de métier anglais */
-const coupe = (s: string) => s.replace('Necromancer', 'Necro\u00ADmancer').replace('Adventurer', 'Adven\u00ADturer');
+const coupe = (s: string) => s.replace(/Necro(?=mancer)|Adven(?=turer)/g, '$&\u00AD');
 /** Un texte prêt à afficher : le français garde ses espaces insécables, les autres langues sont traduites */
 export const pret = (s: string): string => laLangue() === 'fr' ? colle(s) : laLangue() === 'de' ? cesures(tr(s)) : coupe(tr(s));
 /** Un pseudo ou un message de joueur : on ne le traduit jamais */
