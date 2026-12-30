@@ -1,7 +1,7 @@
 {
   "name": "party-wipe",
   "private": true,
-  "version": "1.38.0",
+  "version": "1.39.0",
   "type": "module",
   "workspaces": [
     "packages/engine",
@@ -15,8 +15,12 @@
     "test": "vitest run --testTimeout=20000",
     "essai": "node tools/essai-ecran.mjs",
     "banc": "tsx tools/banc/index.mts",
+    "banc:carriere": "tsx tools/banc/carriere.mts",
+    "banc:charge": "tsx tools/banc/charge.mts",
     "banc:menus": "tsx tools/banc/menus.mts",
+    "banc:reseau": "tsx tools/banc/reseau.mts",
     "banc:salon": "tsx tools/banc/salon.mts",
+    "banc:telephone": "tsx tools/banc/telephone.mts",
     "banc:version": "tsx tools/banc/version.mts",
     "build": "npm run build -w @pw/client",
     "encyclo": "tsx tools/encyclo.mts",

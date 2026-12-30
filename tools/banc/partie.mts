@@ -1,5 +1,5 @@
 // Joue une partie en accéléré, avec les robots, et rend ce qui s'est passé. La même fiche rejoue exactement la même partie.
-import { BASE_HEROES, CARTE_IDS, DT, HEROES, LEGENDAIRES, MOBS, abandon, arene, choose, entre, estDonjon, givesLevels, graineDe, joueCarte, lance, newGame, ouvreTable, rassemble, regarde, reroll, results, setInput, setOnline, step, tap, vote, type CarteId, type DonjonId, type EvtId, type Game, type HeroId, type MalId, type MobId, type RegionId, type Track } from '../../packages/engine/src/index.ts';
+import { BASE_HEROES, CARTE_IDS, DT, HEROES, LEGENDAIRES, MOBS, abandon, arene, choose, entre, estDonjon, givesLevels, graineDe, joueCarte, lance, newGame, ouvreTable, plafondSolo, rassemble, regarde, reroll, results, setInput, setOnline, step, tap, vote, type CarteId, type DonjonId, type EvtId, type Game, type HeroId, type MalId, type MobId, type RegionId, type Track } from '../../packages/engine/src/index.ts';
 import { pilote } from '../pilote.mts';
 import { PAS_S, controle, guetteur, note, photos, phrase, reprise, type Faute, type Fautes } from './regles.mts';
 import { joueBataille, type Camps } from './bataille.mts';
@@ -35,7 +35,7 @@ export function joue(f: Fiche): Bilan {
   let g: Game | null = null, ms = 0, pire = 0, pas = 0, fin: Fin = 'trop long', pile: string | undefined; const bas: number[][] = [], chutes: number[][] = [];
   try {
     const objets = (h: HeroId) => [...(f.objets < 0 ? [] : ['epeeb', 'bouclier', 'carotte'].map((tpl) => ({ tpl, r: f.objets }))), ...(f.complet ? LEGENDAIRES.filter((l) => l.pour === h).map((l) => ({ tpl: l.id, r: 3 })) : [])].slice(-3);
-    g = newGame(graineDe(f.carte, f.graine), f.equipes.map((e, i) => ({ id: `j${i}`, name: `Zx${'abcdef'[i]}`, owned: BASE_HEROES, pity: 0, heroes: e.map((id) => ({ id, up, items: objets(id) })) })), f.depuis ?? 0, f.mal ?? null, f.cran ?? 0);
+    g = newGame(graineDe(f.carte, f.graine), f.equipes.map((e, i) => ({ id: `j${i}`, name: `Zx${'abcdefgh'[i]}`, owned: BASE_HEROES, pity: 0, heroes: e.map((id) => ({ id, up, items: objets(id) })) })), f.depuis ?? 0, f.mal ?? null, f.cran ?? 0);
     const G = g; if (f.contre) ouvreTable(G, 'mj', 'Zxm').on = false; step(G);
     const calme = () => { G.bossT = Math.max(G.bossT, 400); if (G.evt) G.evt.next = 1e9; if (G.porte) G.porte.next = 1e9; };
     if (f.complet) for (const p of G.players) { givesLevels(G, p, 260); for (let k = 0; k < 400 && p.cards; k++) choose(G, p.id, Math.max(0, p.cards.findIndex((c) => c.k === 's'))); if (p.cards) note(F, G, 'menu de niveau jamais refermé', `encore ${p.pend} après 400 choix`); }
@@ -51,7 +51,7 @@ export function joue(f: Fiche): Bilan {
       if (pas % PAS_S === 0) { controle(G, F); guette(); if (pas % (PAS_S * 5) === 0) photos(G, F, max); } if (pas === met) reprise(G, F); G.ev.length = 0;
     }
     if (G.over && fin !== 'gagné') fin = f.contre && G.mj?.gagne === 'heros' ? 'gagné' : 'tombé'; controle(G, F); photos(G, F, max); if (G.over) phrase(G, F, G.over.cause); else abandon(G);
-    for (const x of results(G)) { if (x.gold < 0 || x.t < 0 || x.lvl < 1) note(F, G, 'bilan de fin impossible', `${x.gold} or, niveau ${x.lvl}, ${x.t} s`); if (x.items.some((i) => !i.tpl)) note(F, G, 'objet gagné inconnu', JSON.stringify(x.items)); if (new Set(x.fresh).size !== x.fresh.length || x.fresh.some((h) => !HEROES[h])) note(F, G, 'héros trouvé en double ou inconnu', x.fresh.join()); }
+    for (const x of results(G)) { if (x.gold < 0 || x.t < 0 || x.lvl < 1) note(F, G, 'bilan de fin impossible', `${x.gold} or, niveau ${x.lvl}, ${x.t} s`); if (x.items.some((i) => !i.tpl)) note(F, G, 'objet gagné inconnu', JSON.stringify(x.items)); if (G.players.length === 1 && !f.depuis && !f.contre) { const M = plafondSolo(x.t, G.cran, G.mal), n = x.items.filter((i) => i.r < 3).length; if (x.gold > M.or || n > M.objets) note(F, G, 'le serveur couperait un gain honnête', `${x.gold} or sur ${M.or}, ${n} objets sur ${M.objets}`); } if (new Set(x.fresh).size !== x.fresh.length || x.fresh.some((h) => !HEROES[h])) note(F, G, 'héros trouvé en double ou inconnu', x.fresh.join()); }
     if (seul && fin === 'trop long') { const L = G.lieu; note(F, G, f.donjon ? 'donjon jamais fini' : 'événement jamais fini', estDonjon(L) ? `${f.donjon}, salle ${L.salle}, étape ${L.ph}` : `${f.evt ?? f.demon} ; restent ${G.mobs.filter((m) => MOBS[m.k].boss || m.fixe).map((m) => m.k).slice(0, 6).join()}`); }
   } catch (e) { fin = 'planté'; pile = String((e as Error).stack).split('\n').slice(0, 5).join('\n'); note(F, g, 'le jeu plante', String((e as Error).message)); }
   const heros: Compte[] = g ? g.players.flatMap((p, i) => p.heroes.map((h, k): Compte => ({ id: h.id, deg: Math.round(h.deg ?? 0), soin: Math.round(h.soi ?? 0), vaincus: h.kills, chutes: chutes[i]?.[k] ?? 0, debout: 1 - (bas[i]?.[k] ?? 0) / Math.max(1, pas) }))) : [];

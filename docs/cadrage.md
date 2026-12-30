@@ -609,7 +609,7 @@ Retours de jeu : trop de messages sur les cartes qui ont déjà une histoire, de
 Des robots jouent à notre place, en accéléré, pour trouver ce que personne n'a encore essayé. Quatre commandes :
 
 - `npm run banc` : 122 parties en quelques minutes ; `npm run banc -- heros normal` ou `complet` pour en jouer plus. Sort en erreur si le jeu casse ; un déséquilibre est signalé sans bloquer. Rapport dans `docs/prive/banc/rapport.html`. `REJOUE=docs/prive/banc/pannes.json npm run banc` rejoue exactement les parties fautives.
-- `npm run banc:salon` : neuf joueurs touchent à toutes les options du salon dans n'importe quel ordre, face au vrai serveur.
+- `npm run banc:salon` : treize joueurs touchent à toutes les options du salon dans n'importe quel ordre, face au vrai serveur.
 - `npm run banc:version -- ecris DOSSIER` dans l'ancienne version, puis `-- relis DOSSIER` dans la nouvelle : quelque 160 parties en cours (chaque carte, chaque donjon, contre le Maître) passent la mise à jour et doivent continuer.
 - `npm run banc:menus` (après `npm run build`) : un navigateur ouvre chaque page et presse chaque bouton. ECRAN=pc|tel, COMPTE=riche|neuf, LANGUE=fr|en|de. SABOTE=1 plante des pannes exprès, pour vérifier qu'il les voit.
 
@@ -625,7 +625,7 @@ Neuf suites de parties : `cartes`, `heros`, `crans`, `maledictions`, `donjons` (
 - Crans, équipe moyenne sur la plaine : 11 victoires sur 12 au cran 0, 6 sur 12 au cran 5, 7 sur 12 au cran 10. Une équipe de six bien équipée gagne à tous les crans, avec trois fois plus d'or au dernier.
 - Contre le Maître : une équipe seule gagne 1 fois sur 12, deux équipes 3 sur 12, cinq équipes 9 sur 12.
 
-La nuit, `.github/workflows/banc.yml` fait le passage « normal » sur GitHub, sans charger la machine du jeu.
+La nuit, `.github/workflows/banc.yml` fait le passage « normal » sur GitHub, sans charger la machine du jeu. À la main : `gh workflow run banc.yml -f taille=rapide -f quoi=parties`.
 
 **Trouvé et corrigé par le banc :**
 
@@ -658,6 +658,23 @@ Retours d'une partie sur téléphone : trop de choses à l'écran, et impossible
 **Places.** Seul : 5 héros. À deux ou trois : 3 chacun. De quatre à sept : 2. À huit : 1. Jamais plus de 8 héros en tout. Contre le Maître, une équipe seule en a 5. La sixième place ne sert plus : ses 2 800 pièces sont rendues une seule fois, à l'ouverture de la base, sans numéro de migration.
 
 **Pour les essais.** Pour lever un seul doigt avec `Input.dispatchTouchEvent`, il faut `touchEnd` avec ce doigt : l'omettre dans `touchMove` ne lève rien.
+
+## V1.39.0, la suite du banc d'essai : progression, charge, téléphone lent, réseau
+
+Quatre commandes de plus. Les trois dernières se lancent quand personne ne joue.
+
+- `npm run banc:carriere -- [heures] [graine]` : trois comptes neufs (un curieux, un fermier, un débutant) jouent des heures, dépensent leur or et passent par le vrai serveur. Dit en combien de temps chaque chose s'ouvre, et tient les comptes : tout ce qui est gagné doit arriver.
+- `npm run banc:charge -- [salons] [secondes]` : de plus en plus de salons de quatre jouent en même temps, contre un serveur à part. Dit à partir de combien les parties ralentissent, puis vérifie que tout se vide au départ des joueurs.
+- `npm run banc:telephone -- [minutes]` (après `npm run build`) : MORCEAU=1 un processeur ralenti quatre fois, 2 une longue partie en accéléré, 3 dix parties de suite. Regarde le calcul par image et la mémoire. Sans carte graphique, les images par seconde ne disent rien : la vraie fluidité des joueurs se lit dans la page d'administration.
+- `npm run banc:reseau` (après `npm run build`) : coupure nette, tunnel, connexion morte sans prévenir, réponse perdue, serveur relancé en pleine partie.
+
+**Trouvé et corrigé :**
+
+- Une connexion morte sans prévenir (tunnel, passage du Wi-Fi à la 4G) laissait l'écran figé plus de trente secondes, et le serveur croyait le joueur toujours là. La page guette maintenant le silence du serveur (`Live` dans `net.ts`) : question au bout de 1,5 s en partie, « hors ligne » à 3 s, nouvelle connexion à 8 s. Le serveur appelle chaque joueur toutes les 4 s et lâche une connexion muette au bout de 12 s (`battement.ts`).
+- En solo, le serveur coupait des gains honnêtes sans rien dire : au-delà d'une douzaine de minutes, une bonne partie gagne jusqu'à une fois et demie le nombre d'objets qu'il acceptait, et l'or touchait le plafond avec une malédiction. Le plafond est maintenant dans `plafond.ts`, partagé par le serveur et le banc, bien au-dessus de la plus riche des parties mesurées. Le banc signale toute partie qui l'atteint.
+- Au-delà de vingt salons, les images à envoyer s'empilaient derrière la compression, et les ordres des joueurs attendaient dans la même file : jusqu'à 16 s de retard. Quatre réglages : les parties se calculent par tranches de 8 ms, et les messages passent entre deux (`tour`) ; jusqu'à cent compressions à la fois au lieu de dix (`app.ts`) ; une image sautée dès que trois sont en attente chez un joueur (`RETARD`) ; moins d'images par seconde quand le calcul d'un tour dépasse 16 ms (`rythme`, dans `rooms.ts` comme `tour`). Mesuré sur une machine de GitHub, salons de quatre : à 30 salons, un ordre attend 0,1 s au lieu de 16 ; 40 salons tiennent, au lieu de 20.
+
+**Mesuré le 29/12/2026.** Un compte neuf a ses places 3 et 4 dès la première partie, son premier héros embauché vers 15 minutes et une équipe complète (cinq héros) entre 29 minutes et 1 h 23. En quatre heures : 4 ou 5 cartes sur 8. Cinq héros au maximum : 3 h de jeu ; tous : 28 h. Dix parties de suite sans recharger la page : rien ne s'accumule.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.

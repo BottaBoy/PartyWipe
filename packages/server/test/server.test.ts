@@ -6,7 +6,7 @@ import { loadConfig } from '../src/config';
 import { makeLink } from '../src/auth';
 import { Store, openDb } from '../src/db';
 import { Hub } from '../src/rooms';
-import { prixDe, HERO_IDS, regionDe } from '@pw/engine';
+import { plafondSolo, prixDe, HERO_IDS, regionDe } from '@pw/engine';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -138,6 +138,11 @@ describe('salon et parties', () => {
   it('solo : une très longue partie d’un compte neuf rend tout, même quinze héros trouvés et trente-cinq objets', async () => {
     const a = await new Bot('Ermeline').signup(), run = app.store.startRun(a.id, true), fresh = HERO_IDS.filter((h) => !['chevalier', 'archere', 'mage'].includes(h)); app.store.db.prepare('UPDATE runs SET start=? WHERE id=?').run(Date.now() - 3900e3, run);
     const r = await a.call('POST', '/api/run', { run, r: { t: 3900, lvl: 60, gold: 7000, kills: 4000, bosses: 14, chests: 60, pity: 0, fresh, items: Array.from({ length: 35 }, () => ({ tpl: 'dent', r: 1 })), team: ['mage'], best: 'mage', cause: 'x', killer: 'escargot', hero: 'mage' } }); expect(r.code).toBe(200); expect(r.me.cv).toHaveLength(fresh.length); expect(r.me.items).toHaveLength(35); expect(r.me.gold).toBe(7000);
+  });
+  it('solo : une partie riche garde tous ses objets et tout son or, malédiction comprise ; un tricheur est coupé', async () => {
+    const a = await new Bot('Gontrane').signup(), joue = async (min: number, n: number, gold: number, mal?: string) => { const u = (await a.call('GET', '/api/me')).me, run = app.store.startRun(a.id, true); app.store.db.prepare('UPDATE runs SET start=? WHERE id=?').run(Date.now() - min * 60e3, run); const r = await a.call('POST', '/api/run', { run, r: { t: min * 60, lvl: 40, gold, kills: 4000, bosses: 12, chests: 18, pity: 0, fresh: [], items: Array.from({ length: n }, () => ({ tpl: 'dent', r: 1 })), team: ['mage'], best: 'mage', cause: 'x', killer: 'escargot', hero: 'mage', ...(mal ? { mal } : {}) } }); return [r.me.items.length - u.items.length, r.me.gold - u.gold]; };
+    expect(await joue(24, 23, 4053)).toEqual([23, 4053]); expect(await joue(30, 30, 7241, 'tisane')).toEqual([30, 7241]); expect(await joue(26, 16, 12_000, 'tisane')).toEqual([16, 12_000]);
+    const m = plafondSolo(300); expect(await joue(5, 200, 900_000)).toEqual([m.objets, m.or]);
   });
   it('CV : reçu en fin de partie, embauché contre de l’or, une seule fois', async () => {
     const a = await new Bot('Berthilde').signup(), or = (n: number) => app.store.db.prepare('UPDATE users SET gold=? WHERE id=?').run(n, a.id), joue = (fresh: string[]) => { const run = app.store.startRun(a.id, true); app.store.db.prepare('UPDATE runs SET start=? WHERE id=?').run(Date.now() - 9e5, run); return a.call('POST', '/api/run', { run, r: { t: 90, lvl: 3, gold: 0, kills: 4, bosses: 0, chests: 2, pity: 0, fresh, items: [], team: ['mage'], best: 'mage', cause: 'x', killer: 'escargot', hero: 'mage' } }); };

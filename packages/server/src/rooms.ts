@@ -15,9 +15,22 @@ export interface Salon { no: string; hote: string; region: RegionId; cran: numbe
 const MDP_MAX = 20, RATES = 5, LISTE = 200;
 const ABC = 'BCDFGHJKLMNPQRSTVWXZ23456789', num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 
+/** Octets en attente chez un joueur au-delà desquels on saute une image, à peu près trois images : la suivante sera plus fraîche, et rien ne se perd. Plus haut, la compression prend du retard quand il y a du monde, et les ordres des joueurs attendent dans la même file. */
+export const RETARD = 32e3;
+/** Temps de calcul d'affilée, en ms, avant de laisser passer les messages */
+const TRANCHE = 8;
+/** Une image tous les combien de pas, selon le temps de calcul d'un tour (33 ms au plus) : 15 par seconde, puis 10, puis 7 quand le serveur s'essouffle. Mieux vaut moins d'images que des ordres qui attendent plusieurs secondes. */
+export const rythme = (ms: number): number => ms > 24 ? 4 : ms > 16 ? 3 : 2;
 export class Hub {
-  socks = new Map<number, WebSocket>(); rooms = new Map<string, Room>(); private at = new Map<number, string>(); private timer: NodeJS.Timeout; private sweep: NodeJS.Timeout; private load = 0; private off = false; /** Résultats à remettre à ceux dont l'appareil dormait à la fin */ private rates = new Map<number, { n: number; at: number }>(); private demandes = new Map<number, number>(); private restes = new Map<number, { r: ReturnType<typeof results>; at: number }>(); private pilotes = new WeakMap<Game, (() => void)[]>();
-  constructor(private store: Store, private log: (m: string) => void, private file: string | null) { this.restore(); let last = performance.now(); this.timer = setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - last) / 1000); last = n; for (const r of this.rooms.values()) if (r.game) try { this.play(r, dt); } catch (e) { this.log(`partie ${r.code} arrêtée : ${String(e)}`); r.game = null; r.seats.forEach((s) => { s.where = 'salon'; }); this.send(r, { t: 'err', m: 'La partie a planté. Le moine a fait une tache.' }); this.push(r); } this.load = this.load * .98 + (performance.now() - n) * .02; }, 33); this.sweep = setInterval(() => this.clean(), 5000); }
+  socks = new Map<number, WebSocket>(); rooms = new Map<string, Room>(); private at = new Map<number, string>(); private timer: NodeJS.Timeout; private sweep: NodeJS.Timeout; private load = 0; /** Le tour en cours n'est pas fini */ private reste = false; /** Quand chaque partie a été calculée pour la dernière fois */ private vus = new WeakMap<Game, number>(); private off = false; /** Résultats à remettre à ceux dont l'appareil dormait à la fin */ private rates = new Map<number, { n: number; at: number }>(); private demandes = new Map<number, number>(); private restes = new Map<number, { r: ReturnType<typeof results>; at: number }>(); private pilotes = new WeakMap<Game, (() => void)[]>();
+  constructor(private store: Store, private log: (m: string) => void, private file: string | null) { this.restore(); this.timer = setInterval(() => { if (!this.reste) this.tour([...this.rooms.values()].filter((r) => r.game)); }, 33); this.sweep = setInterval(() => this.clean(), 5000); }
+  /** Un tour de toutes les parties. Au-delà de `TRANCHE`, la suite attend un instant : les messages des joueurs passent entre deux tranches, au lieu de s'empiler pendant tout le tour. */
+  private tour(l: Room[], cout = 0): void {
+    const t0 = performance.now(); let i = 0; this.reste = false;
+    while (i < l.length && (!i || performance.now() - t0 < TRANCHE)) { const r = l[i++], g = r.game, n = performance.now(); if (!g) continue; const dt = Math.min(.25, (n - (this.vus.get(g) ?? n - 33)) / 1000); this.vus.set(g, n);
+      try { this.play(r, dt); } catch (e) { this.log(`partie ${r.code} arrêtée : ${String(e)}`); r.game = null; r.seats.forEach((s) => { s.where = 'salon'; }); this.send(r, { t: 'err', m: 'La partie a planté. Le moine a fait une tache.' }); this.push(r); } }
+    cout += performance.now() - t0; if (i < l.length && !this.off) { this.reste = true; setImmediate(() => { if (!this.off) this.tour(l.slice(i), cout); }); } else this.load = this.load * .98 + cout * .02;
+  }
   stop(): void { this.off = true; clearInterval(this.timer); clearInterval(this.sweep); }
   online = (id: number) => this.socks.has(id);
   where = (id: number) => { const r = this.rooms.get(this.at.get(id) ?? ''); return r ? { code: r.code, n: r.seats.length, play: !!r.game, plein: this.joueurs(r).length >= MAX_PLAYERS && r.seats.filter((s) => s.spec).length >= MAX_SPECTATEURS } : null; };
@@ -138,7 +151,7 @@ export class Hub {
   private play(r: Room, dt: number): void {
     const g = r.game!; if (r.pause !== undefined) { if (this.seul(r)) return; r.pause = undefined; } let R = this.pilotes.get(g); if (!R) this.pilotes.set(g, R = r.seats.filter((s) => s.bot && !s.mj).map((s) => robot(g, String(s.uid)))); r.clock = Math.min(.3, r.clock + dt); let n = 0; while (r.clock >= DT && !g.over) { r.clock -= DT; for (const f of R) f(); step(g); n++; } if (!n && !g.over) return;
     for (const s of r.seats) if (s.where === 'partie' && !s.bot) (r.ev[s.uid] ??= []).push(...g.ev); g.ev = []; r.due += n;
-    if (r.due >= 2 || g.over) { r.due = 0; for (const s of r.seats) { if (s.bot) continue; if (s.where !== 'partie' || !s.on) { r.ev[s.uid] = []; continue; } const w = this.socks.get(s.uid); if (!w || w.bufferedAmount > 256e3) continue; this.tell(s.uid, { t: 's', s: snapshot(g, String(s.uid), r.ev[s.uid]) }); r.ev[s.uid] = []; } }
+    if (r.due >= rythme(this.load) || g.over) { r.due = 0; for (const s of r.seats) { if (s.bot) continue; if (s.where !== 'partie' || !s.on) { r.ev[s.uid] = []; continue; } const w = this.socks.get(s.uid); if (!w || w.bufferedAmount > RETARD) continue; this.tell(s.uid, { t: 's', s: snapshot(g, String(s.uid), r.ev[s.uid]) }); r.ev[s.uid] = []; } }
     if (g.over) this.finish(r);
   }
   private finish(r: Room): void {

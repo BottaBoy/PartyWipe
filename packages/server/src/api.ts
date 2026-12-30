@@ -1,7 +1,7 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { tenueSure, LECONS, OR_TUTO, MAL_IDS, VERSION, type MalId, FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, OR_CRAN, arriveeMaitre, objetsCran, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { tenueSure, LECONS, OR_TUTO, MAL_IDS, VERSION, type MalId, FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, arriveeMaitre, plafondSolo, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
 import { makeLink } from './auth';
 import { APPAREILS, stats } from './stats';
 import { cleCode, type HeroRow, type ItemRow, type Lot } from './db';
@@ -68,9 +68,9 @@ export function apiRoutes(app: FastifyInstance): void {
     const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done, cran, region FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null; cran: number; region: string } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
     const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)), venges = store.venge(x.venges ?? [], [id], store.user(id)!.name, t); for (const v of venges) hub.tell(v.user, { t: 'profil' });
     // le bestiaire ne compte pas plus de monstres que la partie
-    let reste = x.kills; const betes = Object.fromEntries(Object.entries(x.betes ?? {}).filter(([k]) => estBete(k)).map(([k, n]) => { const v = Math.min(n, reste); reste -= v; return [k, v]; })); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, Math.round((300 + t * 6) * (1 + OR_CRAN * row.cran)) + venges.reduce((a, v) => a + v.or, 0)), items: [], betes, maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
+    const max = plafondSolo(t, row.cran, x.mal); let reste = x.kills; const betes = Object.fromEntries(Object.entries(x.betes ?? {}).filter(([k]) => estBete(k)).map(([k, n]) => { const v = Math.min(n, reste); reste -= v; return [k, v]; })); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, max.or + venges.reduce((a, v) => a + v.or, 0)), items: [], betes, maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
     // un objet légendaire au plus par Maître battu, et seulement dans les crans élevés
-    res.items = [...x.items.filter((i) => i.r === 3).slice(0, row.cran >= CRAN_LEGENDE ? res.maitre : 0), ...x.items.filter((i) => i.r < 3).slice(0, 5 + Math.floor(t / 120) + objetsCran(row.cran))] as Item[];
+    res.items = [...x.items.filter((i) => i.r === 3).slice(0, row.cran >= CRAN_LEGENDE ? res.maitre : 0), ...x.items.filter((i) => i.r < 3).slice(0, max.objets)] as Item[];
     store.endRun(b.data.run, id, res); if (x.killer !== 'abandon') store.enterre(id, b.data.run, row.region, res); return out(id);
   });
 
