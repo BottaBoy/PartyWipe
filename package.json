@@ -1,7 +1,7 @@
 {
   "name": "party-wipe",
   "private": true,
-  "version": "1.39.0",
+  "version": "1.40.0",
   "type": "module",
   "workspaces": [
     "packages/engine",
@@ -18,6 +18,7 @@
     "banc:carriere": "tsx tools/banc/carriere.mts",
     "banc:charge": "tsx tools/banc/charge.mts",
     "banc:menus": "tsx tools/banc/menus.mts",
+    "banc:or": "tsx tools/banc/index.mts or",
     "banc:reseau": "tsx tools/banc/reseau.mts",
     "banc:salon": "tsx tools/banc/salon.mts",
     "banc:telephone": "tsx tools/banc/telephone.mts",

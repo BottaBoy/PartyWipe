@@ -85,7 +85,7 @@ export class PlayB extends Play {
     for (const [k, el, v, n] of [[moi, e.bmoi, e.bmv, e.bmn], [eux, e.beux, e.bev, e.ben]] as const) { const [p, , prot] = b.h[k]; w(v, p); ecrit(n, `${p} %`); el.classList.toggle('prot', !!prot); dit(el, `${k === moi ? 'Ton château' : 'Le château d’en face'} : ${p} %${prot ? ', protégé par ses tours' : ''}`); }
     const sc = `${b.sc[moi].k} – ${b.sc[eux].k}`; if (e.bsc.textContent !== sc) e.bsc.textContent = sc; dit(e.bsc, `Héros mis à terre : ${b.sc[moi].k} par ton camp, ${b.sc[eux].k} par l’autre`);
     e.brap.classList.toggle('on', b.r > 0); e.brap.classList.toggle('off', !!b.f); if (b.r > 0) e.brap.style.setProperty('--v', `${Math.round(b.r * 360)}deg`); e.bvis.classList.toggle('mis', !!b.vi); e.bvis.setAttribute('aria-pressed', String(!!b.vi));
-    const l = s.pl[0].h.map((q) => q[3]), t = this.over ? '' : l.every((d) => d > 0) ? `Retour au combat dans ${Math.min(...l)} s` : b.r > 0 ? 'Retour au château : ne bouge plus' : l.some((d) => d > 880) ? 'Un héros t’attend au château' : s.t < 40 ? 'Avance avec tes sbires : seul contre une tour, tu perds' : s.t < 75 ? 'Achève les sbires de près pour gagner des niveaux' : ''; e.bcap.hidden = !t; if (t) ecrit(e.bcap, t);
+    const l = s.pl[0].h.map((q) => q[3]), t = this.over ? '' : l.every((d) => d > 0) ? `Retour au combat dans ${Math.min(...l)} s` : b.r > 0 ? 'Retour au château : ne bouge plus' : l.some((d) => d > 880) ? 'Un héros t’attend au château' : b.tr > .5 && s.t < 150 ? 'Personne autour : ton équipe trotte' : s.t < 40 ? 'Avance avec tes sbires : seul contre une tour, tu perds' : s.t < 75 ? 'Achève les sbires de près pour gagner des niveaux' : ''; e.bcap.hidden = !t; if (t) ecrit(e.bcap, t);
     this.sonne(s); if (++this.B.tic % 2) this.carte(s);
   }
   /** On attaque une de mes tours, ou mon château : la petite carte clignote, et un mot le dit de temps en temps */
@@ -98,7 +98,11 @@ export class PlayB extends Play {
     for (const [c, v, r, hp] of b.t) { const q = placeTour(c, v, r), x = q.x * k, y = q.y * k, d = 8; g.lineWidth = 3; g.strokeStyle = '#3A2010'; if (!hp) { g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke(); continue; } g.fillStyle = c === b.c ? clig(`${v}${r}`) ? '#FFFBEF' : BLEU : ROUGE; g.fillRect(x - d, y - d, 2 * d, 2 * d); g.strokeRect(x - d, y - d, 2 * d, 2 * d); }
     b.h.forEach((q, c) => rond(CHATEAUX[c].x, CHATEAUX[c].y, 17, c === b.c ? clig('c') ? '#FFFBEF' : BLEU : ROUGE, 3.5));
     for (const [x, y, c, bas, moi] of [...b.e].sort((p, q) => p[4] - q[4])) if (!bas) rond(x, y, moi ? 11 : 9, moi ? '#6FBF3C' : c === b.c ? '#8FBDF5' : '#FF8A6E', 3.5);
-    const z = this.scene.zoom, vw = this.scene.w / z * k, vh = this.scene.h / z * k; g.strokeStyle = '#FFFBEF'; g.lineWidth = 2.5; g.strokeRect(this.scene.cx * k - vw / 2, this.scene.cy * k - vh * this.scene.fy, vw, vh);
+    const z = this.scene.zoom, vw = this.scene.w / z * k, vh = this.scene.h / z * k; g.strokeStyle = '#FFFBEF'; g.lineWidth = 2.5; this.efface(b); g.strokeRect(this.scene.cx * k - vw / 2, this.scene.cy * k - vh * this.scene.fy, vw, vh);
+  }
+  /** Un héros se bat sous la petite carte : elle s'efface pour le laisser voir */
+  private efface(b: NonNullable<Snap['bat']>): void {
+    const S = this.scene, { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = this.B.cv, M = 34 * S.zoom, sous = b.e.some(([x, y, , bas]) => { const X = (x - S.cx) * S.zoom + S.w / 2, Y = (y - 26 - S.cy) * S.zoom + S.h * S.fy; return !bas && X > l - M && X < l + w + M && Y > t - M && Y < t + h + M; }); this.B.cv.classList.toggle('voile', sous);
   }
   override pause(): void {
     if (this.over) return; if (this.menu) { this.resume(); return; } play('clic'); const s = this.view?.b;

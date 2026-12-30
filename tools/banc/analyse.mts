@@ -1,6 +1,6 @@
 // Des bilans aux constats : ce qui est cassé, ce qui est déséquilibré, et à quel point on peut s'y fier.
 import { HERO_IDS, HEROES, ORDRE, REGIONS, postes, type HeroId, type RegionId } from '../../packages/engine/src/index.ts'; import { sansTraduction } from './langues.mts';
-import type { Bilan, Faute, Fiche } from './partie.mts';
+import type { Bilan, Faute, Fiche } from './partie.mts'; import { alertesOr, mesureOr, type Or } from './or.mts';
 export const med = (l: number[]): number => [...l].sort((a, b) => a - b)[l.length >> 1] ?? 0, moy = (l: number[]): number => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length), taux = (l: Bilan[]): number => l.filter((b) => b.fin === 'gagné').length / Math.max(1, l.length);
 /** Fourchette à 95 % d'une part mesurée sur n parties (Wilson) : la vraie valeur est dedans 19 fois sur 20 */
 export const marge = (k: number, n: number): [number, number] => { if (!n) return [0, 1]; const z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, e = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [Math.max(0, c - e), Math.min(1, c + e)]; };
@@ -23,7 +23,7 @@ export function pannes(tout: Bilan[]): Panne[] { const m = new Map<string, Panne
 export interface Alerte { grave: boolean; quoi: string }
 const pc = (v: number) => `${Math.round(v * 100)} %`;
 /** Ce qui mérite qu'on s'y arrête. Rien n'est affirmé sur trop peu de parties : c'est la fourchette qui décide, pas la moyenne. */
-export function alertes(tout: Bilan[]): Alerte[] {
+export function alertes(tout: Bilan[], orAvant?: Or): Alerte[] {
   const A: Alerte[] = [], C = groupes(tout, 'cartes', (f) => `${f.carte}|${f.nom}`), v = (c: string, p: string) => C.find((x) => x.nom === `${c}|${p}`);
   for (const m of sansTraduction(tout)) A.push({ grave: true, quoi: `Texte sans ${m.langue} : « ${m.texte} » (${m.carte})` });
   for (const p of pannes(tout)) A.push({ grave: true, quoi: `${p.regle} (${p.n} partie${p.n > 1 ? 's' : ''}) : ${p.exemples[0].f.detail}` });
@@ -34,6 +34,7 @@ export function alertes(tout: Bilan[]): Alerte[] {
   const cr = tout.filter((b) => b.fiche.suite === 'crans'), bas = cr.filter((b) => (b.fiche.cran ?? 0) < 3), haut = cr.filter((b) => (b.fiche.cran ?? 0) > 7); if (bas.length > 9 && haut.length > 9 && taux(haut) >= taux(bas)) A.push({ grave: false, quoi: `Crans de difficulté : les derniers se gagnent aussi souvent que les premiers (${pc(taux(haut))} contre ${pc(taux(bas))})` });
   for (const m of groupes(tout, 'bataille', () => 'tout')) if (m.bas > .5 || m.haut < .5) A.push({ grave: false, quoi: `Bataille de château : le camp ${m.bas > .5 ? 'du bas' : 'du haut'} gagne trop souvent (${pc(m.victoires)} pour le bas, ${m.n} parties)` });
   for (const m of groupes(tout, 'maitre', (f) => `${f.carte}, ${f.nom}`)) { if (m.haut < .3) A.push({ grave: false, quoi: `Contre le Maître, ${m.nom} : les héros ne gagnent presque jamais (${pc(m.victoires)} sur ${m.n})` }); if (m.bas > .7) A.push({ grave: false, quoi: `Contre le Maître, ${m.nom} : le Maître ne gagne presque jamais (${pc(1 - m.victoires)} sur ${m.n})` }); }
+  for (const quoi of alertesOr(mesureOr(tout), orAvant)) A.push({ grave: false, quoi });
   return A.sort((a, b) => Number(b.grave) - Number(a.grave));
 }
 /** Or gagné par minute de jeu, carte par carte : une carte qui rapporte bien plus que les autres devient la seule qu'on joue. Les cartes se comparent dans une même suite. */

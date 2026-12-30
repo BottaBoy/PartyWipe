@@ -22,8 +22,8 @@ export function posesO(z: Z, t: number, calme: boolean): Pose[] {
   return [{ k: ['ombreloup', 'ombrelapin', 'ombremain'][w] ?? 'ombreloup', x, y, dy: 6 - Math.abs(Math.sin(T)) * (w === 1 ? 20 : 8), rot: (g ? -q : q) + Math.sin(T) * .07, al, z: r / 62, face: g ? -1 : 1 }];
 }
 /** La traîne : une flaque de nuit autour de ses pieds, avec des yeux dedans */
-export function auraO(g: Graphics, haut: Graphics, id: string, n: number, x: number, y: number, t: number, calme: boolean): boolean {
-  if (id !== 'traine') return false; const r = 54 + 5 * n, T = calme ? 0 : t, m = 15; for (let i = 0; i <= m; i++) { const q = i / m * 6.283, d = r * (.94 + Math.sin(q * 5 + T * 1.6) * .07), px = x + Math.cos(q) * d, py = y + Math.sin(q) * d * .6; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath().fill({ color: OMBRE, alpha: .42 }).stroke({ color: CLAIR, width: 2.6, alpha: .8 });
+export function auraO(g: Graphics, haut: Graphics, id: string, x: number, y: number, t: number, calme: boolean, r: number): boolean {
+  if (id !== 'traine') return false; const T = calme ? 0 : t, m = 15; for (let i = 0; i <= m; i++) { const q = i / m * 6.283, d = r * (.94 + Math.sin(q * 5 + T * 1.6) * .07), px = x + Math.cos(q) * d, py = y + Math.sin(q) * d * .6; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath().fill({ color: OMBRE, alpha: .42 }).stroke({ color: CLAIR, width: 2.6, alpha: .8 });
   for (let i = 0; i < 3; i++) { const q = i * 2.094 + T * .35, px = x + Math.cos(q) * r * .74, py = y + Math.sin(q) * r * .44, f = calme ? 1 : Math.sin(T * 1.7 + i * 2) > .92 ? .15 : 1; for (const s of [-5, 5]) (Math.sin(q) > .3 ? haut : g).ellipse(px + s, py, 3.6, 4 * f).fill(JAUNE).stroke({ color: INK, width: 1.4 }); } return true;
 }
 /** Jauge : deux petites ombres, puis un œil ouvert quand la sienne va frapper */

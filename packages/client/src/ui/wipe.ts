@@ -10,6 +10,7 @@ import { finTombes } from './tombes';
 import { bilanMaitre, dessinVictoire, finContre } from './contre';
 import { CADRAGE, partage } from './partage';
 import { finCV } from './cv';
+import { finExp, type Exps } from './experience';
 import { dessinBravo, suiteBravo, titreBravo } from './bravo';
 import { finies, reste } from './reste';
 import { art, clock, h, nb, version, brut } from './dom';
@@ -25,7 +26,7 @@ function bilan(all: Result[], me: string): HTMLElement | null {
 const POS = [[84, 196, -82], [268, 192, 84], [176, 214, -88], [104, 262, -93], [262, 258, 97], [182, 278, 86], [38, 236, -80], [320, 240, 82]];
 /** La scène de fin : le coupable en haut de la colline, l'équipe en tas dessous */
 export function dessinFin(r: Result, vue = '0 0 350 300', taille = ''): string {
-  const k = (r.killer in MOBS ? r.killer : r.killer === 'zone' ? 'dragon' : 'escargot') as MobId, big = { dragon: .92, roiescargot: 1.5, roilapin: 1.25, escargot: 1.5, gelee: 1.7, lapin: 1.3, squelette: 1.4, gobelin: 1.5, coffre: 1.25, poule: 1.5, belier: 1.4, gargouille: 1.4, troll: 1.3, geleeroyale: 1.6, noir: 1.45, taupe: 1.4, belze: .82, demonmoyen: 1.25, dragonne: .9, gardien: .98, moine: .92, golem: .76, aragne: 1, gril: 1.2, plume: 1.05, encrier: 1.1, saucisse: 1.1, cocon: 1.15, sauteuse: 1.5, maitre: .86, lion: 1.25, dragonneau: 1.3, pigeon: 1.4 }[k as string] ?? 1.4;
+  const k = (r.killer in MOBS ? r.killer : r.killer === 'zone' ? 'dragon' : r.killer === 'froid' ? 'bonhomme' : 'escargot') as MobId, big = { dragon: .92, roiescargot: 1.5, roilapin: 1.25, escargot: 1.5, gelee: 1.7, lapin: 1.3, squelette: 1.4, gobelin: 1.5, coffre: 1.25, poule: 1.5, belier: 1.4, gargouille: 1.4, troll: 1.3, geleeroyale: 1.6, noir: 1.45, taupe: 1.4, belze: .82, demonmoyen: 1.25, dragonne: .9, gardien: .98, moine: .92, golem: .76, aragne: 1, gril: 1.2, plume: 1.05, encrier: 1.1, saucisse: 1.1, cocon: 1.15, sauteuse: 1.5, maitre: .86, lion: 1.25, dragonneau: 1.3, pigeon: 1.4 }[k as string] ?? 1.4;
   const heap = r.team.map((id, i) => { const [x, y, a] = POS[i]; return `<g transform="translate(${x} ${y}) rotate(${a}) scale(.66)">${A.border(A.heroBody(id, r.epi?.includes(id) ? ['epi'] : []), 'moi')}</g>`; }).join('');
   const hill = `<path d="M-130,190C-90,176 -60,186 -20,170C40,142 90,154 140,142C200,130 270,152 370,138C410,133 440,146 490,150V330H-130Z" fill="#B9C27C" stroke="${A.K}" stroke-width="3.200"/>`;
   return `<svg viewBox="${vue}"${taille}><g>${hill}</g><g class="bob"><g transform="translate(175 158) scale(${big})">${A.border(r.killer === 'piege' ? A.piegeBody('etagere') : A.mobBody(k), 'ennemi', .8)}</g></g>${heap}</svg>`;
@@ -48,7 +49,7 @@ function pageSpectateur(all: Result[], o: { tavern: () => void; again: () => voi
     h('section.wcard', null, h('p.cause', null, `Cause du décès : ${r.cause}`), h('div.wstats', null, st(clock(r.t), bravo ? 'ascension' : 'survie'), st(String(all.length), all.length > 1 ? 'équipes' : 'équipe'), st(String(Math.max(...all.map((x) => x.bosses))), 'boss')), h('p.wsmall', null, 'Tu as tout vu, et tu n’as rien pris. Sauf peut-être du pop-corn.')),
     bilan(all, ''), equipes(all), h('div.wbtns', null, h('button.btn', { onclick: o.tavern }, 'Taverne'), h('button.btn.go', { onclick: o.again }, o.more)), version()));
 }
-export function wipePage(all: Result[], me: string, best: number, o: { tavern: () => void; again: () => void; more: string; /** Le bestiaire avant la partie */ livre?: Livre; region?: RegionId; /** Il regardait, sans jouer */ spec?: boolean; /** Héros débloqués et crans ouverts, pour dire ce qu'il reste à faire */ heros?: number; crans?: number }): HTMLElement {
+export function wipePage(all: Result[], me: string, best: number, o: { tavern: () => void; again: () => void; more: string; /** Le bestiaire avant la partie */ livre?: Livre; /** L'expérience de ses héros avant la partie */ exps?: Exps; region?: RegionId; /** Il regardait, sans jouer */ spec?: boolean; /** Héros débloqués et crans ouverts, pour dire ce qu'il reste à faire */ heros?: number; crans?: number }): HTMLElement {
   if (o.spec) return pageSpectateur(all, o);
   const r = all.find((x) => x.id === me) ?? all[0], M = r.mj, gagne = M?.gagne === 'heros'; if (M && r.id !== me) return pageMaitre(all, o);
   const bravo = r.killer === 'bravo', F = bravo ? finies(o.livre, r) : new Set<RegionId>(), scene = h('div.wscene', { 'aria-hidden': 'true', html: bravo ? dessinBravo(all, F) : gagne ? dessinVictoire(all) : dessinFin(r, r.killer === 'maitre' ? GRAND : undefined) });
@@ -57,6 +58,7 @@ export function wipePage(all: Result[], me: string, best: number, o: { tavern: (
       r.killer === 'abandon' || gagne ? null : h('button.btn.cpart', { onclick: () => partage({ r, noms: [r.name || 'Notre équipe', ...all.filter((x) => x !== r).map((x) => x.name)], region: o.region ?? 'plaine', record: rec, dessin: bravo ? dessinBravo(all, F, '-107 8 564 322', ' width="1920" height="1096"') : dessinFin(r, CADRAGE, ' width="1920" height="1096"') }) }, bravo ? 'Partager notre victoire' : 'Partager notre défaite')),
     bravo ? suiteBravo(reste(o.heros ?? 0, o.crans ?? 0, F)) : null,
     finCV(r),
+    finExp(r, o.exps),
     bilan(all, me),
     r.items.length ? h('section.wcard.loot', null, h('h2', null, 'Butin'), ...r.items.map((it) => h(`div.li.r${it.r}`, null, art(A.icon(A.itemIcon(ITEM[it.tpl].icone)), 'gl'), h('span', null, h('b', null, ITEM[it.tpl].nom), h('em', null, detail(it.tpl, it.r))), h('b.nv', null, RARITY[it.r].nom)))) : null,
     finLivre(r, o.livre),
