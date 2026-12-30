@@ -24,8 +24,8 @@ export function range(B: ReglageB, uids: number[]): void {
 export function change(B: ReglageB, uid: number, c: number): string | null {
   if (!Number.isInteger(c) || c < 0 || c >= B.n) return 'Ce château n’existe pas.'; if (B.camps[uid] === c) return null; if (habitants(B, c) >= max(B)) return 'Ce château est complet.'; B.camps[uid] = c; range(B, Object.keys(B.camps).map(Number)); return null;
 }
-/** Une équipe toute faite, que personne n'a encore, complétée si besoin */
-function equipe(B: ReglageB, n: number): HeroId[] { const pris = new Set(B.bots.map((q) => q.team.join())), l = EQUIPES_B.map((q) => q.slice(0, n)); return [...(l.find((q) => !pris.has(q.join())) ?? l[B.bots.length % l.length])]; }
+/** Une équipe toute faite, que personne n'a encore. Ses deux premiers héros suffisent à la reconnaître : un robot seul en a trois, les autres deux. */
+function equipe(B: ReglageB, n: number): HeroId[] { const cle = (q: HeroId[]) => q.slice(0, 2).join(), pris = new Set(B.bots.map((q) => cle(q.team))); return (EQUIPES_B.find((q) => !pris.has(cle(q))) ?? EQUIPES_B[B.bots.length % EQUIPES_B.length]).slice(0, n); }
 export function ajoute(B: ReglageB, c: number): string | null {
   if (!Number.isInteger(c) || c < 0 || c >= B.n) return 'Ce château n’existe pas.'; if (monde(B, c) >= max(B)) return 'Ce château est complet.'; const n = NOMS_B.find((q) => !B.bots.some((x) => x.n === q)) ?? 'Robot';
   B.bots.push({ id: Math.min(0, ...B.bots.map((q) => q.id)) - 1, n, c, team: equipe(B, herosB(monde(B, c) + 1)) }); for (const q of B.bots) if (q.c === c) q.team = q.team.slice(0, herosB(monde(B, c))); return null;

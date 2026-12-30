@@ -1,5 +1,5 @@
 // « Bataille de château » : la bataille calculée ici quand on est le seul humain, et l'écran, le même en solo et à plusieurs. Il ajoute les châteaux, la petite carte, les nouvelles, le retour et le choix de la cible.
-import { CHAMP, CHAMP3, DT, HEROES, NOM_LIEU, PATIENCE, PLANS, SIZE, SWEET, abattuB, batSnap, choose, coteB, finB, newBataille, pasBataille, placeTour, planB, rangB, rappelle, rassemble, reroll, robotB, setInput, tap, trempe, viseHeros, type Annonce, type Bataille, type Ev, type FinB, type LieuK, type Mob, type NiveauB, type PartySnap, type PlanB, type PlayerSetup, type Snap } from '@pw/engine';
+import { F, CHAMP, CHAMP3, DT, HEROES, NOM_LIEU, PATIENCE, PLANS, SIZE, SWEET, abattuB, batSnap, choose, coteB, finB, newBataille, pasBataille, placeTour, planB, rangB, rappelle, rassemble, reroll, robotB, setInput, tap, trempe, viseHeros, type Annonce, type Bataille, type Ev, type FinB, type LieuK, type Mob, type NiveauB, type PartySnap, type PlanB, type PlayerSetup, type Snap } from '@pw/engine';
 import { ask, brut, clock, ecrit, h, version } from '../ui/dom';
 import { tr } from '../i18n/tr';
 import { signeB } from '../art/chateaux';
@@ -74,7 +74,7 @@ export class PlayB extends Play {
   protected override build(): void {
     super.build(); const e = this.hud, P = planB(this.src.seed); this.root.classList.add('bat', `n${P.n}`); this.scene.loupe = .8;
     const cv = h<HTMLCanvasElement>('canvas.bmap', { width: 300, height: 300, role: 'img', 'aria-label': 'La petite carte' }), signe = (k: LieuK) => image(A.svgWrap(signeLieu[k](), CADRE_LIEU.join(' '))); this.B = { P, fond: fondCarte(300, P), cv, tic: 0, avant: new Map(), alerte: new Map(), dit: -99, signes: { interim: signe('interim'), fanfare: signe('fanfare'), contrat: signe('contrat') }, murs: [], fil: [], fin: 0, accueil: false };
-    e.top.append(e.bchs = h('div.bchs'), e.bcap = h('div.cap.bcap', { hidden: true }), e.bfil = h('div.bfil', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Nouvelles de la bataille' })); e.time.after(e.bvag = h('span.bvag'), e.bfan = h('span.bfan', { hidden: true, role: 'img' }, h('i', { html: A.svgWrap(signeLieu.fanfare(), CADRE_LIEU.join(' ')) }), e.bfs = h('b')));
+    e.top.append(e.bchs = h('div.bchs'), e.bcap = h('div.cap.bcap', { hidden: true }), e.bhp, e.bfil = h('div.bfil', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Nouvelles de la bataille' })); e.time.after(e.bvag = h('span.bvag'), e.bfan = h('span.bfan', { hidden: true, role: 'img' }, h('i', { html: A.svgWrap(signeLieu.fanfare(), CADRE_LIEU.join(' ')) }), e.bfs = h('b')));
     e.brap = h('button.ral.brap', { 'aria-label': 'Rentrer au château', title: 'Rentrer au château : l’équipe s’arrête, et cinq secondes plus tard elle y est. Un coup reçu, et c’est raté.' }, h('span.rali', { html: RAP }), h('span.ralt', null, 'Rentrer'), h('kbd', { 'aria-hidden': 'true' }, 'B')); e.bvis = h('button.ral.bvis', { 'aria-pressed': 'false', title: 'Allumé : tes héros visent d’abord les héros ennemis à leur portée. Éteint : ils visent le plus proche, sbire, tour ou héros.' }, h('span.rali', { html: VISE }), h('span.ralt', null, 'Les héros d’abord'), h('kbd', { 'aria-hidden': 'true' }, 'V'));
     for (const [b, f] of [[e.brap, () => this.rentre()], [e.bvis, () => this.change()]] as const) { b.addEventListener('pointerdown', (v) => { v.preventDefault(); v.stopPropagation(); f(); }); b.addEventListener('click', (v) => { if (v.detail === 0) f(); }); }
     const rang = h('div.bact', { hidden: !!this.o.spec }); e.ral.before(rang); rang.append(e.brap, e.bvis, e.ral); this.root.append(cv);
@@ -97,6 +97,8 @@ export class PlayB extends Play {
   /** Ici rien ne part tout seul. Espace lance d'abord celle dont le cercle touche au but, sinon la plus ancienne des attaques prêtes. */
   protected override best(): void { let o: [number, number] | null = null, m = 0; this.rows.forEach((r, i) => r.tiles.forEach((t, j) => { const q = this.q(t), v = q >= SWEET[0] && q <= SWEET[1] ? 100 + q : t.pret ? 50 - (t.n || 20) : 0; if (v > m) { m = v; o = [i, j]; } })); if (o) this.hit(o[0], o[1]); }
   protected override allies(l: PartySnap[]): void { super.allies(this.o.spec ? l : l.filter((p) => !p.en)); }
+  /** Ici, un boss ne compte que de près, et jamais celui qui marche avec moi */
+  protected override gros(s: Snap): Snap['m'] { const p = s.pl.find((q) => q.id === this.src.me); return super.gros(s).filter((q) => (!(q[5] & F.ami) || !!(q[5] & F.tiers)) && !!p && Math.hypot(q[2] - p.x, q[3] - p.y) < 420); }
   protected override arrows(v: View): void { super.arrows({ ...v, b: { ...v.b, pl: v.b.pl.filter((p) => !p.en) } }); }
   /** Ici, une carte n'arrête jamais la bataille */
   override setDynamic(): void { /* rien à changer */ }
@@ -155,7 +157,7 @@ export class PlayB extends Play {
   }
   /** Un héros se bat sous la petite carte : elle s'efface pour le laisser voir */
   private efface(b: NonNullable<Snap['bat']>): void {
-    const S = this.scene, { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = this.B.cv, M = 34 * S.zoom, sous = b.e.some(([x, y, , bas]) => { const X = (x - S.cx) * S.zoom + S.w / 2, Y = (y - 26 - S.cy) * S.zoom + S.h * S.fy; return !bas && X > l - M && X < l + w + M && Y > t - M && Y < t + h + M; }); this.B.cv.classList.toggle('voile', sous);
+    const S = this.scene, { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = this.B.cv, M = 34 * S.zoom, sous = b.e.some(([x, y, , bas]) => { const X = (x - S.cx) * S.zoom + S.w / 2, Y = (y - 26 - S.cy) * S.zoom + S.h * S.fy; return !bas && X > l - M && X < l + w + M && Y > t - M && Y < t + h + M; }); this.B.cv.classList.toggle('dessous', sous);
   }
   override pause(): void {
     if (this.over) return; if (this.menu) { this.resume(); return; } play('clic'); const s = this.view?.b, L = this.essaiB, spec = !!this.o.spec, lieux: LieuK[] = ['interim', 'fanfare', 'contrat'];
