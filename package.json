@@ -1,7 +1,7 @@
 {
   "name": "party-wipe",
   "private": true,
-  "version": "1.39.0",
+  "version": "1.41.0",
   "type": "module",
   "workspaces": [
     "packages/engine",
@@ -24,6 +24,7 @@
     "banc:version": "tsx tools/banc/version.mts",
     "build": "npm run build -w @pw/client",
     "encyclo": "tsx tools/encyclo.mts",
+    "salon": "tsx tools/salon.mts",
     "textes": "tsx tools/textes.mts",
     "admin": "tsx packages/server/src/admin.ts"
   },
