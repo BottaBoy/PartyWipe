@@ -17,7 +17,7 @@ const page = async (nom: string, coupe: boolean) => { const p = await (await b.c
 try {
   if (M !== '2') { const A = await page('Attend', false), C = await page('Clique', true); ok(/0\.0\.1/.test(await version(A)), 'la page est ancienne'); await wait(2500);
   // la mise à jour : nouveaux fichiers, serveur relancé
-  for (const p of [A, C]) await p.evaluate(() => sessionStorage.removeItem('pw.maj')); await C.evaluate(() => { (document.getElementById('jc') as HTMLInputElement).focus(); }); await ferme(); pose(dist); app = await lance();
+  for (const p of [A, C]) await p.evaluate(() => sessionStorage.removeItem('pw.maj')); await C.evaluate(() => document.querySelector<HTMLElement>('.rsa')!.click()); await until(() => C.$('.col3[role=dialog]')); await wait(300); await C.evaluate(() => { (document.getElementById('jc') as HTMLInputElement).focus(); }); await ferme(); pose(dist); app = await lance();
   ok(await until(async () => (await version(A)).endsWith(VERSION)), 'au salon, la page se recharge toute seule'); ok(await until(async () => !!(await A.$('.lobby'))), 'et revient au salon');
   ok(await until(async () => !(await C.$('.offline'))), 'la page qui écrivait est reconnectée'); ok(/0\.0\.1/.test(await version(C)), 'on ne recharge pas sous les doigts de quelqu’un qui écrit'); await C.bringToFront(); ok(await until(() => clic(C)), '« Lancer la partie » se laisse toucher'); ok(await until(() => enJeu(C), 40000), 'la partie se lance quand même, sans deuxième clic');
   } if (M !== '1') { const D = await page('Insiste', true); await D.evaluate(() => sessionStorage.setItem('pw.maj', String(Date.now() + 600_000))); /* une garde qui ne peut pas finir pendant l'essai, même sur une machine lente */ await ferme(); pose(dist); app = await lance();

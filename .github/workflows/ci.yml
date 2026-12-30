@@ -77,6 +77,9 @@ jobs:
           - { nom: expérience des héros sur ordinateur, outil: experience, morceau: "", ecran: pc }
           - { nom: menus sur téléphone, outil: taverne, morceau: "", ecran: tel }
           - { nom: menus sur ordinateur, outil: taverne, morceau: "", ecran: pc }
+          - { nom: le salon à toutes les tailles, outil: salon, morceau: "" }
+          - { nom: "le salon, en anglais", outil: salon, morceau: "", langue: en }
+          - { nom: "le salon, en allemand", outil: salon, morceau: "", langue: de }
     env: { MORCEAU: "${{ matrix.essai.morceau }}", ECRAN: "${{ matrix.essai.ecran }}", LANGUE: "${{ matrix.essai.langue }}" }
     steps:
       - uses: actions/checkout@v4

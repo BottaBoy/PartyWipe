@@ -696,6 +696,31 @@ Quatre commandes de plus. Les trois dernières se lancent quand personne ne joue
 
 **Le banc mesure l'or.** `npm run banc:or` (`tools/banc/or.mts`) : or par minute selon la carte, l'équipe et le moment de la partie, et temps de jeu pour s'offrir une place ou un héros. Le rapport garde les chiffres de chaque version et signale une carte deux fois moins généreuse que les autres, ou un gain qui bouge beaucoup. Mesuré le 30/12/2026, 96 parties : 81 pièces par minute en moyenne, plus les objets revendus. Place 3 en une minute environ, place 5 en 7 à 13, un héros au maximum en 40 à 75 minutes. Le Grand Déménagement rapporte deux fois moins que les autres cartes.
 
+## V1.41.0, le salon refait : « La table de départ »
+
+Retour de jeu : le choix du mode se cachait au milieu de la page, il y avait beaucoup de vide, et il fallait beaucoup défiler pour trouver ce qui compte. Trois maquettes proposées, la première retenue.
+
+**La page tient sur un écran.**
+- En haut, les trois façons de jouer : « Aventure », « Contre le Maître » et, pour l'administrateur, « Bataille de château ». Le reste de la page suit ce choix.
+- À partir de 1 280 pixels de large, trois colonnes : où l'on va, l'équipe, le salon. Chacune défile chez elle ; le bouton de départ reste en bas, avec le résumé de ce qui est choisi.
+- En dessous, trois cartes disent tout (la carte et son but, l'équipe, le salon) et chacune ouvre sa colonne en panneau. « C'est bon », la croix, Échap ou le bouton « retour » du téléphone la referment.
+
+**Ce qui change en plus.**
+- Une carte fermée se touche : elle s'affiche en grand et dit comment l'ouvrir. Une carte ouverte se choisit d'un appui.
+- Les places de l'équipe sont dessinées : héros choisis, places libres, et places que la taverne vend. Toucher un héros le retire.
+- Les héros à trouver sont dans une fenêtre, avec leurs indices, au lieu d'allonger la grille.
+- « Qui peut entrer ? » tient en une ligne qui se déplie. Les actions sur un joueur sont derrière « Gérer ».
+- Seul, on voit jusqu'à trois salons ouverts où entrer tout de suite.
+- Prendre l'encrier fait passer tout le salon en « Contre le Maître ». Revenir à « Aventure » rend l'encrier.
+
+| Écrans de haut | Avant | Après |
+|---|---|---|
+| Ordinateur, seul puis à quatre | 3,4 puis 4,2 | 1 |
+| Téléphone, seul puis invité | 5,3 puis 5,9 | 1,0 puis 1,1 |
+| Téléphone couché | 10,6 | 1,5 |
+
+**Où c'est.** `ui/table.ts` (modes, colonnes, résumés, places, sièges), `lobby()` dans `ui/app.ts`, `ui/presse.ts` (vignettes des cartes). `npm run salon` relève la page à neuf tailles d'écran et dans sept situations : rien ne déborde, rien n'est coupé, tout se touche au doigt, et le bouton de départ est à l'écran. Avec `L=en` ou `L=de`, aussi dans l'autre langue ; `TAILLES` et `CAS` en choisissent une partie.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
