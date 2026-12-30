@@ -72,7 +72,7 @@ A('game', 'monstres plus rapides : jusqu’à +40 %', 'Math.min(.4, age(g) / 240
 A('game', 'vitesse de l’équipe', '122 * ALLURE', 'Math.min(.6, teamMod', '? 1.25 : 1) * ((p.selle', '? 1.7 : 1) * (p.lent', '? .72 : 1) * (p.vent ? lentVent(p) : 1)');
 A('game', 'rangs de l’équipe et laisse', '{ tank: 58, melee: 48, tireur: -14, soutien: -66 }', "d.role === 'tank' ? 105 : 150", '(h.repli ? .6 : .32)', 'h.max * .035');
 A('game', 'retour des héros', ': RESPAWN) * (1 - Math.min(.6, h.m.reveil)) * (aCran(g, 5) ? 1.3 : 1)');
-A('ensemble', 'retour des héros, loin des monstres et sous bouclier', 'h.hp = h.max * .7; h.x = p.x', 'if (p.wipe) h.inv = BOUCLIER');
+A('ensemble', 'retour des héros, loin des monstres et sous bouclier', 'h.hp = h.max * (g.bat === undefined ? .7 : 1);', 'if (p.wipe) h.inv = BOUCLIER');
 A('game', 'ramassage', "(k.k === 'dinde' ? 62 : 88)", 'healHero(g, h, h.max * .35)');
 A('game', 'armure et esquive', 'Math.max(v * .5, v - arm)', 'Math.min(.5, h.m.esquive', '(m.vuln > 0 ? 1.3 : 1)');
 A('game', 'critiques', 'rand(g) < .05 + h.m.crit', '(crit ? 2 : 1)');
