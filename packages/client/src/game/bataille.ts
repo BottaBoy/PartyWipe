@@ -71,6 +71,7 @@ export class PlayB extends Play {
   /** « Rentrer » : l'équipe s'arrête, et ne bouge plus tant qu'on ne le demande pas */ private fige: { at: number; vu: boolean } | null = null;
   private get essaiB(): SourceB | null { return this.src instanceof SourceB ? this.src : null; }
   protected override get apres(): number { return 2700; }
+  protected override get ouverture(): 'combat' { return 'combat'; }
   protected override build(): void {
     super.build(); const e = this.hud, P = planB(this.src.seed); this.root.classList.add('bat', `n${P.n}`); this.scene.loupe = .8;
     const cv = h<HTMLCanvasElement>('canvas.bmap', { width: 300, height: 300, role: 'img', 'aria-label': 'La petite carte' }), signe = (k: LieuK) => image(A.svgWrap(signeLieu[k](), CADRE_LIEU.join(' '))); this.B = { P, fond: fondCarte(300, P), cv, tic: 0, avant: new Map(), alerte: new Map(), dit: -99, signes: { interim: signe('interim'), fanfare: signe('fanfare'), contrat: signe('contrat') }, murs: [], fil: [], fin: 0, accueil: false };

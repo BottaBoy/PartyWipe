@@ -756,6 +756,23 @@ On bat les gardiens, puis on reste trois secondes dans le cercle.
 
 **Mesuré avec des robots.** Un contre un : 11 min 30 à 14 min 30. Deux contre deux : 14 min environ. Trois contre trois : 16. Trois châteaux : 14 à 17 min à un par château, 18 à 21 à deux. Quatre contre quatre prend 3 % d'un cœur du serveur.
 
+## V1.43.0, chaque lieu a sa musique
+Quinze morceaux composés pour le jeu ont été proposés, treize sont gardés (choix de l'auteur du jeu, le 30/12/2026).
+
+| Lieu | On explore | Le boss |
+|---|---|---|
+| Les quatre donjons | un morceau chacun | un morceau chacun |
+| Le trône givré | le sien | Arthrose, le Roi Lichen, garde « Unholy Knight » |
+| La montagne du Dragon | le sien | Papy Romane garde « Unholy Knight » |
+| Sainte-Méfiance | un pour le jour, un pour la nuit | Jean-Loup Garou a le sien |
+
+Partout ailleurs, rien ne change : le luth du jeu, « Crunk Knight » pour les boss, « Unholy Knight » pour les grands boss. La « Bataille de château » ne change pas non plus.
+
+- **Où c'est.** `game/airs.ts` dit quel morceau jouer, et lesquels charger d'avance (devant une porte, celui du donjon ; dans le donjon, celui de son boss). `game/audio.ts` les joue, dans un seul lecteur.
+- **Après un boss**, la musique du lieu reprend là où elle s'était arrêtée ; un air de boss repart toujours du début.
+- **Sans réseau**, le luth prend le relais, comme avant.
+- **Un nouveau donjon ou une nouvelle carte** : poser son fichier dans `public/musique`, et une ligne dans `airs.ts`. `tools/musiques.mts` écoute chaque lieu dans Chrome.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
