@@ -73,9 +73,9 @@ export class App {
   private on(m: In): void {
     switch (m.t) {
       case 's': this.net?.push(m.s); return;
-      case 'salon': { const was = this.room?.seats.length ?? 0, la = new Set(this.room?.code === m.room.code ? this.room.seats.map((s) => s.id) : m.room.seats.map((s) => s.id)); if (m.room.region !== this.room?.region) this.regard = null; this.room = m.room; if (m.room.seats.length > was && was) play('bon'); if (m.room.porte !== 'amis' && !this.game) for (const s of m.room.seats) if (!la.has(s.id) && s.id !== this.me!.id) toast(`${s.name} entre dans le salon.`); if (!this.game && !this.lastWipe) this.draw(); if (!this.game && relancer() && this.seat()?.host && m.room.seats.length === 1) { this.lancer(); return; } if (this.game && this.net && !this.dedans()) { const n = this.net; setTimeout(() => { if (this.net === n && !this.dedans()) { this.endGame(); toast('La partie s’est finie sans toi.'); this.go(''); } }, 2500); } return; }
+      case 'salon': { const was = this.room?.seats.length ?? 0, la = new Set(this.room?.code === m.room.code ? this.room.seats.map((s) => s.id) : m.room.seats.map((s) => s.id)); if (m.room.region !== this.room?.region) this.regard = null; this.room = m.room; if (m.room.seats.length > was && was) play('bon'); if (m.room.porte !== 'amis' && !this.game) for (const s of m.room.seats) if (!la.has(s.id) && s.id !== this.me!.id) toast(`${s.name} entre dans le salon.`); if (!this.game && !this.lastWipe) this.draw(); if (!this.game && relancer() && this.seat()?.host && m.room.seats.length === 1) { this.lancer(); return; } if (this.game && this.net && !this.dedans()) { const n = this.net; setTimeout(() => { if (this.net === n && this.recue !== n && !this.dedans()) { this.endGame(); toast('La partie s’est finie sans toi.'); this.go(''); } }, 2500); } return; }
       case 'solo': void this.solo(m.seed, m.run, m.setup, m.at, undefined, m.mal ?? null, m.cran ?? 0, m.tombes); return; case 'bat': void this.bataille(m); return; case 'partie': void this.online(m.seed, !!m.mj, !!m.spec, !!m.bat); return;
-      case 'fin': this.finB = m.bat ?? null; if (this.game && this.net) this.net.onOver(m.r); else void this.refresh(); return;
+      case 'fin': this.finB = m.bat ?? null; if (this.game && this.net) { this.recue = this.net; this.net.onOver(m.r); } else void this.refresh(); return;
       case 'salut': if (nouvelle(m.v) && this.libre()) recharge(); return;
       case 'info': toast(m.m); return;
       case 'liste': { const vu = (l: Salon[] | null) => JSON.stringify(location.pathname === '/salons' ? l : libres(l)), v = vu(m.l) !== vu(this.salons); this.salons = m.l; if (v && /^\/(salons)?$/.test(location.pathname) && !this.game && !this.lastWipe) this.draw(); return; }
@@ -96,7 +96,7 @@ export class App {
     if (this.game || this.ouvre) return; this.ouvre = true; const f = await fichiers.jeu(() => this.rate(true)); if (!f) { this.ouvre = false; return; } const { Local } = f, src = new Local(String(this.me!.id), seed, setup!, this.me!.settings.mode === 'dynamique', this.saveKey, run, from, at, mal, cran, amis); this.net = null;
     await this.launch(src, false, (r) => { const { best, betes, heroes } = this.me!; void this.report(run, r[0]).then(() => this.wipe(r, best, betes, expDe(heroes), seed)); });
   }
-  /** Le bilan d'une « Bataille de château » à plusieurs, reçu avec les résultats */ private finB: FinB | null = null;
+  /** Le bilan d'une « Bataille de château » à plusieurs, reçu avec les résultats */ private finB: FinB | null = null; /** La partie dont les résultats sont arrivés : la dernière image dure encore un peu, puis vient la page de fin */ private recue: import('../game/source').Net | null = null;
   /** « Bataille de château », seul contre des robots : tout est calculé ici, et seul le résultat part au serveur */
   private async bataille(o: { run: string } & import('../game/bataille').ReglagesB): Promise<void> {
     if (this.game || this.ouvre) return; this.ouvre = true; const f = await fichiers.jeu(() => this.rate(false)); if (!f) { this.ouvre = false; return; } const src = new f.SourceB(String(this.me!.id), o); this.net = null;
