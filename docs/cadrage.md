@@ -680,7 +680,7 @@ Quatre commandes de plus. Les trois dernières se lancent quand personne ne joue
 
 **Des textes lisibles.** Les récompenses, le butin des coffres et les mots du terrain étaient en Uncial Antiqua avec un contour : on ne distinguait plus les lettres. Ils sont en Alegreya. `polices/alegreya-chiffres-700.woff2` est l'Alegreya réduite à des chiffres tous de même hauteur, pour les dégâts et les compteurs.
 
-**L'expérience des héros** (`experience.ts` dans le moteur et dans l'écran). Chaque héros emmené gagne 10 points par minute et 20 par boss, du niveau 1 au niveau 10, sans or. Le 5 vient en une heure environ, le 10 en six ou sept. Petit bonus à chaque niveau, gros bonus au 5 et au 10, selon le métier : encaisser, frapper de près, tirer, soigner, mener des renforts, soutenir. Les anciennes parties comptent : la migration 17 remplit la colonne `xp` de `heroes` depuis `runs`. Les niveaux achetés à la taverne s'appellent maintenant « Entraînement ». L'expérience ne compte pas dans la « Bataille de château ». Essai : `npx tsx tools/experience.mts`.
+**L'expérience des héros** (`experience.ts` dans le moteur et dans l'écran). Chaque héros emmené gagne 8 points par minute et 15 par boss (10 et 20 avant la V1.44.0), du niveau 1 au niveau 10, sans or. Le 5 vient en une heure environ, le 10 en six ou sept. Petit bonus à chaque niveau, gros bonus au 5 et au 10, selon le métier : encaisser, frapper de près, tirer, soigner, mener des renforts, soutenir. Les anciennes parties comptent : la migration 17 remplit la colonne `xp` de `heroes` depuis `runs`. Les niveaux achetés à la taverne s'appellent maintenant « Entraînement ». L'expérience ne compte pas dans la « Bataille de château ». Essai : `npx tsx tools/experience.mts`.
 
 **Les tireurs** (`loin.ts`). Une zone autour d'un héros qui reste derrière ne touchait personne. Pour eux, les zones et les orbes tournent autour du monstre qu'ils visent. Sur la même cible, chaque héros décale un peu son dessin.
 
@@ -761,7 +761,7 @@ Quinze morceaux composés pour le jeu ont été proposés, treize sont gardés (
 
 | Lieu | On explore | Le boss |
 |---|---|---|
-| Les quatre donjons | un morceau chacun | un morceau chacun |
+| Les quatre donjons | un morceau chacun | un morceau chacun, sauf Mamie Huit-Pattes : « Unholy Knight » (retour de jeu, V1.44.0) |
 | Le trône givré | le sien | Arthrose, le Roi Lichen, garde « Unholy Knight » |
 | La montagne du Dragon | le sien | Papy Romane garde « Unholy Knight » |
 | Sainte-Méfiance | un pour le jour, un pour la nuit | Jean-Loup Garou a le sien |
@@ -772,6 +772,24 @@ Partout ailleurs, rien ne change : le luth du jeu, « Crunk Knight » pour les b
 - **Après un boss**, la musique du lieu reprend là où elle s'était arrêtée ; un air de boss repart toujours du début.
 - **Sans réseau**, le luth prend le relais, comme avant.
 - **Un nouveau donjon ou une nouvelle carte** : poser son fichier dans `public/musique`, et une ligne dans `airs.ts`. `tools/musiques.mts` écoute chaque lieu dans Chrome.
+
+## V1.44.0, l'écran libre
+Retours de jeu du 30/12/2026. La règle qui en sort : **pendant une partie, on montre le moins possible.** Un texte de plus à l'écran doit remplacer un autre texte. `tools/ecran.mts` mesure la part de l'écran que l'interface couvre, et refuse ce qui dépasse.
+
+**La vue.** Elle recule de 20 % en partie, de 32 % à la « Bataille de château » (`LOUPE_JEU` et `LOUPE_BAT`, dans `render/scene.ts`). Les réglages de zoom partent de là.
+
+**En partie.** Au téléphone, le temps et le mot « Donjon » sont petits, en haut à gauche, avec l'or dessous. Sur ordinateur, « Rassemblement » n'est plus qu'une icône et sa touche. La porte activée dit « Vous entrez dans le donjon ».
+
+**En donjon.** Plus de consigne de salle, de nombre de monstres, de « Répit », de flèche vers la prochaine porte, ni de bulle de boss. Les règles des salles se découvrent en jouant ; elles restent écrites dans `SALLES` (`salles.ts`), pour le tableau du jeu.
+
+- *Les dalles et la lave.* Chaque dalle a un nombre de places, dessinées en pastilles à la couleur des équipes. Il y a toujours assez de places pour tout le monde en les comptant toutes, jamais sur une seule dès qu'on est deux (`placesDalles`, dans `salles.ts`). Pleine, elle passe au rouge : les derniers arrivés brûlent.
+- *Le gobelin aux clés.* Pas attrapé au bout de 8 secondes, il siffle des renforts, puis toutes les 6,5 secondes, avec un plafond de monstres.
+
+**La « Bataille de château ».** Les châteaux sont sur une seule ligne, sous la barre d'expérience, à deux comme à trois camps, avec leur vie et leurs héros vaincus. Les nouvelles (héros vaincu, tour tombée) sont des signes sous le bouton pause : qui, une épée, qui ; le texte reste pour les lecteurs d'écran. Quatre sons : un allié tombe, un ennemi tombe, une tour perdue, une tour prise. Les conseils ne s'affichent que pendant les trois premières batailles.
+
+**Au salon.** Le dessin de la carte se voit en entier à toutes les tailles d'écran, et rien n'est écrit dessus. En « Contre le Maître », le bouton « Devenir le Maître du Donjon » se voit toujours : on peut prendre la place avant l'arrivée d'un ami, et il est éteint, avec la raison, tant qu'on n'a pas battu le Maître une fois.
+
+**L'expérience des héros entre les parties** avance 20 % moins vite. Les niveaux déjà gagnés restent.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.

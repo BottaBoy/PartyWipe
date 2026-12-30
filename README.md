@@ -31,6 +31,7 @@ npm run admin -- UnPseudo
 | `npm run essai` | le jeu dans un vrai navigateur, avec de vrais clics (après `npm run build`, demande Google Chrome) |
 | `npm run banc` | des robots jouent près de 150 parties en accéléré et vérifient que rien ne casse ; aussi `banc:or`, `banc:bataille` (l'équilibre des héros à la « Bataille de château », à lancer à part), `banc:salon`, `banc:menus`, `banc:version`, `banc:carriere`, `banc:charge`, `banc:telephone`, `banc:reseau` (voir « le banc d'essai » dans `docs/cadrage.md`) |
 | `npm run salon` | la page du salon à neuf tailles d'écran : rien ne déborde, rien n'est coupé (après `npm run build`) |
+| `npx tsx tools/ecran.mts` | la place que l'interface laisse au jeu, carte par carte, en donjon et contre un boss ; `ECRAN=tel` pour le téléphone (après `npm run build`) |
 | `npx tsx tools/musiques.mts` | chaque lieu joue sa musique : Chrome lance vingt et une parties et mesure le son qui sort (après `npm run build`) |
 | `npm run textes` | ce qui manque dans les traductions anglaise et allemande (`packages/client/src/i18n/en.json` et `de.json`) ; le mode d'emploi est en tête de `tools/textes.mts` |
 | `npx tsx tools/robot.mts 8` | la durée des parties, jouées par un robot |

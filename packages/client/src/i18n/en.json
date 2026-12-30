@@ -7213,5 +7213,20 @@
 "À plusieurs dans un château, deux héros chacun.": "Several players in one castle: two heroes each.",
 "Deux ou trois châteaux, et chacun veut celui des autres.": "Two or three castles, and everyone wants the others’.",
 "Y revenir": "Go back to it",
-"Les donjons, le trône givré, la montagne du Dragon et Sainte-Méfiance ont leurs musiques à eux, composées pour le jeu. Instruments : FluidR3, de Frank Wen, licence MIT.": "The dungeons, the frosted throne, the Dragon’s Mountain and Much Suspicion have music of their own, composed for the game. Instruments: FluidR3, by Frank Wen, MIT licence."
+"Les donjons, le trône givré, la montagne du Dragon et Sainte-Méfiance ont leurs musiques à eux, composées pour le jeu. Instruments : FluidR3, de Frank Wen, licence MIT.": "The dungeons, the frosted throne, the Dragon’s Mountain and Much Suspicion have music of their own, composed for the game. Instruments: FluidR3, by Frank Wen, MIT licence.",
+"Quand le sol chauffe, monte sur une dalle allumée. Chacune n’a que quelques places : il y en a pour tout le monde, mais pas sur la même.": "When the floor heats up, step onto a lit slab. Each one only has a few spots: there’s room for everyone, just not on the same one.",
+"Il va renverser ses braises : monte sur une dalle allumée où il reste une place.": "He’s about to spill his embers: step onto a lit slab that still has a spot.",
+"Un gobelin s’enfuit avec la clé. Coince-le vite : sinon, il siffle des renforts, de plus en plus nombreux.": "A goblin is running off with the key. Corner him fast, or he’ll whistle for more and more help.",
+"Devenir le Maître": "Become the Master",
+"Il en faut un pour lancer la partie.": "You need one to start the game.",
+"Invite un ami qui l’a déjà battu, ou reviens à « Aventure ».": "Invite a friend who has beaten him, or go back to “Adventure”.",
+"Il manque des héros en face": "No heroes to face yet",
+"Invite un ami : il amène les siens.": "Invite a friend: they bring their own.",
+"Devenir le Maître du Donjon": "Become the Dungeon Master",
+"Il faudra au moins un ami en face, avec ses héros : invite-le.": "You’ll need at least one friend to face, with their heroes: invite one.",
+"{0} : {1} %{2}. Héros vaincus : {3}": "{0}: {1}%{2}. Heroes defeated: {3}",
+"Plus personne debout : {0}": "Nobody left standing: {0}",
+"Tour tombée : {0}": "Tower down: {0}",
+"Vous entrez dans le donjon": "You enter the dungeon",
+"À l’aide, les copains !": "Guys! Over here!"
 }

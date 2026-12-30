@@ -55,9 +55,9 @@ export const say = (g: Game, t: string, s: 'info' | 'boss' | 'bien' | 'evt' = 'i
 export const annonce = (g: Game, k: string, t: string) => g.ev.push({ e: 't', t, s: 'evt', k });
 export const fx = (g: Game, k: string, x: number, y: number, p = -1) => g.ev.push({ e: 'x', k, x: Math.round(x), y: Math.round(y), p });
 /** On est resté assez longtemps à côté : l'objet gonfle, éclate, et dit ce que ça a donné */
-export const REUSSI = 1, FAUSSE = 0, RATE_G = 2, CHOISI = 3, MAUVAIS = 4;
+export const REUSSI = 1, FAUSSE = 0, RATE_G = 2, CHOISI = 3, MAUVAIS = 4, ENTRE = 5;
 export const tenu = (g: Game, o: { x: number; y: number }, quoi = REUSSI): void => { fx(g, 'objok', o.x, o.y, quoi); };
-/** Secondes laissées à « Réussi ! » avant d'entrer quelque part */
+/** Secondes laissées au grand mot avant d'entrer quelque part */
 export const ECLOT = .7;
 export const up = (g: Game) => g.players.filter(alive);
 export const nearest = (g: Game, o: { x: number; y: number }): Party => [...up(g)].sort((a, b) => d2(a, o) - d2(b, o))[0] ?? g.players[0];

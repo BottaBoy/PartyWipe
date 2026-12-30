@@ -73,7 +73,7 @@ export function snapshot(g: Game, id: string, ev: Ev[], view = 1300): Snap {
     a: g.minions.map((q) => [q.id, q.p, r1(q.x), r1(q.y), R(q.hp / q.max * 100), q.face, q.swing > 0 ? 1 : 0, q.geant ? ':gerard' : q.k === 'sire' || q.k === 'paysan' ? `:${q.k}${mine(g, q)}` : q.k === 'pantin' ? `:pantin/${q.mk ?? ''}` : q.k ? `:${q.k}${q.ttl > 1e5 ? q.pas ? '2' : '1' : ''}` : q.hero ?? '']),
     c: (g.choses ?? []).map((c) => [c.id, c.k, c.x, c.y, c.st, R(c.pr * 100), c.hero ?? c.d ?? c.nom ?? '']),
     lieu: estDonjon(L) ? ['donjon', L.graine, L.d, L.salle, L.ph] : L ? ['arene', R(L.x), R(L.y), L.r, L.ph] : null, pi: estDonjon(L) ? L.pieges.flatMap((q, i): [number, number, number][] => q.st ? [[i, q.st, R((1 - q.t / q.d) * 100)]] : []) : [],
-    ...(estDonjon(L) && L.regle ? { re: regleSnap(L) } : {}),
+    ...(estDonjon(L) && L.regle ? { re: regleSnap(L, g.players) } : {}),
     porte: !L ? porteVue(g, oeil) : estDonjon(L) && L.ph === 1 ? ['La salle du boss', up(g).filter((p) => arrive(p, planDonjon(L.graine, L.d).rects[8])).length, up(g).length] : null,
     evt: estDonjon(L) ? L.ph === 0 ? L.salle === 1 && L.calme > 0 && L.calme <= 30 && g.mobs.some((m) => m.dort) ? ['Repos', Math.ceil(L.calme)] : [`Salle ${L.salle} sur 3`, -g.mobs.filter((m) => m.hp > 0).length] : L.ph === 1 ? ['Arène du boss', 0] : null : L ? L.demon === 'garou' && (L.ph === 0 || L.ph === 3) ? ['Procès', L.ph ? 0 : Math.max(0, Math.ceil(PROCES - L.t))] : ['Arène', 0] : e?.k ? [EVT_NOM[e.k], Math.max(0, Math.ceil(e.t))] : null,
     u: Object.entries(g.used).filter(([, v]) => v === -1 || v > g.t).map(([k]) => Number(k)),

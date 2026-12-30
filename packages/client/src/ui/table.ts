@@ -32,8 +32,8 @@ export interface Lieu extends Zones { la: RegionId; vue: RegionId; choix: boolea
 /** « Où partir ? » : la carte en grand, ce qu'il faut y faire ou comment l'ouvrir, et toutes les autres en petit */
 export function lieu(o: Lieu): Kid[] {
   const r = REGIONS[o.vue], { ouverte, dit } = acces(o.vue, o);
-  return [h(`div.lvue${ouverte ? '' : '.clos'}`, null, h('span', { html: A.paysage(o.vue) }), ouverte ? null : h('i.lcad', { 'aria-hidden': 'true', html: CADENAS }), h('b', null, r.nom)),
-    h('p.leff', null, r.effet, ' ', h('em', null, r.blague)),
+  /* le dessin se voit en entier : rien n'est écrit dessus */
+  return [h('div.lgr', null, h(`div.lvue${ouverte ? '' : '.clos'}`, null, h('span', { html: A.paysage(o.vue) }), ouverte ? null : h('i.lcad', { 'aria-hidden': 'true', html: CADENAS })), h('div.ltx', null, h('b', null, r.nom), h('p.leff', null, r.effet, ' ', h('em', null, r.blague)))),
     vignettes(o.contre ? MJ_REGIONS : REGION_IDS, o),
     o.vue === o.la ? null : h('p.hint.lret', null, `Le salon part vers « ${REGIONS[o.la].nom} ».`, ' ', h('button.link', { onclick: () => o.va(o.la) }, 'Y revenir')),
     ouverte ? objectif(o.vue, o.camp, true) : h('section.but.cle', null, h('p', null, h('b', null, 'Pour l’ouvrir'), ' ', dit)),

@@ -1,6 +1,6 @@
 // Les retours de la 1.36 : cartes à histoire allégées, petites ombres, Jardinier, Tireur timide, Dragobert, repos, objectifs tenus, et le mode Maître.
 import { describe, expect, it } from 'vitest';
-import { APRES, BANDES, CALME, CALME_MJ, DT, ECLOT, FAUSSE, LOIN_T, MAX_T, MOBS, PAR_BANDE, PIEGE_D, PIEGE_R, PRES_DANGER, RATE_G, REGIONS, REUSSI, SEL_R, SEUL_MJ, SIMPLES, SOUFFLE, addMob, dist, encreA, essaiSommet, estBete, graineDe, hurtHero, hurtMob, jetDe, joueCarte, lance, newGame, ouvre, ouvreTable, prend, reprise, resteOmbres, snapshot, step, worldOf, type Game, type HeroId, type Mob, type MobId, type PlayerSetup, type RegionId } from '../src';
+import { APRES, BANDES, CALME, CALME_MJ, DT, ECLOT, ENTRE, FAUSSE, LOIN_T, MAX_T, MOBS, PAR_BANDE, PIEGE_D, PIEGE_R, PRES_DANGER, RATE_G, REGIONS, REUSSI, SEL_R, SEUL_MJ, SIMPLES, SOUFFLE, addMob, dist, encreA, essaiSommet, estBete, graineDe, hurtHero, hurtMob, jetDe, joueCarte, lance, newGame, ouvre, ouvreTable, prend, reprise, resteOmbres, snapshot, step, worldOf, type Game, type HeroId, type Mob, type MobId, type PlayerSetup, type RegionId } from '../src';
 const setup = (id = 'a', heroes: HeroId[] = ['chevalier', 'archere', 'pretre']): PlayerSetup => ({ id, name: id, owned: heroes, pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const soigne = (g: Game) => { for (const p of g.players) { p.cards = null; p.pend = 0; for (const h of p.heroes) { h.hp = h.max; h.dead = 0; } } };
 const seul = (g: Game) => { g.spawn = g.wave = g.semi = g.bossT = 1e9; g.evt = { next: 1e9, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 }; g.porte = { next: 1e9, last: '', l: [] }; };
@@ -63,8 +63,8 @@ describe('reprendre son souffle', () => {
 });
 
 describe('les objectifs où l’on reste', () => {
-  it('une porte dit « Réussi ! », puis on entre ; une trace dit si c’était la bonne', () => {
-    const g = partie('plaine', 14); ouvre(g, 'biblio', false); const c = g.choses!.find((q) => q.k === 'porte')!; g.ev = []; let quand = 0; run(g, 5, () => { soigne(g); if (!g.lieu) { va(g, c.x, c.y + 40); if (!quand && fxs(g, 'objok').length) quand = g.t; } }); expect(fxs(g, 'objok')).toEqual([REUSSI]); expect(quand).toBeGreaterThan(0); expect(g.lieu?.k).toBe('donjon'); expect(ECLOT).toBeGreaterThan(.4);
+  it('une porte dit qu’on entre dans le donjon, puis on y est ; une trace dit si c’était la bonne', () => {
+    const g = partie('plaine', 14); ouvre(g, 'biblio', false); const c = g.choses!.find((q) => q.k === 'porte')!; g.ev = []; let quand = 0; run(g, 5, () => { soigne(g); if (!g.lieu) { va(g, c.x, c.y + 40); if (!quand && fxs(g, 'objok').length) quand = g.t; } }); expect(fxs(g, 'objok')).toEqual([ENTRE]); expect(quand).toBeGreaterThan(0); expect(g.lieu?.k).toBe('donjon'); expect(ECLOT).toBeGreaterThan(.4);
     const v = partie('village', 4), V = v.vil!; for (const vraie of [false, true]) { const t = v.choses!.find((q) => q.k === 'trace' && (q.id === V.vrai) === vraie)!; v.ev = []; run(v, 4, () => { soigne(v); v.mobs = []; if (!fxs(v, 'objok').length) va(v, t.x, t.y); }); expect(fxs(v, 'objok')[0]).toBe(vraie ? REUSSI : FAUSSE); } expect(RATE_G).not.toBe(REUSSI);
   });
   it('l’autel laisse le temps de le lire avant de fermer l’arène', () => { const g = partie('plaine', 15); expect(lance(g, 'procession')).toBe(true); expect(lance(g, 'autel')).toBe(true); expect(g.evt!.a).toBe(0); const c = g.choses!.find((q) => q.k === 'autelm')!; g.ev = []; let a = 0; run(g, 8, () => { soigne(g); if (!g.lieu) va(g, c.x, c.y + 30); if (!a && fxs(g, 'objok').length) { a = g.t; expect(g.lieu).toBeFalsy(); } }); expect(a).toBeGreaterThan(0); expect(g.lieu?.k).toBe('arene'); });
