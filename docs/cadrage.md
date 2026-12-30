@@ -748,6 +748,8 @@ On bat les gardiens, puis on reste trois secondes dans le cercle.
 
 **Le paravent clignotait** : le Maître assis était dessiné trop grand puis réduit sans étapes intermédiaires. Il est dessiné à sa taille, avec des mipmaps.
 
+**Deux autres bugs trouvés en essayant.** La petite carte disparaissait pour de bon dès qu'un héros passait dessous (sa classe CSS était aussi celle du rideau des donjons). Et à plusieurs, personne ne voyait la page de fin : la chute du château dure 2,7 s, et le salon reprenait la main au bout de 2,5.
+
 **L'or** (`OR_B`) : 45 pièces par minute (25 minutes au plus), 40 par tour, 8 par héros mis à terre, 300 pour la victoire. Ni objets, ni bestiaire, ni record de survie.
 
 **L'équilibre des héros dans ce mode.** `npm run banc:bataille` (`tools/banc/champions.mts`), à lancer à part : elle ne part jamais avec `npm run banc`. Des équipes tirées au sort, à un contre un, deux contre deux et trois châteaux, où chaque héros joue autant. Le calcul démêle tout ensemble : ce que vaut chaque héros, une fois mis de côté ses voisins, ses adversaires et son château. **Elle n'a encore jamais tourné.** Ses calculs sont vérifiés sur des résultats inventés (`banc-bataille.test.ts`). À 390 parties, elle voit un écart de plus de 20 points de victoires ; à 1 560, de 15.
