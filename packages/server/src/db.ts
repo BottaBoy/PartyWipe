@@ -254,7 +254,7 @@ export class Store {
     return this.db.transaction(() => {
       const row = this.db.prepare('SELECT * FROM runs WHERE id=? AND user=? AND done IS NULL').get(run, id) as { start: number; cran: number } | undefined; if (!row) return null;
       this.db.prepare('UPDATE runs SET done=?,t=?,lvl=?,gold=?,kills=?,cause=?,team=?,killer=?,bosses=?,maitre=?,mal=?,bilan=?,version=? WHERE id=?').run(Date.now(), r.t, r.lvl, r.gold, r.kills, r.cause.slice(0, 200), r.team.join(','), r.killer, r.bosses, r.maitre ?? 0, r.mal ?? null, r.bilan?.length ? JSON.stringify(r.bilan.map((b) => [b.d, b.s, b.p])) : null, VERSION, run);
-      this.db.prepare('UPDATE users SET gold=gold+?, pity=?, best=max(best,?), runs=runs+1, kills=kills+?, bosses=bosses+?, seen=? WHERE id=?').run(r.gold, r.pity, r.mj ? 0 : r.t, r.kills, r.bosses, Date.now(), id);
+      this.db.prepare('UPDATE users SET gold=gold+?, pity=?, best=max(best,?), runs=runs+1, kills=kills+?, bosses=bosses+?, seen=? WHERE id=?').run(r.gold, r.pity, r.mj || r.bat ? 0 : r.t, r.kills, r.bosses, Date.now(), id);
       if (r.maitre) this.db.prepare('UPDATE users SET cran=max(cran,?), maitres=maitres+? WHERE id=?').run(Math.min(MAX_CRAN, row.cran + 1), r.maitre, id); // le Maître battu ouvre le cran suivant
       const apprend = this.db.prepare('UPDATE heroes SET xp=xp+? WHERE user=? AND hero=?'), exp = gainExp(r.t, r.bosses); if (exp) for (const h of new Set(r.team)) apprend.run(exp, id, h); // chaque héros emmené apprend
       const garde = this.db.prepare('INSERT INTO faits(user,k,n) VALUES(?,?,?) ON CONFLICT(user,k) DO UPDATE SET n=max(n,excluded.n)'); for (const [k, n] of Object.entries(r.faits ?? {})) if (FAITS.includes(k)) garde.run(id, k, Math.floor(n)); this.visite(id);

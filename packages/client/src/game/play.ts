@@ -24,7 +24,7 @@ interface Zone { x: number; y: number; w: number; h: number }
 /** Étiquette du bord de l'écran */
 interface Fleche { el: HTMLElement; n: HTMLElement; d: HTMLElement; i: HTMLElement; ic: HTMLElement; t: string; hw: number; hh: number; a: number; b: number; /** Demi-taille de l'étiquette sans sa pointe, et à quelle distance tourne la pointe d'une ronde */ ow: number; oh: number; ry: number }
 export interface Annonce { /** Dessin à part, sinon celui de k */ dessin?: string; k: string; sur: string; titre: string; texte: string; gain?: string; ms: number; mal?: boolean }
-interface Tile { el: HTMLButtonElement; rg: HTMLElement; q: number; at: number }
+export interface Tile { el: HTMLButtonElement; rg: HTMLElement; q: number; at: number; /** « Bataille de château » : prête, son rang, et l'heure du dernier appui */ pret: boolean; n: number; tire: number }
 const TYPE = { tete: ['Passif, sur la tête', '#8A5208'], main: ['Passif, dans la main', '#27509F'], pieds: ['Passif, sous les pieds', '#8A4A2E'], autour: ['Passif, autour du héros', '#3F6B34'] } as const;
 /** Nom donné par le moteur à l'arène d'un donjon, tant qu'on attend tout le monde */
 const SALLE_BOSS = 'La salle du boss';
@@ -79,17 +79,19 @@ export class Play {
     this.scene = new Scene(cv, src.seed, src.me); this.scene.reduced = o.calm; this.setBulles(o.bulles !== false); this.news = h('div.news', { role: 'status', 'aria-live': 'polite', onpointerdown: (v: PointerEvent) => this.chasse(v) }); this.build(); this.setMouse(o.mouse);
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(cv);
     src.onEvents = (ev, s) => this.events(ev, s);
-    src.onOver = (r) => { if (this.over) return; this.over = true; play(r[0]?.killer === 'bravo' ? 'bravo' : 'wipe'); music(null); setTimeout(() => { if (!this.gone) o.onOver(r); }, r[0]?.killer === 'abandon' ? 150 : 1500); };
+    src.onOver = (r) => { if (this.over) return; this.over = true; play(r[0]?.killer === 'bravo' ? 'bravo' : 'wipe'); music(null); setTimeout(() => { if (!this.gone) o.onOver(r); }, r[0]?.killer === 'abandon' ? 150 : this.apres); };
     addEventListener('keydown', this.down); addEventListener('keyup', this.up); addEventListener('blur', this.blur); document.addEventListener('visibilitychange', this.hide); addEventListener('pointermove', this.move); document.documentElement.addEventListener('mouseleave', this.leave);
   }
+  /** Entre le dernier coup et la page de fin, en millisecondes */ protected get apres(): number { return 1500; }
   async start(): Promise<void> {
     await this.scene.init(); if (this.gone) { this.scene.destroy(); return; } this.scene.gonfle.son = this.scene.coffres.son = (k, x, y) => { if (Math.abs(x - this.scene.cx) < 700 && Math.abs(y - this.scene.cy) < 700) play(k); };
     this.size(); music('combat'); this.prev = performance.now(); const loop = (n: number) => { if (this.gone) return; this.raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.1, (n - this.prev) / 1000)); this.prev = n; this.frame(dt); }; this.raf = requestAnimationFrame(loop);
   }
   close(): void { if (this.gone) return; this.gone = true; cancelAnimationFrame(this.raf); vent(0); this.src.close(); removeEventListener('keydown', this.down); removeEventListener('keyup', this.up); removeEventListener('blur', this.blur); document.removeEventListener('visibilitychange', this.hide); removeEventListener('pointermove', this.move); document.documentElement.removeEventListener('mouseleave', this.leave); this.ro.disconnect(); this.vigie?.disconnect(); this.menu?.remove(); try { this.scene.destroy(); } catch { /* pas encore prêt */ } this.root.remove(); }
+  private promis = false;
   /** Mon équipe est à terre, ou je n'en ai pas : le regard se promène */
   private promene(dt: number): boolean {
-    const S = this.survol, v = this.view; if (!S) return false; if (v) { const p = v.b.pl.find((q) => q.id === this.src.me), bas = !p ? !!this.o.spec : p.h.length > 0 && p.h.every((h) => h[3] > 0); if (bas && !S.on && !this.over) { S.entre(v.cam); if (p) this.note('Touche une équipe pour la suivre.', 'neuf'); } else if (!bas && S.on && !this.o.spec) S.sort(); }
+    const S = this.survol, v = this.view; if (!S) return false; if (v) { const p = v.b.pl.find((q) => q.id === this.src.me), bas = !p ? !!this.o.spec : p.h.length > 0 && p.h.every((h) => h[3] > 0); if (bas && !S.on && !this.over) { S.entre(v.cam); if (p && !(this.promis && v.b.bat)) { this.promis = true; this.note('Touche une équipe pour la suivre.', 'neuf'); } } else if (!bas && S.on && !this.o.spec) S.sort(); }
     if (!S.on) return false; S.bouge(dt, this.over || this.menu ? [0, 0] : this.axis(), v?.b.pl ?? [], this.src.me); return true;
   }
   protected size(): void { if (this.scene.app.renderer) this.scene.resize(); this.wide = this.root.clientWidth > 760 && this.root.clientHeight > 480; /* un téléphone couché reste un téléphone : le panneau de côté couvrirait le joystick */ this.root.classList.toggle('wide', this.wide); }
@@ -143,12 +145,14 @@ export class Play {
   protected q = (t: Tile) => t.q > 0 ? t.q + (performance.now() - t.at) / 1700 : 0;
   /** Barre d'espace : lance l'attaque dont le cercle est le plus avancé */
   protected best(): void { let b: [number, number, number] | null = null; this.rows.forEach((r, i) => r.tiles.forEach((t, j) => { const q = this.q(t); if (q > 0 && q < 1 && (!b || q > b[2])) b = [i, j, q]; })); if (b) this.hit(b[0], b[1]); }
-  protected hit(i: number, j: number): void { const t = this.rows[i]?.tiles[j]; if (!t) return; const q = this.q(t); if (q <= 0) return; this.src.tap(i, j, Math.min(1, q)); t.q = 0; t.el.classList.remove('ring', 'sweet'); if (navigator.vibrate) try { navigator.vibrate(q >= SWEET[0] && q <= SWEET[1] ? 18 : 6); } catch { /* rien */ } }
+  protected hit(i: number, j: number): void { const t = this.rows[i]?.tiles[j]; if (!t) return; const q = this.q(t); if (q <= 0 && !t.pret) return; this.src.tap(i, j, q > 0 ? Math.min(1, q) : 1); t.q = 0; t.pret = false; t.tire = performance.now(); t.el.classList.remove('ring', 'sweet', 'pret'); if (navigator.vibrate) try { navigator.vibrate(q >= SWEET[0] && q <= SWEET[1] ? 18 : 6); } catch { /* rien */ } }
   protected pick(i: number): void { if (!this.view?.b.me.cards?.[i]) return; play('bon'); this.src.choose(i); this.hudAt = 0; this.cardsKey = '?'; if (this.view.b.me.pend <= 1) this.open = false; }
 
+  /** Un dernier mot sur ce que montre la caméra */
+  protected cadre(_v: View, _dt: number): void { /* rien à changer */ }
   protected frame(dt: number): void {
     if (this.src instanceof Net) { if (!this.o.spec) this.src.attend(!!this.menu && !this.over); } else this.src.paused = !!this.menu; const [x, y] = this.over || this.promene(dt) ? [0, 0] : this.axis(); this.src.input(x, y);
-    const v = this.src.view(dt); if (!v) return; this.view = v; if (ou(v.a) !== ou(v.b)) { v.a = v.b; v.k = 1; } const l = ou(v.b); if (l !== this.ici) { if (this.ici !== null) this.voile(v.b); this.ici = l; this.survol?.lieu(); } this.scene.frame(v.a, v.b, v.k, dt, v.off, v.cam);
+    const v = this.src.view(dt); if (!v) return; this.view = v; this.cadre(v, dt); if (ou(v.a) !== ou(v.b)) { v.a = v.b; v.k = 1; } const l = ou(v.b); if (l !== this.ici) { if (this.ici !== null) this.voile(v.b); this.ici = l; this.survol?.lieu(); } this.scene.frame(v.a, v.b, v.k, dt, v.off, v.cam);
     this.hudAt -= dt; if (this.hudAt <= 0) { this.hudAt = .07; this.paint(v.b); }
     for (const r of this.rows) for (const t of r.tiles) { const q = this.q(t); if (q > 0 && q < 1.05) { t.el.style.setProperty('--s', String(1 + Math.max(0, .81 - q) * .8)); t.el.classList.toggle('sweet', q >= SWEET[0] && q <= SWEET[1]); } }
     this.arrows(v); this.suitBulles(dt);
@@ -167,9 +171,9 @@ export class Play {
       if (r.pips.childElementCount !== Math.min(5, q.pa.length)) r.pips.replaceChildren(...q.pa.slice(0, 5).map(() => h('i')));
       if (dead > 0) { if (r.dead <= 0) { r.el.classList.add('dead'); r.tiles.forEach((t) => t.el.remove()); r.tiles = []; r.el.append(h('span.wait')); } r.dead = dead; const w = r.el.querySelector('.wait'); if (w) set(w as HTMLElement, attend(dead) || clock(dead)); return; }
       if (r.dead !== 0) { r.dead = 0; r.el.classList.remove('dead'); r.el.querySelector('.wait')?.remove(); }
-      q.sk.forEach((k, j) => { let t = r.tiles[j]; if (!t) { const rg = h('b.rg'), el = h<HTMLButtonElement>('button.tile', { 'aria-label': `${SKILLS[k.id as SkillId].nom}, ${HEROES[id].nom}`, html: A.pic(k.id) }); el.addEventListener('pointerdown', (v) => { v.preventDefault(); v.stopPropagation(); this.hit(i, j); }); el.addEventListener('click', (v) => { if (v.detail === 0) this.hit(i, j); }); el.append(rg); r.el.append(el); t = r.tiles[j] = { el, rg, q: 0, at: 0 }; }
+      q.sk.forEach((k, j) => { let t = r.tiles[j]; if (!t) { const rg = h('b.rg'), el = h<HTMLButtonElement>('button.tile', { 'aria-label': `${SKILLS[k.id as SkillId].nom}, ${HEROES[id].nom}`, html: A.pic(k.id) }); el.addEventListener('pointerdown', (v) => { v.preventDefault(); v.stopPropagation(); this.hit(i, j); }); el.addEventListener('click', (v) => { if (v.detail === 0) this.hit(i, j); }); el.append(rg); r.el.append(el); t = r.tiles[j] = { el, rg, q: 0, at: 0, pret: false, n: 0, tire: 0 }; }
         set(t.rg, k.n ? String(k.n) : '…'); t.rg.className = `rg${k.n === 1 ? ' un' : k.n === 2 || k.n === 3 ? ' tot' : k.n ? '' : ' att'}`;
-        t.el.style.setProperty('--v', `${Math.round(k.cd * 360)}deg`); if (k.q > 0) { if (t.q <= 0 || Math.abs(this.q(t) - k.q) > .12) { t.q = k.q; t.at = performance.now(); } } else t.q = 0; t.el.classList.toggle('ring', t.q > 0); if (t.q <= 0) t.el.classList.remove('sweet'); });
+        t.el.style.setProperty('--v', `${Math.round(k.cd * 360)}deg`); if (k.q > 0) { if (t.q <= 0 || Math.abs(this.q(t) - k.q) > .12) { t.q = k.q; t.at = performance.now(); } } else t.q = 0; t.el.classList.toggle('ring', t.q > 0); if (t.q <= 0) t.el.classList.remove('sweet'); t.n = k.n; t.pret = !!k.pr && performance.now() - t.tire > 450; t.el.classList.toggle('pret', t.pret); });
     });
     this.boutonRas(s); this.allies(s.pl.filter((p) => p.id !== this.src.me)); this.cards(s); this.loots(s); this.malediction(s); if (s.mj) this.contre(s.mj, s.t); this.mesure();
   }

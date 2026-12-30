@@ -12,10 +12,10 @@ export interface Fiche {
   donjon?: DonjonId; evt?: EvtId; demon?: MobId; /** Contre le Maître */ contre?: boolean; /** Ordres absurdes en plus */ chaos?: boolean; /** Toutes les attaques au niveau 5 dès le départ, avec l'objet légendaire */ complet?: boolean; /** « Bataille de château » : les équipes de chaque camp, et le niveau de leurs robots */ camps?: Camps;
 }
 export type Fin = 'gagné' | 'tombé' | 'trop long' | 'planté';
-export interface Compte { id: HeroId; deg: number; soin: number; vaincus: number; chutes: number; /** Part du temps passée debout */ debout: number }
+export interface Compte { id: HeroId; /** « Bataille de château » : son camp */ c?: number; deg: number; soin: number; vaincus: number; chutes: number; /** Part du temps passée debout */ debout: number }
 /** L'or du premier joueur : ce qu'il a à la fin de chaque minute, d'où il vient, et ce que vaudraient ses objets revendus à la taverne */
 export interface Gains { minutes: number[]; coffres: number; pieces: number; objets: number }
-export interface Bilan { gains?: Gains; fiche: Fiche; fin: Fin; t: number; tueur: string; niveau: number; or: number; heros: Compte[]; fautes: Faute[]; textes: string[]; /** Calcul moyen d'un pas, le plus lourd, et la plus grosse image envoyée */ ms: number; pire: number; photo: number; pile?: string }
+export interface Bilan { gains?: Gains; fiche: Fiche; fin: Fin; /** « Bataille de château » : le camp qui gagne, −1 si personne */ camp?: number; t: number; tueur: string; niveau: number; or: number; heros: Compte[]; fautes: Faute[]; textes: string[]; /** Calcul moyen d'un pas, le plus lourd, et la plus grosse image envoyée */ ms: number; pire: number; photo: number; pile?: string }
 
 const hasard = (n: number): (() => number) => { let s = (n * 2654435761) >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** Le grand but de chaque carte est atteint ? */

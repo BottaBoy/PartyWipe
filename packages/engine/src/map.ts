@@ -1,5 +1,5 @@
 // Carte générée : la même graine donne la même carte sur l'appareil et sur le serveur.
-import { CHAMP, terrain } from './champ';
+import { estChamp, planB, terrain } from './champ';
 import { bibliotheque, type Archives, type Murs } from './labyrinthe';
 import { ascension, type Falaises } from './falaises';
 import { froid, regionDe } from './regions';
@@ -19,7 +19,7 @@ export interface World { places: Place[]; rocks: Rock[]; blobs: Blob[]; paths: n
 const far = (a: { x: number; y: number }[], x: number, y: number, d: number) => a.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > d * d);
 
 export function makeWorld(seed: number): World {
-  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (seed === CHAMP) return terrain(s); if (region === 'village') return bourg(s); if (region === 'convoi') return grandroute(s); if (region === 'archives') return bibliotheque(s); if (region === 'bois') return sousbois(s); if (region === 'sommet') return ascension(s);
+  const s: Seeded = { rs: seed | 0 }, region = regionDe(seed); if (estChamp(seed)) return terrain(s, planB(seed)); if (region === 'village') return bourg(s); if (region === 'convoi') return grandroute(s); if (region === 'archives') return bibliotheque(s); if (region === 'bois') return sousbois(s); if (region === 'sommet') return ascension(s);
   const mont = froid(region), c = SIZE / 2, places: Place[] = [], rocks: Rock[] = [], blobs: Blob[] = [], paths: number[][] = [];
   const add = (k: PlaceKind, x: number, y: number) => { places.push({ id: places.length, k, x: Math.round(x), y: Math.round(y) }); };
   add('camp', c, c);

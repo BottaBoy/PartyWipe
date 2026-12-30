@@ -72,8 +72,8 @@ export function abri(g: Game, w: World, o: { x: number; y: number }, ecart = ECA
 }
 /** Un héros revient. Toute l'équipe était à terre : elle repart d'un endroit sûr, chacun avec son bouclier. */
 export function retour(g: Game, p: Party, h: Hero, w: World): void {
-  if (!alive(p) && g.bat === undefined) { const q = abri(g, w, p); p.x = q.x; p.y = q.y; p.dx = 0; p.dy = -1; p.wipe = true; delete p.oeil; }
-  h.dead = 0; h.hp = h.max * .7; h.x = p.x; h.y = p.y; if (p.wipe) h.inv = BOUCLIER; if (p.heroes.every((o) => o.dead <= 0)) delete p.wipe;
+  if (!alive(p) && g.bat === undefined) { const q = abri(g, w, p); p.x = q.x; p.y = q.y; p.dx = 0; p.dy = -1; p.wipe = true; } delete p.oeil;
+  h.dead = 0; h.hp = h.max * (g.bat === undefined ? .7 : 1); /* au château, on repart en pleine forme */ h.x = p.x; h.y = p.y; if (p.wipe) h.inv = BOUCLIER; if (p.heroes.every((o) => o.dead <= 0)) delete p.wipe;
 }
 /** Pas encore remis en jeu : combien de temps il reste à l'abri */
 export const couvert = (p: Party): number => p.heroes.reduce((a, h) => Math.max(a, h.dead <= 0 ? h.inv ?? 0 : 0), 0);

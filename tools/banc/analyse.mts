@@ -1,9 +1,8 @@
 // Des bilans aux constats : ce qui est cassé, ce qui est déséquilibré, et à quel point on peut s'y fier.
 import { HERO_IDS, HEROES, ORDRE, REGIONS, postes, type HeroId, type RegionId } from '../../packages/engine/src/index.ts'; import { sansTraduction } from './langues.mts';
 import type { Bilan, Faute, Fiche } from './partie.mts'; import { alertesOr, mesureOr, type Or } from './or.mts';
-export const med = (l: number[]): number => [...l].sort((a, b) => a - b)[l.length >> 1] ?? 0, moy = (l: number[]): number => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length), taux = (l: Bilan[]): number => l.filter((b) => b.fin === 'gagné').length / Math.max(1, l.length);
-/** Fourchette à 95 % d'une part mesurée sur n parties (Wilson) : la vraie valeur est dedans 19 fois sur 20 */
-export const marge = (k: number, n: number): [number, number] => { if (!n) return [0, 1]; const z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, e = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [Math.max(0, c - e), Math.min(1, c + e)]; };
+import { marge, med, moy } from './nombres.mts'; import { alertesB } from './champions.mts'; export { marge, med, moy };
+export const taux = (l: Bilan[]): number => l.filter((b) => b.fin === 'gagné').length / Math.max(1, l.length);
 export interface LigneHeros { id: HeroId; nom: string; role: string; n: number; victoires: number; bas: number; haut: number; /** Écart avec ce qu'on attendait sur les mêmes cartes, en points, et sa solidité : au-delà de 2, sans doute vrai ; au-delà de 3, presque sûr */ ecart: number; z: number; deg: number; soin: number; debout: number; chutes: number }
 /** Chaque héros comparé à la moyenne des parties jouées sur les mêmes cartes : une carte difficile ne pénalise personne */
 export function parHeros(tout: Bilan[]): LigneHeros[] {
@@ -32,7 +31,7 @@ export function alertes(tout: Bilan[], orAvant?: Or): Alerte[] {
   const K = groupes(tout, 'crans', (f) => f.nom); for (let i = 1; i < K.length; i++) if (K[i].bas > K[i - 1].haut) A.push({ grave: false, quoi: `${K[i].nom} : plus facile que ${K[i - 1].nom}` });
   const O = rente(tout), mo = med(O.map((o) => o.or)); if (O.length > 4) for (const o of O) if (o.n >= 12 && o.or > mo * 2) A.push({ grave: false, quoi: `${REGIONS[o.carte].nom} : rapporte ${(o.or / mo).toFixed(1).replace('.', ',')} fois l’or par minute d’une carte moyenne` });
   const cr = tout.filter((b) => b.fiche.suite === 'crans'), bas = cr.filter((b) => (b.fiche.cran ?? 0) < 3), haut = cr.filter((b) => (b.fiche.cran ?? 0) > 7); if (bas.length > 9 && haut.length > 9 && taux(haut) >= taux(bas)) A.push({ grave: false, quoi: `Crans de difficulté : les derniers se gagnent aussi souvent que les premiers (${pc(taux(haut))} contre ${pc(taux(bas))})` });
-  for (const m of groupes(tout, 'bataille', () => 'tout')) if (m.bas > .5 || m.haut < .5) A.push({ grave: false, quoi: `Bataille de château : le camp ${m.bas > .5 ? 'du bas' : 'du haut'} gagne trop souvent (${pc(m.victoires)} pour le bas, ${m.n} parties)` });
+  for (const quoi of alertesB(tout)) A.push({ grave: false, quoi });
   for (const m of groupes(tout, 'maitre', (f) => `${f.carte}, ${f.nom}`)) { if (m.haut < .3) A.push({ grave: false, quoi: `Contre le Maître, ${m.nom} : les héros ne gagnent presque jamais (${pc(m.victoires)} sur ${m.n})` }); if (m.bas > .7) A.push({ grave: false, quoi: `Contre le Maître, ${m.nom} : le Maître ne gagne presque jamais (${pc(1 - m.victoires)} sur ${m.n})` }); }
   for (const quoi of alertesOr(mesureOr(tout), orAvant)) A.push({ grave: false, quoi });
   return A.sort((a, b) => Number(b.grave) - Number(a.grave));
