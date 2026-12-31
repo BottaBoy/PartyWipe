@@ -1,7 +1,7 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { tenueSure, LECONS, OR_TUTO, VERSION, FICHES, sceauxDe, type BeteId, LEGENDAIRES, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Track } from '@pw/engine';
+import { MAX_CRAN, tenueSure, LECONS, OR_TUTO, VERSION, FICHES, sceauxDe, type BeteId, LEGENDAIRES, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Track } from '@pw/engine';
 import { makeLink } from './auth';
 import { Resultat, borne, borneB } from './bilan';
 import { APPAREILS, stats } from './stats';
@@ -12,7 +12,7 @@ const Offert: z.ZodType<Lot> = z.union([z.object({ hero: Hero }).strict(), z.obj
 const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), move: z.enum(['clavier', 'souris']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), volM: z.number().min(0).max(1), volS: z.number().min(0).max(1), /** Une forme en plus de chaque couleur */ formes: z.boolean(), /** Se relier directement aux autres joueurs */ direct: z.boolean(), /** Touches choisies : l'action, puis la touche */ touches: z.record(z.string().max(12), z.string().max(24)).refine((t) => Object.keys(t).length <= 24), calm: z.boolean(), bulles: z.boolean(), vue: z.number().min(.6).max(1.3), team: z.array(Hero).max(6), seen: z.boolean(), maitre: z.string().refine((t) => /^\d{7,8}$/.test(t) && tenueSure(t).startsWith(t)) }).partial();
 const Offer = z.object({ to: z.string().max(40), give: z.array(Id).max(8), want: z.array(Id).max(8), giveGold: z.number().int().min(0).max(1e6), wantGold: z.number().int().min(0).max(1e6) });
 const Mesure = z.object({ appareil: z.enum(APPAREILS), ecran: z.string().regex(/^\d{2,5}x\d{2,5}(@\d(\.\d{1,3})?)?$/), ips: z.number().min(0).max(400), lent: z.number().min(0).max(1), duree: z.number().int().min(1).max(36000) });
-const Run = z.object({ run: z.string().max(40), r: Resultat });
+const Run = z.object({ run: z.string().max(40), r: Resultat }), Hors = z.object({ run: z.string().regex(/^h-[0-9a-z]{12,40}$/), region: z.string().max(20), cran: z.number().int().min(0).max(MAX_CRAN), il: z.number().min(0).max(1e11), r: Resultat });
 
 export function apiRoutes(app: FastifyInstance): void {
   const { store, hub } = app, db = store.db, no = (r: FastifyReply, error: string, c = 400) => r.code(c).send({ error }), out = (id: number) => ({ me: store.profile(id) });
@@ -70,6 +70,12 @@ export function apiRoutes(app: FastifyInstance): void {
     if (row.region === 'bataille') { store.endRun(b.data.run, id, borneB(b.data.r, row, String(id))); return out(id); } // ni record, ni objets, ni bestiaire
     const x = b.data.r, t = Math.round(Math.min(x.t, (Date.now() - row.start) / 1000 + 30)), venges = store.venge(x.venges ?? [], [id], store.user(id)!.name, t); for (const v of venges) hub.tell(v.user, { t: 'profil' });
     const res = borne(x, row, String(id), '', venges.reduce((a, v) => a + v.or, 0)); store.endRun(b.data.run, id, res); if (x.killer !== 'abandon') store.enterre(id, b.data.run, row.region, res); return out(id);
+  });
+
+  /** Une partie jouée sans réseau : le serveur ne l'a pas vue partir. Le temps qu'elle déclare doit tenir dans celui qui s'est vraiment écoulé. */
+  on('POST', '/api/run/hors', (id, q, r) => {
+    const b = Hors.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const d = b.data, deja = db.prepare('SELECT user FROM runs WHERE id=?').get(d.run) as { user: number } | undefined; if (deja) return deja.user === id ? { ...out(id), dup: true } : no(r, 'Partie inconnue.', 404);
+    const region = (store.zones(id) as string[]).includes(d.region) ? d.region : 'plaine', row = store.startHors(id, d.run, d.il, Math.min(d.cran, store.cran(store.user(id))), region); store.endRun(d.run, id, borne({ ...d.r, venges: [] }, row, String(id))); return out(id);
   });
 
   // ---------- fluidité mesurée sur l'appareil, sans rien d'autre que sa famille et la taille de son écran

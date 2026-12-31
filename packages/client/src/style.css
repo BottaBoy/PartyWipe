@@ -102,7 +102,7 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
 .modal{position:fixed;inset:0;z-index:60;background:rgba(46,24,8,.72);display:grid;place-items:center;padding:16px;overflow:auto}.modal .sheet{width:min(430px,100%);max-height:calc(100dvh - 32px);overflow:auto}.modal .sheet .row .btn{flex:1}
 .regles .rart{display:flex;justify-content:center;background:var(--pre);border:2px solid var(--k);border-radius:9px;padding:8px;overflow:hidden}.regles .full{height:122px;width:auto;max-width:50%}.regles h2{font-family:var(--t);font-weight:700;font-size:27px}
 .toasts{position:fixed;top:calc(26px + env(safe-area-inset-top));left:12px;right:12px;z-index:90;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none}.toast{background:var(--bc);border:2.5px solid var(--k);border-radius:10px;padding:9px 15px;max-width:430px;transition:opacity .3s}.toast.bad{background:var(--rouge);color:#fff}.toast.out{opacity:0}
-.offline::after{content:'Connexion perdue, nouvel essai…';position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:95;background:var(--rouge);color:#fff;padding:3px 14px 5px;border-radius:0 0 10px 10px;font-size:16px;white-space:nowrap}
+.offline::after{content:attr(data-coupe);position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:95;background:var(--rouge);color:#fff;padding:3px 14px 5px;border-radius:0 0 10px 10px;font-size:16px;white-space:nowrap}
 /* fin de partie, écriture de la V3 */
 .wipe{min-height:100dvh;position:relative;display:flex;justify-content:center;overflow:clip}.wipe::before,.wipe::after{content:'';position:absolute;left:0;right:0;height:16px;background:var(--bande) center/64px 16px repeat-x;z-index:2}.wipe::before{top:0}.wipe::after{bottom:0}
 .vignes{position:absolute;inset:16px 0}.vignes::before,.vignes::after{content:'';position:absolute;top:0;bottom:0;width:38px;background:var(--vigne) top/38px 264px repeat-y}.vignes::before{left:max(2px,calc(50% - 330px))}.vignes::after{right:max(2px,calc(50% - 330px));transform:scaleX(-1)}
@@ -508,3 +508,6 @@ body.formes{--moi:#F0E442;--ami:#0072B2;--foe:#C44E00}
 body.manette :focus{outline:4px solid var(--bleu);outline-offset:3px;box-shadow:0 0 0 3px #FFFBEF}body.manette{cursor:none}
 .mj.visee .mjpad::after{content:'';position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border:5px dashed var(--or);border-radius:50%;filter:drop-shadow(0 0 2px var(--k)) drop-shadow(0 0 2px var(--k))}
 body.manette .cards.full .ctou,body.manette .play:not(.tutoriel) .stick{display:none}
+.bgf>.bgj{flex:none;min-height:24px}
+/* sans réseau, seul : rien ne presse, et rien en partie */
+.offline.seul::after{background:var(--bleu)}.offline.seul:has(.play)::after{display:none}

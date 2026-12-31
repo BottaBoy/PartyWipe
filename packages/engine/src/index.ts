@@ -59,3 +59,4 @@ export * from './pilotes';
 export * from './moteur';
 export const VERSION = '1.46.0';
 export * from './succes';
+export * from './profil';
