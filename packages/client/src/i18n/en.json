@@ -7444,5 +7444,6 @@
 "Aucun robot ne veut céder sa place.": "No robot wants to give up its place.",
 "Les huit héros sont déjà en route. Tu peux regarder.": "All eight heroes are already on their way. You can watch.",
 "La partie vient de finir.": "The game has just ended.",
-"La liaison directe entre amis montre ton adresse internet à ces amis, et demande son chemin à Google et à Cloudflare. Elle se coupe dans les réglages.": "The direct link between friends shows your internet address to those friends, and asks Google and Cloudflare for directions. You can turn it off in the settings."
+"La liaison directe entre amis montre ton adresse internet à ces amis, et demande son chemin à Google et à Cloudflare. Elle se coupe dans les réglages.": "The direct link between friends shows your internet address to those friends, and asks Google and Cloudflare for directions. You can turn it off in the settings.",
+"vers {0}": "towards {0}"
 }
