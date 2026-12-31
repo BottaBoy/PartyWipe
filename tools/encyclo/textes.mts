@@ -84,7 +84,7 @@ A('game', 'coffres', '.16 + p.pity * .16', 'r < .15', 'r < .48', 'r < .72', 'r <
 A('game', 'raretés', 'r < .06 + luck * .08 + chance ? 2 : r < .28 + luck * .22 + chance * 2 ? 1 : 0', 'Math.min(1.5, g.t / 900) + (g.cran ?? 0) * .08');
 A('game', 'sources et autels', 'g.t + 80', 'g.t + 95', 'h.bless = 22', 'h.haste = 22');
 A('game', 'expérience à plusieurs', '(g.players.length - 1) * .4');
-A('game', 'butin de boss', 't: 15, votes');
+A('game', 'butin de boss', 'offre(g, (p) => rollItem(g, 1, p.chance))');
 A('game', 'dindes', '? .35 : m.k ===', '.02 : .008');
 A('events', 'boss de donjon : attaques spéciales plus fréquentes sous la moitié', 'RAGE_DONJON = .58');
 A('events', 'événements', 'between(g, 70, 140) : between(g, 25, 40)', 'Math.max(e.next, 12) : 7', 'r < .2 ?', 'r < .8 ?', 'rand(g) < .3)', 'p.lent = .9', 'DT / 4 : -DT / 5');
