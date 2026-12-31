@@ -1,5 +1,5 @@
 // Ce que l'écran reçoit pendant une « Bataille de château » : l'instantané habituel de mon camp, plus les équipes, les sbires et les tours des autres, chacun à sa couleur.
-import { NEUTRE, RAPPEL, auFoyer, autres, visageB, type Bataille, type ScoreB } from './bataille';
+import { ECLAT, NEUTRE, RAPPEL, auFoyer, autres, visageB, type Bataille, type ScoreB } from './bataille';
 import { alive, type Ev, type Game } from './game';
 import { F, snapshot, type MobSnap, type Snap } from './snap';
 
@@ -10,6 +10,7 @@ export interface BatSnap {
   /** Équipes : x, y, camp, 1 si à terre, 1 si c'est moi */ e: [number, number, number, 0 | 1, 0 | 1][]; /** Sbires : x, y, camp */ s: [number, number, number][];
   /** Camps à signer, dans l'ordre du terrain : 0 vide, 1 gardé, 2 à signer ; secondes avant le retour ; signature en % ; le camp qui signe (−1 : personne) */ l: [0 | 1 | 2, number, number, number][];
   /** Une tour vise un héros : la tour (camp, route — −1 pour un château —, rang), où est le héros, 1 si c'est un des miens */ a: [number, number, number, number, number, 0 | 1][];
+  /** Les coups d'éclat des Maîtres qui vont tomber : le camp, où, et où en est l'annonce, de 0 à 1 */ ec?: [number, number, number, number][];
   /** Secondes de Fanfare, par camp */ fa: number[]; /** Châteaux tombés, dans l'ordre */ ko: number[];
   /** Retour au château, de 0 à 1 */ r: number; /** Je vise d'abord les héros */ vi: 0 | 1; /** Je suis au château */ f: 0 | 1; /** Mon équipe trotte, de 0 à 1 */ tr: number; /** Le camp qui a gagné, ou −1 */ g: number; /** Le score de chaque camp */ sc: ScoreB[];
 }
@@ -37,7 +38,7 @@ export function batSnap(b: Bataille, c: number, id: string, ev: Ev[][]): Snap {
       n: b.n, c, v: Math.max(0, Math.ceil(b.vague)), p: b.leve ? 0 : Math.max(1, Math.ceil(b.leveA - b.t)), t: b.tr.flat().map((m) => [m.b!.c, m.b!.v, m.b!.n, m.hp > 0 ? Math.max(1, R(m.hp / m.max * 100)) : 0, m.prot ? 1 : 0]), h: b.ch.map((m) => [Math.max(m.hp > 0 ? 1 : 0, R(m.hp / m.max * 100)), Math.max(0, R(m.hp)), m.prot ? 1 : 0]),
       e: b.g.flatMap((q, k) => q.players.map((o): [number, number, number, 0 | 1, 0 | 1] => [R(o.x), R(o.y), k, alive(o) ? 0 : 1, o === p ? 1 : 0])), s: b.sb.flatMap((l, k) => l.map((m): [number, number, number] => [R(m.x), R(m.y), k])),
       l: b.lieux.map((l) => [l.st, l.st ? 0 : l.k === 'contrat' && b.marche ? -1 : Math.max(0, Math.ceil(l.t)), R(l.pr * 100), l.par]), a: [...b.tr.flat(), ...b.ch].flatMap((m): BatSnap['a'] => { const q = m.b!.vis, h = q && m.hp > 0 ? b.g[q[0]].players[q[1]]?.heroes[q[2]] : null; return h && h.dead <= 0 ? [[m.b!.c, m.b!.v, m.b!.n, R(h.x), R(h.y), q![0] === c && b.g[c].players[q![1]] === p ? 1 : 0]] : []; }),
-      fa: b.fanf.map((q) => Math.max(0, Math.ceil(q))), ko: b.ko, r: p?.rap ? R((1 - p.rap.t / RAPPEL) * 100) / 100 : 0, vi: p?.vise ? 1 : 0, f: p && auFoyer(g, p) ? 1 : 0, tr: R((p?.trot ?? 0) * 10) / 10, g: b.fin ? b.fin.c : -1, sc: b.score.map((q) => ({ ...q })),
+      ...(b.ch.some((m) => (m.b!.ec?.v ?? 0) > 0) ? { ec: b.ch.flatMap((m, k): [number, number, number, number][] => { const q = m.b!.ec; return q && q.v > 0 && b.ch[k].hp > 0 ? [[k, R(q.x), R(q.y), R((1 - q.v / ECLAT.avant) * 100) / 100]] : []; }) } : {}), fa: b.fanf.map((q) => Math.max(0, Math.ceil(q))), ko: b.ko, r: p?.rap ? R((1 - p.rap.t / RAPPEL) * 100) / 100 : 0, vi: p?.vise ? 1 : 0, f: p && auFoyer(g, p) ? 1 : 0, tr: R((p?.trot ?? 0) * 10) / 10, g: b.fin ? b.fin.c : -1, sc: b.score.map((q) => ({ ...q })),
     },
   };
 }
