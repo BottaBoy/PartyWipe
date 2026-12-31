@@ -6,6 +6,8 @@ import './style.css';
 import * as A from './art/art';
 import { App } from './ui/app';
 import { chargeLangue } from './i18n/tr';
+import { guettePannes } from './ui/panne';
+guettePannes();
 // ornements des menus, peints une fois et posés en fond
 const uri = (w: number, h: number, s: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${s}</svg>`)}")`;
 const css = document.documentElement.style; css.setProperty('--bande', uri(64, 16, A.band(64, 16))); css.setProperty('--vigne', uri(38, 264, A.vine(264)));

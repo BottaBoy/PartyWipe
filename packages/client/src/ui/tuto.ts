@@ -1,7 +1,9 @@
 // La première leçon, côté écran : la bulle de Dom Robusta en haut de la partie, ce qu'il faut faire, et la page de fin.
 import { BUT, HEROES, LECONS, OR_TUTO, butTuto, leconDe, type Game, type Lecon, type Result } from '@pw/engine';
 import * as A from '../art/art';
-import { ask, clock, h, hasMouse } from './dom';
+import { ask, brut, clock, h, hasMouse } from './dom';
+import { nomDe } from '../game/touches';
+import { nomBouton, signeDe, surManette } from './manette';
 import { dessinFin } from './wipe';
 /** Comment ce joueur commande : au doigt, au clavier, ou l'équipe suit la souris */
 export type Main = 'doigt' | 'clavier' | 'souris';
@@ -12,7 +14,7 @@ export function dit(g: Game, m: Main): [string, string] {
   switch (k) {
     case 'marche': return T.n ? ['Tu marches mieux que mon âne. Encore un.', 'Rejoins l’autre rond de lumière.'] : ['Bienvenue ! Je suis Dom Robusta. On commence par marcher.', m === 'doigt' ? 'Pose un pouce sur le cercle du bas et fais-le glisser jusqu’au rond de lumière.' : m === 'souris' ? 'L’équipe suit ta souris. Emmène-la dans le rond de lumière.' : 'Va dans le rond de lumière avec les flèches ou les touches :'];
     case 'frappe': return ['Des escargots ! Tes héros frappent tout seuls. Toi, tu choisis où ils vont.', 'Approche l’équipe des escargots.'];
-    case 'cercle': return T.gel ? ['Le temps s’est arrêté rien que pour toi.', m === 'doigt' ? 'Touche l’attaque qui brille, maintenant !' : 'Appuie sur Espace, ou clique sur l’attaque qui brille !'] : !T.n ? [`${un} prépare une attaque. Un cercle va se refermer dessus.`, 'Reste près des gelées, et attends mon signal.'] : T.mot === -1 ? ['Raté. L’attaque part quand même, mais moins fort.', m === 'doigt' ? 'Touche l’attaque quand elle devient claire.' : 'Appuie quand l’attaque devient claire.'] : ['Parfait ! Un coup bien visé fait beaucoup plus mal.', `Encore ${reste === 1 ? 'un, sans' : 'deux, sans'} arrêter le temps.`];
+    case 'cercle': return T.gel ? ['Le temps s’est arrêté rien que pour toi.', m === 'doigt' ? 'Touche l’attaque qui brille, maintenant !' : surManette() ? `Appuie sur ${signeDe('attaque')} !` : `Appuie sur ${signeDe('attaque')}, ou clique sur l’attaque qui brille !`] : !T.n ? [`${un} prépare une attaque. Un cercle va se refermer dessus.`, 'Reste près des gelées, et attends mon signal.'] : T.mot === -1 ? ['Raté. L’attaque part quand même, mais moins fort.', m === 'doigt' ? 'Touche l’attaque quand elle devient claire.' : 'Appuie quand l’attaque devient claire.'] : ['Parfait ! Un coup bien visé fait beaucoup plus mal.', `Encore ${reste === 1 ? 'un, sans' : 'deux, sans'} arrêter le temps.`];
     case 'niveau': return ['Les monstres laissent de l’expérience. Quand la barre du haut est pleine, l’équipe apprend.', 'Choisis une carte.'];
     case 'coffre': return ['Il y a un coffre par là. Les coffres cachent de l’or, des objets, parfois un héros.', 'Suis la flèche jusqu’au coffre.'];
     case 'rouge': return [T.mot === -1 ? 'Voilà. Ça fait mal. On recommence.' : T.n ? 'Très bien. Encore.' : 'Quand le sol devient rouge, quelqu’un va avoir mal. Essaie que ce ne soit pas toi.', 'Sors du rond rouge avant qu’il soit plein.'];
@@ -20,7 +22,7 @@ export function dit(g: Game, m: Main): [string, string] {
     default: return g.zones.some((z) => z.k === 'alerte' && z.r > 300) ? ['Celui-là, personne n’en est jamais sorti.', 'Dernière leçon : on perd toujours. On essaie de perdre tard.'] : ['Ah. Le Roi Escargot. J’ai oublié de le prévenir que c’était une leçon.', 'Hum. Bonne chance.'];
   }
 }
-const TOUCHES = () => { const k = (navigator.language || 'fr').startsWith('fr') ? 'ZQSD' : 'WASD'; return h('span.tuk', { 'aria-hidden': 'true' }, ...[...k].map((c) => h('kbd', null, c))); };
+const TOUCHES = () => h('span.tuk', { 'aria-hidden': 'true' }, ...(surManette() ? [nomBouton('croixG'), nomBouton('croixH'), nomBouton('croixD')] : (['haut', 'gauche', 'bas', 'droite'] as const).map(nomDe)).map((c) => h('kbd', null, brut(c))));
 /** La bulle se glisse dans le bandeau du haut : les annonces se posent dessous toutes seules */
 export class Guide {
   private box: HTMLElement; private mot = h('p.tumot', { 'aria-live': 'polite' }); private faire = h('p.tufaire'); private points = h('span.tupts'); private cap = h('span.tucap', { 'aria-hidden': 'true', html: '<svg viewBox="-14 -14 28 28"><path d="M-10,-5H1V-11L12,0L1,11V5H-10Z" fill="#F2C54B" stroke="#3A2010" stroke-width="2.600" stroke-linejoin="round"/></svg>' }); private key = ''; private e = -1; private t: number;
