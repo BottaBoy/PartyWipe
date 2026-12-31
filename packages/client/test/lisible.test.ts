@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PLACE, allege, initiales, memeConsigne, rang, tempsAnnonce, tempsNote, trie, type But } from '../src/game/lisible';
+import { EVTS } from '@pw/engine'; import { PLACE, allege, annonceMuette, muet, initiales, memeConsigne, rang, tempsAnnonce, tempsNote, trie, type But } from '../src/game/lisible';
 const b = (k: string, s: string, m = 50, c = 'mis'): But => ({ k, x: 0, y: 0, t: k, c, s, m }), ami = (n: number, m = n): But => b(`p${n}`, '', m, 'ally'), noms = (l: But[], tel = true, la: (q: But) => boolean = () => false) => trie(l, tel, la).map((q) => (q.gros ? '*' : '') + q.k);
 describe('les flèches du bord', () => {
   it('avec l’œuf, le nid en gros ; sinon le donjon ; un seul but en gros', () => {
     expect(noms([b('c1', 'nid'), b('c2', 'porte:biblio'), b('coffre', 'coffre')])[0]).toBe('*c1'); expect(noms([b('c1', 'oeuf'), b('c2', 'porte:biblio')])).toEqual(['*c2', 'c1']); for (const tel of [true, false]) expect(trie([b('c1', 'cage'), b('c2', 'porte:mine'), b('b1', 'boss', 9, 'foe')], tel, () => false).filter((q) => q.gros)).toHaveLength(1);
+  });
+  it('un donjon et une mission ne sont qu’un symbole, dès leur annonce ; le nid, lui, parle toujours', () => {
+    for (const k of ['oeuf', 'cage', 'autel', 'poule', 'tombes', 'tresor', 'porte:mine']) expect(muet(b('c1', k)), k).toBe(true); for (const k of ['nid', 'coffre', 'source', 'boss', 'stele', 'torche']) expect(muet(b('c1', k)), k).toBe(false);
+    for (const k of [...EVTS, 'porte:mine', 'garde:mine']) expect(annonceMuette(k), k).toBe(true); for (const k of ['stele:Alba', 'pilones', 'convoi', 'maitre', 'tempete:', 'mj:nuit']) expect(annonceMuette(k), k).toBe(false);
+    for (const tel of [true, false]) { const l = trie([b('feu', 'feu', 5, 'feu'), b('c1', 'nid'), b('c2', 'porte:mine')], tel, () => false); expect(l.filter((q) => q.gros).map((q) => q.k)).toEqual(['feu', 'c1']); }
   });
   it('ce qui tue passe avant tout', () => { expect(noms([b('c2', 'porte:mine'), b('b1', 'boss', 9, 'foe'), b('feu', 'feu', 5, 'feu')])[0]).toBe('*feu'); expect(rang(b('elle', 'dame', 5, 'foe'))).toBe(0); expect(rang(b('elle', 'dame'))).toBe(3); });
   it('au téléphone : une grosse, trois petites, trois amis, et la porte la plus proche seulement', () => {

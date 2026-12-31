@@ -22,15 +22,15 @@ export function symbole(e: Pick<Gain, 'quoi' | 'hero' | 'it'>): { k: string; d: 
 /** Le même, en petite image pour les messages */
 export const vignette = (e: Pick<Gain, 'quoi' | 'hero' | 'it'>): string => { const s = symbole(e); return s.heros ? A.portrait(e.hero as HeroId) : A.svgWrap(s.d(), s.v.join(' '), 'ic'); };
 
-interface Coffre { /** Pièces déjà jaillies */ jet: number; x: number; y: number; moi: boolean; t: number; sp: Sprite; /** Ce qui était posé là, caché le temps du spectacle */ sous: () => { visible: boolean } | undefined; reste: boolean; malle: boolean; boum: number; saut: number; prises: Prise[]; c: number; a: number }
+interface Coffre { /** Pièces déjà jaillies */ jet: number; x: number; y: number; moi: boolean; t: number; sp: Sprite; /** Ce qui était posé là, caché le temps du spectacle */ sous: () => { visible: boolean } | undefined; malle: boolean; boum: number; saut: number; prises: Prise[]; c: number; a: number }
 interface Prise { o: Container; t: number; x: number; y: number; r: number }
 /** Les quatre sauts : durée, hauteur */
 const SAUTS = [[.34, 9], [.31, 17], [.27, 26], [.2, 36]] as const;
 export class Coffres {
   private l: Coffre[] = []; /** Les sons : un par saut, puis l'explosion */ son: (k: string, x: number, y: number) => void = () => {};
   constructor(private bind: (sp: Sprite, t: Tx, k: number) => void, private deco: (k: string) => Tx, private sol: Container, private ciel: Container, private outils: Outils) {}
-  /** `sous` : le coffre de la carte, ou la malle, qu'on remplace pendant l'ouverture. Sans rien dessous (un boss, un coffre à jambes), il s'en va à la fin. */
-  ouvre(x: number, y: number, moi: boolean, sous: Coffre['sous'], reste: boolean, malle = false): void { const sp = new Sprite(); this.sol.addChild(sp); this.l.push({ jet: 0, x, y, moi, t: 0, sp, sous, reste, malle, boum: -1, saut: 0, prises: [], c: GOLD, a: Math.random() * 6 }); }
+  /** `sous` : le coffre de la carte, ou la malle, qu'on remplace pendant l'ouverture. Une fois vidé, il s'efface : rien ne reste à l'écran. */
+  ouvre(x: number, y: number, moi: boolean, sous: Coffre['sous'], malle = false): void { const sp = new Sprite(); this.sol.addChild(sp); this.l.push({ jet: 0, x, y, moi, t: 0, sp, sous, malle, boum: -1, saut: 0, prises: [], c: GOLD, a: Math.random() * 6 }); }
   /** Ce qu'il contenait, pour moi. Rend vrai si un coffre est là pour le montrer. */
   montre(e: Gain): boolean {
     const c = [...this.l].reverse().find((q) => Math.hypot(q.x - (e.x ?? 1e9), q.y - (e.y ?? 1e9)) < 6); if (!c) return false; const r = e.it?.r ?? (e.quoi === 'neuf' ? 3 : 0), s = symbole(e), o = new Container(), n = new Sprite(), S = 34;
@@ -38,10 +38,10 @@ export class Coffres {
     if (e.or) { const t = new BitmapText({ text: `+${e.or}`, style: { fontFamily: 'pwO', fontSize: 25 } }); t.anchor.set(.5); t.position.set(0, S / 2 + 17); o.addChild(t); }
     o.visible = false; this.ciel.addChild(o); c.prises.push({ o, t: 0, x: c.x, y: c.y, r }); c.c = RAYON[r]; c.moi = true; return true;
   }
-  /** `dt` : temps de la partie, arrêté pendant un choix de carte. `moi` : où est mon équipe, le gain file vers elle. */
-  frame(dt: number, low: Graphics, high: Graphics, calme: boolean, moi?: { x: number; y: number }): void {
+  /** `jeu` : temps de la partie, arrêté pendant un choix de carte : les sauts le suivent. `reel` : une fois ouvert, le spectacle va jusqu'au bout, même si tout s'arrête autour. `moi` : où est mon équipe, le gain file vers elle. */
+  frame(jeu: number, reel: number, low: Graphics, high: Graphics, calme: boolean, moi?: { x: number; y: number }): void {
     this.l = this.l.filter((c) => {
-      c.t += dt; const s = c.sous(), k = .72, u = Math.min(1, c.t / OUVRE), ferme = c.malle ? 'malle' : 'coffre'; if (s) s.visible = false;
+      const dt = c.boum < 0 ? jeu : reel; c.t += dt; const s = c.sous(), k = .72, u = Math.min(1, c.t / OUVRE), ferme = c.malle ? 'malle' : 'coffre'; if (s) s.visible = false;
       if (c.boum < 0) { // il saute, il tremble, il grossit
         let q = c.t, i = 0; while (i < 3 && q > SAUTS[i][0]) q -= SAUTS[i++][0]; const [d, H] = SAUTS[i], w = Math.min(1, q / d), sol = w > .86 ? (w - .86) / .14 : w < .1 ? 1 - w / .1 : 0, z = calme ? 0 : Math.sin(w * Math.PI) * H, g = k * (1 + (c.moi ? 1.25 : .7) * u * u);
         if (i !== c.saut || (c.t === dt && !i)) { c.saut = i; this.son(`saut${i}`, c.x, c.y); if (i && !calme) for (let j = 0; j < 4; j++) this.outils.bit('gemme', c.x + (Math.random() - .5) * 40, c.y, 0xd9c08a, .36, .4, (Math.random() - .5) * 150, -30, 90); }
@@ -53,7 +53,7 @@ export class Coffres {
         this.outils.ring(c.x, c.y - 10, c.moi ? 230 : 100, c.c, .7, 15); this.outils.ring(c.x, c.y - 10, c.moi ? 150 : 60, CREAM, .45, 18);
       }
       c.boum += dt; const b = c.boum; if (c.moi && !calme && b < 1.5) while (c.jet < b * 22) { c.jet++; this.outils.bit(c.jet % 5 ? 'piece' : 'gemme2', c.x + (Math.random() - .5) * 16, c.y - 30, c.jet % 5 ? 0xffffff : c.c, .5 + Math.random() * .3, 1 + Math.random() * .3, (Math.random() - .5) * 260, -330 - Math.random() * 150, 760); } // la fontaine : une seconde et demie de pièces
-      const e = Math.min(1, b / .5), rebond = 1 + (1 - e) ** 2 * (.95 + (calme ? 0 : .3 * Math.sin(b * 34))), fin = c.moi ? 3.1 : 1.7, al = c.reste ? 1 : Math.max(0, Math.min(1, (fin - b) / .5));
+      const e = Math.min(1, b / .5), rebond = 1 + (1 - e) ** 2 * (.95 + (calme ? 0 : .3 * Math.sin(b * 34))), fin = c.moi ? 3.1 : 1.7, al = Math.max(0, Math.min(1, (fin - b) / .5));
       this.bind(c.sp, this.deco(c.malle ? 'malleOuverte' : 'coffreOuvert'), k * rebond * (c.moi ? 1 + .35 * Math.max(0, Math.min(1, (1.9 - b) / .3)) : 1)); c.sp.position.set(c.x, c.y); c.sp.rotation = 0; c.sp.alpha = al; c.sp.zIndex = c.y + (c.moi && b < 1.6 ? 70 : 0); low.ellipse(c.x, c.y + 2, 34, 11).fill({ color: INK, alpha: .26 * al });
       if (b < .22) high.circle(c.x, c.y - 24, 40 + b * 520).fill({ color: 0xfffdf0, alpha: .8 * (1 - b / .22) }); this.rayons(low, c, (c.moi ? 290 : 110) * Math.min(1, b * 6), .8 * Math.max(0, Math.min(1, (fin - .4 - b) / .8)));
       c.prises = c.prises.filter((p, i) => {

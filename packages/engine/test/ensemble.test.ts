@@ -30,8 +30,8 @@ describe('le retour d’une équipe tombée', () => {
   it('on ne promène son regard que quand on ne joue plus', () => { const g = newGame(5, [setup('a', ['chevalier']), setup('b', ['mage'])]); regarde(g, 'a', 100, 100); expect(g.players[0].oeil).toBeUndefined(); expect(g.yeux).toBeUndefined(); tombe(g, 0); regarde(g, 'a', -50, 99999); expect(g.players[0].oeil).toEqual({ x: 0, y: SIZE }); regarde(g, 'a', NaN, 3); expect(g.players[0].oeil).toEqual({ x: 0, y: SIZE }); });
 });
 
-it('un spectateur voit autour de ce qu’il regarde, sans rien pouvoir voter', () => {
-  const g = newGame(5, [setup('a', ['chevalier'])]); calme(g); pose(g, 0, 500, 500); g.loot.push({ id: 1, it: { tpl: 'x', r: 0 }, t: 9, votes: {} }); const m = addMob(g, 'escargot', 3500, 3500); expect(snapshot(g, 'z', []).m.length).toBe(0); regarde(g, 'z', 3400, 3400); const s = snapshot(g, 'z', []); expect(s.m[0][0]).toBe(m.id); expect(s.me.h).toEqual([]); expect(s.loot).toEqual([]); expect(s.pl.length).toBe(1);
+it('un spectateur voit autour de ce qu’il regarde, sans rien pouvoir toucher', () => {
+  const g = newGame(5, [setup('a', ['chevalier'])]); calme(g); pose(g, 0, 500, 500); const m = addMob(g, 'escargot', 3500, 3500); expect(snapshot(g, 'z', []).m.length).toBe(0); regarde(g, 'z', 3400, 3400); const s = snapshot(g, 'z', []); expect(s.m[0][0]).toBe(m.id); expect(s.me.h).toEqual([]); expect(s.pl.length).toBe(1);
 });
 
 describe('la taverne donne un tout petit bonus', () => {

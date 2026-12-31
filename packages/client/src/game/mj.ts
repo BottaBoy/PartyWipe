@@ -33,6 +33,7 @@ export class PlayMaitre extends Play {
   }
   /** Une phrase au-dessus des cartes */
   private aide(t: string, s = 4): void { ecrit(this.hud.aide, t); this.hud.aide.hidden = !t; this.T.aide = s; }
+  protected regleVue(): void { /* il a ses propres boutons, plus et moins */ }
   private loupe(d: number): void { this.zoomI = Math.max(0, Math.min(LOUPES.length - 1, this.zoomI + d)); this.scene.loupe = LOUPES[this.zoomI]; if (this.scene.app.renderer) this.scene.resize(); }
   /** Pourquoi une carte ne part pas */
   private non(k: CarteId, s: Snap): string { const m = s.mm!, c = CARTES[k]; if (m.c[k][1]) return ''; return s.t < (c.ouvre ?? 0) ? `${c.nom} : cette carte s’ouvre à ${clock(c.ouvre!)}.` : m.c[k][0] > 0 ? `${c.nom} : encore ${m.c[k][0]} s.` : m.e < c.cout ? `Il manque ${c.cout - m.e} d’encre.` : k === 'boss' ? m.su[2] === 'petiteombre' ? 'Il reste des petites ombres. Une seule bande à la fois.' : 'Un seul boss à la fois.' : 'La table est pleine de monstres.'; }

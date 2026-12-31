@@ -62,7 +62,7 @@ describe('dans le donjon', () => {
   it.each(DONJON_IDS)('%s : le boss vaincu donne objet, or et niveau, puis on ressort', (d: DonjonId) => {
     const g = partie(2); fort(g); avance(g, 10); const dehors = g.mobs.map((m) => m.id); entre(g, d); fort(g); for (let n = 0; n < 3; n++) { finie(g); avance(g, .2); } const r = planDonjon(L(g).graine, d).rects[8]; for (const p of g.players) { p.x = r.x + r.w / 2; p.y = r.y + r.h * .6; }
     avance(g, .2); expect(L(g).ph).toBe(2); avance(g, 12); expect(L(g).ph).toBe(2); const b = g.mobs.find((m) => m.k === DONJONS[d].boss)!; expect(MOBS[b.k].boss).toBe(true); const lvl = g.players.map((p) => p.lvl), or = g.players.map((p) => p.gold), it0 = g.players.map((p) => p.items.length);
-    b.hp = 0; const o: string[] = []; for (let i = 0; i < 8 / DT && g.lieu; i++) { step(g); for (const e of g.ev) if (e.e === 'coffre' || e.e === 'loot') o.push(e.e); g.ev.length = 0; } expect(g.lieu ?? null).toBeNull();
+    b.hp = 0; const o: string[] = []; for (let i = 0; i < 8 / DT && g.lieu; i++) { step(g); for (const e of g.ev) if (e.e === 'coffre') o.push(e.e); g.ev.length = 0; } expect(g.lieu ?? null).toBeNull();
     g.players.forEach((p, i) => { expect(p.lvl).toBeGreaterThan(lvl[i]); expect(p.gold).toBeGreaterThan(or[i]); expect(p.items.length).toBeGreaterThan(it0[i]); }); expect(g.mobs.filter((m) => dehors.includes(m.id)).length).toBeGreaterThan(0); expect(g.porte!.next).toBeGreaterThan(40);
   }, 20000);
   it('le boss n’arrive que quand tous les héros debout sont dans l’arène, avec 10 % de vie en plus', () => {
