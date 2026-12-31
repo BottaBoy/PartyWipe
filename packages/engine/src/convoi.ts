@@ -97,7 +97,7 @@ export function convoiStep(g: Game): void {
 function ramasse(g: Game, V: Convoi, P: Party[]): void {
   for (const p of P) {
     const i = g.players.indexOf(p); for (const c of salades(g)) if ((V.port[i] ?? 0) < PORTE_S && dist(p, c) < PRES_SALADE) { V.port[i] = (V.port[i] ?? 0) + 1; ote(g, (q) => q.id === c.id); fx(g, 'cueille', c.x, c.y, i); V.sal = Math.min(V.sal, 5); }
-    if ((V.port[i] ?? 0) > 0 && V.ph !== 'coquille' && dist(p, V) < PRES_ELLE && V.faim < VENTRE - 6) { V.port[i]--; V.faim = Math.min(VENTRE, V.faim + SALADE); fx(g, 'miam', V.x, V.y, i); if (rand(g) < .5) dit(g, 'miam'); gainOr(g, V); }
+    if ((V.port[i] ?? 0) > 0 && V.ph !== 'coquille' && dist(p, V) < PRES_ELLE && V.faim < VENTRE - 6) { V.port[i] = (V.port[i] ?? 1) - 1; V.faim = Math.min(VENTRE, V.faim + SALADE); fx(g, 'miam', V.x, V.y, i); if (rand(g) < .5) dit(g, 'miam'); gainOr(g, V); }
   }
   // celles qu'on a laissées loin derrière sont mangées par quelqu'un d'autre
   ote(g, (c) => c.k === 'salade' && dist(c, V) > 900 && P.every((p) => dist(p, c) > 760));
@@ -203,7 +203,7 @@ export function barriereBattue(g: Game, m: Mob): void {
 /** Boutons d'essai */
 export function essaiConvoi(g: Game, k: 'salade' | 'carrefour' | 'percepteur' | 'coquille' | 'peage'): void {
   if (!enConvoi(g) || g.lieu) return; const V = etat(g), w = worldOf(g.seed); if (V.ph === 'fete') { V.ph = 'route'; V.sec = 6; V.d = 0; V.seul = false; V.fonds = 0; }
-  if (k === 'salade') { V.faim = VENTRE; V.port = V.port.map(() => PORTE_S); } else if (k === 'percepteur') percepteurs(g, V, 2, 330); else if (k === 'coquille') { if (V.ph === 'route') rentre(g, V, elle(g)); } else if (k === 'peage') peage(g);
+  if (k === 'salade') { V.faim = VENTRE; V.port = g.players.map(() => PORTE_S); } else if (k === 'percepteur') percepteurs(g, V, 2, 330); else if (k === 'coquille') { if (V.ph === 'route') rentre(g, V, elle(g)); } else if (k === 'peage') peage(g);
   else if (V.ph !== 'choix') { V.ph = 'route'; if (V.sec % 2) { V.sec++; V.br = 0; } if (V.sec >= 6) V.sec = 0; V.d = longueur(morceau(w, V)) - 4; V.faim = Math.max(V.faim, 10); for (const m of g.mobs) if (m.k === 'percepteur') m.hp = 0; ote(g, (c) => c.k === 'malle'); const q = surRoute(morceau(w, V), V.d); V.x = q.x; V.y = q.y; for (const p of g.players) move(p, q.x + 90, q.y + 40); }
 }
 /** Pour l'instantané : étape, vie en %, secondes de marche, part du chemin en %, secondes avant la suite, chaînes, et les salades de chacun */

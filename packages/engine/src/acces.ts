@@ -56,13 +56,13 @@ export const presseTexte = (noms: string[]): string => {
 export const presseEffet = `Vie, dégâts et soins de tout le monde : −${MALUS * 100} %.`;
 
 /** Au départ : qui n'a pas ouvert cette région ? */
-export function presses(g: Game, setups: { name: string; zones?: RegionId[] }[]): void {
-  const r = regionDe(g.seed), l = setups.filter((p) => p.zones && !p.zones.includes(r)).map((p) => p.name); if (!l.length) return;
+export function presses(g: Game, setups: { name: string; zones?: RegionId[]; guide?: boolean }[]): void {
+  const r = regionDe(g.seed), l = setups.filter((p) => p.zones && !p.guide && !p.zones.includes(r)).map((p) => p.name); if (!l.length) return;
   g.presse = l; for (const p of g.players) p.malus = 1 - MALUS;
 }
 function ouvre(g: Game, p: Party): void {
   for (const h of SECRETS) if (!p.owned.includes(h) && merite(h, p.fa)) { p.owned.push(h); p.fresh.push(h); g.ev.push({ e: 'coffre', to: p.id, quoi: 'neuf', hero: h, or: 0 }); dit(g, 'coffre', g.players.indexOf(p)); }
-  if (!p.zo) return; for (const k of ouvertes(Math.floor(g.t), p.fa)) if (!p.zo.includes(k)) { p.zo.push(k); (p.zn ??= []).push(k); g.ev.push({ e: 't', t: 'Tu peux y partir dès la prochaine partie.', s: 'evt', k: `zone:${k}`, to: p.id }); }
+  if (!p.zo) return; for (const k of ouvertes(Math.floor(g.t) - (p.t0 ?? 0), p.fa)) if (!p.zo.includes(k)) { p.zo.push(k); (p.zn ??= []).push(k); g.ev.push({ e: 't', t: 'Tu peux y partir dès la prochaine partie.', s: 'evt', k: `zone:${k}`, to: p.id }); }
 }
 /** Un fait à retenir vient d'arriver. Il compte pour le joueur `pi` seul, ou pour toutes les équipes présentes quand elles l'ont fait ensemble. */
 export function retient(g: Game, k: string, n = 1, pi?: number): void { if (FAITS.includes(k)) for (const p of pi === undefined ? g.players : [g.players[pi]]) { (p.fa ??= {})[k] = (p.fa[k] ?? 0) + n; ouvre(g, p); } }
@@ -94,7 +94,7 @@ function ronde(g: Game, p: Party): void {
 export function acces(g: Game): void {
   for (const p of g.players) { ronde(g, p); manies(g, p); } if (Math.floor(g.t) === Math.floor(g.t - 1 / 30)) return;
   if (g.mn !== undefined && tard(g.mn + g.t / 60)) { g.nuit = (g.nuit ?? 0) + 1; if (g.nuit === TARD) retient(g, 'nuit'); }
-  for (const p of g.players) { if ((p.nch ?? 0) >= chutesDe(p.heroes.length)) unefois(g, 'carnet', p); if (g.mal === 'nuit' && g.t >= NUIT_NOIRE) unefois(g, 'nuitnoire', p); if (p.chests >= PILLAGE) unefois(g, 'pillage', p); if (p.heroes.some((h) => h.id === 'pretre' && (h.soi ?? 0) >= TISANES)) unefois(g, 'tisanes', p); if (p.gold >= MAGOT) unefois(g, 'magot', p); if (p.heroes.reduce((a, h) => a + (h.parf ?? 0), 0) >= PARFAITES) unefois(g, 'parfaites', p); if (g.t >= NICHE && p.heroes.some((h) => h.id === 'canin')) unefois(g, 'chienetchat', p); ouvre(g, p); }
+  for (const p of g.players) { if ((p.nch ?? 0) >= chutesDe(p.heroes.length)) unefois(g, 'carnet', p); if (g.mal === 'nuit' && g.t - (p.t0 ?? 0) >= NUIT_NOIRE) unefois(g, 'nuitnoire', p); if (p.chests >= PILLAGE) unefois(g, 'pillage', p); if (p.heroes.some((h) => h.id === 'pretre' && (h.soi ?? 0) >= TISANES)) unefois(g, 'tisanes', p); if (p.gold >= MAGOT) unefois(g, 'magot', p); if (p.heroes.reduce((a, h) => a + (h.parf ?? 0), 0) >= PARFAITES) unefois(g, 'parfaites', p); if (g.t - (p.t0 ?? 0) >= NICHE && p.heroes.some((h) => h.id === 'canin')) unefois(g, 'chienetchat', p); ouvre(g, p); }
 }
 /** Une dinde ramassée : quelqu'un la goûte avant, et quelqu'un d'autre finit les restes de Tallina */
 export function festin(g: Game, pi: number): void { const p = g.players[pi]; retient(g, 'dinde', 1, pi); if (p.heroes.some((h) => h.id === 'cuisiniere') && (p.dindes = (p.dindes ?? 0) + 1) >= RESTES) unefois(g, 'dindes', p); }

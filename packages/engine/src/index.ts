@@ -54,4 +54,7 @@ export * from './bataille';
 export * from './robotsbat';
 export * from './batsnap';
 export * from './rng';
+export * from './robots';
+export * from './pilotes';
+export * from './moteur';
 export const VERSION = '1.46.0';

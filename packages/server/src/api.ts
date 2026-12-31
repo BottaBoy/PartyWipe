@@ -1,18 +1,18 @@
 // Taverne, objets, amis, échanges, fin de partie solo, outils d'administration.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { tenueSure, LECONS, OR_TUTO, MAL_IDS, VERSION, type MalId, FICHES, estBete, sceauxDe, type BeteId, CRAN_LEGENDE, LEGENDAIRES, MAITRE_RETOUR, arriveeMaitre, plafondSolo, plafondB, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Item, type Result, type Track } from '@pw/engine';
+import { tenueSure, LECONS, OR_TUTO, VERSION, FICHES, sceauxDe, type BeteId, LEGENDAIRES, HEROES, HERO_IDS, ITEM, ITEMS, ITEM_SLOTS, MAX_TRACK, MAX_SOLO, RARITY, SLOT_COST, TRACKS, contrat, trackCost, type HeroId, type Track } from '@pw/engine';
 import { makeLink } from './auth';
+import { Resultat, borne, borneB } from './bilan';
 import { APPAREILS, stats } from './stats';
 import { cleCode, type HeroRow, type ItemRow, type Lot } from './db';
 const Hero = z.enum(HERO_IDS as [HeroId, ...HeroId[]]), Id = z.coerce.number().int().positive();
 /** Ce qu'offre un cadeau ou un code : un héros, ou un objet. Un objet légendaire n'existe qu'en légendaire. */
 const Offert: z.ZodType<Lot> = z.union([z.object({ hero: Hero }).strict(), z.object({ tpl: z.string().refine((t) => Object.hasOwn(ITEM, t)), r: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }).strict().refine((i) => (i.r === 3) === !!ITEM[i.tpl]?.pour)]);
-const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), move: z.enum(['clavier', 'souris']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), calm: z.boolean(), bulles: z.boolean(), vue: z.number().min(.6).max(1.3), team: z.array(Hero).max(6), seen: z.boolean(), maitre: z.string().refine((t) => /^\d{7,8}$/.test(t) && tenueSure(t).startsWith(t)) }).partial();
+const Settings = z.object({ side: z.enum(['droite', 'gauche']), mode: z.enum(['pause', 'dynamique']), move: z.enum(['clavier', 'souris']), music: z.boolean(), sfx: z.boolean(), volume: z.number().min(0).max(1), volM: z.number().min(0).max(1), volS: z.number().min(0).max(1), /** Une forme en plus de chaque couleur */ formes: z.boolean(), /** Se relier directement aux autres joueurs */ direct: z.boolean(), /** Touches choisies : l'action, puis la touche */ touches: z.record(z.string().max(12), z.string().max(24)).refine((t) => Object.keys(t).length <= 24), calm: z.boolean(), bulles: z.boolean(), vue: z.number().min(.6).max(1.3), team: z.array(Hero).max(6), seen: z.boolean(), maitre: z.string().refine((t) => /^\d{7,8}$/.test(t) && tenueSure(t).startsWith(t)) }).partial();
 const Offer = z.object({ to: z.string().max(40), give: z.array(Id).max(8), want: z.array(Id).max(8), giveGold: z.number().int().min(0).max(1e6), wantGold: z.number().int().min(0).max(1e6) });
 const Mesure = z.object({ appareil: z.enum(APPAREILS), ecran: z.string().regex(/^\d{2,5}x\d{2,5}(@\d(\.\d{1,3})?)?$/), ips: z.number().min(0).max(400), lent: z.number().min(0).max(1), duree: z.number().int().min(1).max(36000) });
-/** Un refus fait perdre toute la partie : ces plafonds laissent passer la plus riche des parties honnêtes, et ce qui dépasse est coupé plus bas */
-const Run = z.object({ run: z.string().max(40), r: z.object({ t: z.number().min(0).max(36000), lvl: z.number().int().min(1).max(500), gold: z.number().int().min(0), kills: z.number().int().min(0).max(1e6), bosses: z.number().int().min(0).max(500), chests: z.number().int().min(0).max(500), pity: z.number().int().min(0).max(50), fresh: z.array(Hero).max(HERO_IDS.length), items: z.array(z.object({ tpl: z.string().refine((t) => Object.hasOwn(ITEM, t)), r: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }).refine((i) => (i.r === 3) === !!ITEM[i.tpl]?.pour)).max(300), team: z.array(Hero).max(6), best: Hero.nullable(), cause: z.string().max(200), killer: z.string().max(30), mal: z.enum(MAL_IDS as [MalId, ...MalId[]]).optional().catch(undefined), bilan: z.array(z.object({ d: z.number().min(0).max(1e9), s: z.number().min(0).max(1e9), p: z.number().int().min(0).max(1e6) })).max(6).optional().catch(undefined), hero: Hero.nullable(), contrats: z.array(z.object({ id: z.string().max(40), n: z.number().min(0).max(1e6) })).max(3).optional(), maitre: z.number().int().min(0).max(20).optional(), betes: z.record(z.string().max(20), z.number().int().min(0).max(1e6)).optional(), venges: z.array(z.number().int().positive()).max(3).optional().catch(undefined), ou: z.tuple([z.number(), z.number()]).optional(), faits: z.record(z.string().max(20), z.number().int().min(0).max(1e6)).optional() }) });
+const Run = z.object({ run: z.string().max(40), r: Resultat });
 
 export function apiRoutes(app: FastifyInstance): void {
   const { store, hub } = app, db = store.db, no = (r: FastifyReply, error: string, c = 400) => r.code(c).send({ error }), out = (id: number) => ({ me: store.profile(id) });
@@ -66,13 +66,9 @@ export function apiRoutes(app: FastifyInstance): void {
   // ---------- fin d'une partie solo : calculée sur l'appareil, bornée ici
   on('POST', '/api/run', (id, q, r) => {
     const b = Run.safeParse(q.body); if (!b.success) return no(r, 'Résultat illisible.'); const row = db.prepare('SELECT start, done, cran, region FROM runs WHERE id=? AND user=? AND solo=1').get(b.data.run, id) as { start: number; done: number | null; cran: number; region: string } | undefined; if (!row) return no(r, 'Partie inconnue.', 404); if (row.done) return { ...out(id), dup: true };
-    if (row.region === 'bataille') { const x = b.data.r, t = Math.round(Math.min(x.t, (Date.now() - row.start) / 1000 + 30)); store.endRun(b.data.run, id, { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, plafondB(t)), bosses: 0, chests: 0, fresh: [], items: [], betes: undefined, maitre: undefined, contrats: undefined, faits: undefined, bat: 1 } as Result); return out(id); } // ni record, ni objets, ni bestiaire
-    const x = b.data.r, real = (Date.now() - row.start) / 1000 + 30, t = Math.round(Math.min(x.t, real)), venges = store.venge(x.venges ?? [], [id], store.user(id)!.name, t); for (const v of venges) hub.tell(v.user, { t: 'profil' });
-    // le bestiaire ne compte pas plus de monstres que la partie
-    const max = plafondSolo(t, row.cran, x.mal); let reste = x.kills; const betes = Object.fromEntries(Object.entries(x.betes ?? {}).filter(([k]) => estBete(k)).map(([k, n]) => { const v = Math.min(n, reste); reste -= v; return [k, v]; })); const res: Result = { ...x, id: String(id), name: '', t, gold: Math.min(x.gold, max.or + venges.reduce((a, v) => a + v.or, 0)), items: [], betes, maitre: Math.min(x.maitre ?? 0, t < arriveeMaitre(row) ? 0 : 1 + Math.floor((t - arriveeMaitre(row)) / MAITRE_RETOUR)) };
-    // un objet légendaire au plus par Maître battu, et seulement dans les crans élevés
-    res.items = [...x.items.filter((i) => i.r === 3).slice(0, row.cran >= CRAN_LEGENDE ? res.maitre : 0), ...x.items.filter((i) => i.r < 3).slice(0, max.objets)] as Item[];
-    store.endRun(b.data.run, id, res); if (x.killer !== 'abandon') store.enterre(id, b.data.run, row.region, res); return out(id);
+    if (row.region === 'bataille') { store.endRun(b.data.run, id, borneB(b.data.r, row, String(id))); return out(id); } // ni record, ni objets, ni bestiaire
+    const x = b.data.r, t = Math.round(Math.min(x.t, (Date.now() - row.start) / 1000 + 30)), venges = store.venge(x.venges ?? [], [id], store.user(id)!.name, t); for (const v of venges) hub.tell(v.user, { t: 'profil' });
+    const res = borne(x, row, String(id), '', venges.reduce((a, v) => a + v.or, 0)); store.endRun(b.data.run, id, res); if (x.killer !== 'abandon') store.enterre(id, b.data.run, row.region, res); return out(id);
   });
 
   // ---------- fluidité mesurée sur l'appareil, sans rien d'autre que sa famille et la taille de son écran
