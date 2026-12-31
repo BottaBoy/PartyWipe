@@ -8,7 +8,7 @@ const ORDRE: Bouton[] = ['bas', 'droite', 'gauche', 'haut', 'lb', 'rb', 'lt', 'r
 /** Ce qui est écrit sur les boutons, selon la marque : Xbox et Steam, PlayStation, Nintendo */
 const NOMS: Record<'x' | 'ps' | 'n', Partial<Record<Bouton, string>>> = { x: { bas: 'A', droite: 'B', gauche: 'X', haut: 'Y', lb: 'LB', rb: 'RB' }, ps: { bas: '✕', droite: '○', gauche: '□', haut: '△', lb: 'L1', rb: 'R1' }, n: { bas: 'B', droite: 'A', gauche: 'Y', haut: 'X', lb: 'L', rb: 'R' } }, CROIX: Partial<Record<Bouton, string>> = { croixH: '↑', croixB: '↓', croixG: '←', croixD: '→' };
 const ROLE: Partial<Record<Action, Bouton>> = { attaque: 'bas', rassemble: 'gauche', ameliore: 'haut', relance: 'croixB', carte1: 'croixG', carte2: 'croixH', carte3: 'croixD', rentre: 'lb', vise: 'rb' };
-let marque: keyof typeof NOMS = 'x', on = false, raf = 0, avant: boolean[] = [], axes: [number, number] = [0, 0], droit: [number, number] = [0, 0], repete = 0, sens = '', jeu: ((b: Bouton) => void) | null = null, dernier: { el: HTMLElement; r: DOMRect; k: string } | null = null, ouvert: HTMLElement | null = null, ouvertA = 0;
+let marque: keyof typeof NOMS = 'x', on = false, raf = 0, avant: boolean[] = [], axes: [number, number] = [0, 0], droit: [number, number] = [0, 0], repete = 0, sens = '', jeu: ((b: Bouton) => void) | null = null, dernier: { el: HTMLElement; r: DOMRect; k: string } | null = null, ouvert: HTMLElement | null = null, ouvertA = 0, colle = false;
 /** La manette est ce que le joueur a touché en dernier */
 export const surManette = (): boolean => on;
 /** Le stick, ou rien si elle dort */
@@ -34,7 +34,7 @@ function tour(): void {
   const p = pad(); if (!p) { raf = 0; axes = [0, 0]; mode(false); return; } raf = window.setTimeout(tour, 14); /* pas à chaque image : un appui bref se perdrait pendant qu'une page se redessine */ if (document.hidden || !document.hasFocus()) { avant = p.buttons.map(() => true); axes = [0, 0]; return; }
   const x = ote(p.axes[0] ?? 0), y = ote(p.axes[1] ?? 0), l = Math.hypot(x, y); axes = l > 1 ? [x / l, y / l] : [x, y]; droit = [ote(p.axes[2] ?? 0), ote(p.axes[3] ?? 0)]; const b = ORDRE.map((_, i) => !!p.buttons[i]?.pressed || (p.buttons[i]?.value ?? 0) > .5), neufs = ORDRE.filter((_, i) => b[i] && !avant[i]); avant = b;
   if (!on && (neufs.length || l > .4)) { marque = /054c|playstation|dualsense|dualshock/i.test(p.id) ? 'ps' : /057e|nintendo|pro controller|joy-con/i.test(p.id) ? 'n' : 'x'; mode(true); /* le premier appui réveille la manette : il ne lance rien par surprise */ if (!jeu || zone()) { retrouve(); const i = neufs.indexOf('bas'); if (i >= 0) neufs.splice(i, 1); } } if (!on) return;
-  const z = zone(); if (z !== ouvert) { ouvert = z; ouvertA = performance.now(); } if (jeu && !z) { for (const k of neufs) jeu(k); return; } menus(z ?? document.body, neufs, b, l);
+  const z = zone(); if (z !== ouvert) { ouvert = z; ouvertA = performance.now(); colle = !!jeu && !!z; } if (jeu && !z) { for (const k of neufs) jeu(k); return; } menus(z ?? document.body, neufs, b, l);
 }
 // ---------- les menus
 const VISES = 'button:not([disabled]),a[href],input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea,summary,[tabindex="0"]';
@@ -61,7 +61,8 @@ function regle(e: HTMLElement, d: number): boolean {
 }
 const defile = (e: HTMLElement): HTMLElement => { let p: HTMLElement | null = e; while (p && p !== document.body) { if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p; p = p.parentElement; } return document.scrollingElement as HTMLElement; };
 function menus(z: HTMLElement, neufs: Bouton[], b: boolean[], l: number): void {
-  const now = performance.now(), dir: [number, number] | null = b[12] ? [0, -1] : b[13] ? [0, 1] : b[14] ? [-1, 0] : b[15] ? [1, 0] : l > .5 ? Math.abs(axes[0]) > Math.abs(axes[1]) ? [Math.sign(axes[0]), 0] : [0, Math.sign(axes[1])] : null, a = retrouve(z);
+  const now = performance.now(); let dir: [number, number] | null = b[12] ? [0, -1] : b[13] ? [0, 1] : b[14] ? [-1, 0] : b[15] ? [1, 0] : l > .5 ? Math.abs(axes[0]) > Math.abs(axes[1]) ? [Math.sign(axes[0]), 0] : [0, Math.sign(axes[1])] : null; const a = retrouve(z);
+  if (!dir) colle = false; else if (colle) dir = null; // les cartes s'ouvrent pendant qu'on court : le stick ne choisit rien avant d'être relâché
   if (Math.abs(droit[1]) > .2) defile(a ?? z).scrollBy(0, droit[1] * 18); const s = dir?.join() ?? ''; if (s !== sens) { sens = s; repete = 0; }
   if (dir && now >= repete) { repete = now + (repete ? 130 : 380); if (a && !(dir[0] && regle(a, dir[0]))) { const n = voisin(a.getBoundingClientRect(), cible(z).filter((e) => e !== a).map((el) => ({ el, r: el.getBoundingClientRect() })), dir); if (n) va(n); else if (dir[1]) defile(a).scrollBy({ top: dir[1] * 160, behavior: 'smooth' }); } }
   for (const k of neufs) {
