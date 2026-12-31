@@ -17,6 +17,7 @@ export interface BatMob {
   c: number; r: RoleB; v: number; n: number; s: number; h?: [number, number]; q?: number; /** Où était la cible avant le pas */ x?: number; y?: number; /** Répit après un étourdissement, en secondes */ rep?: number;
   /** Une tour en colère : les équipes (camp, rang) qui ont frappé un héros sous elle, tant qu'elles restent dans sa zone. Et le héros qu'elle vise en ce moment. */ col?: [number, number][]; vis?: [number, number, number];
   /** Un gardien ou un boss : le monstre qu'on dessine */ im?: MobId;
+  /** Un sbire qui a dépassé un château tombé : c'est de ce château-là que sa route se compte */ de?: number; /** Un Maître et son coup d'éclat : secondes avant le prochain, où il tombe, et secondes avant qu'il tombe (0 : rien en route) */ ec?: { t: number; x: number; y: number; v: number };
 }
 /** `h` : camp, équipe et héros visés ; `q` : camp et renfort visés */
 export interface TirB { id: number; k: ShotKind; x: number; y: number; a: number; v: number; dmg: number; src: MobId; /** Le camp qui tire */ c: number; m?: Mob; h?: [number, number, Hero]; q?: [number, Minion]; gros: boolean }
@@ -48,11 +49,14 @@ export const PAUSE_CERCLE = 1.3;
 /** Un camp à signer : temps dans le cercle, rayon du cercle, et jusqu'où ses gardiens courent */
 export const SIGNE_T = 3, SIGNE_R = 125, GARDE_R = 330;
 /** Première venue des gardiens, puis retour après la signature (pour le boss : après sa chute), en secondes */
-export const VENUE: Record<LieuK, [number, number]> = { interim: [90, 150], fanfare: [180, 180], contrat: [360, 240] };
+export const VENUE: Record<LieuK, [number, number]> = { interim: [90, 150], fanfare: [180, 180], contrat: [260, 240] };
 /** La Fanfare : durée, dégâts et vitesse en plus */
 export const FANFARE = { t: 45, dmg: .12, v: .1 };
 export const NOM_LIEU: Record<LieuK, string> = { interim: 'Les Intérimaires', fanfare: 'La Fanfare', contrat: 'Le Gros Contrat' };
-const TOUR = [2700, 2100, 1600], CHATEAU = 5000, CADENCE_TOUR = 1.1, FONCE = 620, /** Un coup donné compte encore pour la victoire pendant ce temps-là */ CREDIT = 8;
+const TOUR = [3510, 2730, 2080], CHATEAU = 5000, CADENCE_TOUR = 1.1, FONCE = 620, /** Un coup donné compte encore pour la victoire pendant ce temps-là */ CREDIT = 8;
+/** Un Maître frappe plus fort que ses tours. Et toutes les huit secondes, son coup d'éclat : là où se tient le plus de monde, annoncé une seconde avant. Du foin chez Abel, un rugissement chez Richard, des chauves-souris chez Ella : seul le spectacle change. Repousser au lieu de clouer sur place faisait gagner Richard deux fois sur trois. */
+export const MAITRE_B = 1.75, ECLAT = { tous: 8, avant: 1, r: 112, heros: .16, sbire: .45, cloue: 1.1 };
+export const ECLATS: Record<ChateauId, 'ma-foin' | 'ma-rugit' | 'ma-brume'> = { ferme: 'ma-foin', cour: 'ma-rugit', minuit: 'ma-brume' };
 /** Des murs à la mesure du nombre de joueurs par camp : à deux châteaux, puis à trois */
 export const MURS = [.4, 2.3, 1.7], MURS3 = [.28, 1.25];
 interface Role { pv: number; dmg: number; cad: number; portee: number; v: number; xp: number; mur: number; /** Part de vie qu'une tour lui enlève à chaque tir */ tour: number; tir?: boolean }
@@ -60,8 +64,8 @@ const ROLES: Record<RoleS, Role> = {
   fantassin: { pv: 62, dmg: 7, cad: 1, portee: 24, v: 88, xp: 1, mur: 1, tour: .42 }, tireur: { pv: 42, dmg: 10, cad: 1.7, portee: 165, v: 86, xp: 1, mur: .9, tour: .42, tir: true }, siege: { pv: 150, dmg: 18, cad: 1.5, portee: 30, v: 80, xp: 2, mur: 2.4, tour: .2 }, costaud: { pv: 520, dmg: 26, cad: 1.3, portee: 40, v: 76, xp: 4, mur: 2, tour: .09 },
   interim: { pv: 190, dmg: 15, cad: 1.1, portee: 30, v: 86, xp: 2, mur: 1.6, tour: .22 }, boss: { pv: 2600, dmg: 44, cad: 1.5, portee: 62, v: 66, xp: 14, mur: 0, tour: .03 },
 };
-/** Le boss sous contrat, seul devant une tour, la fait tomber en une vingtaine de coups */
-const SAPE = .055;
+/** Le boss sous contrat, seul devant une tour, la fait tomber en une vingtaine de coups. Un château lui en demande une bonne trentaine. */
+const SAPE = { tour: TOUR[0] * .055, chateau: CHATEAU * .0297 };
 /** Les sbires de chaque château : des monstres déjà dessinés. Seul le dessin change d'un camp à l'autre : même corps, même poids, même force. */
 export const SBIRES: Record<ChateauId, Record<'fantassin' | 'tireur' | 'siege' | 'costaud', MobId>> = { ferme: { fantassin: 'lapin', tireur: 'cane', siege: 'belier', costaud: 'epouvantard' }, cour: { fantassin: 'geolier', tireur: 'douanier', siege: 'lion', costaud: 'noir' }, minuit: { fantassin: 'goule', tireur: 'squelette', siege: 'gargouille', costaud: 'recousu' } };
 const TIRS: Record<ChateauId, ShotKind> = { ferme: 'rumeur', cour: 'tampon', minuit: 'os' };
@@ -119,8 +123,12 @@ export function nouvelleB(b: Bataille, a: Omit<Annonce, 'e'>): void { for (const
 export function liaisonB(b: Bataille, id: string, on: boolean): void { for (const [c, g] of b.g.entries()) { const p = g.players.find((q) => q.id === id); if (!p || p.on === on) continue; p.on = on; p.ix = p.iy = 0; nouvelleB(b, { k: on ? 'revient' : 'part', c, n: p.name }); } }
 /** Comment on nomme une route : à gauche ou à droite, ou vers quel château */
 /** Une route, vue du château `c` : à gauche, à droite, ou vers qui elle mène */
-export const coteB = (P: PlanB, c: number, v: number): string => P.n === 2 ? v ? 'à droite' : 'à gauche' : `vers ${{ ferme: 'la Basse-Cour', cour: 'la Cour du roi', minuit: 'le Manoir de Minuit' }[P.chateaux[enFace(P, c, v)].id]}`;
+export const coteB = (P: PlanB, c: number, v: number, /** Vers ce château */ e = enFace(P, c, v)): string => P.n === 2 ? v ? 'à droite' : 'à gauche' : `vers ${{ ferme: 'la Basse-Cour', cour: 'la Cour du roi', minuit: 'le Manoir de Minuit' }[P.chateaux[e].id]}`;
 const cote = (b: Bataille, c: number, v: number): string => coteB(planDe(b), c, v);
+/** Là où mène vraiment une route, pour les sbires du camp `c` : le château au bout ou, s'il est tombé, le suivant, par la route qui relie les deux */
+function suite(b: Bataille, c: number, v: number): { e: number; v: number } | null {
+  const P = planDe(b), e = enFace(P, c, v); if (tientB(b, e)) return { e, v }; const z = camps(b).find((x) => x !== c && x !== e && tientB(b, x)); return z === undefined ? null : { e: z, v: P.routes.findIndex((r) => (r.a === e && r.b === z) || (r.a === z && r.b === e)) };
+}
 /** Secondes à terre : court au début, long à la fin */
 export const repos = (b: Bataille): number => 6 + Math.min(16, b.t / 60);
 /** Une part de niveau, pour chaque joueur du camp : comptée sur le niveau attendu à cet instant, elle aide surtout ceux qui sont en retard */
@@ -158,7 +166,7 @@ export function tombeB(g: Game, pi: number, h: Hero, killer: string): void {
 /** Un sbire, une tour, un gardien ou un château tombe sous les coups d'une équipe (`pi`), ou d'un sbire (−1) */
 export function abattuB(g: Game, m: Mob, pi: number, hi?: number): void {
   const b = OU.get(g); if (!b || !m.b) return; const q = m.b, p = g.players[pi], e = g.bat!; if (p) { p.kills++; const h = hi !== undefined ? p.heroes[hi] : undefined; if (h) h.kills++; } g.ev.push({ e: 'k', k: visageB(b, m), x: m.x, y: m.y, b: q.r === 'tour' || q.r === 'costaud' || m.k === K.boss ? 1 : 0 });
-  if (q.r === 'tour') { b.score[e].t++; const v = cote(b, q.c, q.v); nouvelleB(b, { k: 'tour', c: q.c, vainc: e }); if (!q.n) { dire(b, e, `La route est ouverte ${b.n === 2 ? v : cote(b, e, q.v)} : à l’assaut du château !`, 'bien'); dire(b, q.c, `Plus une tour ${v} : défends le château !`, 'info'); } for (const x of g.players) gainXp(g, x, part(b, .8)); g.ev.push({ e: 'boom', k: 'feu', x: Math.round(m.x), y: Math.round(m.y - 20), r: 90 }); protege(b); return; }
+  if (q.r === 'tour') { b.score[e].t++; const v = cote(b, q.c, q.v); nouvelleB(b, { k: 'tour', c: q.c, vainc: e }); if (!q.n) { dire(b, e, `La route est ouverte ${coteB(planDe(b), e, q.v, q.c)} : à l’assaut du château !`, 'bien'); dire(b, q.c, `Plus une tour ${v} : défends le château !`, 'info'); } for (const x of g.players) gainXp(g, x, part(b, .8)); g.ev.push({ e: 'boom', k: 'feu', x: Math.round(m.x), y: Math.round(m.y - 20), r: 90 }); protege(b); return; }
   if (q.r === 'chateau') { chute(b, q.c, e); return; }
   if (q.r === 'garde') { if (p) for (const x of g.players) gainXp(g, x, part(b, (m.k === K.boss ? .5 : .1) / Math.sqrt(g.players.length))); return; }
   // l'expérience vole vers l'équipe la plus proche ; trop loin de tout le monde, elle est perdue
@@ -166,8 +174,8 @@ export function abattuB(g: Game, m: Mob, pi: number, hi?: number): void {
 }
 /** Un château tombe. À deux, c'est fini. À trois, ses joueurs continuent en fantômes, et les autres Maîtres s'impatientent. */
 function chute(b: Bataille, c: number, par?: number): void {
-  if (b.fin || !tientB(b, c)) return; b.ko.push(c); b.ch[c].hp = 0; const P = planDe(b), reste = camps(b).filter((e) => tientB(b, e)); if (reste.length < 2) { b.fin = { c: reste[0] ?? c, t: b.t }; return; }
-  for (const m of b.tr[c]) m.hp = 0; b.sb[c] = []; for (const e of reste) b.sb[e] = b.sb[e].filter((m) => enFace(P, e, m.b!.v) !== c); b.renf = b.renf.filter((r) => r.c !== c && enFace(P, r.c, r.v) !== c); if (!b.leve) b.leveA = Math.min(b.leveA, b.t + PRESSES);
+  if (b.fin || !tientB(b, c)) return; b.ko.push(c); b.ch[c].hp = 0; delete b.ch[c].b!.ec; const reste = camps(b).filter((e) => tientB(b, e)); if (reste.length < 2) { b.fin = { c: reste[0] ?? c, t: b.t }; return; }
+  for (const m of b.tr[c]) m.hp = 0; b.sb[c] = []; b.renf = b.renf.filter((r) => r.c !== c); /* les sbires qui venaient jusqu'ici continuent vers le château suivant, voir `sbire` */ if (!b.leve) b.leveA = Math.min(b.leveA, b.t + PRESSES);
   nouvelleB(b, { k: 'chateau', c, ...(par !== undefined && b.g[par].players[0] ? { de: [par, b.g[par].players[0].heroes[0].id, ''] as [number, HeroId, string] } : {}) }); dire(b, c, 'Ton château est tombé. Ton équipe continue en fantôme : va embêter les autres !', 'evt'); protege(b);
 }
 /** Ce que l'équipe vise d'abord : le plus proche, ou les héros d'en face s'ils sont à portée */
@@ -186,7 +194,7 @@ export function pasBataille(b: Bataille): void {
   if (b.leve) { for (const c of C) if (tientB(b, c)) b.ch[c].hp -= b.ch[c].max * .0032 * DT; const bas = C.filter((c) => tientB(b, c) && b.ch[c].hp <= 0).sort((x, y) => b.ch[x].hp - b.ch[y].hp); for (const c of bas) chute(b, c); if (b.fin) return; }
   b.tour = (b.tour + 1) % b.g.length; const O = C.map((c) => (c + b.tour) % b.g.length); for (const c of O) prepare(b, c); for (const c of O) step(b.g[c]); for (const c of O) rend(b, c); if (b.fin) return;
   const w = placeOf(b.g[0]); for (const c of O) for (const m of b.sb[c]) if (m.hp > 0) sbire(b, m, w); ecarte(b); for (const l of b.lieux) lieu(b, l, w);
-  for (const c of O) { for (const m of b.tr[c]) if (m.hp > 0) tour(b, m); if (tientB(b, c)) tour(b, b.ch[c]); } vole(b);
+  for (const c of O) { for (const m of b.tr[c]) if (m.hp > 0) tour(b, m); if (tientB(b, c)) { tour(b, b.ch[c]); eclat(b, b.ch[c]); } } vole(b);
   for (const c of C) { b.sb[c] = b.sb[c].filter((m) => m.hp > 0); for (const p of b.g[c].players) { p.fanf = b.fanf[c] > 0 ? FANFARE.v : 0; foyer(b, b.g[c], p); trotte(b, c, p); } }
 }
 /** Personne autour et aucun coup reçu : l'équipe se met au trot. Le premier ennemi en vue l'arrête aussitôt. Les gardiens d'un camp ne comptent pas : ils ne viennent pas jusqu'à la route. */
@@ -197,7 +205,7 @@ function trotte(b: Bataille, c: number, p: Party): void {
 function leve(b: Bataille, c: number, r: RoleS, v: number, e: number, s: number): Mob { const R = ROLES[r], [pv, dmg] = durcit(b), o = surVoie(planDe(b), c, v, 170 + s), m = monstre(b, `b_${r}` as MobId, o.x, o.y, R.pv * pv * (r === 'boss' ? taille(b) : 1), R.dmg * dmg, { c, r, v, n: e, s: 200 + s }); m.born = .4; b.sb[c].push(m); return m; }
 function vague(b: Bataille): void {
   const n = b.nv++, P = planDe(b); for (const c of camps(b)) if (tientB(b, c)) for (const v of voies(P, c)) {
-    const e = enFace(P, c, v); if (!tientB(b, e)) continue; const l: [RoleS, number, number][] = [['fantassin', -36, 0], ['fantassin', 0, 14], ['fantassin', 36, 0], ['tireur', -20, -52], ['tireur', 20, -52]]; if (n % 6 === 5) l.push(['siege', 0, -96]); if (ouverte(b, e, v)) l.push(['costaud', 0, 52]);
+    const o = suite(b, c, v); if (!o) continue; const l: [RoleS, number, number][] = [['fantassin', -36, 0], ['fantassin', 0, 14], ['fantassin', 36, 0], ['tireur', -20, -52], ['tireur', 20, -52]]; if (n % 6 === 5) l.push(['siege', 0, -96]); if (ouverte(b, o.e, o.v)) l.push(['costaud', 0, 52]);
     for (const r of b.renf) if (r.c === c && r.v === v && r.n > 0) { r.n--; l.push(['interim', -34, 86], ['interim', 0, 96], ['interim', 34, 86]); } for (const [r, k, s] of l) leve(b, c, r, v, k, s);
   }
   b.renf = b.renf.filter((r) => r.n > 0);
@@ -223,18 +231,22 @@ function VIF(h: Hero): boolean { return h.dead <= 0 && !((h.inv ?? 0) > 0) && !h
 function subit(b: Bataille, m: Mob, w: ReturnType<typeof placeOf>, E: number[]): boolean {
   if (m.born > 0) { m.born -= DT; return true; } m.hit -= DT; m.swing -= DT; m.vuln -= DT; m.slow -= DT; if ((m.air ?? 0) > 0) m.air! -= DT; const k = Math.exp(-6 * DT); m.x += m.kx * DT; m.y += m.ky * DT; m.kx *= k; m.ky *= k; if (m.stun > 0) { m.stun -= DT; bounds(m, w, 9); return true; } return E.some((e) => canard(b.g[e], m, w) || egare(b.g[e], m, w) || fuit(b.g[e], m, w));
 }
+/** Un sbire quitte sa route à cette distance d'un château tombé, et reprend la suivante aussi loin : il passe devant les ruines, sans marcher dessus */
+const RUINES = 170;
 /** Le sbire suit sa route. Il s'arrête pour les sbires d'en face, puis pour les tours, puis pour les héros. */
 function sbire(b: Bataille, m: Mob, w: ReturnType<typeof placeOf>): void {
   const P = planDe(b), q = m.b!, E = autres(b, q.c), R = ROLES[q.r as RoleS], boss = q.r === 'boss'; if (subit(b, m, w, E)) return;
+  if (P.n > 2 && q.de === undefined && q.s > P.routes[q.v].l - RUINES) { const e = enFace(P, q.c, q.v), o = tientB(b, e) ? null : suite(b, q.c, q.v); if (o) { q.v = o.v; q.de = e; q.s = RUINES; } } // le château au bout est tombé : il passe devant les ruines, et continue vers le suivant
+  const D = q.de ?? q.c;
   let t: Cible | null = null, bd = 210 * 210, pres = 1e12; for (const e of E) { for (const o of b.sb[e]) if (o.hp > 0 && o.born <= 0) { const l = d2(o, m) * (o.id === m.n ? .7 : 1); if (l < pres) pres = l; if (l < bd) { bd = l; t = { m: o, x: o.x, y: o.y, r: MOBS[o.k].r }; } } for (const o of b.g[e].minions) if (o.hp > 0 && o.k !== 'diablotin') { const l = d2(o, m); if (l < bd) { bd = l; t = { q: [e, o], x: o.x, y: o.y, r: 14 }; } } }
   if (!t || boss) for (const e of E) if (tientB(b, e)) for (const o of [...b.tr[e], b.ch[e]]) if (o.hp > 0 && !o.prot && dist(o, m) < R.portee + MOBS[o.k].r + 150) t = { m: o, x: o.x, y: o.y, r: MOBS[o.k].r }; // le boss sous contrat vient pour les murs
-  const pas = surVoie(P, q.c, q.v, q.s); if (!t && dist(m, pas) < 190) { let hd = 160 * 160; for (const e of E) b.g[e].players.forEach((p, i) => { for (const h of p.heroes) if (VIF(h)) { const l = d2(h, m); if (l < hd) { hd = l; t = { h: [e, i, h], x: h.x, y: h.y, r: 13 }; } } }); }
+  const pas = surVoie(P, D, q.v, q.s); if (!t && dist(m, pas) < 190) { let hd = 160 * 160; for (const e of E) b.g[e].players.forEach((p, i) => { for (const h of p.heroes) if (VIF(h)) { const l = d2(h, m); if (l < hd) { hd = l; t = { h: [e, i, h], x: h.x, y: h.y, r: 13 }; } } }); }
   const libre = !t && pres > LOIN_B * LOIN_B && !b.cib[q.c].some((o) => o.hp > 0 && d2(o, m) < LOIN_B * LOIN_B) && !E.some((e) => b.tr[e].some((o) => o.hp > 0 && !o.prot && d2(o, m) < LOIN_B * LOIN_B)), v = R.v * ALLURE * (m.slow > 0 ? boss ? .8 : .5 : 1) * (libre ? PRESSE : 1) * (b.fanf[q.c] > 0 ? 1 + FANFARE.v : 1) * DT; m.atk -= DT * (m.slow > 0 ? .7 : 1); const T = t as Cible | null;
   if (T) {
     m.n = T.m?.id ?? 0; const dx = T.x - m.x, dy = T.y - m.y, l = Math.hypot(dx, dy) || 1, la = R.portee + T.r + 6; if (Math.abs(dx) > 4) m.face = dx > 0 ? 1 : -1; if (l > la) { m.x += dx / l * v; m.y += dy / l * v; }
-    else if (m.atk <= 0) { m.atk = R.cad; m.swing = .22; m.ax = dx / l; m.ay = dy / l; const mur = !!T.m && !!MOBS[T.m.k].solide, n = cors(b, q.c) * (boss && mur ? TOUR[0] * b.M * SAPE : m.dmg * (mur ? R.mur : T.h ? .6 : 1)); if (R.tir) tire(b, m, T, TIRS[P.chateaux[q.c].id], 250, n, visageB(b, m), 18, false); else blesse(b, q.c, T, n, visageB(b, m)); }
+    else if (m.atk <= 0) { m.atk = R.cad; m.swing = .22; m.ax = dx / l; m.ay = dy / l; const mur = !!T.m && !!MOBS[T.m.k].solide, n = cors(b, q.c) * (boss && mur ? SAPE[T.m!.b!.r as 'tour' | 'chateau'] * b.M : m.dmg * (mur ? R.mur : T.h ? .6 : 1)); if (R.tir) tire(b, m, T, TIRS[P.chateaux[q.c].id], 250, n, visageB(b, m), 18, false); else blesse(b, q.c, T, n, visageB(b, m)); }
   } else {
-    const a = surVoie(P, q.c, q.v, q.s - 20), z = surVoie(P, q.c, q.v, q.s + 20), u = Math.hypot(z.x - a.x, z.y - a.y) || 1, gx = pas.x - (z.y - a.y) / u * q.n, gy = pas.y + (z.x - a.x) / u * q.n, dx = gx - m.x, dy = gy - m.y, l = Math.hypot(dx, dy) || 1; if (l < 24) q.s += 30; else { m.x += dx / l * v; m.y += dy / l * v; if (Math.abs(dx) > 4) m.face = dx > 0 ? 1 : -1; }
+    const a = surVoie(P, D, q.v, q.s - 20), z = surVoie(P, D, q.v, q.s + 20), u = Math.hypot(z.x - a.x, z.y - a.y) || 1, gx = pas.x - (z.y - a.y) / u * q.n, gy = pas.y + (z.x - a.x) / u * q.n, dx = gx - m.x, dy = gy - m.y, l = Math.hypot(dx, dy) || 1; if (l < 24) q.s += 30; else { m.x += dx / l * v; m.y += dy / l * v; if (Math.abs(dx) > 4) m.face = dx > 0 ? 1 : -1; }
   }
   bounds(m, w, 9);
 }
@@ -252,7 +264,20 @@ function tour(b: Bataille, m: Mob): void {
   if (q.col) { if (q.vis) { const [e, i, j] = q.vis, h = b.g[e].players[i].heroes[j]; t = { h: [e, i, h], x: h.x, y: h.y, r: 13 }; } else heros((e, i) => q.col!.some((o) => o[0] === e && o[1] === i)); }
   if (m.atk > 0) return; // elle a déjà choisi, elle recharge encore
   if (!t) { delete q.vis; for (const e of E) { for (const o of b.sb[e]) if (o.hp > 0 && o.born <= 0) { const l = d2(o, m); if (l < bd) { bd = l; t = { m: o, x: o.x, y: o.y, r: MOBS[o.k].r }; } } for (const o of b.g[e].minions) if (o.hp > 0) { const l = d2(o, m); if (l < bd) { bd = l; t = { q: [e, o], x: o.x, y: o.y, r: 14 }; } } } } if (!t) heros(() => true);
-  const T = t as Cible | null; if (!T) return; m.atk = CADENCE_TOUR; m.swing = .2; tire(b, m, T, 'bombe', 380, T.h ? T.h[2].max * MORSURE : T.q ? T.q[1].max * .4 : T.m!.max * ROLES[T.m!.b!.r as RoleS].tour, m.k, q.r === 'chateau' ? 130 : 92, true);
+  const T = t as Cible | null; if (!T) return; m.atk = CADENCE_TOUR; m.swing = .2; tire(b, m, T, 'bombe', 380, (q.r === 'chateau' ? MAITRE_B : 1) * (T.h ? T.h[2].max * MORSURE : T.q ? T.q[1].max * .4 : T.m!.max * ROLES[T.m!.b!.r as RoleS].tour), m.k, q.r === 'chateau' ? 130 : 92, true);
+}
+/** Le coup d'éclat d'un Maître */
+function eclat(b: Bataille, m: Mob): void {
+  const c = m.b!.c, o = m.b!.ec ??= { t: 0, x: 0, y: 0, v: 0 }, E = autres(b, c), R = porteeB(m), L = ECLAT.r, dit = (k: string) => b.g[0].ev.push({ e: 'x', k, x: Math.round(o.x), y: Math.round(o.y), p: -1 } as Ev); o.t -= DT;
+  if (o.v <= 0) { // il choisit : l'endroit où la zone prend le plus de monde, un héros comptant pour quatre sbires
+    if (o.t > 0) return; const l = E.flatMap((e) => [...b.g[e].players.flatMap((p) => p.heroes.filter(VIF).map((h) => ({ x: h.x, y: h.y, k: 4 }))), ...b.sb[e].filter((s) => s.hp > 0 && s.born <= 0).map((s) => ({ x: s.x, y: s.y, k: 1 }))]).filter((q) => d2(q, m) < R * R); let bn = 0; for (const q of l) { const n = l.reduce((a, z) => a + (d2(q, z) < L * L ? z.k : 0), 0); if (n > bn) { bn = n; o.x = q.x; o.y = q.y; } } if (bn) { o.t = ECLAT.tous; o.v = ECLAT.avant; dit('ma-arme'); } return;
+  }
+  o.v -= DT; if (o.v > 0) return; o.v = 0; dit(ECLATS[planDe(b).chateaux[c].id]); const la = (q: { x: number; y: number }, r = 0) => d2(q, o) < (L + r) ** 2;
+  for (const e of E) {
+    const G = b.g[e]; G.players.forEach((p, i) => { for (const h of p.heroes) if (VIF(h) && la(h)) { hurtHero(G, i, h, h.max * ECLAT.heros, K.chateau); if (h.dead <= 0) h.toile = Math.max(h.toile ?? 0, ECLAT.cloue); } });
+    for (const q of G.minions) if (q.hp > 0 && la(q)) q.hp -= q.max * ECLAT.sbire;
+    for (const s of b.sb[e]) if (s.hp > 0 && la(s, MOBS[s.k].r)) { const gros = s.b!.r === 'boss'; blesse(b, c, { m: s }, s.max * (gros ? .04 : ECLAT.sbire), m.k); if (!gros) s.stun = Math.max(s.stun, ECLAT.cloue); }
+  }
 }
 function vole(b: Bataille): void {
   b.tirs = b.tirs.filter((s) => { const o = s.m ?? s.h?.[2] ?? s.q![1]; if (s.m ? s.m.hp <= 0 : s.h ? !VIF(s.h[2]) : s.q![1].hp <= 0) return false; const dx = o.x - s.x, dy = o.y - 16 - s.y, l = Math.hypot(dx, dy) || 1, p = s.v * DT; s.a = Math.atan2(dy, dx); if (l > p + 8) { s.x += dx / l * p; s.y += dy / l * p; return true; } blesse(b, s.c, s, s.dmg, s.src); if (s.gros) b.g[0].ev.push({ e: 'boom', k: 'feu', x: Math.round(o.x), y: Math.round(o.y - 6), r: 26 }); return false; });
@@ -286,9 +311,9 @@ function garde(b: Bataille, l: EtatLieu, m: Mob, w: ReturnType<typeof placeOf>):
   }
   bounds(m, w, 9);
 }
-/** La route la plus proche d'un endroit, parmi celles d'un camp qui ont encore un ennemi au bout */
+/** La route la plus proche d'un endroit, parmi celles d'un camp */
 function routeDe(b: Bataille, c: number, o: { x: number; y: number }): { v: number; s: number } {
-  const P = planDe(b); let r = { v: voies(P, c)[0], s: 0 }, bd = 1e18; for (const v of voies(P, c)) if (tientB(b, enFace(P, c, v))) for (let s = 0; s <= P.routes[v].l; s += 60) { const l = d2(surVoie(P, c, v, s), o); if (l < bd) { bd = l; r = { v, s }; } } return r;
+  const P = planDe(b); let r = { v: voies(P, c)[0], s: 0 }, bd = 1e18; for (const v of voies(P, c)) for (let s = 0; s <= P.routes[v].l; s += 60) { const l = d2(surVoie(P, c, v, s), o); if (l < bd) { bd = l; r = { v, s }; } } return r;
 }
 function signe(b: Bataille, l: EtatLieu, c: number): void {
   l.st = 0; l.pr = 0; l.par = -1; l.t = VENUE[l.k][1]; b.score[c].l++; nouvelleB(b, { k: 'camp', c, l: l.k }); for (const x of b.g[c].players) gainXp(b.g[c], x, part(b, l.k === 'contrat' ? .8 : .35)); if (!tientB(b, c)) return; // un fantôme vide le camp, et c'est tout
@@ -301,11 +326,11 @@ function signe(b: Bataille, l: EtatLieu, c: number): void {
 function foyer(b: Bataille, g: Game, p: Party): void {
   const c = g.bat!, P = planDe(b), i = g.players.indexOf(p); if (!alive(p)) { delete p.rap; p.bas = (p.bas ?? 0) + DT; if (p.bas > 1.6 && !auFoyer(g, p)) { va(p, pied(P, c, i)); p.ix = p.iy = 0; } return; } delete p.bas;
   if (auFoyer(g, p)) { delete p.rap; for (const h of p.heroes) if (h.dead <= 0) healHero(g, h, h.max * .13 * DT, true); return; }
-  if (!p.rap) return; const pris = p.heroes.reduce((a, h) => a + (h.per ?? 0), 0); if (Math.hypot(p.ix, p.iy) > .2 || pris > p.rap.per + 1) { delete p.rap; g.ev.push({ e: 'x', k: 'rapnon', x: Math.round(p.x), y: Math.round(p.y), p: i }); return; } p.rap.t -= DT; if (p.rap.t <= 0) { delete p.rap; g.ev.push({ e: 'x', k: 'rapva', x: Math.round(p.x), y: Math.round(p.y), p: i }); va(p, pied(P, c, i)); g.ev.push({ e: 'x', k: 'rapla', x: Math.round(p.x), y: Math.round(p.y), p: i }); }
+  if (!p.rap) return; if (Math.hypot(p.ix, p.iy) > .2 || p.calme === 0) { /* elle a bougé, ou quelqu'un l'attaque : le moindre coup, même arrêté par un bouclier, met `calme` à zéro */ delete p.rap; g.ev.push({ e: 'x', k: 'rapnon', x: Math.round(p.x), y: Math.round(p.y), p: i }); return; } p.rap.t -= DT; if (p.rap.t <= 0) { delete p.rap; g.ev.push({ e: 'x', k: 'rapva', x: Math.round(p.x), y: Math.round(p.y), p: i }); va(p, pied(P, c, i)); g.ev.push({ e: 'x', k: 'rapla', x: Math.round(p.x), y: Math.round(p.y), p: i }); }
 }
 // ---------- commandes
 /** « Rentrer » : l'équipe s'arrête net et prépare son retour. Une deuxième fois : elle y renonce. */
-export function rappelle(b: Bataille, c: number, id: string): void { const g = b.g[c], p = g.players.find((q) => q.id === id); if (!p || !alive(p) || auFoyer(g, p)) return; if (p.rap) { delete p.rap; return; } p.ix = p.iy = 0; p.rap = { t: RAPPEL, per: p.heroes.reduce((a, h) => a + (h.per ?? 0), 0) }; }
+export function rappelle(b: Bataille, c: number, id: string): void { const g = b.g[c], p = g.players.find((q) => q.id === id); if (!p || !alive(p) || auFoyer(g, p)) return; if (p.rap) { delete p.rap; return; } p.ix = p.iy = 0; p.rap = { t: RAPPEL }; }
 export function viseHeros(b: Bataille, c: number, id: string, v?: boolean): void { const p = b.g[c].players.find((q) => q.id === id); if (p) p.vise = v ?? !p.vise; }
 /** Force d'une équipe à un instant donné, pour les robots et le tableau */
 export const vigueur = (p: Party): number => p.heroes.reduce((a, h) => a + (h.dead > 0 ? 0 : h.hp / h.max * (HEROES[h.id].pv / 150 + 1)), 0) * (1 + p.lvl * .06);

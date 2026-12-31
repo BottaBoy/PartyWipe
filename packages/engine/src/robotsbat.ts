@@ -19,14 +19,14 @@ export function trempe(b: Bataille, c: number, id: string, niv: NiveauB): void {
 export function robotB(b: Bataille, c: number, id: string, niv: NiveauB): () => void {
   const g = b.g[c], P = planDe(b), T = P.tours, i = g.players.findIndex((q) => q.id === id), p = g.players[i], n = g.players.length, [V0, V1] = voies(P, c), E = autres(b, c), chezMoi = P.chateaux[c];
   let route = n > 1 ? i % 2 ? V1 : V0 : Math.random() < .5 ? V0 : V1, tic = Math.floor(Math.random() * 6), rentre = false, sx = 0, sy = 0, pense = 0, ax = p.x, ay = p.y, bute = 0, biais = 0, essais = 0, but: EtatLieu | null = null, depuis = 0;
-  const L = (v: number) => P.routes[v].l, autre = (v: number) => v === V0 ? V1 : V0, face = (v: number) => enFace(P, c, v), vivante = (v: number) => tientB(b, face(v)), miens = (v: number) => b.sb[c].filter((m) => m.b!.v === v && m.hp > 0), leurs = (v: number) => b.sb[face(v)].filter((m) => m.b!.v === v && m.hp > 0), rivaux = () => E.flatMap((e) => b.g[e].players), murs = () => E.flatMap((e) => b.tr[e].filter((m) => m.hp > 0));
+  const L = (v: number) => P.routes[v].l, autre = (v: number) => v === V0 ? V1 : V0, face = (v: number) => enFace(P, c, v), vivante = (v: number) => tientB(b, face(v)), miens = (v: number) => b.sb[c].filter((m) => m.b!.v === v && m.hp > 0), /** Ceux qui viennent vers moi par cette route, même partis d'un château plus loin */ leurs = (v: number) => E.flatMap((e) => b.sb[e].filter((m) => m.b!.v === v && m.hp > 0)), rivaux = () => E.flatMap((e) => b.g[e].players), murs = () => E.flatMap((e) => b.tr[e].filter((m) => m.hp > 0));
   /** Où en sont les sbires d'en face, mesuré depuis mon château : plus c'est petit, plus ça presse */
   const presse = (v: number) => leurs(v).reduce((a, m) => Math.min(a, L(v) - m.b!.s), L(v)), reste = (e: number, v: number) => b.tr[e].filter((m) => m.hp > 0 && m.b!.v === v), tourEux = (v: number) => reste(face(v), v).sort((x, y) => y.b!.n - x.b!.n)[0], tourMoi = (v: number) => reste(c, v).sort((x, y) => y.b!.n - x.b!.n)[0];
   /** D'une route à l'autre : tout droit par le milieu, jamais en passant sous le château d'en face */
   const traverse = () => { const a = enRoute(P, c, autre(route), p), z = enRoute(P, c, route, p); return surVoie(P, c, route, Math.min(a.d < z.d ? a.s : z.s, L(route) / 2 - 200)); };
   const vie = () => p.heroes.reduce((a, h) => a + (h.dead > 0 ? 0 : h.hp), 0) / p.heroes.reduce((a, h) => a + h.max, 0), force = (l: Party[]) => l.reduce((a, q) => a + vigueur(q), 0);
   const choisit = () => {
-    if (!vivante(route)) route = autre(route); if (!vivante(autre(route))) return; // le château d'à côté est tombé : une seule route compte encore
+    const mort = !vivante(V0) ? V0 : !vivante(V1) ? V1 : -1; if (mort >= 0) { const u = presse(mort); route = u < 1500 && (n === 1 ? u < presse(autre(mort)) - 200 : i % 2 === 1 || u < 700) ? mort : autre(mort); return; } // le château d'à côté est tombé : on pousse vers celui qui reste, et on ne garde l'autre route que si des sbires y arrivent
     const a = presse(V0), z = presse(V1), l = rivaux(), lui = l.length === 1 && n === 1 && alive(l[0]) ? l[0] : null;
     if (lui && !auFoyer(b.g[E[0]], lui) && Math.min(a, z) > 900) { const k = vigueur(p) / Math.max(.1, vigueur(lui)), v = enRoute(P, c, V0, lui).d < enRoute(P, c, V1, lui).d ? V0 : V1; if (k > AUDACE[niv]) { route = v; return; } if (k < .7) { route = autre(v); return; } } // en duel : on cherche l'autre quand on est le plus fort, on l'évite sinon
     if (n === 1 || (n > 2 && i === 2)) { const u = presse(autre(route)); if (u < presse(route) - 420 && u < 2300) route = autre(route); return; }
@@ -35,7 +35,7 @@ export function robotB(b: Bataille, c: number, id: string, niv: NiveauB): () => 
   };
   /** Un camp à signer vaut le détour s'il est de son côté, si rien ne presse, et si l'équipe est en forme. Le boss se tente à partir du niveau 8. */
   const signer = (): EtatLieu | null => {
-    if (Math.random() > [.25, .8, 1][niv] || vie() < .7 || Math.min(presse(V0), vivante(V1) ? presse(V1) : 9e9) < 1000 || p.heroes.some((h) => h.dead > 0)) return null; let r: EtatLieu | null = null, bd = 950;
+    if (Math.random() > [.25, .8, 1][niv] || vie() < .7 || Math.min(presse(V0), presse(V1)) < 1000 || p.heroes.some((h) => h.dead > 0)) return null; let r: EtatLieu | null = null, bd = 950;
     for (const l of b.lieux) { if (!l.st || (l.k === 'contrat' && l.st === 1 && p.lvl < 8) || murs().some((m) => dist(m, l) < 380) || g.players.some((q) => q !== p && dist(q, l) < 260 && l.k !== 'contrat')) continue; const mien = dist(l, chezMoi), loin = Math.min(...E.map((e) => dist(l, P.chateaux[e]))); if (mien > loin + 120 || b.t < 60) continue; const d = dist(l, p); if (d < bd) { bd = d; r = l; } } return r;
   };
   /** Il pousse depuis une seconde sans avancer : un décor barre la ligne droite. Il le longe d'un côté, puis de l'autre, un peu plus longtemps à chaque fois. */

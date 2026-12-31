@@ -732,7 +732,7 @@ Retour de jeu : le choix du mode se cachait au milieu de la page, il y avait bea
 |---|---|---|---|
 | Les Intérimaires | 1 min 30 | 2 min 30 | des renforts avec les deux prochaines vagues |
 | La Fanfare | 3 min | 3 min | +12 % de dégâts et +10 % de vitesse pendant 45 s, pour tout le camp |
-| Le Gros Contrat | 6 min | 4 min | un boss qui marche avec la vague |
+| Le Gros Contrat | 4 min 20 | 4 min | un boss qui marche avec la vague |
 
 On bat les gardiens, puis on reste trois secondes dans le cercle.
 
@@ -809,6 +809,27 @@ Retours de jeu du 31/12/2026.
 **Le coffre ouvert s'en va.** Son animation suivait le temps de la partie, et le choix d'une carte l'arrêtait au milieu. Elle suit maintenant l'horloge, et le coffre vide disparaît.
 
 Essai : `ECRAN=tel|pc npx tsx tools/coups.mts` (coffre, combat, vue, missions).
+
+## V1.46.0, la musique suit le combat
+Demandes du 31/12/2026.
+
+**Trois couches par lieu** (`game/musique.ts`, `game/airs.ts`). Chaque donjon, le trône givré, la montagne du Dragon et Sainte-Méfiance ont leur air en trois fichiers de même longueur : calme, combat, débordé. Ils tournent ensemble ; `tension` compte les monstres proches et la vie qui descend, et règle la force de chacun. Une couche n'entre que sur un temps. Le luth fabriqué par le jeu, partout ailleurs, suit la même mesure. Un nouveau lieu a besoin de ses trois fichiers et d'une ligne dans `COUCHES`.
+- *Les boss.* Leur air part à leur réveil. Des tambours s'ajoutent quand leur vie descend, puis il monte d'un demi-ton quand ils s'énervent. Il s'arrête net à leur mort. Rien n'annonce un boss à l'avance.
+- *Le dernier debout* entend la musique étouffée. Au party wipe, elle ralentit et s'éteint, avant celle du menu.
+- *Les petits téléphones* (`deviceMemory` de 2 Go ou moins) ne chargent que la couche calme.
+
+**Un son par soin** (`game/soins.ts`) : quatorze sorts de soin, et eux seulement. Les autres capacités gardent leur bruit : les remplacer toutes a été essayé et refusé. **Le parfait** est une pièce d'or, la même pour tous ; elle monte d'une note à chaque parfait de la série, et une série qui casse redescend.
+
+**Au salon, les autres cartes se voient tout de suite** (`resumes`, dans `ui/table.ts`), sous l'image de celle qu'on a choisie, à toutes les tailles d'écran. Au téléphone, l'équipe et « Avec des amis » passent avant la difficulté : tout ce qu'il faut pour partir tient sur un écran.
+
+**La « Bataille de château ».**
+- *Le retour au château* s'annule au moindre coup reçu, même arrêté par un bouclier.
+- *Le Gros Contrat* arrive à 4 min 20 au lieu de 6 minutes.
+- *Trois châteaux.* Quand un château tombe, les vagues continuent de partir vers lui, passent devant ses ruines et vont jusqu'au château suivant (`suite`). L'arrivée compte les pas depuis le château tombé (`de`).
+- *Les tours* ont 30 % de vie en plus, pas les châteaux.
+- *Les Maîtres* frappent 75 % plus fort. Toutes les huit secondes, un coup d'éclat : une zone annoncée une seconde avant, là où se tient le plus de monde, qui blesse et laisse sonné. Du foin chez Abel, un rugissement chez Richard, des chauves-souris chez Ella : l'effet est le même pour les trois. Trois effets différents ont été mesurés : Richard gagnait deux fois sur trois.
+
+Essais : `[CAS=foule,dernier,rage,victoire,wipe,leger] npx tsx tools/musiques.mts` mesure le son qui sort de Chrome ; `tools/salon.mts` pour le salon ; `bataille-maitres.test.ts` pour la bataille.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.

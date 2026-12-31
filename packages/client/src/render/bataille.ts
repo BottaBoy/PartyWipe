@@ -1,6 +1,6 @@
 // « Bataille de château » : le terrain aux couleurs de chaque château, les tours, les Maîtres, les camps à signer, et le retour au château.
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
-import { F, FOYER, NOM_LIEU, PORTEE_TOUR, SIGNE_R, SIZE, chez, placeTour, planB, rand, rangB, type ChateauId, type LieuK, type PlanB, type Seeded, type Snap } from '@pw/engine';
+import { ECLAT, F, FOYER, NOM_LIEU, PORTEE_TOUR, SIGNE_R, SIZE, chez, placeTour, planB, rand, rangB, type ChateauId, type LieuK, type PlanB, type Seeded, type Snap } from '@pw/engine';
 import * as A from '../art/art';
 import { CADRE_BAT, CADRE_S, SEIGNEURS, chateauB, ruineB, tourB } from '../art/chateaux';
 import { CADRE_LIEU, signeLieu } from '../art/lieux';
@@ -100,11 +100,13 @@ export class MursB {
       if (!moi && l < PORTEE_TOUR + 230) { const fache = !!a?.[5], R = PORTEE_TOUR + (calme ? 0 : Math.sin(now * (fache ? 9 : 2.6)) * (fache ? 4 : 2)); low.circle(q.x, q.y, R).fill({ color: C, alpha: fache ? .2 : l < PORTEE_TOUR ? .13 : .06 }).stroke({ color: C, width: fache ? 7 : l < PORTEE_TOUR ? 5 : 3.5, alpha: fache ? .95 : .7 }); }
       if (prot) this.bouclier(bars, q.x, q.y + 26, 1); else bars.barre(q.x, q.y + 24, 78, 9, hp / 100, VIE_B[rang]); sp.alpha += ((me && Math.abs(me.x - q.x) < 60 && me.y < q.y && me.y > q.y - 130 ? .55 : 1) - sp.alpha) * .15;
     }
+    // le coup d'éclat d'un Maître : la zone se remplit à la couleur de son camp, et tombe quand elle est pleine
+    for (const [c, x, y, u] of B.ec ?? []) if (inV(x, y, ECLAT.r + 30)) { const C = CAMP_B[rangB(B.c, c)]; low.circle(x, y, ECLAT.r).fill({ color: C, alpha: .16 }).stroke({ color: INK, width: 8, alpha: .4 }).circle(x, y, ECLAT.r).stroke({ color: C, width: 4.5, alpha: .95 }).circle(x, y, ECLAT.r * u).fill({ color: C, alpha: .32 }); }
     P.chateaux.forEach((q, c) => {
-      const rang = rangB(B.c, c), moi = !rang, camp = LISERE_B[rang], K = q.id, [hp, , prot] = B.h[c], la = inV(q.x, q.y - 120, 330), bas = B.ko.includes(c), leve = !B.p && !bas, C = CAMP_B[rang], a = bas ? undefined : vu(c, -1, 0); if (a && inV(a[3], a[4], 400)) this.vise(b, q.x, q.y, 130, [a[3], a[4], a[5]], high, now, calme);
+      const arme = B.ec?.find((o) => o[0] === c), saut = arme && !calme ? Math.sin(arme[3] * Math.PI) * 13 : 0, rang = rangB(B.c, c), moi = !rang, camp = LISERE_B[rang], K = q.id, [hp, , prot] = B.h[c], la = inV(q.x, q.y - 120, 330), bas = B.ko.includes(c), leve = !B.p && !bas, C = CAMP_B[rang], a = bas ? undefined : vu(c, -1, 0); if (a && inV(a[3], a[4], 400)) this.vise(b, q.x, q.y, 130, [a[3], a[4], a[5]], high, now, calme);
       const sp = this.pose(`c${c}`, bas ? tx(`bat:cr:${K}`, () => A.border(ruineB(K), 'neutre', .7), CADRE_BAT.ruine, 2, true) : tx(`bat:c:${K}:${camp}`, () => A.border(chateauB(K), camp, .6), CADRE_BAT.chateau, 1.7, true), bas ? 'r' : 'c', bas ? 2.1 : 1.12, q.x, q.y + 18);
       // le Maître est peint à peu près à sa taille à l'écran : bien plus grand, les bords de son paravent scintillaient dès que la carte bougeait
-      const m = this.pose(`m${c}`, leve ? tx(`bat:ml:${K}:${camp}`, () => A.border(SEIGNEURS[K].leve(), camp, .6), CADRE_S.leve, 1.25, true) : tx(`bat:ma:${K}:${camp}`, () => A.border(SEIGNEURS[K].assis(), camp, .6), CADRE_S.assis, 1, true), leve ? 'l' : 'a', leve ? .8 : .62, q.x, q.y + 66 + (leve && !calme ? Math.sin(now * 5) * 4 : 0), q.y + 60);
+      const m = this.pose(`m${c}`, leve ? tx(`bat:ml:${K}:${camp}`, () => A.border(SEIGNEURS[K].leve(), camp, .6), CADRE_S.leve, 1.25, true) : tx(`bat:ma:${K}:${camp}`, () => A.border(SEIGNEURS[K].assis(), camp, .6), CADRE_S.assis, 1, true), leve ? 'l' : 'a', leve ? .8 : .62, q.x, q.y + 66 - saut + (leve && !calme ? Math.sin(now * 5) * 4 : 0), q.y + 60);
       sp.visible = la; m.visible = la && !bas; if (!la) return; low.ombre(q.x, q.y + 20, 150, 46, INK, .24); if (bas) { sp.alpha = 1; return; } const cache = me && Math.abs(me.x - q.x) < 170 && me.y < q.y + 10 && me.y > q.y - 250; sp.alpha += ((hp > 0 ? cache ? .5 : 1 : .4) - sp.alpha) * .15; m.alpha = sp.alpha; low.ombre(q.x, q.y + 66, 62, 20, INK, .3);
       if (!moi && me && Math.hypot(me.x - q.x, me.y - q.y) < PORTEE_TOUR + 330) low.circle(q.x, q.y, PORTEE_TOUR + 60).fill({ color: C, alpha: a?.[5] ? .16 : .08 }).stroke({ color: C, width: a?.[5] ? 7 : 4, alpha: .7 });
       if (moi) low.circle(q.x, q.y, FOYER - 14 + (calme ? 0 : Math.sin(now * 2) * 3)).stroke({ color: 0x6fae3c, width: 5, alpha: .75 }); if (prot) this.bouclier(bars, q.x, q.y + 84, 1.5); else bars.barre(q.x, q.y + 78, 170, 13, hp / 100, VIE_B[rang]);
@@ -124,6 +126,19 @@ function rappel(low: Calque, high: Graphics, x: number, y: number, k: number, no
   // la colonne : étroite et pâle au début, large et vive à la fin
   const H = 120 + 210 * k, l = (14 + 34 * k) * naît * (1 + (calme ? 0 : Math.sin(now * 11) * .06)); for (const [w, al] of [[1.35, .1 + .12 * k], [.85, .14 + .2 * k], [.4, .2 + .45 * k]] as const) high.poly([x - l * w, y, x - l * w * .8, y - H, x + l * w * .8, y - H, x + l * w, y]).fill({ color: w < .5 ? CREAM : L, alpha: al });
   if (!calme) for (let i = 0; i < 12; i++) { const u = (now * (.5 + .75 * k) + i * .618) % 1, a = i * 2.4 + now * 2.6, r = (R * .74) * (1 - u * .55), z = (3 + (i % 3)) * (1 - u * .5); high.star(x + Math.cos(a) * r, y + Math.sin(a) * r * E - u * (90 + 120 * k), 4, z + 2.4, z * .45, a).fill({ color: i % 2 ? CREAM : L, alpha: Math.min(1, u * 6) * (1 - u) }); }
+}
+/** Le coup d'éclat d'un Maître : Abel lâche une botte de foin, Richard rugit, Ella ouvre la porte à ses chauves-souris. Rend faux si ce n'est pas d'ici. */
+export function eclatB(o: Outils, k: string, x: number, y: number, calme: boolean): boolean {
+  if (k === 'ma-arme') return true; const R = ECLAT.r, tour = (n: number, f: (a: number, i: number) => void) => { for (let i = 0; i < n; i++) f(i / n * 6.2832 + .2, i); };
+  if (k === 'ma-foin') {
+    o.secoue(.45); o.ring(x, y, R, OR, .55, 12); o.fx(.8, (g, q) => { const s = Math.min(1, q * 5), al = q > .55 ? (1 - q) / .45 : 1; tour(22, (a, i) => { const l = R * (.45 + i * 7 % 10 * .05) * s, u = x + Math.cos(a) * l * .25, v = y + Math.sin(a) * l * .2; for (const [c, w] of [[INK, 10], [i % 3 ? 0xf2c54b : 0xd9a02a, 5.5]] as const) g.moveTo(u, v).lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * .8 - 8).stroke({ color: c, width: w, alpha: al, cap: 'round' }); }); });
+    if (!calme) tour(12, (a, i) => o.bit('gemme', x, y - 16, i % 2 ? 0xf2c54b : 0xffe7a0, .35, .7, Math.cos(a) * 170, Math.sin(a) * 90 - 130, 460)); return true;
+  }
+  if (k === 'ma-rugit') {
+    o.secoue(.6); o.fx(.6, (g, q) => { for (let i = 0; i < 3; i++) { const u = Math.min(1, Math.max(0, q * 1.5 - i * .22)); if (!u || u >= 1) continue; const r = R * (.2 + u); for (const [c, w] of [[INK, 13], [i % 2 ? CREAM : 0xe9b93a, 7]] as const) { tour(18, (a, j) => { const z = r + (j % 2 ? 9 : -9), X = x + Math.cos(a) * z, Y = y + Math.sin(a) * z; if (j) g.lineTo(X, Y); else g.moveTo(X, Y); }); g.closePath().stroke({ color: c, width: w * (1 - u * .6), alpha: 1 - u, join: 'round' }); } } }, true); return true;
+  }
+  if (k !== 'ma-brume') return false; o.ring(x, y, R, 0x7d5fb0, .7, 12); o.fx(1.3, (g, q) => { const al = q < .12 ? q / .12 : (1 - q) / .88; tour(9, (a, i) => { const d = R * (.3 + i % 3 * .24) * (1 + q * .25), u = a + q * .7; g.circle(x + Math.cos(u) * d, y + Math.sin(u) * d * .8, 38 + i % 3 * 9).fill({ color: i % 2 ? 0x8a7ca6 : 0xb7a6d8, alpha: .34 * al }); }); }, true);
+  o.fx(.8, (g, q) => tour(8, (a, i) => { const d = 20 + (R + 50) * q, X = x + Math.cos(a) * d, Y = y - 26 + Math.sin(a) * d * .8 - q * 46, e = calme ? 5 : Math.sin(q * 34 + i * 2) * 9, z = 1 - q * .3; g.moveTo(X, Y + 5).quadraticCurveTo(X - 9 * z, Y - 9 - e, X - 23 * z, Y - 3 - e).quadraticCurveTo(X - 12 * z, Y - 1, X, Y + 5).quadraticCurveTo(X + 9 * z, Y - 9 - e, X + 23 * z, Y - 3 - e).quadraticCurveTo(X + 12 * z, Y - 1, X, Y + 5).fill({ color: 0x26232e, alpha: 1 - q * q }).stroke({ color: 0xb7a6d8, width: 1.8, alpha: 1 - q }); })); return true;
 }
 /** Le départ, l'arrivée, ou le retour qui rate. Rend faux si ce n'est pas d'ici. */
 export function petitRap(o: Outils, k: string, x: number, y: number, en: 0 | 1 | 2, calme: boolean): boolean {
