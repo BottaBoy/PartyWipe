@@ -1,9 +1,10 @@
 // Base de données : un seul fichier SQLite, sauvegardé chaque nuit. Migrations numérotées, jamais modifiées après coup.
+import type { Commencee } from './bilan';
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { BADGE_IDS, compteurs, estBadge, niveau, type BadgeId, VERSION, gainExp, niveauDe, ETAGES_MAX, HEROES, SIZE, TOMBE_MIN, TRAVAUX, duMoine, estBete, orTombe, parQui, prixDe, sceaux, travail, type BeteId, type Tombe, BASE_HEROES, FAITS, horsZone, REGION_IDS, ouvertes, type Faits, type RegionId, MAX_CRAN, MAX_SOLO, DECHIRER, HERO_IDS, ITEM, ITEMS, SLOT_COST, contrat, nouveau, type EtatContrat, type HeroId, type Item, type PlayerSetup, type Result, type Track } from '@pw/engine';
+import { LECONS, SUCCES_IDS, estSucces, merites, type Carriere, type SuccesId, BADGE_IDS, compteurs, estBadge, niveau, type BadgeId, VERSION, gainExp, niveauDe, ETAGES_MAX, HEROES, SIZE, TOMBE_MIN, TRAVAUX, duMoine, estBete, orTombe, parQui, prixDe, sceaux, travail, type BeteId, type Tombe, BASE_HEROES, FAITS, horsZone, REGION_IDS, ouvertes, type Faits, type RegionId, MAX_CRAN, MAX_SOLO, DECHIRER, HERO_IDS, ITEM, ITEMS, SLOT_COST, contrat, nouveau, type EtatContrat, type HeroId, type Item, type PlayerSetup, type Result, type Track, equipeDe } from '@pw/engine';
 const MIGRATIONS = [`
 CREATE TABLE users(id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL UNIQUE, pass TEXT, role TEXT NOT NULL DEFAULT 'joueur', gold INTEGER NOT NULL DEFAULT 0, slots INTEGER NOT NULL DEFAULT 2, pity INTEGER NOT NULL DEFAULT 0, settings TEXT NOT NULL DEFAULT '{}', best INTEGER NOT NULL DEFAULT 0, runs INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0, bosses INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL);
 CREATE TABLE sessions(hash TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, expires INTEGER NOT NULL);
@@ -85,6 +86,16 @@ INSERT INTO faits(user,k,n) SELECT user,'multi',sum(n) FROM faits WHERE k IN ('m
 `, `
 ALTER TABLE heroes ADD COLUMN xp INTEGER NOT NULL DEFAULT 0;
 UPDATE heroes SET xp=coalesce((SELECT sum(CAST(r.t/6.0 AS INTEGER)+coalesce(r.bosses,0)*20) FROM runs r WHERE r.user=heroes.user AND r.done IS NOT NULL AND r.t>=30 AND ','||r.team||',' LIKE '%,'||heroes.hero||',%'),0);
+`, `
+ALTER TABLE users ADD COLUMN muet INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN suspendu INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE blocages(qui INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, de INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, at INTEGER NOT NULL, PRIMARY KEY(qui, de)) WITHOUT ROWID;
+CREATE INDEX blocages_de ON blocages(de);
+CREATE TABLE signalements(id INTEGER PRIMARY KEY, qui INTEGER REFERENCES users ON DELETE SET NULL, de INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, raison TEXT NOT NULL, texte TEXT, causette TEXT, at INTEGER NOT NULL, clos INTEGER);
+CREATE INDEX signalements_de ON signalements(de);
+CREATE TABLE plantages(cle TEXT PRIMARY KEY, texte TEXT NOT NULL, pile TEXT NOT NULL, ou TEXT NOT NULL, appareil TEXT NOT NULL, nav TEXT NOT NULL, version TEXT NOT NULL, n INTEGER NOT NULL, premier INTEGER NOT NULL, dernier INTEGER NOT NULL, clos INTEGER) WITHOUT ROWID;
+CREATE TABLE succes(user INTEGER NOT NULL REFERENCES users ON DELETE CASCADE, k TEXT NOT NULL, at INTEGER NOT NULL, vu INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user, k)) WITHOUT ROWID;
+ALTER TABLE runs ADD COLUMN hors INTEGER NOT NULL DEFAULT 0;
 `];
 export type Db = Database.Database;
 /** La sixième place n'existe plus : qui l'avait achetée retrouve son or. Une fois rendue, il n'y a plus rien à rendre. */
@@ -98,7 +109,7 @@ export function openDb(dir: string, jusqua = MIGRATIONS.length): Db {
   if (jusqua) db.prepare("UPDATE users SET slots=?, gold=gold+CASE role WHEN 'admin' THEN 0 ELSE ? END WHERE slots>?").run(MAX_SOLO, SIXIEME, MAX_SOLO);
   return db;
 }
-export interface UserRow { id: number; name: string; key: string; pass: string | null; role: string; gold: number; slots: number; pity: number; settings: string; best: number; runs: number; kills: number; bosses: number; created: number; seen: number; /** Cran de difficulté le plus haut ouvert, et combien de fois le Maître a été battu */ cran: number; maitres: number; /** Travaux finis à la taverne */ taverne: number; /** Adresse e-mail facultative, confirmée ou non, et celle qui attend de la remplacer */ mail: string | null; mail_ok: number; mail_neuf: string | null }
+export interface UserRow { id: number; name: string; key: string; pass: string | null; role: string; gold: number; slots: number; pity: number; settings: string; best: number; runs: number; kills: number; bosses: number; created: number; seen: number; /** Cran de difficulté le plus haut ouvert, et combien de fois le Maître a été battu */ cran: number; maitres: number; /** Travaux finis à la taverne */ taverne: number; /** Discussion coupée, compte suspendu : jusqu'à quand, 0 sinon */ muet: number; suspendu: number; /** Adresse e-mail facultative, confirmée ou non, et celle qui attend de la remplacer */ mail: string | null; mail_ok: number; mail_neuf: string | null }
 export interface HeroRow { hero: HeroId; pv: number; force: number; cadence: number; spent: number; /** Héros épique, et sa tenue si elle est portée */ epi: number; tenue: number; /** Points d'expérience */ xp: number; /** Sire Bêta : le numéro de ce testeur */ num: number | null }
 export interface ContratRow { place: 0 | 1 | 2; id: string; n: number; prec: string }
 export interface TombeRow { id: number; user: number; partie: string; region: string; x: number; y: number; t: number; par: string; team: string; at: number; vengeur: string | null; nom: string }
@@ -157,7 +168,7 @@ export class Store {
   })();
   profile(id: number) {
     const u = this.user(id)!; let settings: Record<string, unknown> = {}; try { settings = JSON.parse(u.settings); } catch { /* réglages illisibles : valeurs de départ */ }
-    return { id: u.id, name: u.name, admin: u.role === 'admin', mail: u.mail, mailOk: !!u.mail_ok, mailNeuf: u.mail_neuf, gold: u.gold, slots: u.slots, nextSlot: u.slots < MAX_SOLO ? SLOT_COST[u.slots] : null, settings, best: u.best, runs: u.runs, kills: u.kills, bosses: u.bosses, cran: this.cran(u), maitres: u.maitres, taverne: u.taverne, betes: Object.fromEntries(this.betes(id).map((b) => [b.mob, [b.n, b.pris]])) as Partial<Record<BeteId, [number, number]>>, vengeances: this.vengeances(id), cadeaux: this.cadeaux(id), zones: this.zones(id), faits: this.faits(id), cv: this.cv(id), heroes: Object.fromEntries(this.heroes(id).map((h) => [h.hero, { pv: h.pv, force: h.force, cadence: h.cadence, spent: h.spent, xp: h.xp, epi: !!h.epi, tenue: !!h.tenue, ...(h.num ? { num: h.num } : {}) }])), badges: this.badges(id), badgesNeufs: this.badgesNeufs(id), contrats: this.contrats(id).map((c) => ({ id: c.id, n: c.n })), items: this.items(id).map(({ id: i, tpl, r, hero }) => ({ id: i, tpl, r, hero })), trades: (this.db.prepare("SELECT count(*) n FROM trades WHERE b=? AND state='attente'").get(id) as { n: number }).n + (this.db.prepare('SELECT count(*) n FROM friends WHERE b=? AND ok=0').get(id) as { n: number }).n };
+    return { id: u.id, name: u.name, admin: u.role === 'admin', mail: u.mail, mailOk: !!u.mail_ok, mailNeuf: u.mail_neuf, gold: u.gold, slots: u.slots, nextSlot: u.slots < MAX_SOLO ? SLOT_COST[u.slots] : null, settings, best: u.best, pity: u.pity, runs: u.runs, kills: u.kills, bosses: u.bosses, cran: this.cran(u), maitres: u.maitres, taverne: u.taverne, betes: Object.fromEntries(this.betes(id).map((b) => [b.mob, [b.n, b.pris]])) as Partial<Record<BeteId, [number, number]>>, vengeances: this.vengeances(id), cadeaux: this.cadeaux(id), zones: this.zones(id), faits: this.faits(id), cv: this.cv(id), heroes: Object.fromEntries(this.heroes(id).map((h) => [h.hero, { pv: h.pv, force: h.force, cadence: h.cadence, spent: h.spent, xp: h.xp, epi: !!h.epi, tenue: !!h.tenue, ...(h.num ? { num: h.num } : {}) }])), succes: this.succes(id), succesNeufs: this.succesNeufs(id), aLire: u.role === 'admin' ? (this.db.prepare('SELECT count(*) n FROM signalements WHERE clos IS NULL').get() as { n: number }).n : undefined, badges: this.badges(id), badgesNeufs: this.badgesNeufs(id), contrats: this.contrats(id).map((c) => ({ id: c.id, n: c.n })), items: this.items(id).map(({ id: i, tpl, r, hero }) => ({ id: i, tpl, r, hero })), trades: (this.db.prepare("SELECT count(*) n FROM trades WHERE b=? AND state='attente'").get(id) as { n: number }).n + (this.db.prepare('SELECT count(*) n FROM friends WHERE b=? AND ok=0').get(id) as { n: number }).n };
   }
   /** Compteurs gardés d'une partie à l'autre */
   faits = (id: number): Faits => Object.fromEntries((this.db.prepare('SELECT k,n FROM faits WHERE user=?').all(id) as { k: string; n: number }[]).map((x) => [x.k, x.n]));
@@ -172,10 +183,21 @@ export class Store {
   badges = (id: number): [BadgeId, number][] => (this.db.prepare('SELECT k, max(n) n FROM badges WHERE user=? GROUP BY k').all(id) as { k: string; n: number }[]).filter((b): b is { k: BadgeId; n: number } => estBadge(b.k)).sort((a, b) => BADGE_IDS.indexOf(a.k) - BADGE_IDS.indexOf(b.k)).map((b) => [b.k, b.n]);
   /** Ceux qu'il n'a pas encore vus : un par sorte, le plus haut */
   badgesNeufs = (id: number): [BadgeId, number][] => (this.db.prepare('SELECT k, max(n) n FROM badges WHERE user=? AND vu=0 GROUP BY k').all(id) as { k: string; n: number }[]).filter((b): b is { k: BadgeId; n: number } => estBadge(b.k)).map((b) => [b.k, b.n]);
+  // ---------- succès
+  /** Ce compte en quelques nombres. L'administrateur a tout reçu d'un coup : ses héros et ses places ne disent rien de lui. */
+  carriere(id: number): Carriere {
+    const u = this.user(id)!, h = this.heroes(id), n = (q: string) => (this.db.prepare(q).get(id) as { n: number }).n; let lecon = false; try { lecon = (JSON.parse(u.settings) as { tuto?: number }).tuto! >= LECONS.length; } catch { /* réglages illisibles */ }
+    return { parties: u.runs, record: u.best, ennemis: u.kills, boss: u.bosses, maitres: u.maitres, cran: u.cran, taverne: u.taverne, faits: this.faits(id), especes: this.betes(id).filter((b) => b.n > 0).length, heros: h.filter((x) => !HEROES[x.hero]?.offert).length, niveau: Math.max(1, ...h.map((x) => niveauDe(x.xp))), epiques: h.filter((x) => x.epi).length, legendes: n("SELECT count(*) n FROM items WHERE user=? AND r=3"), zones: this.zones(id).length, amis: 0, batailles: n("SELECT count(*) n FROM runs WHERE user=? AND region='bataille' AND done IS NOT NULL AND t>=60"), lecon };
+  }
+  /** Donne les succès mérités depuis la dernière fois, et rend ceux du compte */
+  succes(id: number): SuccesId[] {
+    const la = (this.db.prepare('SELECT k FROM succes WHERE user=? ORDER BY at, k').all(id) as { k: string }[]).map((x) => x.k).filter(estSucces); if (la.length === SUCCES_IDS.length || this.user(id)!.role === 'admin') return la; const neufs = merites(this.carriere(id)).filter((k) => !la.includes(k)), a = this.db.prepare('INSERT OR IGNORE INTO succes(user,k,at) VALUES(?,?,?)'); for (const k of neufs) a.run(id, k, Date.now()); return [...la, ...neufs];
+  }
+  succesNeufs = (id: number): SuccesId[] => (this.db.prepare('SELECT k FROM succes WHERE user=? AND vu=0 ORDER BY at, k').all(id) as { k: string }[]).map((x) => x.k).filter(estSucces);
   /** Une visite de plus aujourd'hui */
   visite = (id: number) => { this.db.prepare('UPDATE users SET seen=? WHERE id=?').run(Date.now(), id); this.db.prepare('INSERT INTO visites(user,jour) VALUES(?,?) ON CONFLICT(user,jour) DO UPDATE SET n=n+1').run(id, jourParis()); this.db.prepare("INSERT INTO faits(user,k,n) SELECT ?,'visites',count(*) FROM visites WHERE user=? ON CONFLICT(user,k) DO UPDATE SET n=max(n,excluded.n)").run(id, id); };
   /** Tous les comptes, pour l'administrateur : qui est venu, quand, et combien de temps */
-  comptes = () => this.db.prepare(`SELECT u.id, u.name, u.role, u.best, u.runs, u.seen, u.created, u.gold, u.pass IS NOT NULL ouvert, (SELECT count(*) FROM visites v WHERE v.user=u.id) jours, (SELECT coalesce(sum(t),0) FROM runs r WHERE r.user=u.id AND r.done IS NOT NULL) temps, (SELECT count(*) FROM runs r WHERE r.user=u.id AND r.solo=0) multi, (SELECT count(*) FROM heroes h WHERE h.user=u.id) heros FROM users u ORDER BY u.seen DESC LIMIT 2000`).all() as { id: number; name: string; role: string; best: number; runs: number; seen: number; created: number; gold: number; ouvert: number; jours: number; temps: number; multi: number; heros: number }[];
+  comptes = () => this.db.prepare(`SELECT u.id, u.name, u.role, u.muet, u.suspendu, u.best, u.runs, u.seen, u.created, u.gold, u.pass IS NOT NULL ouvert, (SELECT count(*) FROM visites v WHERE v.user=u.id) jours, (SELECT coalesce(sum(t),0) FROM runs r WHERE r.user=u.id AND r.done IS NOT NULL) temps, (SELECT count(*) FROM runs r WHERE r.user=u.id AND r.solo=0) multi, (SELECT count(*) FROM heroes h WHERE h.user=u.id) heros FROM users u ORDER BY u.seen DESC LIMIT 2000`).all() as { id: number; name: string; role: string; muet: number; suspendu: number; best: number; runs: number; seen: number; created: number; gold: number; ouvert: number; jours: number; temps: number; multi: number; heros: number }[];
   /** Joueurs différents venus depuis tant de jours (0 : aujourd'hui) */
   venus = (jours: number) => (this.db.prepare('SELECT count(DISTINCT user) n FROM visites WHERE jour>=?').get(jourParis(-jours)) as { n: number }).n;
   /** Cran le plus haut que ce joueur peut choisir */
@@ -183,7 +205,7 @@ export class Store {
   /** Équipe prête à jouer : améliorations de la taverne et objets portés */
   setup(id: number, team: HeroId[]): PlayerSetup {
     const u = this.user(id)!, own = new Map(this.heroes(id).map((h) => [h.hero, h])), items = this.items(id);
-    return { id: String(id), name: u.name, owned: [...own.keys(), ...this.cv(id)], pity: u.pity, ...(u.taverne ? { taverne: u.taverne } : {}), leg: items.flatMap((i) => ITEM[i.tpl]?.pour ?? []), zones: this.zones(id), faits: this.faits(id), contrats: this.contrats(id).map((c): EtatContrat => ({ id: c.id, n: c.n })), heroes: team.filter((h) => own.has(h)).map((h) => { const r = own.get(h)!; return { id: h, up: { pv: r.pv, force: r.force, cadence: r.cadence } as Record<Track, number>, items: items.filter((i) => i.hero === h).map((i) => ({ tpl: i.tpl, r: i.r })), ...(r.epi ? { epi: true, tenue: !!r.tenue } : {}), niv: niveauDe(r.xp) }; }) };
+    return equipeDe({ id, name: u.name, heroes: Object.fromEntries([...own].map(([h, r]) => [h, { ...r, epi: !!r.epi, tenue: !!r.tenue }])), items, cv: this.cv(id), pity: u.pity, taverne: u.taverne, zones: this.zones(id), faits: this.faits(id), contrats: this.contrats(id) }, team);
   }
   /** Les trois contrats du tavernier : un facile, un moyen, un dur. Ceux qui manquent, ou qu'une version a retirés, sont écrits ici. */
   contrats(id: number): ContratRow[] {
@@ -245,6 +267,12 @@ export class Store {
   /** Paie l'or, ou refuse. L'administrateur a de l'or sans limite. */
   pay(id: number, n: number): boolean { const u = this.user(id)!; if (u.role === 'admin') return true; return this.db.prepare('UPDATE users SET gold=gold-? WHERE id=? AND gold>=?').run(n, id, n).changes > 0; }
   earn = (id: number, n: number) => this.db.prepare('UPDATE users SET gold=gold+? WHERE id=?').run(n, id);
+  run = (run: string) => this.db.prepare('SELECT start,cran,region FROM runs WHERE id=?').get(run) as { start: number; cran: number; region: string } | undefined;
+  /** Une partie jouée sans réseau, écrite après coup. Son début : quand l'appareil le dit, mais jamais avant la fin de la précédente ni avant le compte. */
+  startHors(id: number, run: string, il: number, cran: number, region: string): Commencee {
+    const now = Date.now(), f = (this.db.prepare('SELECT max(start+coalesce(t,0)*1000) f FROM runs WHERE user=? AND hors=1').get(id) as { f: number | null }).f ?? 0, start = Math.min(now, Math.max(now - il, f, this.user(id)!.created, now - 60 * 864e5));
+    this.db.prepare('INSERT INTO runs(id,user,start,solo,cran,region,hors) VALUES(?,?,?,1,?,?,1)').run(run, id, start, cran, region); return { start, cran, region };
+  }
   startRun(id: number, solo: boolean, cran = 0, region = 'plaine'): string { const run = token().slice(0, 22); this.db.prepare('INSERT INTO runs(id,user,start,solo,cran,region) VALUES(?,?,?,?,?,?)').run(run, id, Date.now(), solo ? 1 : 0, cran, region); return run; }
   /** « Contre le Maître » : une victoire de plus (mjh avec ses héros, mjm derrière le paravent), une défaite du Maître (mjd), et l'or de celui qui tenait l'encrier */
   compte(id: number, k: 'mjh' | 'mjm' | 'mjd' | 'mjp' | 'multi'): void { this.db.prepare('INSERT INTO faits(user,k,n) VALUES(?,?,1) ON CONFLICT(user,k) DO UPDATE SET n=n+1').run(id, k); }

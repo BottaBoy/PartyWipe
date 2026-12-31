@@ -4,17 +4,17 @@ import { branche, cache, regle, ton } from './musique';
 import { FORCE_SOIN, SERIE_MS, MONTEE, sonParfait, sonsSoins, type SoinId } from './soins';
 import { boite, type Boite } from './timbres';
 export { action, entreeProche, music, partyWipe, prepare, repos, victoire } from './musique';
-export interface Sound { music: boolean; sfx: boolean; volume: number }
-let ac: AudioContext | null = null, master: GainNode, sfx: GainNode, noise: AudioBuffer, gestes: Boite, soins: Record<SoinId, () => void>, conf: Sound = { music: true, sfx: true, volume: .7 };
+export interface Sound { music: boolean; sfx: boolean; /** Volumes de la musique et des bruitages, de 0 à 1 */ volM: number; volS: number }
+let ac: AudioContext | null = null, master: GainNode, sfx: GainNode, noise: AudioBuffer, gestes: Boite, soins: Record<SoinId, () => void>, conf: Sound = { music: true, sfx: true, volM: .7, volS: .7 };
 const last = new Map<string, number>();
 export function unlock(): void {
   if (ac) { if (ac.state === 'suspended' && !document.hidden) void ac.resume(); return; }
   try { ac = new AudioContext(); } catch { return; }
   master = ac.createGain(); sfx = ac.createGain(); const c = ac.createDynamicsCompressor(); sfx.connect(master); master.connect(c); c.connect(ac.destination);
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  gestes = boite(ac, sfx, noise); soins = sonsSoins(gestes); setSound(conf); branche(ac, master, noise, conf.music);
+  gestes = boite(ac, sfx, noise); soins = sonsSoins(gestes); branche(ac, master, noise, conf.music); setSound(conf);
 }
-export function setSound(s: Sound): void { conf = s; if (!ac) return; const t = ac.currentTime; master.gain.setTargetAtTime(s.volume, t, .05); regle(s.music); sfx.gain.setTargetAtTime(s.sfx ? .8 : 0, t, .02); }
+export function setSound(s: Sound): void { conf = s; if (!ac) return; const t = ac.currentTime; regle(s.music, s.volM); sfx.gain.setTargetAtTime(s.sfx ? .8 * s.volS : 0, t, .02); }
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) void ac.suspend(); else void ac.resume(); cache(document.hidden); });
 const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 function jingle(t: number, v: number, to: AudioNode): void { const s = ac!.createBufferSource(), f = ac!.createBiquadFilter(), g = ac!.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 7000; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); s.connect(f); f.connect(g); g.connect(to); s.start(t, Math.random() * .8, .08); }

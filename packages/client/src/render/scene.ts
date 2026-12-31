@@ -1,4 +1,5 @@
 // Affichage du combat (PixiJS) : la page de parchemin, les personnages, les effets.
+import { dents } from './dents';
 import { Application, BitmapFont, BitmapText, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { chez, planB, AU_SOL, SOUS, HERO_IDS, ABRI, ABRI_C, ARENE_A, ARENE_C, F, GENS, HEROES, HF, MOBS, PASSIVES, PRES, PRES_BOUG, PRES_CLOCHE, PRES_GENS, PRES_PANNEAU, PRES_ROI, PRES_TRACE, SAUTE, SIZE, orbCount, orbPos, rand, worldOf, type Ev, type HeroId, type MobId, type Seeded, type Snap, type World } from '@pw/engine';
 import { tr } from '../i18n/tr';
@@ -452,7 +453,7 @@ export class Scene {
   }
   private drawParties(a: Snap, b: Snap, k: number, t: number, dt: number, step: (p: number, f: boolean) => number, low: Calque, bars: Calque, high: Graphics, off: { x: number; y: number }): void {
     b.pl.forEach((p, pi) => {
-      const o = a.pl[pi], mine = p.id === this.me, camp = this.camp(p.id), col = mine ? 0x4fa62e : camp === 'ennemi' ? RED : camp === 'tiers' ? CAMP_B[2] : teinte(couleurDe(b.pl, p.id)), moving = Math.hypot(p.x - (o?.x ?? p.x), p.y - (o?.y ?? p.y)) > .8;
+      const o = a.pl[pi], mine = p.id === this.me, camp = this.camp(p.id), col = mine ? A.FORMES.moi : camp === 'ennemi' ? RED : camp === 'tiers' ? CAMP_B[2] : teinte(couleurDe(b.pl, p.id)), moving = Math.hypot(p.x - (o?.x ?? p.x), p.y - (o?.y ?? p.y)) > .8;
       p.h.forEach((h, i) => {
         const q = o?.h[i] ?? h, dash = h[4] & HF.dash, x = q[0] + (h[0] - q[0]) * k + (mine ? off.x : 0), y = q[1] + (h[1] - q[1]) * k + (mine ? off.y : 0), id = `${p.id}/${i}`;
         if (h[3] > 0) { // tombe avec le temps restant
@@ -469,7 +470,7 @@ export class Scene {
         if (h[4] & HF.sh) high.ellipse(x, y - 26, 30, 38).fill({ color: BLUE, alpha: .16 }).stroke({ color: 0xffffff, width: 2.5, alpha: .8 });
         if (p.b) bouclier(high, x, y, p.b, this.tick, this.reduced);
         if (h[4] & HF.bless) low.ellipse(x, y, 28, 11).stroke({ color: GOLD, width: 3.5 }); if (h[4] & HF.haste) low.ellipse(x, y, 32, 13).stroke({ color: RED, width: 2.5, alpha: .8 });
-        bars.barre(x, y + 7, 36, 7.5, h[2] / 100, h[2] < 30 || camp === 'ennemi' ? 0xe0533a : mine ? 0x8cc152 : 0x7fb2ec);
+        bars.barre(x, y + 7, 36, 7.5, h[2] / 100, h[2] < 30 || camp === 'ennemi' ? 0xe0533a : mine ? A.FORMES.vie : 0x7fb2ec);
         if (mine && this.w > 760) { // points de vie en chiffres, sous la barre ; au téléphone, les portraits les donnent déjà
           if (!e.pv) { e.pv = new BitmapText({ text: '', style: { fontFamily: 'pwN', fontSize: 15 } }); e.pv.anchor.set(.5, 0); this.nums.addChild(e.pv); } const n = `${h[7]}/${h[8]}`; if (e.pv.text !== n) e.pv.text = n; e.pv.visible = true; e.pv.position.set(x, y + 14);
         } else if (mine && e.pv) e.pv.visible = false;
@@ -499,19 +500,19 @@ export class Scene {
   }
   private drawMinions(a: Snap, b: Snap, k: number, dt: number, step: (p: number, f: boolean) => number, low: Calque, bars: Calque): void {
     const o = new Map(a.a.map((q) => [q[0], q]));
-    for (const q of b.a) { const mine = b.pl[q[1]]?.id === this.me, camp = this.camp(b.pl[q[1]]?.id ?? ''), hero = q[7] as HeroId | ''; if (hero?.startsWith(':pantin/')) { this.pantin(q, o.get(q[0]), hero.slice(8) as MobId | '', camp, k, dt, step, low, bars); continue; } if (hero?.startsWith(':')) { this.pose3(q, o.get(q[0]), hero.slice(1), camp, k, dt, step, low, bars); continue; } if (hero) { this.renfort(q, o.get(q[0]), hero, camp, k, dt, step, low, bars); continue; } const t = tx(`mi:${camp}`, () => A.border(A.mobBody('squelette'), camp), MB), e = this.ent(this.minis as never, q[0], t, camp, .44), p = o.get(q[0]), x = p ? p[2] + (q[2] - p[2]) * k : q[2], y = p ? p[3] + (q[3] - p[3]) * k : q[3]; this.pose(e, x, y, q[5], step(e.ph, true), dt, !!q[6], q[5], 0, .44, t); low.ombre(x, y + 1, 16, 6, mine ? 0x4fa62e : 0x2f6fd6, .7); bars.barre(x, y + 5, 24, 5, q[4] / 100, 0x8cc152); }
+    for (const q of b.a) { const mine = b.pl[q[1]]?.id === this.me, camp = this.camp(b.pl[q[1]]?.id ?? ''), hero = q[7] as HeroId | ''; if (hero?.startsWith(':pantin/')) { this.pantin(q, o.get(q[0]), hero.slice(8) as MobId | '', camp, k, dt, step, low, bars); continue; } if (hero?.startsWith(':')) { this.pose3(q, o.get(q[0]), hero.slice(1), camp, k, dt, step, low, bars); continue; } if (hero) { this.renfort(q, o.get(q[0]), hero, camp, k, dt, step, low, bars); continue; } const t = tx(`mi:${camp}`, () => A.border(A.mobBody('squelette'), camp), MB), e = this.ent(this.minis as never, q[0], t, camp, .44), p = o.get(q[0]), x = p ? p[2] + (q[2] - p[2]) * k : q[2], y = p ? p[3] + (q[3] - p[3]) * k : q[3]; this.pose(e, x, y, q[5], step(e.ph, true), dt, !!q[6], q[5], 0, .44, t); low.ombre(x, y + 1, 16, 6, mine ? A.FORMES.moi : 0x2f6fd6, .7); bars.barre(x, y + 5, 24, 5, q[4] / 100, A.FORMES.vie); }
     for (const [id, e] of this.minis) if (e.seen !== this.tick) { e.root.destroy({ children: true }); this.minis.delete(id); }
   }
   /** Démon, tourelle, diablotin, baril : posés par un héros, ils ne restent pas longtemps */
   private pose3(q: Snap['a'][number], p: Snap['a'][number] | undefined, k: string, camp: A.Camp, u: number, dt: number, step: (p: number, f: boolean) => number, low: Calque, bars: Calque): void {
-    const V = vassalC(k); if (V) k = V.k; if (k === 'tourelle2' || k === 'tourelle1') k = Math.floor(this.tick * 5 + q[0]) % 2 && !this.reduced ? 'tourelle2' : 'tourelle1'; const patte = k.startsWith('tourelle') && k.length > 8, z = { demon: .74, tourelle: .52, tourelle1: .56, tourelle2: .56, diablotin: .46, baril: .52, gerard: 1.08 }[k] ?? V?.z ?? .5, t = k === 'gerard' ? tx(`mi:gerard:${camp}`, () => A.border(A.autreBody('gerard'), camp, .55), BU, 1.7) : this.autreTx(k, camp), e = this.ent(this.minis as never, q[0], t, k, z), x = p ? p[2] + (q[2] - p[2]) * u : q[2], y = p ? p[3] + (q[3] - p[3]) * u : q[3], c = camp === 'moi' ? 0x4fa62e : 0x2f6fd6, w = k === 'gerard' ? 36 : k === 'demon' ? 26 : 19;
+    const V = vassalC(k); if (V) k = V.k; if (k === 'tourelle2' || k === 'tourelle1') k = Math.floor(this.tick * 5 + q[0]) % 2 && !this.reduced ? 'tourelle2' : 'tourelle1'; const patte = k.startsWith('tourelle') && k.length > 8, z = { demon: .74, tourelle: .52, tourelle1: .56, tourelle2: .56, diablotin: .46, baril: .52, gerard: 1.08 }[k] ?? V?.z ?? .5, t = k === 'gerard' ? tx(`mi:gerard:${camp}`, () => A.border(A.autreBody('gerard'), camp, .55), BU, 1.7) : this.autreTx(k, camp), e = this.ent(this.minis as never, q[0], t, k, z), x = p ? p[2] + (q[2] - p[2]) * u : q[2], y = p ? p[3] + (q[3] - p[3]) * u : q[3], c = camp === 'moi' ? A.FORMES.moi : 0x2f6fd6, w = k === 'gerard' ? 36 : k === 'demon' ? 26 : 19;
     this.pose(e, x, y, k === 'baril' ? 1 : q[5], k === 'demon' || k === 'diablotin' || k === 'gerard' || V?.marche ? step(e.ph, k === 'diablotin' || !!V) : 0, dt, !!q[6], k === 'tourelle' || patte ? -q[5] * .5 : q[5] * .6, 0, z, t); low.ombre(x, y + 1, w, w * .4, c, .8); if (V?.etat) humeurC(low, bars, x, y, V.etat, this.tick, this.reduced); if (k === 'diablotin') return;
-    bars.barre(x, y + 6, 30, 6, q[4] / 100, camp === 'moi' ? 0x8cc152 : 0x7fb2ec);
+    bars.barre(x, y + 6, 30, 6, q[4] / 100, camp === 'moi' ? A.FORMES.vie : 0x7fb2ec);
   }
   /** Un pantin de la marionnettiste : l'ennemi qu'il était, avec des fils ; en bois s'il n'était personne */
   private pantin(q: Snap['a'][number], p: Snap['a'][number] | undefined, mk: MobId | '', camp: A.Camp, u: number, dt: number, step: (p: number, f: boolean) => number, low: Calque, bars: Calque): void {
     const S = mk ? MOBS[mk].taille : .5, t = mk ? this.mobTx(mk, false, camp) : this.autreTx('pantin', camp), e = this.ent(this.minis as never, q[0], t, `pantin/${mk}`, S), x = p ? p[2] + (q[2] - p[2]) * u : q[2], y = p ? p[3] + (q[3] - p[3]) * u : q[3];
-    this.pose(e, x, y, q[5], step(e.ph, true) * 1.5, dt, !!q[6], q[5], 0, S, t); e.sp.rotation = this.reduced ? 0 : Math.sin(this.tick * 7 + q[0]) * .09; low.ombre(x, y + 1, 17, 7, camp === 'moi' ? 0x4fa62e : 0x2f6fd6, .8); filsBA(bars, x, y, 92 * S, this.reduced ? 0 : this.tick, camp === 'moi'); bars.barre(x, y + 5, 28, 5.5, q[4] / 100, camp === 'moi' ? 0x8cc152 : 0x7fb2ec);
+    this.pose(e, x, y, q[5], step(e.ph, true) * 1.5, dt, !!q[6], q[5], 0, S, t); e.sp.rotation = this.reduced ? 0 : Math.sin(this.tick * 7 + q[0]) * .09; low.ombre(x, y + 1, 17, 7, camp === 'moi' ? A.FORMES.moi : 0x2f6fd6, .8); filsBA(bars, x, y, 92 * S, this.reduced ? 0 : this.tick, camp === 'moi'); bars.barre(x, y + 5, 28, 5.5, q[4] / 100, camp === 'moi' ? A.FORMES.vie : 0x7fb2ec);
   }
   /** Le golem roule : on le fait tourner autour de son milieu, pas de ses pieds */
   private boule(e: Ent, roule: boolean, face: number, k: number, x: number, y: number, low: Calque): void {
@@ -530,6 +531,7 @@ export class Scene {
   }
   private zones(b: Snap, g: Graphics, haut: Graphics, t: number, a0: Snap, k0: number): void {
     if (this.mursB) for (const z of b.z) { const en = b.pl[z[8]]?.en; if (z[4] > 24 && en) g.ellipse(z[2], z[3], z[4], z[4] * .92).fill({ color: en > 1 ? CAMP_B[2] : RED, alpha: .1 }).stroke({ color: en > 1 ? CAMP_B[2] : RED, width: 4, alpha: .75 }); } // ce qui vient d'en face est cerclé de sa couleur
+    if (A.FORMES.on) for (const z of b.z) if (z[8] === -1 || (this.mursB && b.pl[z[8]]?.en)) dents(g, z);
     for (let z of b.z) {
       if (z[1] === 'cheval' || z[1] === 'sainte') { const o = a0.z.find((q) => q[0] === z[0]); if (o) { z = [...z]; for (const i of [2, 3, 5]) z[i as 2] = o[i as 2] + (z[i as 2] - o[i as 2]) * k0; } }
       if (LISSE.has(z[1]) || LISSE_C.has(z[1]) || LISSE_O.has(z[1]) || LISSE_BA.has(z[1])) { const o = a0.z.find((q) => q[0] === z[0]); if (o) { z = [...z]; for (const i of [2, 3, 4, 5, 7]) z[i as 2] = o[i as 2] + (z[i as 2] - o[i as 2]) * k0; } }
@@ -573,7 +575,7 @@ export class Scene {
   }
   /** « Rassemblement ! » : huit flèches rentrent vers l'équipe, et un cercle la tient serrée. Celui des autres se voit à peine. */
   private rassemble(pi: number, x: number, y: number): void {
-    const moi = this.eqs[pi]?.id === this.me, c = moi ? 0x4fa62e : 0x2f6fd6, ou = () => this.eqs[pi] ?? { x, y }; if (moi) this.pop(x, y + 62, 'Rassemblement !', 'pwG', 27, 1.1, -14); // sous l'équipe : au-dessus, une bulle le cacherait
+    const moi = this.eqs[pi]?.id === this.me, c = moi ? A.FORMES.moi : 0x2f6fd6, ou = () => this.eqs[pi] ?? { x, y }; if (moi) this.pop(x, y + 62, 'Rassemblement !', 'pwG', 27, 1.1, -14); // sous l'équipe : au-dessus, une bulle le cacherait
     this.fx.push({ t: 0, d: moi ? 1.5 : .7, low: true, f: (g, k) => { const o = ou(), u = Math.min(1, k * (moi ? 1.5 : .7) / .3), al = (moi ? .95 : .45) * (k > .8 ? (1 - k) * 5 : 1), R = 128 - 86 * (1 - (1 - u) ** 2); g.ellipse(o.x, o.y, R - 8, (R - 8) * .72).fill({ color: c, alpha: .13 * al }).stroke({ color: c, width: 4, alpha: al }); if (!moi) return; for (let i = 0; i < 8; i++) { const a = i * .785 + .39, p = (d: number, e: number): number[] => [o.x + Math.cos(a + e) * (R + d), o.y + Math.sin(a + e) * (R + d) * .72]; g.poly([...p(4, 0), ...p(24, .15), ...p(24, -.15)]).fill({ color: c, alpha: al }).stroke({ color: 0xfffbef, width: 2.5, alpha: al }); } } });
   }
   /** Expérience en plus, en jaune : les gains voisins s'additionnent */

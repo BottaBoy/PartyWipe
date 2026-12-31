@@ -1,5 +1,5 @@
 // « Bataille de château » au salon : combien de châteaux, qui joue dans quel camp, et les robots qui prennent les places libres. Puis la bataille elle-même, quand plusieurs humains la jouent.
-import { DUEL, EQUIPES_B, HERO_IDS, NOMS_B, PLANS, SECRETS, herosB, newBataille, pasBataille, robotB, setInput, trempe, type Bataille, type HeroId, type NiveauB, type PlayerSetup } from '@pw/engine';
+import { DUEL, EQUIPES_B, HERO_IDS, NOMS_B, PLANS, SECRETS, herosB, type HeroId, type NiveauB, type PlayerSetup } from '@pw/engine';
 
 export interface RobotB { /** Numéro négatif : pas de compte */ id: number; n: string; c: number; team: HeroId[] }
 /** Le réglage du salon. `camps` : le château de chaque joueur. */
@@ -44,16 +44,4 @@ export function equipesB(B: ReglageB, joueurs: { uid: number; setup: (n: number)
   const l = joueurs.map((j) => ({ c: camp(B, j.uid), s: j.setup(herosB(monde(B, camp(B, j.uid)))) })), h = l.flatMap((q) => q.s.heroes), m = Math.round(h.reduce((a, q) => a + (q.up.pv + q.up.force + q.up.cadence) / 3, 0) / Math.max(1, h.length));
   return tous(B).map((c) => [...l.filter((q) => q.c === c).map((q) => q.s), ...B.bots.filter((q) => q.c === c).map((q): PlayerSetup => ({ id: String(q.id), name: q.n, owned: q.team, pity: 0, heroes: q.team.map((id) => ({ id, up: { pv: m, force: m, cadence: m }, items: [] })) }))]);
 }
-/** Un robot prend la place de celui qui a perdu la liaison au bout de ce temps-là, en secondes */
-const RELAIS = 8;
-/** Qui joue à la place de qui : les robots du salon, et ceux qui gardent la place d'un absent */
-export class Pilotes {
-  private robots: (() => void)[]; private relais = new Map<string, { t: number; f: (() => void) | null }>();
-  constructor(private b: Bataille, private niv: NiveauB) { this.robots = b.g.flatMap((g, c) => g.players.filter((p) => Number(p.id) < 0).map((p) => robotB(b, c, p.id, niv))); }
-  static lance(equipes: PlayerSetup[][], niv: NiveauB, graine: number): Bataille { const b = newBataille(equipes, graine); b.g.forEach((g, c) => { for (const p of g.players) if (Number(p.id) < 0) trempe(b, c, p.id, niv); }); return b; }
-  pas(): void {
-    const b = this.b; for (const f of this.robots) f();
-    b.g.forEach((g, c) => { for (const p of g.players) { if (Number(p.id) < 0) continue; const r = this.relais.get(p.id); if (p.on) { if (r) { this.relais.delete(p.id); setInput(g, p.id, 0, 0); } continue; } if (!r) this.relais.set(p.id, { t: b.t, f: null }); else if (b.t - r.t > RELAIS) (r.f ??= robotB(b, c, p.id, this.niv))(); } });
-    pasBataille(b);
-  }
-}
+export { Pilotes } from '@pw/engine';

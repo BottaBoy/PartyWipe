@@ -12,11 +12,12 @@ let ac: AudioContext | null = null, bruit: AudioBuffer, bus: GainNode, filtre: B
 /** Ce que la partie en dit */
 const etat = { niveau: .1, vie: 100, dernier: false, vu: 0 };
 
-export function branche(c: AudioContext, sortie: AudioNode, b: AudioBuffer, musique: boolean): void {
-  ac = c; bruit = b; on = musique; bus = c.createGain(); bus.gain.value = 1; filtre = c.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 20000; filtre.Q.value = .4; bus.connect(filtre); filtre.connect(sortie);
+/** Le volume choisi pour la musique */ let volume: GainNode;
+export function branche(c: AudioContext, ici: AudioNode, b: AudioBuffer, musique: boolean): void {
+  const sortie = volume = c.createGain(); sortie.connect(ici); ac = c; bruit = b; on = musique; bus = c.createGain(); bus.gain.value = 1; filtre = c.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 20000; filtre.Q.value = .4; bus.connect(filtre); filtre.connect(sortie);
   const g = c.createGain(); g.gain.value = .8; g.connect(sortie); gestes = boite(c, g, b); if (mode && on) demarre(mode);
 }
-export function regle(musique: boolean): void { if (on === musique) return; on = musique; if (!ac) return; if (!on) { clearTimeout(attente); coupe(.1); } else if (mode) demarre(mode); }
+export function regle(musique: boolean, vol: number): void { if (ac) volume.gain.setTargetAtTime(vol, ac.currentTime, .05); if (on === musique) return; on = musique; if (!ac) return; if (!on) { clearTimeout(attente); coupe(.1); } else if (mode) demarre(mode); }
 /** La page est cachée, ou de retour */
 export function cache(v: boolean): void { if (v) el?.pause(); else if (flux) void el?.play().catch(() => { /* au prochain geste */ }); }
 

@@ -8,6 +8,7 @@ const RACINE = path.join(import.meta.dirname, '..'), I18N = path.join(RACINE, 'p
 const humain = (s: string): boolean => {
   const t = s.replace(/\{\w*\}/g, '').trim(); if (!/[A-Za-zÀ-ÿœŒ]{2}/.test(t) || t.startsWith('+-') || /<\/?\w|^[.#/]|https?:|^[\w-]+(\.[\w-]+)+\.?$|^M-?\d|[{};]\s*$|--\w|^\w+:\S/.test(t)) return false;
   if (/^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|AND|PRAGMA|WITH) /.test(t) || /px |, serif$/.test(t) || /\b(var|calc|translate|rotate|scale|inset|rgba?)\(/.test(t)) return false;
+  if (/^(Key[A-Z]|Digit\d|Space|Escape|Edge?|Opera|Firefox|FxiOS|CriOS|Chrome|Safari)$|=\? AND /.test(t)) return false; // touches, navigateurs, bouts de requête
   return /[À-ÿœŒ’«»…]/.test(t) || /^[A-Z][a-z]/.test(t) || /^[A-Z]{3,}[ !]/.test(t) || (/[a-z]{2,}[ ,.!?]+[a-zA-Z]{2,}/.test(t) && !/^[a-z-]+( [a-z0-9-]+)*$/.test(t)) || /^(?!(solid|normal|bold|ease|none|round|inset|sans|a|b|g|p) )[a-z]+ (de|du|des|la|le|les|un|une|en|au|aux|par|pour|sur|à|et|ou|pas|plus|dans|sans|sous|avec|fois|gagné|sont|est|a|ont|que|se|ne)\b/.test(t) || / (de|du|des|la|le|les|un|une|en|au|aux|par|pour|sur|dans|sans|sous|avec|est|sont|vaincus?)( |$)/.test(t);
 };
 /** Trop courts pour être reconnus comme des phrases, ou composés par le code */
@@ -15,7 +16,7 @@ const AUSSI = ['Langue', 'Les héros se soignent.', 'Vaut pour cet appareil. Les
 /** Ces fichiers contiennent déjà toutes les langues */
 const SANS = new Set(['courrier.ts', 'langues.ts']);
 export interface Texte { t: string; f: string }
-const saute = (n: ts.Node): boolean => { const p = n.parent; if (!p) return true; return ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isLiteralTypeNode(p) || ts.isExternalModuleReference(p) || (ts.isPropertyAssignment(p) && p.name === n) || ts.isElementAccessExpression(p) || ts.isCaseClause(p) || ts.isPropertySignature(p) || (ts.isCallExpression(p) && ts.isImportTypeNode(p as never)) || (ts.isCallExpression(p) && /^(import|require|querySelector|querySelectorAll|closest|matches|matchMedia|prepare|exec|get|all|run|h|\$)$/.test((ts.isPropertyAccessExpression(p.expression) ? p.expression.name.text : p.expression.getText())) && p.arguments[0] === n) || (ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.InKeyword].includes(p.operatorToken.kind)); };
+const saute = (n: ts.Node): boolean => { const p = n.parent; if (!p) return true; return ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isLiteralTypeNode(p) || ts.isExternalModuleReference(p) || (ts.isPropertyAssignment(p) && p.name === n) || ts.isElementAccessExpression(p) || ts.isCaseClause(p) || ts.isPropertySignature(p) || (ts.isCallExpression(p) && ts.isImportTypeNode(p as never)) || (ts.isCallExpression(p) && /^(import|require|querySelector|querySelectorAll|closest|matches|matchMedia|prepare|exec|get|all|run|log|h|\$)$/.test((ts.isPropertyAccessExpression(p.expression) ? p.expression.name.text : p.expression.getText())) && p.arguments[0] === n) || (ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.InKeyword].includes(p.operatorToken.kind)); };
 export function releve(): Texte[] {
   const vus = new Map<string, Texte>(), met = (t: string, f: string) => { t = t.replace(/\u00a0|\u00ad/g, (c) => c === '\u00ad' ? '' : ' ').replace(/\{h\}/g, '{0}').trim(); if (humain(t) && !vus.has(t)) vus.set(t, { t, f }); };
   const SVG = />([^<>{}`$]*[A-Za-zÀ-ÿ]{2}[^<>{}`$]*)<\/text>/g, dossiers = ['packages/engine/src', 'packages/client/src/ui', 'packages/client/src/game', 'packages/client/src/render', 'packages/client/src/art', 'packages/server/src'];
@@ -24,7 +25,7 @@ export function releve(): Texte[] {
     for (const m of src.matchAll(SVG)) met(m[1], f);
     const va = (x: ts.Node): void => {
       if ((ts.isStringLiteral(x) || ts.isNoSubstitutionTemplateLiteral(x)) && !saute(x)) met(x.text, f);
-      else if (ts.isTemplateExpression(x) && !ts.isTaggedTemplateExpression(x.parent)) { let i = 0; met(x.head.text + x.templateSpans.map((s) => `{${i++}}${s.literal.text}`).join(''), f); }
+      else if (ts.isTemplateExpression(x) && !ts.isTaggedTemplateExpression(x.parent) && !(ts.isCallExpression(x.parent) && /\.log$/.test(x.parent.expression.getText()))) { let i = 0; met(x.head.text + x.templateSpans.map((s) => `{${i++}}${s.literal.text}`).join(''), f); }
       ts.forEachChild(x, va);
     }; va(sf);
   }

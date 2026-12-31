@@ -32,9 +32,13 @@ const PIGM = PIG as Record<string, string>, F = FIG as Record<string, () => stri
 export const recol = (s: string) => s.replace(/#[0-9A-Fa-f]{6}|#fff\b/g, (c) => PIGM[c] ?? c);
 export type Camp = 'moi' | 'allie' | 'ennemi' | /** « Bataille de château » : le deuxième adversaire */ 'tiers' | 'neutre' | 'aucun';
 export const CAMP: Record<Exclude<Camp, 'aucun'>, string> = { moi: '#4FA62E', allie: '#2F6FD6', ennemi: '#D8301C', tiers: '#8A45C4', neutre: '#FFFBEF' };
+const CAMP_BASE = { ...CAMP };
+/** « Couleurs et formes marquées », pour les daltoniens : une palette qui se distingue sans rouge ni vert, et un double bord autour de l'ennemi */
+export const FORMES = { on: false, /** Mon équipe : son ombre, et sa barre de vie */ moi: 0x4fa62e, vie: 0x8cc152 };
+export function regleFormes(v: boolean): void { if (v === FORMES.on) return; Object.assign(CAMP, v ? { moi: '#F0E442', allie: '#0072B2', ennemi: '#C44E00', tiers: '#CC79A7' } : CAMP_BASE); Object.assign(FORMES, v ? { on: v, moi: 0xf0e442, vie: 0xf0e442 } : { on: v, moi: 0x4fa62e, vie: 0x8cc152 }); document.body.classList.toggle('formes', v); }
 const flat = (s: string, c: string, w: number) => `<g stroke="${c}" stroke-width="${w}" fill="${c}" stroke-linejoin="round" stroke-linecap="round">${s.replace(/<(circle|ellipse)[^>]*>/g, '').replace(/<path d="([^"]+)"([^>]*)\/>/g, (_, d, r) => `<path d="${d}"${/fill="none"/.test(r) ? ' fill="none"' : ''}/>`)}</g>`;
 /** Liseré crème puis bord de couleur : lisible sur tous les fonds */
-export const border = (s: string, camp: Camp, k = 1) => camp === 'aucun' ? s : camp === 'neutre' ? flat(s, CAMP.neutre, 14 * k) + s : flat(s, CAMP[camp], 21 * k) + flat(s, CAMP.neutre, 10 * k) + s;
+export const border = (s: string, camp: Camp, k = 1) => camp === 'aucun' ? s : camp === 'neutre' ? flat(s, CAMP.neutre, 14 * k) + s : (FORMES.on && (camp === 'ennemi' || camp === 'tiers') ? flat(s, K, 31 * k) : '') + flat(s, CAMP[camp], 21 * k) + flat(s, CAMP.neutre, 10 * k) + s;
 
 const crown = (x: number, y: number, s = 1, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${P('M-15,2L-19,-17L-8,-8L0,-22L8,-8L19,-17L15,2Z', '#FFC933')}<circle cx="0" cy="-4" r="3" fill="#FF3F5E"/><circle cx="-9" cy="-3" r="2.4" fill="#2F7BFF"/><circle cx="9" cy="-3" r="2.4" fill="#2F7BFF"/></g>`;
 const TETE: Record<HeroId, [number, number]> = { chevalier: [6, -84], archere: [8, -86], mage: [-10, -108], berserk: [2, -84], pretre: [2, -78], necro: [4, -90], demoniste: [4, -84], voleuse: [2, -84], artificier: [2, -80], paladine: [2, -88], druide: [2, -88], barde: [0, -88], ...TETE_T, ...TETE_R, ...TETE_C, ...TETE_O, ...TETE_BA };

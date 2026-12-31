@@ -48,3 +48,9 @@ export function ask(title: string, text: string, yes: string, no = 'Annuler', da
     document.body.append(d); addEventListener('keydown', key, true); d.querySelector<HTMLButtonElement>('button')!.focus();
   });
 }
+/** Une fenêtre avec sa croix : Échap et le fond la ferment. Rend de quoi la fermer. */
+export function fenetre(titre: string, cls: string, corps: (ferme: () => void) => Kid[], fini?: () => void): () => void {
+  const ferme = () => { removeEventListener('keydown', key, true); d.remove(); fini?.(); }, key = (e: KeyboardEvent) => { if (e.key !== 'Escape' || [...document.querySelectorAll('.modal')].at(-1) !== d) return; e.preventDefault(); e.stopImmediatePropagation(); ferme(); };
+  const d = h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': titre, onclick: (e: Event) => { if (e.target === d) ferme(); } }, h(`div.sheet${cls}`, null, h('div.shead', null, h('h2', null, titre), h('button.x', { 'aria-label': 'Fermer', onclick: ferme }, '✕')), ...corps(() => ferme())));
+  document.body.append(d); addEventListener('keydown', key, true); d.querySelector<HTMLButtonElement>('.x')!.focus(); return ferme;
+}

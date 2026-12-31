@@ -41,7 +41,10 @@ export class Net implements Source {
   attend(v: boolean): void { if (v === this.att) return; this.att = v; this.calme = performance.now() + 1200; this.send({ t: 'pause', v }); }
   carte(k: CarteId | 'jet', x = 0, y = 0): void { this.send({ t: 'carte', k, x: Math.round(x), y: Math.round(y) }); }
   regarde(x: number, y: number, neuf = false): void { if (!neuf && Math.hypot(x - this.vu.x, y - this.vu.y) < 14) return; this.vu = { x, y }; this.send({ t: 'mcam', x: Math.round(x), y: Math.round(y) }); }
+  /** La partie a changé de maison : son horloge repart d'ailleurs */
+  change(): void { this.buf = []; this.lag = null; this.init = false; this.calme = performance.now() + 1200; if (this.att) { this.att = false; this.attend(true); } this.sent = 0; this.sx = 9; }
   push(s: Snap): void {
+    const z = this.buf[this.buf.length - 1]; if (z && s.t < z.t && s.t > z.t - 5) return; // arrivée par l'autre chemin, et déjà dépassée
     const l = performance.now() / 1000 - s.t; // horloge du serveur vue d'ici : on garde le meilleur retard, qui remonte doucement
     this.lag = this.lag === null || this.att || performance.now() < this.calme || Math.abs(l - this.lag) > 1.5 ? l : l < this.lag ? l : this.lag + (l - this.lag) * .02;
     this.buf.push(s); if (this.buf.length > 24) this.buf.shift(); if (s.ev.length) this.onEvents(s.ev, s);

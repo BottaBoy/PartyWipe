@@ -1,0 +1,58 @@
+// Bloquer, signaler, couper une discussion, suspendre, supprimer son compte ; les rapports de plantage ; les succès.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
+import type { FastifyInstance } from 'fastify';
+import { SUCCES, SUCCES_IDS, VERSION } from '@pw/engine';
+import { buildApp } from '../src/app';
+import { loadConfig } from '../src/config';
+import { poli } from '../src/moderation';
+let app: FastifyInstance, port = 0; const H = { 'x-party-wipe': '1' };
+class Bot { cookie = ''; ws!: WebSocket; msgs: any[] = []; id = 0; room: any; ferme = false; constructor(public name: string) {}
+  async call(method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object) { const r = await app.inject({ method, url, headers: { ...H, cookie: this.cookie }, payload }); const c = r.cookies.find((x) => x.name === 'pw_session'); if (c?.value) this.cookie = `pw_session=${c.value}`; return { code: r.statusCode, ...r.json() } as any; }
+  async entre() { const r = await this.call('POST', '/api/register', { name: this.name, pass: 'escargot12' }); this.id = r.me.id; await new Promise<void>((ok, ko) => { this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { cookie: this.cookie } }); this.ws.on('open', () => ok()); this.ws.on('error', ko); this.ws.on('close', () => { this.ferme = true; }); this.ws.on('message', (d) => { const m = JSON.parse(String(d)); if (m.t === 'salon') this.room = m.room; this.msgs.push(m); }); }); await this.wait('salon'); return this; }
+  send(m: object) { this.ws.send(JSON.stringify(m)); }
+  async wait(t: string, f: (m: any) => boolean = () => true, ms = 4000) { const end = Date.now() + ms; for (;;) { const i = this.msgs.findIndex((m) => m.t === t && f(m)); if (i >= 0) return this.msgs.splice(0, i + 1).at(-1); if (Date.now() > end) throw new Error(`${this.name} attend « ${t} »`); await new Promise((r) => setTimeout(r, 10)); } }
+}
+beforeAll(async () => { app = await buildApp(loadConfig({ data: ':memory:', web: null, url: 'http://x', tries: 100 })); await app.listen({ port: 0, host: '127.0.0.1' }); port = (app.server.address() as { port: number }).port; });
+afterAll(() => app.close());
+const amis = async (a: Bot, b: Bot) => { await a.call('POST', '/api/friends', { name: b.name }); await b.call('POST', '/api/friends', { name: a.name }); }, admin = async (n: string) => { const a = await new Bot(n).entre(); app.store.db.prepare("UPDATE users SET role='admin' WHERE id=?").run(a.id); return a; };
+
+describe('bloquer et signaler', () => {
+  it('une personne bloquée : ses phrases se taisent, l’amitié s’arrête, et ni invitation, ni échange, ni porte ouverte', async () => {
+    const [a, b, c] = [await new Bot('Calme').entre(), await new Bot('Lourd').entre(), await new Bot('Tiers').entre()]; await amis(a, b); const code = a.room.code; b.send({ t: 'join', code }); c.send({ t: 'join', code }); await a.wait('salon', (m) => m.room.seats.length === 3); b.send({ t: 'chat', m: 'Écoute-moi' }); await a.wait('salon', (m) => m.room.chat.length === 1);
+    expect((await a.call('POST', '/api/bloques', { id: b.id })).bloques).toEqual([{ id: b.id, name: 'Lourd' }]); await a.wait('salon', (m) => !m.room.chat.length); b.send({ t: 'chat', m: 'Hé' }); await c.wait('salon', (m) => m.room.chat.length === 2); await a.wait('salon', (m) => m.room.seats.length === 3); expect(a.room.chat).toEqual([]); expect(b.room.chat).toHaveLength(2); expect((await a.call('GET', '/api/friends')).friends).toEqual([]);
+    expect((await b.call('POST', '/api/friends', { name: 'Calme' })).code).toBe(200); expect((await a.call('GET', '/api/friends')).friends).toEqual([]); expect((await a.call('POST', '/api/friends', { name: 'Lourd' })).error).toContain('Débloque'); expect((await b.call('GET', '/api/player/Calme')).code).toBe(404); expect((await b.call('POST', '/api/trades', { to: 'Calme', give: [], want: [1], giveGold: 0, wantGold: 0 })).error).toContain('n’accepte pas');
+    b.send({ t: 'leave' }); await a.wait('salon', (m) => m.room.seats.length === 2); b.msgs = []; b.send({ t: 'join', code }); expect((await b.wait('err')).m).toContain('ne te laisse pas entrer'); a.send({ t: 'porte', v: 'ouvert' }); await a.wait('salon', (m) => m.room.porte === 'ouvert'); expect(app.hub.liste(b.id)).toEqual([]);
+    expect((await a.call('DELETE', `/api/bloques/${b.id}`)).bloques).toEqual([]); expect(app.hub.liste(b.id)).toHaveLength(1); expect((await a.call('POST', '/api/bloques', { id: a.id })).code).toBe(404); for (const q of [a, b, c]) q.ws.close();
+  });
+  it('un signalement arrive avec les dernières phrases ; l’administrateur coupe la discussion, puis suspend le compte', async () => {
+    const P = await admin('Patronne'), a = await new Bot('Plaignant').entre(), b = await new Bot('Grossier').entre(); b.send({ t: 'join', code: a.room.code }); await a.wait('salon', (m) => m.room.seats.length === 2); b.send({ t: 'chat', m: 'Espèce de c0nnard, dit le député' }); expect((await a.wait('salon', (m) => m.room.chat.length)).room.chat[0].m).toBe('Espèce de ★★★★★★, dit le député');
+    expect((await a.call('POST', '/api/signaler', { id: b.id, raison: 'propos', texte: 'Il insulte' })).ok).toBe(true); for (let i = 0; i < 5; i++) await a.call('POST', '/api/signaler', { id: b.id, raison: 'autre' }); expect((await a.call('POST', '/api/signaler', { id: a.id, raison: 'propos' })).code).toBe(404); expect((await a.call('POST', '/api/signaler', { id: b.id, raison: 'moche' })).code).toBe(404); expect((await a.call('GET', '/api/admin/moderation')).code).toBe(403);
+    const m = await P.call('GET', '/api/admin/moderation'); expect(m.signalements).toHaveLength(3); expect(m.signalements.at(-1)).toMatchObject({ nom: 'Grossier', par: 'Plaignant', raison: 'propos', texte: 'Il insulte', total: 3 }); expect(m.signalements[0].causette).toContain('le député');
+    expect((await P.call('POST', `/api/admin/peine/${b.id}`, { quoi: 'muet', jours: 1 })).signalements).toEqual([]); b.msgs = []; b.send({ t: 'chat', m: 'Et alors ?' }); expect((await b.wait('err')).m).toContain('coupée jusqu’au'); expect(b.room.chat).toHaveLength(1); expect((await P.call('POST', `/api/admin/peine/${b.id}`, { quoi: 'muet', jours: 0 })).punis).toEqual([]); b.send({ t: 'chat', m: 'Merci' }); await a.wait('salon', (x) => x.room.chat.length === 2);
+    const s = await P.call('POST', `/api/admin/peine/${b.id}`, { quoi: 'suspendu', jours: -1 }); expect(s.punis).toMatchObject([{ nom: 'Grossier' }]); await expect.poll(() => b.ferme).toBe(true); await a.wait('salon', (x) => x.room.seats.length === 1); expect((await b.call('GET', '/api/me')).code).toBe(401); expect(await b.call('POST', '/api/login', { name: 'Grossier', pass: 'escargot12' })).toMatchObject({ code: 403, error: 'Ce compte est suspendu pour toujours.' });
+    await P.call('POST', `/api/admin/peine/${b.id}`, { quoi: 'suspendu', jours: 0 }); expect((await b.call('POST', '/api/login', { name: 'Grossier', pass: 'escargot12' })).code).toBe(200); expect((await P.call('POST', `/api/admin/peine/${P.id}`, { quoi: 'muet', jours: 1 })).code).toBe(400); for (const q of [a, P]) q.ws.close();
+  });
+  it('les insultes s’effacent, les mots innocents restent', () => { for (const t of ['Bonjour tout le monde', 'La députée dispute le bout du pont', 'Merde, le boss !', 'Véronique et Dominique', 'computer', 'Pedro', '100 % !!', 'spdif']) expect(poli(t)).toBe(t); for (const t of ['CONNARD', 'connaaaard', 'enculé', 's4lope', 'FDP', 'Hurensohn', 'nigger']) expect(poli(`toi ${t} va`)).toMatch(/^toi ★+ va$/); });
+});
+describe('supprimer son compte', () => {
+  it('demande le mot de passe, efface tout, et le pseudo se libère ; pas l’administrateur', async () => {
+    const a = await new Bot('Fini').entre(), b = await new Bot('Reste').entre(); await amis(a, b); b.send({ t: 'join', code: a.room.code }); await a.wait('salon', (m) => m.room.seats.length === 2); expect((await a.call('POST', '/api/compte/supprimer', { pass: 'faux' })).code).toBe(403); expect((await a.call('GET', '/api/me')).code).toBe(200);
+    expect((await a.call('POST', '/api/compte/supprimer', { pass: 'escargot12' })).ok).toBe(true); await expect.poll(() => a.ferme).toBe(true); expect((await b.wait('salon', (m) => m.room.seats.length === 1)).room.seats[0]).toMatchObject({ id: b.id, host: true }); expect((await a.call('GET', '/api/me')).code).toBe(401); expect((await b.call('GET', '/api/friends')).friends).toEqual([]);
+    for (const { name } of app.store.db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as { name: string }[]) { const col = (app.store.db.pragma(`table_info(${name})`) as { name: string }[]).filter((c) => ['user', 'a', 'b', 'qui', 'de'].includes(c.name) && name !== 'cadeaux').map((c) => c.name); for (const c of col) expect((app.store.db.prepare(`SELECT count(*) n FROM ${name} WHERE ${c}=?`).get(a.id) as { n: number }).n, `${name}.${c}`).toBe(0); }
+    expect((await new Bot('x').call('POST', '/api/register', { name: 'Fini', pass: 'escargot12' })).code).toBe(200); const P = await admin('Chefe'); expect((await P.call('POST', '/api/compte/supprimer', { pass: 'escargot12' })).code).toBe(400); for (const q of [b, P]) q.ws.close();
+  });
+});
+describe('rapports de plantage', () => {
+  it('le même plantage se compte, sans adresse ni pseudo ; un rapport classé revient s’il recommence', async () => {
+    const P = await admin('Veille'), r = { texte: 'Impossible de lire x (12)', pile: 'à f (https://exemple.fr/assets/play-ab.js:1:22)\nà g (https://exemple.fr/salon/ABCDE?x=1:3:4)', ou: 'partie', appareil: 'Android', nav: 'Chrome 140', version: VERSION }, envoie = (x: object) => app.inject({ method: 'POST', url: '/api/plantage', headers: H, payload: { ...r, ...x } }); expect((await envoie({})).statusCode).toBe(200); await envoie({ texte: 'Impossible de lire x (99)' }); expect((await envoie({ appareil: 'Grille-pain' })).statusCode).toBe(400);
+    const l = (await P.call('GET', '/api/admin/moderation')).plantages; expect(l).toHaveLength(1); expect(l[0]).toMatchObject({ n: 2, ou: 'partie', version: VERSION }); expect(l[0].pile).toBe('à f (play-ab.js:1:22)\nà g (salon:3:4)'); expect((await P.call('POST', `/api/admin/plantage/${l[0].cle}/clore`)).plantages).toEqual([]); await envoie({}); expect((await P.call('GET', '/api/admin/moderation')).plantages).toMatchObject([{ n: 3 }]); P.ws.close();
+  });
+});
+describe('succès', () => {
+  it('les codes tiennent sur Steam, et chacun peut se mériter', () => { for (const k of SUCCES_IDS) { expect(k).toMatch(/^[A-Z_]{3,30}$/); expect(SUCCES[k].nom.length).toBeLessThan(40); expect(SUCCES[k].quoi).toMatch(/\.$/); } expect(new Set(SUCCES_IDS.map((k) => SUCCES[k].nom)).size).toBe(SUCCES_IDS.length); });
+  it('ils se débloquent d’après ce que le compte a fait, et ne s’annoncent qu’une fois', async () => {
+    const a = await new Bot('Laureat').entre(); expect((await a.call('GET', '/api/me')).me).toMatchObject({ succes: [], succesNeufs: [] }); const run = app.store.startRun(a.id, true); app.store.db.prepare('UPDATE runs SET start=start-700000 WHERE id=?').run(run);
+    const r = { t: 650, lvl: 12, gold: 5, kills: 300, bosses: 2, chests: 0, pity: 0, fresh: [], items: [], team: ['mage'], best: 'mage', cause: 'x', killer: 'gelee', hero: null }; const me = (await a.call('POST', '/api/run', { run, r })).me; expect(me.succes.sort()).toEqual(['DIX_MINUTES', 'PREMIERE_PARTIE', 'PREMIER_BOSS']); expect(me.succesNeufs).toHaveLength(3); expect((await a.call('POST', '/api/succes/vus')).me).toMatchObject({ succesNeufs: [] }); expect((await a.call('GET', '/api/me')).me.succes).toHaveLength(3); a.ws.close();
+  });
+});

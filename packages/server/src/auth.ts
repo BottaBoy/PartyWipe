@@ -3,6 +3,7 @@ import { hash, verify } from '@node-rs/argon2';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { confirme, oubli, type Langue } from './courrier';
+import { jusqua } from './moderation';
 import { nameKey, sha, token, type UserRow } from './db';
 export const COOKIE = 'pw_session';
 const OPTS = { memoryCost: 19456, timeCost: 2, parallelism: 1 }, DAYS = 60;
@@ -53,13 +54,13 @@ export function authRoutes(app: FastifyInstance): void {
   app.post('/api/login', LIMIT, async (q, r) => {
     const b = Cred.safeParse(q.body); if (!b.success) return r.code(400).send({ error: 'Pseudo et mot de passe requis.' }); const u = store.byName(b.data.name);
     // compte inconnu : même temps de réponse qu'un vrai
-    const ok = await verify(u?.pass ?? await (dummy ??= hash('escargot-factice', OPTS)), b.data.pass).catch(() => false); if (!u?.pass || !ok) return r.code(401).send({ error: 'Pseudo ou mot de passe incorrect.' }); return open(r, u.id);
+    const ok = await verify(u?.pass ?? await (dummy ??= hash('escargot-factice', OPTS)), b.data.pass).catch(() => false); if (!u?.pass || !ok) return r.code(401).send({ error: 'Pseudo ou mot de passe incorrect.' }); if (u.suspendu > Date.now()) return r.code(403).send({ error: `Ce compte est suspendu ${jusqua(u.suspendu)}.` }); return open(r, u.id);
   });
   app.post('/api/logout', async (q, r) => { const t = q.cookies[COOKIE]; if (t) db.prepare('DELETE FROM sessions WHERE hash=?').run(sha(t)); r.clearCookie(COOKIE, { path: '/' }); return { ok: true }; });
   const link = (t: string) => db.prepare('SELECT l.user, u.name FROM links l JOIN users u ON u.id=l.user WHERE l.hash=? AND l.expires>?').get(sha(t), Date.now()) as { user: number; name: string } | undefined;
   app.get('/api/link/:t', LIMIT, async (q, r) => { const l = link((q.params as { t: string }).t); return l ? { name: l.name } : r.code(404).send({ error: 'Ce lien a déjà servi ou a expiré.' }); });
   app.post('/api/link/:t', LIMIT, async (q, r) => {
-    const t = (q.params as { t: string }).t, pass = String((q.body as { pass?: unknown })?.pass ?? ''), bad = badPass(pass); if (bad) return r.code(400).send({ error: bad }); const h = await hash(pass, OPTS), l = link(t); if (!l) return r.code(404).send({ error: 'Ce lien a déjà servi ou a expiré.' });
+    const t = (q.params as { t: string }).t, pass = String((q.body as { pass?: unknown })?.pass ?? ''), bad = badPass(pass); if (bad) return r.code(400).send({ error: bad }); const h = await hash(pass, OPTS), l = link(t); if (!l) return r.code(404).send({ error: 'Ce lien a déjà servi ou a expiré.' }); const s = store.user(l.user)!.suspendu; if (s > Date.now()) return r.code(403).send({ error: `Ce compte est suspendu ${jusqua(s)}.` });
     db.transaction(() => { db.prepare('UPDATE users SET pass=? WHERE id=?').run(h, l.user); db.prepare('DELETE FROM links WHERE user=?').run(l.user); db.prepare('DELETE FROM sessions WHERE user=?').run(l.user); })(); return open(r, l.user);
   });
 }

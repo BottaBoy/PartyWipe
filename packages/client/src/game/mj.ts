@@ -5,7 +5,9 @@ import { signe } from '../art/signes';
 import { art, brut, clock, ecrit, h, nb } from '../ui/dom';
 import { tr } from '../i18n/tr';
 import { airDe } from './airs'; import { music, play, prepare } from './audio';
-import { Play, type Annonce } from './play';
+import { MARCHE, Play, type Annonce } from './play';
+import { actionDe } from './touches';
+import { axe, kbd, signeDe, surManette, tenu, type Bouton } from '../ui/manette';
 import type { Net, View } from './source';
 import { borne, gestes } from './survol';
 interface Carton { el: HTMLButtonElement; ic: HTMLElement; n: HTMLElement; rec: HTMLElement; m: string }
@@ -27,7 +29,7 @@ export class PlayMaitre extends Play {
     this.T = { choix: null, suit: '', but: { x: SIZE / 2, y: SIZE / 2 }, cartes: new Map(), envoi: 0, fl: new Map(), aide: 0, duel: false, tombes: -1, vise: null, ouvertes: new Set(CARTE_IDS.filter((k) => !CARTES[k].ouvre)), pv: 100, fde: 0, redonne: 0 };
     e.gold.parentElement!.replaceChildren(art(signe('stele'), 'coin'), e.tapis = h('span', null, '0')); e.gold = h('span');
     const cartes = CARTE_IDS.map((k, i) => { const ic = h('span.mjic'), n = h('b.mjn'), rec = h('span.mjrec'), c = CARTES[k], el = h<HTMLButtonElement>(`button.mjc.mjc-${k}`, { onclick: () => this.touche2(k) }, ic, n, rec, h('span.mjcout', null, art(GOUTTE), h('b', null, c.cout ? String(c.cout) : 'Offert')), h('span.mjnom', null, COURT[k] ?? c.nom), h('kbd', { 'aria-hidden': 'true' }, touche(i))); this.T.cartes.set(k, { el, ic, n, rec, m: '' }); return el; });
-    e.mjpad = h('div.mjpad', { 'aria-hidden': 'true' }); e.pad.after(e.mjpad); e.mjde = h('button.btn.go.mjde', { hidden: true, onclick: () => this.lancer() }, art(dessinCarte('de')), h('span'), h('kbd', { 'aria-hidden': 'true' }, 'Espace'));
+    e.mjpad = h('div.mjpad', { 'aria-hidden': 'true' }); e.pad.after(e.mjpad); e.mjde = h('button.btn.go.mjde', { hidden: true, onclick: () => this.lancer() }, art(dessinCarte('de')), h('span'), kbd('attaque'));
     e.main = h('div.mjmain', null, e.aide = h('p.mjaide', { role: 'status' }), e.vie = h('div.mjvie', { role: 'img', hidden: true }, e.vief = h('i'), h('span', null, 'Ta vie'), e.vien = h('b')), h('div.mjenc', { role: 'img' }, e.enc = h('i'), art(GOUTTE), e.encn = h('b')), h('div.mjcs', { role: 'group', 'aria-label': 'Tes cartes' }, ...cartes)); e.res = h('div.mjres', { role: 'status', hidden: true }); this.root.addEventListener('pointermove', (v) => { if (v.pointerType === 'mouse') this.T.vise = (v.target as HTMLElement).closest('.mjmain,.mjde,.mjz,.top,.amis,.modal') ? this.T.vise : { x: v.clientX, y: v.clientY }; }); this.root.append(e.main, e.res, e.mjde, h('div.mjz', null, h('button.chip.sq', { 'aria-label': 'Voir de plus près', onclick: () => this.loupe(1) }, '+'), h('button.chip.sq', { 'aria-label': 'Voir de plus haut', onclick: () => this.loupe(-1) }, '−')));
     e.amis.addEventListener('click', (v) => { const a = (v.target as HTMLElement).closest('.ami'), i = a ? [...e.amis.children].indexOf(a) : -1, p = this.view?.b.pl[i]; if (p) { this.T.suit = p.id; play('clic'); } }); gestes(e.mjpad, this.root, { actif: () => !this.menu, glisse: (dx, dy) => { const z = this.scene.zoom, o = this.net.oeil!; this.T.suit = null; o.x = borne(o.x - dx / z); o.y = borne(o.y - dy / z); }, loupe: (d) => this.loupe(d), tape: (x, y) => this.pose(x, y) }); this.aide('Touche une carte, puis l’endroit où la poser. Glisse pour te promener.', 9);
   }
@@ -40,7 +42,7 @@ export class PlayMaitre extends Play {
   private touche2(k: CarteId): void {
     const s = this.view?.b, m = s?.mm; if (!s || !m || this.over) return; const c = CARTES[k], non = this.non(k, s);
     if (c.pose === undefined) { if (non) { this.aide(non); play('coin'); return; } this.net.carte(k); this.aide(c.effet); return; }
-    if (this.T.duel) { if (non) { this.aide(non); play('coin'); return; } if (this.T.vise && !matchMedia('(pointer:coarse)').matches) { const { x, y } = this.T.vise, q = this.lieu(x, y); this.net.carte(k, q.x, q.y); this.marque(x, y); return; } const o = this.net.oeil!, l = s.pl.filter((p) => p.h.some((q) => !q[3])).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0]; if (l) this.net.carte(k, l.x, l.y); return; } // en plein duel, le sort part tout de suite : là où pointe la souris, ou au doigt sur l'équipe la plus proche
+    if (this.T.duel) { if (non) { this.aide(non); play('coin'); return; } if (this.T.vise && !surManette() && !matchMedia('(pointer:coarse)').matches) { const { x, y } = this.T.vise, q = this.lieu(x, y); this.net.carte(k, q.x, q.y); this.marque(x, y); return; } const o = this.net.oeil!, l = s.pl.filter((p) => p.h.some((q) => !q[3])).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0]; if (l) this.net.carte(k, l.x, l.y); return; } // en plein duel, le sort part tout de suite : là où pointe la souris, ou au doigt sur l'équipe la plus proche
     this.T.choix = this.T.choix === k ? null : k; this.aide(this.T.choix ? `${k === 'boss' && m.su[2] === 'petiteombre' ? 'Ombres : Une bande de petites ombres. Une seule à la fois.' : `${c.nom} : ${c.effet}`} ${non || 'Touche l’endroit.'}` : '', 6); this.hudAt = 0;
   }
   /** Un point de l'écran, sur la carte */
@@ -54,13 +56,20 @@ export class PlayMaitre extends Play {
   private lancer(): void { const d = this.view?.b.mm?.d; this.T.redonne = d === 0 ? performance.now() + 1500 : 0; if (d === 1) { this.net.carte('jet'); play('toc'); } else if (d === 2) this.aide('Trop loin des héros. Approche-toi.'); }
   protected touche(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || this.over || (e.target as HTMLElement)?.tagName === 'INPUT') return; if (e.code === 'Escape') { if (this.T.choix && !this.menu) { e.preventDefault(); e.stopPropagation(); this.touche2(this.T.choix); return; } super.touche(e); return; } if (this.menu) return;
-    if (/^(Key[WASD]|Arrow)/.test(e.code)) { e.preventDefault(); this.keys.add(e.code); return; } if (e.repeat) return; const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (n) { const k = CARTE_IDS[(Number(n[1]) + 9) % 10]; if (k && !this.T.cartes.get(k)!.el.hidden) this.touche2(k); return; }
-    if (e.code === 'Space') { e.preventDefault(); if (this.T.duel) { this.espace = true; this.lancer(); } else this.touche2('de'); } else if (e.code === 'NumpadAdd' || e.key === '+') this.loupe(1); else if (e.code === 'NumpadSubtract' || e.key === '-') this.loupe(-1); else if (e.code === 'Tab' || e.code === 'KeyE') { e.preventDefault(); const l = this.view?.b.pl ?? [], i = l.findIndex((p) => p.id === this.T.suit); if (l.length) this.T.suit = l[(i + 1) % l.length].id; }
+    const A = actionDe(e.code); if (A && MARCHE.has(A)) { e.preventDefault(); this.keys.add(e.code); return; } if (e.repeat) return; const n = /^(?:Digit|Numpad)(\d)$/.exec(e.code); if (n) { const k = CARTE_IDS[(Number(n[1]) + 9) % 10]; if (k && !this.T.cartes.get(k)!.el.hidden) this.touche2(k); return; }
+    if (A === 'attaque') { e.preventDefault(); if (this.T.duel) { this.espace = true; this.lancer(); } else this.touche2('de'); } else if (e.code === 'NumpadAdd' || e.key === '+') this.loupe(1); else if (e.code === 'NumpadSubtract' || e.key === '-') this.loupe(-1); else if (e.code === 'Tab' || A === 'ameliore') { e.preventDefault(); this.suivante(); }
+  }
+  private suivante(): void { const l = this.view?.b.pl ?? [], i = l.findIndex((p) => p.id === this.T.suit); if (l.length) this.T.suit = l[(i + 1) % l.length].id; }
+  /** À la manette : les gâchettes passent d'une carte à l'autre, le bouton du bas la pose au milieu de l'écran */
+  protected override bouton(b: Bouton): void {
+    if (this.over) return; if (b === 'start' || b === 'select') { this.pause(); return; } if (this.menu) return; const T = this.T, k = T.choix, joue = () => { if (!k) { this.aide('Choisis d’abord une carte, en bas.'); return; } if (CARTES[k].pose === undefined || T.duel) { T.choix = null; this.touche2(k); T.choix = k; } else { const r = this.root.getBoundingClientRect(), c = this.scene; this.pose(r.left + c.w / 2, r.top + c.h * c.fy); } this.hudAt = 0; };
+    if (b === 'lb' || b === 'rb' || b === 'croixG' || b === 'croixD') { const l = CARTE_IDS.filter((q) => q !== 'de' && T.ouvertes.has(q) && !T.cartes.get(q)!.el.hidden), i = k ? l.indexOf(k) : -1, n = l[(i + (b === 'rb' || b === 'croixD' ? 1 : i < 0 ? 0 : -1) + l.length) % l.length]; if (!n) return; T.choix = n; this.aide(`${CARTES[n].nom} : ${CARTES[n].effet}`, 6); play('clic'); this.hudAt = 0; }
+    else if (b === 'bas' || b === 'rt') { if (T.duel) this.lancer(); else joue(); } else if (b === 'gauche') { if (T.duel) joue(); else this.touche2('de'); } else if (b === 'droite') { T.choix = null; this.aide(''); this.hudAt = 0; } else if (b === 'haut') this.suivante(); else if (b === 'croixH') this.loupe(1); else if (b === 'croixB') this.loupe(-1);
   }
   protected frame(dt: number): void {
     const T = this.T, v = this.view, o = this.net.oeil!; if (T.aide > 0 && (T.aide -= dt) <= 0) this.aide('');
     if (v && !T.duel) {
-      const k = this.keys, x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), y = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); if ((x || y) && !this.menu) { T.suit = null; o.x = borne(o.x + x * 820 * dt); o.y = borne(o.y + y * 820 * dt); }
+      const [x, y] = axe() ?? this.croix(); this.root.classList.toggle('visee', surManette() && !!T.choix); if ((x || y) && !this.menu) { T.suit = null; o.x = borne(o.x + x * 820 * dt); o.y = borne(o.y + y * 820 * dt); }
       if (T.suit === '') T.suit = v.b.pl[0]?.id ?? null; const p = T.suit ? v.b.pl.find((q) => q.id === T.suit) : null; if (p) { const d = Math.hypot(p.x - o.x, p.y - o.y), q = d > 1500 ? 1 : 1 - Math.exp(-6 * dt); o.x += (p.x - o.x) * q; o.y += (p.y - o.y) * q; }
       T.envoi -= dt; if (T.envoi <= 0) { T.envoi = .16; this.net.regarde(o.x, o.y); }
     }
@@ -72,7 +81,7 @@ export class PlayMaitre extends Play {
     e.bhp.hidden = !boss.length; if (boss[0]) { ecrit(e.bn, MOBS[boss[0][1] as MobId].nom); e.bf.style.width = `${boss[0][4]}%`; const [, , , , , , , , x, max] = boss[0]; ecrit(e.bpv, x === undefined ? '' : `${nb(x)} / ${nb(max!)}`); }
     if (!this.over && !duel && +j[2] < 25) prepare('grand'); if (!this.over) this.chauffe(s, boss); if (!this.over) music(duel ? 'grand' : airDe(s, this.src.seed, boss.map((q) => q[1])));
     e.enc.style.width = `${m.e / ENCRE_MAX * 100}%`; ecrit(e.encn, `Encre ${m.e} sur ${ENCRE_MAX}, +${String(m.s).replace('.', ',')} par seconde`); dit(e.enc.parentElement!, `Encre ${m.e} sur ${ENCRE_MAX}`);
-    if (duel && !T.duel) { T.duel = true; T.choix = null; this.root.classList.add('duel'); this.scene.loupe = LOUPES[3] * .86; this.scene.resize(); e.mjde.hidden = false; this.aide(''); super.note('', 'evt', { k: 'maitre', sur: 'Le duel', titre: 'À toi de jouer !', texte: this.wide ? 'Marche, et lance le dé près des héros, avec la barre d’espace.' : 'Marche, et lance le dé près des héros.', ms: 5200 }); }
+    if (duel && !T.duel) { T.duel = true; T.choix = null; this.root.classList.add('duel'); this.root.classList.remove('visee'); this.scene.loupe = LOUPES[3] * .86; this.scene.resize(); e.mjde.hidden = false; this.aide(''); super.note('', 'evt', { k: 'maitre', sur: 'Le duel', titre: 'À toi de jouer !', texte: this.wide ? `Marche, et lance le dé près des héros, avec ${signeDe('attaque')}.` : 'Marche, et lance le dé près des héros.', ms: 5200 }); }
     const moi = duel ? boss.find((q) => q[1] === 'maitre') : undefined; e.vie.hidden = !moi; if (moi) { if (boss[0] === moi) e.bhp.hidden = true; const v = moi[4], bas = !!(moi[5] & F.chute); e.vief.style.width = `${v}%`; ecrit(e.vien, bas ? 'À terre !' : `${nb(moi[8] ?? 0)} / ${nb(moi[9] ?? 0)}`); e.vie.classList.toggle('bas', v < 30); if (v < T.pv) { e.vie.classList.remove('aie'); void e.vie.offsetWidth; e.vie.classList.add('aie'); } T.pv = v; dit(e.vie, `Ta vie : ${v} %`); }
     for (const k of CARTE_IDS) if (!T.ouvertes.has(k) && s.t >= CARTES[k].ouvre!) { T.ouvertes.add(k); if (s.t < CARTES[k].ouvre! + 4) { super.note(`Nouveau piège : ${CARTES[k].nom} !`, 'bien'); play('niveau'); T.cartes.get(k)!.el.classList.add('neuve'); } }
     for (const [k, c] of T.cartes) {
@@ -80,7 +89,7 @@ export class PlayMaitre extends Play {
       ecrit(c.n, k === 'bande' ? `×${m.su[3]}` : ''); c.n.hidden = k !== 'bande'; const ferme = s.t < (CARTES[k].ouvre ?? 0); c.el.classList.toggle('ferme', ferme); ecrit(c.rec, ferme ? clock(r) : r > 1 ? String(r) : ''); c.rec.style.setProperty('--r', `${ferme ? 0 : Math.min(1, r / Math.max(1, CARTES[k].rec)) * 360}deg`); c.rec.hidden = r <= 0; c.el.classList.toggle('non', !ok); c.el.classList.toggle('on', T.choix === k); c.el.setAttribute('aria-pressed', String(T.choix === k)); c.el.hidden = duel && (k === 'boss' || k === 'de');
       dit(c.el, `${CARTES[k].nom}${b ? `, ${MOBS[b].nom}` : ''}, ${CARTES[k].cout ? `${CARTES[k].cout} d’encre` : 'gratuit'}${r > 0 ? `, prête dans ${r} s` : ''}`);
     }
-    if (duel && m.d === 1 && !this.menu && !this.over && (this.espace || T.redonne > performance.now())) this.lancer(); // la barre d'espace reste enfoncée : un dé après l'autre
+    if (duel && m.d === 1 && !this.menu && !this.over && (this.espace || tenu('bas') || T.redonne > performance.now())) this.lancer(); // la barre d'espace reste enfoncée : un dé après l'autre
     if (duel) { ecrit(e.mjde.children[1] as HTMLElement, m.d === 1 ? 'Lancer le dé' : m.d === 2 ? 'Trop loin' : 'Un instant…'); e.mjde.classList.toggle('non', m.d !== 1); }
     this.allies(s.pl); [...e.amis.children].forEach((a, i) => a.classList.toggle('vu', !duel && s.pl[i]?.id === T.suit)); this.mesure();
   }

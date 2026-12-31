@@ -22,6 +22,8 @@ Créer un compte administrateur (la commande affiche un lien pour choisir son mo
 npm run admin -- UnPseudo
 ```
 
+Pour faire tourner son propre serveur, avec ou sans Docker : [docs/heberger.md](docs/heberger.md).
+
 ## Contrôler
 
 | Commande | Ce qu'elle vérifie |
@@ -33,12 +35,13 @@ npm run admin -- UnPseudo
 | `npm run salon` | la page du salon à neuf tailles d'écran : rien ne déborde, rien n'est coupé (après `npm run build`) |
 | `npx tsx tools/ecran.mts` | la place que l'interface laisse au jeu, carte par carte, en donjon et contre un boss ; `ECRAN=tel` pour le téléphone (après `npm run build`) |
 | `npx tsx tools/musiques.mts` | chaque lieu joue sa musique : Chrome lance vingt et une parties et mesure le son qui sort (après `npm run build`) |
+| `npx tsx tools/duo-foyer.mts`, `npx tsx tools/confort.mts` | une partie hébergée chez un joueur et qui déménage ; la manette, les réglages, la modération, le jeu sans réseau (après `npm run build`) |
 | `npm run textes` | ce qui manque dans les traductions anglaise et allemande (`packages/client/src/i18n/en.json` et `de.json`) ; le mode d'emploi est en tête de `tools/textes.mts` |
 | `npx tsx tools/robot.mts 8` | la durée des parties, jouées par un robot |
 
 ## Organisation
 
-- `packages/engine` : les règles, sans affichage. Même code en solo (sur l'appareil) et à plusieurs (sur le serveur).
+- `packages/engine` : les règles, sans affichage. Même code en solo et à plusieurs (sur l'appareil d'un joueur, ou sur le serveur).
 - `packages/client` : l'affichage (PixiJS), les menus, les sons.
 - `packages/server` : comptes, taverne, échanges, salons (Fastify, SQLite).
 - `tools` : essais, robot d'équilibrage, captures, icônes.
@@ -47,7 +50,7 @@ npm run admin -- UnPseudo
 
 ## Droits
 
-Code, dessins et textes : tous droits réservés. Le dépôt est public pour être lu, pas pour être réutilisé sans accord.
+Code, dessins et textes : tous droits réservés. Le dépôt est public pour être lu, pas pour être réutilisé sans accord. Une exception : faire tourner un serveur, sans modifier le jeu ni en tirer d'argent, pour y jouer avec les siens.
 
 Polices sous licence SIL Open Font License : Alegreya (et `alegreya-chiffres-700.woff2`, un extrait réduit aux chiffres), Grenze Gotisch, Uncial Antiqua.
 

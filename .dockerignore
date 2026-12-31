@@ -1,0 +1,9 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages
+**/node_modules
+**/dist
+packages/server/test
+packages/engine/test
