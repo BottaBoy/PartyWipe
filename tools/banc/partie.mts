@@ -1,5 +1,5 @@
 // Joue une partie en accéléré, avec les robots, et rend ce qui s'est passé. La même fiche rejoue exactement la même partie.
-import { BASE_HEROES, CARTE_IDS, DT, HEROES, LEGENDAIRES, MOBS, RARITY, abandon, arene, choose, entre, estDonjon, givesLevels, graineDe, joueCarte, lance, newGame, ouvreTable, plafondSolo, rassemble, regarde, reroll, results, setInput, setOnline, step, tap, vote, type CarteId, type DonjonId, type EvtId, type Game, type HeroId, type MalId, type MobId, type RegionId, type Track } from '../../packages/engine/src/index.ts';
+import { BASE_HEROES, CARTE_IDS, DT, HEROES, LEGENDAIRES, MOBS, RARITY, abandon, arene, choose, entre, estDonjon, givesLevels, graineDe, joueCarte, lance, newGame, ouvreTable, plafondSolo, rassemble, regarde, reroll, results, setInput, setOnline, step, tap, type CarteId, type DonjonId, type EvtId, type Game, type HeroId, type MalId, type MobId, type RegionId, type Track } from '../../packages/engine/src/index.ts';
 import { pilote } from '../pilote.mts';
 import { PAS_S, controle, guetteur, note, photos, phrase, reprise, type Faute, type Fautes } from './regles.mts';
 import { joueBataille, type Camps } from './bataille.mts';
@@ -25,7 +25,7 @@ export const gagne = (g: Game, carte: RegionId): boolean => ({ plaine: !!g.maitr
 function absurde(g: Game, r: () => number): void {
   const p = g.players[Math.floor(r() * g.players.length)], N = [-1, 0, 1.5, 7, 99, NaN, Infinity, 1e9], n = () => N[Math.floor(r() * N.length)];
   switch (Math.floor(r() * 10)) {
-    case 0: setInput(g, p.id, n(), n()); break; case 1: tap(g, p.id, n(), n(), n()); break; case 2: choose(g, p.id, n()); break; case 3: reroll(g, p.id); break; case 4: vote(g, p.id, g.loot[0]?.id ?? n(), (['b', 'c', 'p'] as const)[Math.floor(r() * 3)]); break;
+    case 0: setInput(g, p.id, n(), n()); break; case 1: tap(g, p.id, n(), n(), n()); break; case 2: choose(g, p.id, n()); break; case 3: reroll(g, p.id); break;
     case 5: setOnline(g, p.id, r() < .7); break; case 6: rassemble(g, p.id); break; case 7: regarde(g, p.id, n(), n()); regarde(g, 'spectateur', n(), n()); break; case 8: if (g.mj) joueCarte(g, (r() < .2 ? 'inconnue' : CARTE_IDS[Math.floor(r() * CARTE_IDS.length)]) as CarteId, n(), n()); break;
     default: setInput(g, 'personne', 1, 1); choose(g, 'personne', 0);
   }

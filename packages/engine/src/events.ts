@@ -79,8 +79,8 @@ export function coin(g: Game, p: { x: number; y: number; dx?: number; dy?: numbe
 }
 /** Or et expérience d'un événement : ils jaillissent, puis filent vers l'équipe la plus proche */
 export const pluie = (g: Game, x: number, y: number, n: number, or: number, xp: number, r = 60) => { const to = g.players.indexOf(nearest(g, { x, y })); for (let i = 0; i < n; i++) { const a = rand(g) * 6.283, q = 14 + rand(g) * r; drop(g, i % 2 && xp ? 'xp' : 'or', x + Math.cos(a) * q, y + Math.sin(a) * q * .8, i % 2 && xp ? xp : or, to); } };
-/** Le même genre d'objet pour chaque joueur : pas de dispute */
-export function offre(g: Game, tirage: () => Item): void { for (const p of g.players) { const it = tirage(); p.items.push(it); g.ev.push({ e: 'coffre', to: p.id, quoi: 'butin', hero: null, or: 0, it }); } }
+/** Un objet pour chaque joueur, tiré pour lui seul : pas de partage, pas de dispute */
+export function offre(g: Game, tirage: (p: Party) => Item): void { for (const p of g.players) { const it = tirage(p); p.items.push(it); g.ev.push({ e: 'coffre', to: p.id, quoi: 'butin', hero: null, or: 0, it }); } }
 
 // ---------- déroulé
 export const newEvt = (next: number): Evt => ({ next, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 });

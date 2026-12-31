@@ -1,5 +1,5 @@
 // Les robots d'essai : l'administrateur les assoit au salon quand personne n'est là. Ils fuient les monstres, sortent des zones rouges, ouvrent les coffres et frappent à peu près en rythme. Pas plus malins que ça.
-import { ABRI, auFil, butSalle, choose, estDonjon, feuProche, guide, placeOf, planDonjon, setInput, tap, vote, worldOf, type Game, type HeroId, type PlayerSetup } from '@pw/engine';
+import { ABRI, auFil, butSalle, choose, estDonjon, feuProche, guide, placeOf, planDonjon, setInput, tap, worldOf, type Game, type HeroId, type PlayerSetup } from '@pw/engine';
 /** Noms et équipes, dans l'ordre d'arrivée. Quand les places manquent, seuls les premiers héros viennent. */
 export const ROBOTS: { nom: string; team: HeroId[] }[] = [
   { nom: 'Boulon', team: ['chevalier', 'archere', 'pretre'] }, { nom: 'Cliquet', team: ['berserk', 'mage', 'necro'] }, { nom: 'Rivet', team: ['archere', 'pretre', 'chevalier'] }, { nom: 'Ressort', team: ['mage', 'chevalier', 'pretre'] }, { nom: 'Escabeau', team: ['necro', 'berserk', 'archere'] },
@@ -16,7 +16,7 @@ export function robot(g: Game, id: string): () => void {
   const pousse = (x: number, y: number, r: number): [number, number] => { const d = Math.hypot(x - p.x, y - p.y) || 1, k = d < r ? (r - d) / r : 0; return [-(x - p.x) / d * k, -(y - p.y) / d * k]; };
   return () => {
     p.heroes.forEach((h, i) => h.sk.forEach((s, j) => { if (s.ring > 1.35 && s.ring < 1.39 && Math.random() < ADRESSE) tap(g, id, i, j); }));
-    if (p.cards) choose(g, id, Math.floor(Math.random() * p.cards.length)); for (const l of g.loot) if (!l.votes[id]) vote(g, id, l.id, 'p'); // les objets sont pour les humains
+    if (p.cards) choose(g, id, Math.floor(Math.random() * p.cards.length));
     if (++n % 6) return; let x = 0, y = 0; const va = (c: { x: number; y: number }, k: number) => { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d > 30) { x += (c.x - p.x) / d * k; y += (c.y - p.y) / d * k; } };
     for (const m of g.mobs) { const [a, b] = pousse(m.x, m.y, 190); x += a; y += b; }
     for (const z of g.zones) if (z.foe) {

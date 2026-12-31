@@ -42,7 +42,7 @@ export class SourceB implements Source {
   rassemble(): void { if (!this.paused) rassemble(this.g, this.me); }
   rappel(): void { if (!this.paused) rappelle(this.b, this.r.c, this.me); }
   vise(): void { if (!this.paused) viseHeros(this.b, this.r.c, this.me); }
-  vote(): void { /* pas de butin à partager */ }
+  
   quit(): void { this.termine(); }
   save(): void { /* une bataille ne se reprend pas plus tard */ }
   close(): void { /* idem */ }
@@ -83,7 +83,7 @@ export class PlayB extends Play {
   protected override readonly dejaDit = true;
   protected override get ouverture(): 'combat' { return 'combat'; }
   protected override build(): void {
-    super.build(); const e = this.hud, P = planB(this.src.seed); this.root.classList.add('bat', `n${P.n}`); this.scene.loupe = LOUPE_BAT; this.survol?.regle(LOUPE_BAT);
+    super.build(); const e = this.hud, P = planB(this.src.seed); this.root.classList.add('bat', `n${P.n}`); this.vueMode = LOUPE_BAT; this.regleVue();
     const cv = h<HTMLCanvasElement>('canvas.bmap', { width: 300, height: 300, role: 'img', 'aria-label': 'La petite carte' }), signe = (k: LieuK) => image(A.svgWrap(signeLieu[k](), CADRE_LIEU.join(' '))); this.B = { P, fond: fondCarte(300, P), cv, tic: 0, avant: new Map(), alerte: new Map(), dit: -99, signes: { interim: signe('interim'), fanfare: signe('fanfare'), contrat: signe('contrat') }, murs: [], fil: [], fin: 0, accueil: false, novice: debute() };
     e.top.firstElementChild!.after(e.bchs = h('div.bchs')); e.top.append(e.bcap = h('div.cap.bcap', { hidden: true }), e.bhp, e.bfil = h('div.bfil', { role: 'log', 'aria-live': 'polite', 'aria-label': 'Nouvelles de la bataille' })); e.time.after(e.bvag = h('span.bvag'), e.bfan = h('span.bfan', { hidden: true, role: 'img' }, h('i', { html: A.svgWrap(signeLieu.fanfare(), CADRE_LIEU.join(' ')) }), e.bfs = h('b')));
     e.brap = h('button.ral.brap', { 'aria-label': 'Rentrer au château', title: 'Rentrer au château : l’équipe s’arrête, et cinq secondes plus tard elle y est. Un coup reçu, et c’est raté.' }, h('span.rali', { html: RAP }), h('kbd', { 'aria-hidden': 'true' }, 'B')); e.bvis = h('button.ral.bvis', { 'aria-pressed': 'false', 'aria-label': 'Les héros d’abord', title: 'Allumé : tes héros visent d’abord les héros ennemis à leur portée. Éteint : ils visent le plus proche, sbire, tour ou héros.' }, h('span.rali', { html: VISE }), h('kbd', { 'aria-hidden': 'true' }, 'V'));

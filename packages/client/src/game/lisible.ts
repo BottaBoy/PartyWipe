@@ -1,5 +1,6 @@
 // Ce qui a le droit d'être à l'écran, en quelle taille et combien de temps. Toutes les règles d'affichage du combat sont ici, l'écran ne fait que les suivre :
 // un seul but en gros, les autres en petit et peu nombreux ; une annonce se lit puis s'en va ; ce qui n'est pas utile tout de suite attend.
+import { EVTS, type EvtId } from '@pw/engine';
 /** Une chose à indiquer au bord de l'écran. `m` : sa distance en mètres. `tm` : secondes qui restent, pour une mission. */
 export interface But { k: string; x: number; y: number; t: string; c: string; s: string; d?: number; m?: number; tm?: number }
 export type Rang = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -13,17 +14,22 @@ export function rang(q: But): Rang {
   if (q.k === 'salle' || q.s === 'boss') return 2; if (q.s.startsWith('porte:')) return 4; if (HISTOIRE.includes(q.s) || q.s.startsWith('objet:')) return 3;
   return MISSIONS.includes(q.s) || q.s === 'stele' ? 5 : q.s === 'coffre' ? 7 : 6;
 }
+/** Un donjon, une mission qui passe : un symbole suffit, sans un mot ni un chiffre. Le temps qui reste se lit sur l'anneau autour. */
+export const muet = (q: But): boolean => q.s.startsWith('porte:') || (q.s !== 'nid' && MISSIONS.includes(q.s));
+/** Pareil quand elle commence : son annonce n'est que son symbole. Un appui sur le symbole rangé au bord donne le texte à qui le veut. */
+export const annonceMuette = (k: string): boolean => EVTS.includes(k as EvtId) || k.startsWith('porte:') || k.startsWith('garde:');
+export const SIGNE_MS = 2200;
 /** Combien de petites flèches, et combien d'amis, en plus du but principal */
 export const PLACE = { tel: { petits: 3, amis: 3, pareils: 1 }, grand: { petits: 6, amis: 7, pareils: 2 } } as const;
 /** Deux portes de donjon, c'est la même envie : au téléphone, seule la plus proche compte */
 const famille = (q: But): string => q.c === 'ally' ? q.k : q.s.startsWith('porte:') ? 'porte' : q.s.startsWith('objet:') ? q.s : q.s || q.k;
-/** Un but, une fois trié. `gros` : le but principal, un seul. `la` : il est déjà à l'écran, on n'a pas besoin de le montrer. */
+/** Un but, une fois trié. `gros` : le but principal, un seul, plus le nid quand on porte l'œuf. `la` : il est déjà à l'écran, on n'a pas besoin de le montrer. */
 export interface Vu extends But { gros: boolean }
 export function trie(l: But[], tel: boolean, la: (q: But) => boolean): Vu[] {
   const P = tel ? PLACE.tel : PLACE.grand, n = new Map<string, number>(), o = l.map((q, i) => ({ q, i, r: rang(q) })).sort((a, b) => a.r - b.r || (famille(a.q) === famille(b.q) ? (a.q.m ?? 0) - (b.q.m ?? 0) : 0) || a.i - b.i), out: Vu[] = []; let petits = 0, amis = 0;
   if (tel) { const A = o.filter((x) => x.r === 8).sort((a, b) => (a.q.m ?? 0) - (b.q.m ?? 0)); o.splice(o.length - A.length, A.length, ...A); }
   o.forEach(({ q, r }, i) => {
-    const f = famille(q), k = n.get(f) ?? 0, vu = la(q); /* au téléphone, celle qu'on voit déjà suffit ; ailleurs, il y a la place de montrer aussi les suivantes */ if (tel || !vu) n.set(f, k + 1); if (k >= P.pareils || vu) return; const gros = i === 0 && r < 7;
+    const f = famille(q), k = n.get(f) ?? 0, vu = la(q); /* au téléphone, celle qu'on voit déjà suffit ; ailleurs, il y a la place de montrer aussi les suivantes */ if (tel || !vu) n.set(f, k + 1); if (k >= P.pareils || vu) return; const gros = (i === 0 && r < 7) || q.s === 'nid'; /* l'œuf dans les bras, le nid se voit toujours en grand, même en pleine tempête */
     if (gros) out.push({ ...q, gros }); else if (r === 8) { if (amis++ < P.amis) out.push({ ...q, gros }); } else if (petits++ < P.petits) out.push({ ...q, gros });
   }); return out;
 }

@@ -46,7 +46,7 @@ const COUVRE = new Set<string>(Object.entries(PASSIVES).filter(([, p]) => p.slot
 /** Corps d'un héros avec ses passifs visibles sur la tête et dans la main */
 export function heroBody(id: HeroId, vis: string[] = []): string {
   if (vis.includes('ult')) vis = vis.filter((v) => !COUVRE.has(v)); // sa coiffure ultime prend toute la place
-  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = id === 'beta' ? beta(has('ult') ? 5 : Number(vis.find((v) => /^trait\d$/.test(v))?.[5] ?? 2)) : (has('nu') ? HEROS.moutonnu : F[id] ?? HEROS[id])(); if (has('epi')) s = habille(id, s); if (has('ult')) s = ULT[id].dos() + s;
+  const has = (v: string) => vis.includes(v), [tx, ty] = TETE[id]; let s = id === 'beta' ? beta(has('ult') ? 5 : Number(vis.find((v) => /^trait\d$/.test(v))?.[5] ?? 2)) : (has('nu') ? HEROS.moutonnu : F[id] ?? HEROS[id])(); if (has('epi')) s = habille(id, s); if (has('ult')) s = `<g>${ULT[id].dos()}</g>${s}`;
   for (const v of vis) if (GROS[v]) s = s.replaceAll(...GROS[v]); if (has('gland')) s += at(-33, -72, 1, arme.gland()); if (has('fleurmime')) s += at(54, -64, .95, g('rotate(14)', armeT.fleur()));
   if (has('epee')) s = s.replaceAll('translate(37 -26) scale(0.92 0.92)', 'translate(39 -30) rotate(16) scale(1.62)');
   if (has('hache')) s = s.replaceAll('translate(38 -22) scale(0.95 0.95)', 'translate(40 -24) scale(1.35 1.35)').replaceAll('#DCE6F2', '#8FD8F0');

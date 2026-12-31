@@ -13,7 +13,7 @@ export function casse(o: unknown, chemin = '', prof = 0): string | null {
   return null;
 }
 /** Au-delà, la partie enfle sans fin : quelque chose n'est jamais retiré */
-const PLEIN = { mobs: 420, shots: 700, zones: 320, picks: 1500, minions: 160, loot: 60 } as const, PHOTO_MAX = 96 * 1024;
+const PLEIN = { mobs: 420, shots: 700, zones: 320, picks: 1500, minions: 160 } as const, PHOTO_MAX = 96 * 1024;
 const LOUCHE = /undefined|\bNaN\b|\[object|Infinity|\bnull\b|\{\d\}|  \S/;
 
 export function controle(g: Game, F: Fautes): void {

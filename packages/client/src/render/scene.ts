@@ -1,6 +1,6 @@
 // Affichage du combat (PixiJS) : la page de parchemin, les personnages, les effets.
 import { Application, BitmapFont, BitmapText, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js';
-import { chez, planB, AU_SOL, SOUS, HERO_IDS, ABRI, ABRI_C, ARENE_A, ARENE_C, DONJONS, F, GENS, HEROES, HF, MOBS, PASSIVES, PRES, PRES_BOUG, PRES_CLOCHE, PRES_GENS, PRES_PANNEAU, PRES_ROI, PRES_TRACE, SAUTE, SIZE, orbCount, orbPos, rand, worldOf, type DonjonId, type Ev, type HeroId, type MobId, type Seeded, type Snap, type World } from '@pw/engine';
+import { chez, planB, AU_SOL, SOUS, HERO_IDS, ABRI, ABRI_C, ARENE_A, ARENE_C, F, GENS, HEROES, HF, MOBS, PASSIVES, PRES, PRES_BOUG, PRES_CLOCHE, PRES_GENS, PRES_PANNEAU, PRES_ROI, PRES_TRACE, SAUTE, SIZE, orbCount, orbPos, rand, worldOf, type Ev, type HeroId, type MobId, type Seeded, type Snap, type World } from '@pw/engine';
 import { tr } from '../i18n/tr';
 import * as A from '../art/art';
 import { CADRE_TOUPIE, cadreTrone } from '../art/trone';
@@ -27,6 +27,7 @@ import { LISSE_O, auraO, coupO, jaugeO2, perduO, petitO, posesO, zoneO } from '.
 import { Noirceur, areneN, petitN, rondBoug, rondLant } from './bois';
 import { CADRE_BO } from '../art/bois';
 import { CADRE_SO } from '../art/sommet';
+import { BOSS_P, HEROS_P, ample, prend, type Pose } from '../art/poses';
 import { Cimes, areneS, choseS, decorS, escaliers, papyTx, petitS2, solChose, terrasses, terreDe, zoneS } from './sommet';
 import { ready, setRes, tx, type Tx } from './tex';
 import { Calque } from './calque';
@@ -35,7 +36,7 @@ import { Noms, bouclier, couleurDe, impact, lien, teinte } from './liens';
 
 const HS = .58, BOX: [number, number, number, number] = [-92, -142, 184, 158], BU: [number, number, number, number] = [-124, -182, 250, 202], BV: [number, number, number, number] = [-68, -60, 144, 106], MB: [number, number, number, number] = [-70, -124, 140, 138], MG: [number, number, number, number] = [-84, -136, 178, 152];
 const INK = 0x3a2010, CREAM = 0xfffbef, RED = 0xc5341f, GOLD = 0xf2c54b, LEAF = 0x9ccb5a, BLUE = 0x5f9be0;
-interface Ent { /** Hauteur au-dessus du sol : il vole, ou une soucoupe le soulève */ vol?: number; /** Hauteur de la bulle, si ce n'est pas la tête : le Maître parle derrière son paravent */ haut?: number; root: Container; sp: Sprite; key: string; ph: number; sw: number; sx: number; sy: number; x: number; y: number; seen: number; face: number; extra: Sprite[]; pv?: BitmapText }
+interface Ent { /** Hauteur au-dessus du sol : il vole, ou une soucoupe le soulève */ vol?: number; /** Hauteur de la bulle, si ce n'est pas la tête : le Maître parle derrière son paravent */ haut?: number; root: Container; sp: Sprite; key: string; ph: number; sw: number; sx: number; sy: number; x: number; y: number; seen: number; face: number; extra: Sprite[]; pv?: BitmapText; /** Ses autres images, le pas et la frappe, et de quel dessin elles viennent */ po?: Partial<Record<Pose, Tx>>; pk?: string; /** Temps qu'il reste à montrer la frappe ; négatif : il reprend son souffle */ cp?: number; /** Il préparait un coup */ arme?: boolean }
 interface Fx { t: number; d: number; f: (g: Graphics, k: number) => void; low?: boolean }
 interface Pop { t: number; d: number; o: BitmapText; x: number; y: number; vy: number; busy: boolean; n: number; /** Expérience affichée */ j?: number; c: boolean }
 interface Bit { /** Reste visible jusqu'au bout */ plein?: boolean; s: Sprite; t: number; d: number; vx: number; vy: number; g: number; r: number }
@@ -43,7 +44,7 @@ interface Bit { /** Reste visible jusqu'au bout */ plein?: boolean; s: Sprite; t
 /** Ceux qui volent : ils battent des ailes au-dessus du sol */
 const AILES = new Set<string>(['chauvesouris', 'corbeau', 'avion', 'papillon', 'hibou', 'luciole']);
 /** Ceux qui jouent voient un quart plus loin qu'avant la 1.44 ; en « Bataille de château », où les tours portent loin, encore un peu plus */
-export const LOUPE_JEU = .8, LOUPE_BAT = .68;
+export const LOUPE_JEU = .8, LOUPE_BAT = .68, /** Plus loin, on verrait le bord de ce que le serveur envoie */ LOUPE_LOIN = .52;
 export class Scene {
   /** « Bataille de château » : les équipes d'en face, les tours et les châteaux */ private foes = new Map<string, 1 | 2>(); private mursB: MursB | null = null; private lieuxB: LieuxB | null = null;
   /** Les répliques s'affichent en bulles */ bulles = true; app = new Application(); world = new Container(); zoom = 1; /** 1 : la taille des maquettes. Plus petit : on voit plus loin. */ loupe = 1; cx = SIZE / 2; cy = SIZE / 2; w = 0; h = 0; reduced = false; bobbing = true; /** Force de la tempête, de 0 à 1 */ private fort = 0; /** Malédiction « Nuit noire » */ nuit = false; /** « Contre le Maître » : la tenue choisie par celui qui le joue */ private tenue = ''; private voileNuit: Sprite | null = null; /** Montagne : flocons, voile de tempête, force du vent de 0 à 1 */ private flocons: { s: Sprite; x: number; y: number; z: number; r: number }[] = []; private voileN: Sprite | null = null; private vent = 0; private oeil0 = { x: 0, y: 0 }; private flammes: { s: Sprite; x: number; y: number; r: number; k: number }[] = [];
@@ -123,13 +124,28 @@ export class Scene {
     if (t.ready) set(); else { sp.visible = false; void ready().then(() => { set(); if (!sp.destroyed) sp.visible = true; }); }
   }
   private camp = (id: string): A.Camp => id === this.me ? 'moi' : this.foes.has(id) ? LISERE_B[this.foes.get(id)!] : 'allie';
-  heroTx(id: HeroId, vis: string, camp: A.Camp): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return x === 'epi' || x === 'ult' || x === 'nu' || /^trait\d$/.test(x) || s?.slot === 'tete' || s?.slot === 'main'; }).sort(); return tx(`h:${id}:${v.join('+')}:${camp}`, () => A.border(A.heroBody(id, v), camp), v.includes('ult') ? BU : A.large(id) ? A.cadreHero(id) : BOX, v.includes('ult') ? 1.15 : 1); }
+  heroTx(id: HeroId, vis: string, camp: A.Camp, pose?: Pose): Tx { const v = vis.split(',').map((x) => x.split(':')[0]).filter((x) => { const s = PASSIVES[x as never] as { slot?: string } | undefined; return x === 'epi' || x === 'ult' || x === 'nu' || /^trait\d$/.test(x) || s?.slot === 'tete' || s?.slot === 'main'; }).sort(); const ult = v.includes('ult'), c = ult ? BU : A.large(id) ? A.cadreHero(id) : BOX, cle = `h:${id}:${v.join('+')}:${camp}`; return pose ? tx(`${cle}:${pose}`, () => A.border(prend(A.heroBody(id, v), pose, HEROS_P[id]), camp), ample(c), (ult ? 1.15 : 1) * (camp === 'moi' ? 1 : .8)) : tx(cle, () => A.border(A.heroBody(id, v), camp), c, ult ? 1.15 : 1); }
   private mobTx(id: MobId, chef: boolean, camp: A.Camp = 'ennemi'): Tx { const big = MOBS[id].boss; if (id === 'maitre' && this.tenue) { const t = this.tenue; return tx(`m:maitre:${t}`, () => A.border(A.maitreBody(t), camp, .6), A.cadreMaitre(t), 2); } return tx(`m:${id}:${chef ? 1 : 0}:${camp}`, () => { if (id === 'bloc') return A.blocBody('ennemi'); const b = A.mobBody(id) + (chef ? A.chef(id) : ''); return A.border(b, camp, big ? .6 : MOBS[id].semi || id === 'pilone' || id === 'ombre' ? .8 : 1); }, A.CADRE[id] ?? (MOBS[id].semi || MOBS[id].coup ? MG : MB), big ? 2 : MOBS[id].semi || id === 'pilone' || id === 'ombre' ? 1.5 : 1); }
+  /** Le pas et la frappe d'un boss, d'après son dessin au repos */
+  private bossTx(id: MobId, pose: Pose, camp: A.Camp, chef: boolean, sorte: string): Tx {
+    const c = id === 'maitre' && this.tenue ? A.cadreMaitre(this.tenue) : id === 'papy' ? CADRE_SO.papy : A.CADRE[id] ?? MG, corps = () => sorte === 'nu' ? A.balourdSansCasque() : id === 'papy' ? A.papyBody(sorte as 'papy') : id === 'maitre' && this.tenue ? A.maitreBody(this.tenue) : A.mobBody(id) + (chef ? A.chef(id) : '');
+    return tx(`m:${id}:${sorte}:${chef ? 1 : 0}:${id === 'maitre' ? this.tenue : ''}:${camp}:${pose}`, () => A.border(prend(corps(), pose, BOSS_P[id]), camp, MOBS[id].boss ? .6 : .8), ample(c, 1.4), MOBS[id].boss ? 1.7 : 1.3);
+  }
+  private peint = 0;
+  /** L'image à montrer : au repos, au pas ou en train de frapper. Les images de plus sont peintes une par une, seulement si on en a besoin ; en attendant, il garde celle du repos. */
+  private anime(e: Ent, t: Tx, cle: string, veut: Pose | null, fait: (p: Pose) => Tx): Tx {
+    if (e.pk !== cle) { e.pk = cle; e.po = {}; } let T = t;
+    if (veut && t.ready) { let q = e.po![veut]; if (!q && this.tick - this.peint > .1) { this.peint = this.tick; q = e.po![veut] = fait(veut); } if (q?.ready) T = q; }
+    if (T.ready && e.sp.texture !== T.tex) { e.sp.texture = T.tex; e.sp.anchor.set(T.ax, T.ay); } return T;
+  }
+  /** Un héros vient de frapper : à qui joue les sons */ coupDe: (id: string, moi: boolean) => void = () => {};
+  /** Il frappe : l'image reste un quart de seconde, puis il reprend un instant sa place, même s'il tape très vite. 2 : ça commence tout de suite. */
+  private frappe(e: Ent, dt: number, coup: boolean, d = .24): 0 | 1 | 2 { e.cp = Math.max(-.09, (e.cp ?? 0) - dt); if (coup && e.cp <= -.09) { e.cp = d; return 2; } return e.cp > 0 ? 1 : 0; }
   private fantomeTx = (h: HeroId): Tx => tx(`m:fantome:${h}`, () => A.border(A.fantomeBody(h), 'ennemi', 1), BOX, 1.2);
   private shotTx = (k: string) => tx(`s:${k}`, () => A.border(A.shotArt[k] ? A.shotArt[k]() : '', k === 'os' || k === 'flammeche' || k === 'cri' ? 'ennemi' : 'neutre', .5), k === 'vache' ? BV : [-40, -32, 80, 64]);
 
   /** Ours, démon, tourelle, diablotin, baril */
-  private autreTx = (k: string, camp: A.Camp): Tx => tx(`w:${k}:${camp}`, () => A.border(A.autreBody(k), camp), BOX);
+  private autreTx = (k: string, camp: A.Camp, pose?: Pose): Tx => pose ? tx(`w:${k}:${camp}:${pose}`, () => A.border(prend(A.autreBody(k), pose, HEROS_P[k]), camp), ample(BOX)) : tx(`w:${k}:${camp}`, () => A.border(A.autreBody(k), camp), BOX);
 
   // ---------- une image
   frame(a: Snap, b: Snap, k: number, dt: number, off: { x: number; y: number }, cam: { x: number; y: number }): void {
@@ -146,7 +162,7 @@ export class Scene {
     for (const p of this.map.places) { // lieux : cercle doré quand ils servent encore
       if (this.dj || p.k === 'camp' || p.k === 'chateau' || p.k === 'feu' || !inV(p.x, p.y, 90)) continue; const sp = this.placeM.get(p.id)!, u = used.has(p.id);
       if (p.k === 'mimique') { sp.visible &&= !u; if (!u && now % 3.1 < .25) sp.x = p.x + Math.sin(now * 60) * 2; else sp.x = p.x; }
-      if (p.k === 'coffre') this.bind(sp, this.decoTx(u ? 'coffreOuvert' : 'coffre'), .72); if (p.k === 'source') this.bind(sp, u ? this.decoTx('sourceVide') : this.decoTx(this.map.glace ? 'sourceN' : 'source'), .95);
+      if (p.k === 'coffre') sp.visible &&= !u; /* vidé, il s'en va */ if (p.k === 'source') this.bind(sp, u ? this.decoTx('sourceVide') : this.decoTx(this.map.glace ? 'sourceN' : 'source'), .95);
       if (p.k === 'autel') sp.alpha = u ? .55 : 1;
       if (!u) O?.reflet(p.id, p.k, p.x, p.y, this.reduced); if (!u) { const r = 46 + Math.sin(now * 2.4) * 3; low.ellipse(p.x, p.y, r, r * .55).stroke({ color: p.k === 'source' ? 0x4f8f86 : 0xd99a1c, width: 3, alpha: .8 }); }
     }
@@ -161,7 +177,7 @@ export class Scene {
     for (const q of b.s) { sl.add(q[0]); let sp = this.shotM.get(q[0]); if (!sp) { sp = new Sprite(); this.bind(sp, this.shotTx(q[1]), q[1] === 'vache' ? .86 : q[5] ? 1.05 : .62); this.shots.addChild(sp); this.shotM.set(q[0], sp); } const o = so.get(q[0]); sp.position.set(o ? L(o[2], q[2]) : q[2], o ? L(o[3], q[3]) : q[3]); sp.rotation = q[1] === 'vache' ? Math.sin(now * 15) * .13 : q[1] === 'os' ? now * 9 : q[1] === 'bombe' ? now * 7 : ['amende', 'tampon', 'chut', 'coeur'].includes(q[1]) ? Math.sin(now * 8 + q[0]) * .45 : ['chope', 'godasse', 'buste', 'commode', 'boulette', 'piece'].includes(q[1]) ? now * 11 + q[0] : q[1] === 'tomate' ? now * 9 + q[0] : q[1] === 'rumeur' ? Math.sin(now * 7 + q[0]) * .16 : q[1] === 'poils' ? now * 5 + q[0] : q[1] === 'note' ? Math.sin(now * 9 + q[0]) * .35 : q[1] === 'crane' ? 0 : q[4]; if (q[1] === 'vache') { if (sp.scale.x > 0 && Math.cos(q[4]) < 0) sp.scale.x *= -1; if (Math.random() < dt * 9 && !this.reduced) this.bit('gemme', sp.x - Math.cos(q[4]) * 34, sp.y + 26, 0xc9b48c, .4, .5, 0, -30); } else if (q[5] && Math.random() < .5 && !this.reduced) this.bit('gemme', sp.x, sp.y, 0xffa040, .25, .3); }
     for (const [id, sp] of this.shotM) if (!sl.has(id)) { sp.destroy(); this.shotM.delete(id); }
     // effets, textes, éclats
-    { const i = this.moiPi, p = b.pl[i], q = a.pl[i] ?? p, d = Math.max(0, Math.min(.1, t - this.tJeu)); this.tJeu = t; this.eqs = b.pl; this.der = b; this.gonfle.frame(d, low, high, this.reduced); this.coffres.frame(d, low, high, this.reduced, p && { x: L(q.x, p.x) + off.x, y: L(q.y, p.y) + off.y }); }
+    { const i = this.moiPi, p = b.pl[i], q = a.pl[i] ?? p, d = Math.max(0, Math.min(.1, t - this.tJeu)); this.tJeu = t; this.eqs = b.pl; this.der = b; this.gonfle.frame(Math.min(.1, dt), low, high, this.reduced); this.coffres.frame(d, Math.min(.1, dt), low, high, this.reduced, p && { x: L(q.x, p.x) + off.x, y: L(q.y, p.y) + off.y }); }
     this.fx = this.fx.filter((f) => { f.t += dt; if (f.t >= f.d) return false; f.f(f.low ? low : high, f.t / f.d); return true; });
     for (const p of this.pops) if (p.busy) { p.t += dt; const u = p.t / p.d; if (u >= 1) { p.busy = false; p.o.visible = false; continue; } p.o.position.set(p.x, p.y - p.vy * (1 - (1 - u) ** 2)); p.o.alpha = u > .7 ? (1 - u) / .3 : 1; }
     this.bits = this.bits.filter((q) => { q.t += dt; if (q.t >= q.d) { q.s.destroy(); return false; } q.vy += q.g * dt; q.s.x += q.vx * dt; q.s.y += q.vy * dt; q.s.rotation += q.r * dt; q.s.alpha = q.plein ? 1 : Math.min(1, (1 - q.t / q.d) * 2); return true; });
@@ -223,12 +239,24 @@ export class Scene {
     const s: number[] = []; for (let i = 0; i < 5; i++) { const a = i * 4 * Math.PI / 5 - Math.PI / 2; s.push(x + Math.cos(a) * (r - 16), y + Math.sin(a) * (r - 16)); } g.poly(s).stroke({ color: V, width: 2.5, alpha: .3 * al }); // étoile à cinq branches
     for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, h = (19 + Math.sin(t * 8 + i * 2.3) * 5) * (ph === 2 ? .5 : 1), w = 11; g.moveTo(px - w, py + 4).quadraticCurveTo(px - w - 1, py - h * .5, px, py - h * 1.5).quadraticCurveTo(px + w + 1, py - h * .5, px + w, py + 4).closePath().fill({ color: 0x8a5bc0, alpha: al }).stroke({ color: INK, width: 2, alpha: al }); g.moveTo(px - 4, py + 2).quadraticCurveTo(px - 4, py - h * .3, px, py - h * .7).quadraticCurveTo(px + 4, py - h * .3, px + 4, py + 2).closePath().fill({ color: 0xd9b0f0, alpha: al }); }
   }
+  /** L'œuf dans les bras, on ne cherche pas le nid : des flèches courent au sol jusqu'à lui, une colonne de lumière le montre de loin, une grande flèche saute au-dessus */
+  private versLeNid(a: Snap, b: Snap, k: number, i: number, nx: number, ny: number, low: Calque, high: Graphics, off: { x: number; y: number }, inV: (x: number, y: number, r: number) => boolean): void {
+    const now = this.tick, p = b.pl[i], o = a.pl[i] ?? p; if (!p) return; const mien = p.id === this.me, x = o.x + (p.x - o.x) * k + (mien ? off.x : 0), y = o.y + (p.y - o.y) * k + (mien ? off.y : 0), D = Math.hypot(nx - x, ny - y), ux = (nx - x) / (D || 1), uy = (ny - y) / (D || 1), PAS = 66, N = 9;
+    for (let j = 0; j < N; j++) { // la file part de ses pieds et avance vers le nid
+      const d = 58 + (j * PAS + now * 120) % (N * PAS), al = Math.min(1, (d - 58) / 30, (N * PAS + 58 - d) / 160); if (d > D - 84 || al <= 0) continue; const cx = x + ux * d, cy = y + uy * d; if (!inV(cx, cy, 30)) continue; const q = (f: number, c: number) => [cx + ux * f - uy * c, cy + uy * f + ux * c];
+      low.poly([...q(24, 0), ...q(-8, 24), ...q(-20, 24), ...q(-4, 0), ...q(-20, -24), ...q(-8, -24)]).fill({ color: GOLD, alpha: al }).stroke({ color: INK, width: 3.5, alpha: al, join: 'round' });
+    }
+    if (!inV(nx, ny, 460)) return; const b1 = .5 + .5 * Math.sin(now * 5); for (let j = 0; j < 2; j++) { const u = (now * .8 + j * .5) % 1; low.circle(nx, ny, 62 + u * 70).stroke({ color: GOLD, width: 6 * (1 - u) + 1, alpha: 1 - u }); }
+    for (const [l, al] of [[58, .16], [36, .2], [16, .26]]) high.poly([nx - l, ny, nx + l, ny, nx + l * .8, ny - 440, nx - l * .8, ny - 440]).fill({ color: 0xffd75e, alpha: al + b1 * .06 });
+    const g = Math.max(1, .75 / this.zoom), h = ny - 78 - Math.abs(Math.sin(now * 5)) * 26, f = [[0, 0], [-34, -36], [-15, -36], [-15, -76], [15, -76], [15, -36], [34, -36]].flatMap(([u, v]) => [nx + u * g, h + v * g]); high.poly(f).fill(0xffd75e).stroke({ color: INK, width: 5 * g, join: 'round' });
+  }
   /** Objets d'événement : cage, œuf, nid, autel maudit */
   private choses(a: Snap, b: Snap, k: number, dt: number, low: Calque, high: Graphics, off: { x: number; y: number }, inV: (x: number, y: number, r: number) => boolean): void {
     const now = this.tick;
     if (this.trone && this.trone.s.visible) { const q = this.trone, der = b.pl.some((p) => p.id === this.me && p.h.some((h) => !h[3] && Math.abs(h[0] - q.x) < 110 && h[1] < q.y + 6 && h[1] > q.y - 250)); q.s.alpha += ((der ? .4 : 1) - q.s.alpha) * Math.min(1, dt * 8); } // le dossier est haut : on voit ses héros derrière
     if (this.map.village) this.maisonnee(b, dt, now);
     if (this.map.route) this.portees(a, b, k, dt, off, inV); if (b.arch) this.chapitres(a, b, k, dt, low, off, inV);
+    const oeuf = b.c.find((c) => c[1] === 'oeuf' && c[4] > 0), nid = oeuf && b.c.find((c) => c[1] === 'nid'); if (oeuf && nid) this.versLeNid(a, b, k, oeuf[4] - 1, nid[2], nid[3], low, high, off, inV);
     for (const [id, kind, cx, cy, st, pr, nom] of b.c) {
       const hero = kind === 'paravent' ? this.tenue : nom; if (kind === 'coquille' || kind === 'salade' || kind === 'panneau' || kind === 'malle') { this.convoi([id, kind, cx, cy, st, pr, hero], a, b, k, dt, low, high, inV); continue; }
       if (kind === 'lanterne' || kind === 'bougie' || kind === 'torche') { this.veilleuse([id, kind, cx, cy, st, pr, hero], b, dt, low, high, inV); continue; }
@@ -251,13 +279,12 @@ export class Scene {
       }
       const pte = kind === 'porte', S = { stele: .74, cage: .74, oeuf: .8, nid: 1, autelm: .95, porte: 1.12 }[kind] ?? 1, t = kind === 'stele' ? tx(`c:stele:${st}`, () => A.border(A.steleBody(st), 'neutre', .8), [-84, -146, 168, 166], 1.1) : pte ? tx(`c:porte:${hero}:${st}`, () => A.border(A.porteBody(hero, !!st), 'neutre', .8), [-96, -176, 192, 194], 1.3) : tx(`c:${kind}:${hero}`, () => A.border(A.choseBody(kind, hero), 'neutre', .8), kind === 'paravent' ? [-98, -152, 196, 180] : [-84, -146, 168, 166], 1.1), e = this.ent(this.choseM as never, id, t, kind + hero + (pte || kind === 'stele' ? st : ''), S); let x = cx, y = cy, haut = 0;
       if (kind === 'oeuf' && st > 0) { const p = b.pl[st - 1], o = a.pl[st - 1] ?? p, mine = p?.id === this.me; if (p) { x = o.x + (p.x - o.x) * k + (mine ? off.x : 0); y = o.y + (p.y - o.y) * k + (mine ? off.y : 0) + 40; haut = -128 + Math.sin(now * 9) * 3; } }
-      e.root.visible = inV(x, y, pte ? 230 : 150); if (e.pv) e.pv.visible = e.root.visible; if (!e.root.visible) continue; this.pose(e, x, y, 1, haut, dt, false, 0, 0, S, t); if (!haut) low.ellipse(x, y + 1, kind === 'nid' ? 50 : 34, kind === 'nid' ? 16 : 12).fill({ color: INK, alpha: .25 });
+      e.root.visible = inV(x, y, pte ? 230 : 150); if (!e.root.visible) continue; this.pose(e, x, y, 1, haut, dt, false, 0, 0, S, t); if (!haut) low.ellipse(x, y + 1, kind === 'nid' ? 50 : 34, kind === 'nid' ? 16 : 12).fill({ color: INK, alpha: .25 });
       const R = kind === 'autelm' ? 88 : kind === 'nid' ? 62 : 0;
       if (R) { const c = kind === 'nid' ? 0xd99a1c : 0x8a5bc0, q = R + Math.sin(now * 2.6) * 3; low.circle(x, y, q).fill({ color: c, alpha: .13 }).stroke({ color: c, width: 3.5, alpha: .85 }); }
       if (kind === 'autelm' && pr > 0) { low.circle(x, y, R * pr / 100).fill({ color: 0x8a5bc0, alpha: .35 }); high.moveTo(x, y - 128).arc(x, y - 128, 17, -Math.PI / 2, -Math.PI / 2 + pr / 100 * 6.283).closePath().fill(0x8a5bc0); high.circle(x, y - 128, 17).stroke({ color: INK, width: 3.5 }); }
-      if (pte) { // ouverte : son titre au-dessus, et le cercle où toute l'équipe doit se tenir
-        if (st) { if (!e.pv) { e.pv = new BitmapText({ text: tr(DONJONS[hero as DonjonId].nom), style: { fontFamily: 'pwK', fontSize: 25, align: 'center', wordWrap: true, wordWrapWidth: 230 } }); e.pv.anchor.set(.5, 1); this.nums.addChild(e.pv); }
-          const m = this.w / this.zoom / 2 - e.pv.width / 2 - 6, haut = this.cy + (190 - this.h * this.fy) / this.zoom; e.pv.position.set(x, Math.max(y - 196, haut + e.pv.height)); e.pv.alpha = Math.max(0, Math.min(1, (m - Math.abs(x - this.cx)) / 30, (y - 40 - haut - e.pv.height) / 30)); // le titre ne se lit qu'en entier, au-dessus de sa porte : au bord de l'écran, c'est l'étiquette qui guide
+      if (pte) { // ouverte : le cercle où toute l'équipe doit se tenir. Son dessin suffit : pas d'écriteau
+        if (st) {
           const q = PRES + Math.sin(now * 2.6) * 3; low.circle(x, y, q).fill({ color: GOLD, alpha: .13 }).stroke({ color: 0xd99a1c, width: 4, alpha: .9 }); if (pr > 0) low.circle(x, y, PRES * pr / 100).fill({ color: GOLD, alpha: .34 }); }
         const moi = b.pl.find((p) => p.id === this.me), der = !!moi?.h.some((h) => !h[3] && Math.abs(h[0] - x) < 84 && h[1] < y + 2 && h[1] > y - 180); e.sp.alpha += ((der ? .5 : 1) - e.sp.alpha) * Math.min(1, dt * 8); // on voit toujours ses héros
         low.ellipse(x, y + 4, 86, 20).fill({ color: INK, alpha: .25 });
@@ -346,7 +373,7 @@ export class Scene {
       const q = PRES_PANNEAU + Math.sin(now * 2.8) * 3; low.circle(cx, cy, q).fill({ color: c, alpha: .16 }).stroke({ color: c, width: 4.5, alpha: .95 }); if (u > 0) { low.circle(cx, cy, PRES_PANNEAU * u).fill({ color: c, alpha: .34 }); cadran(high, cx, cy - 168, 17, u, c); }
       if (!e.pv) { e.pv = new BitmapText({ text: tr(st ? 'Coffres, et ennuis' : 'Route tranquille'), style: { fontFamily: st ? 'pwR' : 'pwG', fontSize: 21 } }); e.pv.anchor.set(.5, 1); this.nums.addChild(e.pv); } e.pv.position.set(cx, cy - 116); return;
     }
-    const t = tx(`c:malle${st}`, () => A.border(A.routeBody(`malle${st}`), 'neutre', .8), [-50, -70, 100, 86], 1.3), e = this.ent(m, id, t, `malle${st}`, 1.05); e.root.visible = inV(cx, cy, 90); if (!e.root.visible) return; this.pose(e, cx, cy, 1, st ? 0 : -Math.max(0, Math.sin(now * 5 + id)) * 2, dt, false, 0, 0, 1.05, t); low.ellipse(cx, cy + 2, 40, 12).fill({ color: INK, alpha: .24 }); if (!st) { const q = 50 + Math.sin(now * 2.4) * 3; low.ellipse(cx, cy, q, q * .55).stroke({ color: 0xd99a1c, width: 3.5, alpha: .9 }); }
+    const t = tx(`c:malle${st}`, () => A.border(A.routeBody(`malle${st}`), 'neutre', .8), [-50, -70, 100, 86], 1.3), e = this.ent(m, id, t, `malle${st}`, 1.05); e.root.visible = !st && inV(cx, cy, 90); /* vidée, elle s'en va */ if (!e.root.visible) return; this.pose(e, cx, cy, 1, st ? 0 : -Math.max(0, Math.sin(now * 5 + id)) * 2, dt, false, 0, 0, 1.05, t); low.ellipse(cx, cy + 2, 40, 12).fill({ color: INK, alpha: .24 }); if (!st) { const q = 50 + Math.sin(now * 2.4) * 3; low.ellipse(cx, cy, q, q * .55).stroke({ color: 0xd99a1c, width: 3.5, alpha: .9 }); }
   }
   /** Les salades portées, au-dessus de l'équipe qui les porte */
   private portees(a: Snap, b: Snap, k: number, dt: number, off: { x: number; y: number }, inV: (x: number, y: number, r: number) => boolean): void {
@@ -398,7 +425,11 @@ export class Scene {
       const jump = SAUTE.includes(mk) && !(fl & F.stun) ? -Math.abs(Math.sin((this.tick * 1.15 + e.ph) * Math.PI)) * 9 * S * 1.6 : mk === 'fantome' ? -9 - Math.sin(this.tick * 3 + e.ph * 6) * 5 : AILES.has(mk) ? -20 - Math.sin(this.tick * 9 + e.ph * 6) * 5 : P === 'papyvol' ? -74 - (this.reduced ? 0 : Math.sin(this.tick * 8) * 9) : P === 'papychute' ? 0 : mache || leve || sec || mk === 'ombre' ? 0 : mk === 'percepteur' && fl & F.chaine ? (this.reduced ? 0 : Math.sin(this.tick * 26 + e.ph * 6) * 1.4) : fl & F.glisse ? -9 : mk === 'wagonnet' ? Math.sin(this.tick * 22 + e.ph * 6) * 1.2 : step(e.ph, mk === 'poule' || mk === 'loup' || mk === 'louveteau' || !!(fl & F.cherche));
       if (fl & F.dort && Math.random() < dt * .5) this.pop(x + 14, y - 108 * S, 'z z z', 'pwK', 15, 1.5, 26);
       if (mk === 'manchot') { const c = fl & F.glisse ? (fl & F.gauche ? -1.25 : 1.25) : 0; e.sp.rotation += (c - e.sp.rotation) * Math.min(1, dt * 14); } else if (mk === 'tete') e.sp.rotation = this.reduced ? 0 : Math.sin(this.tick * 9 + e.ph * 6) * .5;
-      this.pose(e, x, y, roi === 'assis' ? 1 : roi === 'toupie' && !this.reduced ? Math.sin(this.tick * 17) > 0 ? 1 : -1 : fl & F.gauche && mk !== 'nain' ? -1 : 1, roi && roi !== 'toupie' ? 0 : fl & (F.stun | F.dort) || !d.vitesse ? 0 : fl & F.arme && P !== 'papyvol' ? Math.sin(this.tick * 50) * 1.6 : jump, dt, q[6] !== 0 || q[7] !== 0, q[6], q[7], S, t);
+      let Tm = t; if (BOSS_P[mk] && !(fl & F.canard) && !roi && !mache && !leve && !sec && !tombe && (!P || P === 'papy' || P === 'papysans')) {
+        const arme = !!(fl & F.arme), C = this.frappe(e, dt, q[6] !== 0 || q[7] !== 0 || (!!e.arme && !arme), .3), va = !(fl & (F.stun | F.dort | F.arme)) && !!p && Math.hypot(q[2] - p[2], q[3] - p[3]) > .4 && step(e.ph, false) !== 0, sorte = nu ? 'nu' : P, cb: A.Camp = pieux || rg < 0 ? 'neutre' : LISERE_B[rg]; e.arme = arme;
+        Tm = this.anime(e, t, `${kind}${el}${sorte}${cb}${mk === 'maitre' ? this.tenue : ''}`, C ? 'coup' : va ? 'marche' : null, (z) => this.bossTx(mk, z, cb, el, sorte));
+      }
+      this.pose(e, x, y, roi === 'assis' ? 1 : roi === 'toupie' && !this.reduced ? Math.sin(this.tick * 17) > 0 ? 1 : -1 : fl & F.gauche && mk !== 'nain' ? -1 : 1, roi && roi !== 'toupie' ? 0 : fl & (F.stun | F.dort) || !d.vitesse ? 0 : fl & F.arme && P !== 'papyvol' ? Math.sin(this.tick * 50) * 1.6 : jump, dt, q[6] !== 0 || q[7] !== 0, q[6], q[7], S, Tm);
       if (fl & F.air || (e.vol ?? 0) > .5) { const la = !!(fl & F.air); e.vol = Math.max(0, (e.vol ?? 0) + ((la ? 74 : 0) - (e.vol ?? 0)) * Math.min(1, dt * (la ? 4 : 18))); e.sp.position.y -= e.vol; e.sp.rotation = la && !this.reduced ? Math.sin(this.tick * 5 + e.ph * 6) * .5 : 0; } // soulevé par la soucoupe
       if (this.rayons && (mk === 'avion' || mk === 'pigeon' || mk === 'corbeau')) e.root.zIndex = y + 60; // il vole au-dessus des étagères
       // un gros devant l'équipe devient transparent : on voit toujours ses héros
@@ -427,9 +458,10 @@ export class Scene {
         if (h[3] > 0) { // tombe avec le temps restant
           const T = this.decoTx('tombe'), e = this.ent(this.heroes as never, id, T, 'tombe', .56); e.sp.tint = this.mursB ? TOMBE_B[p.en ?? 0] : 0xffffff; /* la pierre prend la couleur de l'équipe */ e.sp.alpha = 1; this.pose(e, x, y, 1, 0, dt, false, 0, 0, .56, T); this.setExtra(e, []); if (e.pv) e.pv.visible = false; return;
         }
-        const ours = !!(h[4] & HF.ours), nu = p.ids[i] === 'mouton' && !!(h[4] & HF.masque), vis = p.v[i] + (nu ? ',nu:1' : ''), ult = vis.includes('ult:'), taille = (ours ? HS * 1.22 : HS) * (ult ? 1.14 : 1) * (p.ids[i] === 'prince' ? 1 + .025 * (h[9] ?? 0) : 1), boule = p.ids[i] === 'pierre' && !ours && (h[9] ?? 0) >= 1000, T = ours ? this.autreTx('ours', camp) : boule ? this.autreTx('pierreboule', camp) : this.heroTx(p.ids[i], vis, camp), e = this.ent(this.heroes as never, id, T, ours ? 'ours' : boule ? 'pierreboule' : `${p.ids[i]}|${vis}`, taille);
+        const ours = !!(h[4] & HF.ours), nu = p.ids[i] === 'mouton' && !!(h[4] & HF.masque), vis = p.v[i] + (nu ? ',nu:1' : ''), ult = vis.includes('ult:'), taille = (ours ? HS * 1.22 : HS) * (ult ? 1.14 : 1) * (p.ids[i] === 'prince' ? 1 + .025 * (h[9] ?? 0) : 1), boule = p.ids[i] === 'pierre' && !ours && (h[9] ?? 0) >= 1000, T = ours ? this.autreTx('ours', camp) : boule ? this.autreTx('pierreboule', camp) : this.heroTx(p.ids[i], vis, camp), e = this.ent(this.heroes as never, id, T, ours ? 'ours' : boule ? 'pierreboule' : `${p.ids[i]}|${vis}`, taille), saut = step(e.ph, moving), C = this.frappe(e, dt, !!(h[4] & HF.swing)), Th = boule ? T : this.anime(e, T, `${ours ? 'ours' : p.ids[i]}|${vis}|${camp}`, h[4] & HF.feint ? null : C ? 'coup' : moving && saut !== 0 ? 'marche' : null, (z) => ours ? this.autreTx('ours', camp, z) : this.heroTx(p.ids[i], vis, camp, z));
+        if (C === 2 && !boule && Math.abs(x - this.cx) < 760 && Math.abs(y - this.cy) < 640) this.coupDe(ours ? 'ours' : p.ids[i], mine);
         if (ult) rayonsSol(low, x, y, A.rayonsUlt(p.ids[i]), this.tick, this.reduced); low.ombre(x, y + 1, 23, 9, col, .9); const O = p.o?.find((z) => z[0] === i), P = O && (o?.o?.find((z) => z[0] === i) ?? [i, x, y]), cx = O && P ? P[1] + (O[1] - P[1]) * k : x, cy = O && P ? P[2] + (O[2] - P[2]) * k : y, part = !!O && Math.hypot(cx - x, cy - y) > 14; this.aura(vis, x, y, low, high, part ? { x: cx, y: cy } : undefined);
-        this.pose(e, x, y, h[4] & HF.gauche ? -1 : 1, boule ? 0 : dash ? -22 : step(e.ph, moving), dt, !!(h[4] & HF.swing) && (ours || !HEROES[p.ids[i]].shot), h[5], h[6], taille, T); if (h[4] & (HF.fumee | HF.armure | HF.seve)) etatTalent(low, high, x, y, h[4], this.tick);
+        this.pose(e, x, y, h[4] & HF.gauche ? -1 : 1, boule ? 0 : dash ? -22 : saut, dt, !!(h[4] & HF.swing) && (ours || !HEROES[p.ids[i]].shot), h[5], h[6], taille, Th); if (h[4] & (HF.fumee | HF.armure | HF.seve)) etatTalent(low, high, x, y, h[4], this.tick);
         const couche = h[4] & HF.feint; if (h[4] >= HF.feint) etatTroupe(low, high, x, y, h[4], this.tick); if (p.ids[i] === 'mime') { e.sp.rotation = couche ? (h[4] & HF.gauche ? 1.5 : -1.5) : 0; if (couche) e.sp.y -= 12; }
         const perche = !!this.rayons && !this.dj && !(h[4] & HF.vol) && this.rayons.sur(x, y); e.vol = (e.vol ?? 0) + ((h[4] & HF.vol ? 78 : perche ? 48 : 0) - (e.vol ?? 0)) * Math.min(1, dt * (h[4] & HF.vol ? 6 : 16)); if (perche) e.root.zIndex = y + 40; if (e.vol > .5) { e.sp.position.y -= e.vol; if (h[4] & HF.vol) e.sp.rotation = (h[4] & HF.gauche ? -1 : 1) * .24; } if ((p.ids[i] === 'prince' || p.ids[i] === 'ogre' || p.ids[i] === 'pirate') && !(h[4] & HF.vol)) e.sp.rotation = 0; if (p.ids[i] === 'pierre') this.boule(e, boule && !this.reduced, h[4] & HF.gauche ? -1 : 1, taille, x, y, low); if (p.ids[i] === 'armoire') e.sp.rotation = h[4] & HF.avale ? Math.sin(this.tick * 34) * .09 : 0; else if (p.ids[i] === 'cavalier') { e.sp.rotation = moving && !this.reduced ? Math.sin(this.tick * 13) * .07 : 0; if (h[4] & HF.sandales) { pisteC(low, (o?.x ?? p.x) + (p.x - (o?.x ?? p.x)) * k + (mine ? off.x : 0), (o?.y ?? p.y) + (p.y - (o?.y ?? p.y)) * k + (mine ? off.y : 0), x, y, this.tick); if (!this.reduced && Math.random() < .5) this.bit('gemme', x + (Math.random() - .5) * 28, y - 2, 0xe9d3a4, .25 + Math.random() * .25, .4, (Math.random() - .5) * 60, -20 - Math.random() * 40, 60); } } if (h[4] >= HF.nuee) etatR(low, high, x, y, h[4], this.tick, this.reduced); if (h[4] >= HF.cache) etatC(low, high, x, y, h[4], this.tick, this.reduced); if (h[9] !== undefined && mine && !jaugeBA(bars, p.ids[i], h[9], x, y + 7, this.tick) && !jaugeO2(bars, p.ids[i], h[9], x, y + 7, this.tick) && !jaugeC(bars, p.ids[i], h[9], x, y + 7, this.tick)) jaugeR(bars, p.ids[i], h[9], x, y + 7, this.tick);
         e.sp.alpha = h[4] & (HF.nuee | HF.cache | HF.range) ? 0 : !p.on || p.ko ? .6 : h[4] & HF.fumee ? .62 : 1; e.sp.tint = h[4] & HF.hit ? 0xff9a88 : h[4] & HF.surch ? 0xffa080 : mine && (b.met?.[4] ?? 0) >= 100 ? 0xa9d3f0 : 0xffffff; this.orbs(e, vis, t, part ? { x: cx, y: cy, d: i * .37 } : undefined);
@@ -493,7 +525,7 @@ export class Scene {
   }
   /** Héros libéré de sa cage : dessiné comme un héros, avec un liseré doré */
   private renfort(q: Snap['a'][number], p: Snap['a'][number] | undefined, hero: HeroId, camp: A.Camp, k: number, dt: number, step: (p: number, f: boolean) => number, low: Calque, bars: Calque): void {
-    const t = this.heroTx(hero, '', camp), e = this.ent(this.minis as never, q[0], t, hero, HS), x = p ? p[2] + (q[2] - p[2]) * k : q[2], y = p ? p[3] + (q[3] - p[3]) * k : q[3]; this.pose(e, x, y, q[5], step(e.ph, true), dt, !!q[6] && !HEROES[hero].shot, q[5], 0, HS, t);
+    const t = this.heroTx(hero, '', camp), e = this.ent(this.minis as never, q[0], t, hero, HS), x = p ? p[2] + (q[2] - p[2]) * k : q[2], y = p ? p[3] + (q[3] - p[3]) * k : q[3]; const s = step(e.ph, true), va = !!p && Math.hypot(q[2] - p[2], q[3] - p[3]) > .8, T = this.anime(e, t, hero + camp, this.frappe(e, dt, !!q[6]) ? 'coup' : va && s !== 0 ? 'marche' : null, (z) => this.heroTx(hero, '', camp, z)); this.pose(e, x, y, q[5], s, dt, !!q[6] && !HEROES[hero].shot, q[5], 0, HS, T);
     low.ombre(x, y + 1, 24, 10, INK, .95); low.ombre(x, y + 1, 22.4, 8.4, GOLD, 1); bars.barre(x, y + 7, 36, 7.5, q[4] / 100, GOLD);
   }
   private zones(b: Snap, g: Graphics, haut: Graphics, t: number, a0: Snap, k0: number): void {
@@ -587,7 +619,7 @@ export class Scene {
     else if (k === 'pare') this.pop(x, y - 54, 'paré', 'pwK', 14, .5, 14); else if (k === 'vol') this.pop(x, y - 48, 'pris !', 'pwO', 16, .8);
     else if (k === 'mort') { this.pop(x, y - 60, 'Aïe !', 'pwR', 28, 1.2, 40); this.shake = 1; } else if (k === 'retour') { this.ring(x, y, 60, LEAF, .7); if (!this.bulles) this.pop(x, y - 60, 'Me revoilà !', 'pwG', 22, 1.2, 34); }
     else if (k === 'niveau') { this.ring(x, y, 120, GOLD, .8, 9); if (this.pops.length) this.pop(x, y - 90, 'Niveau !', 'pwO', 28, 1.1, 30); } else if (k === 'coffre') { // il saute, il grossit, il éclate
-      const la = (o: { x: number; y: number }) => Math.hypot(o.x - x, o.y - y) < 4, pl = this.map.places.find((q) => q.k === 'coffre' && la(q)), ma = this.der?.c.find((q) => q[1] === 'malle' && la({ x: q[2], y: q[3] })); this.coffres.ouvre(x, y, e.p < 0 || this.eqs[e.p]?.id === this.me, () => pl ? this.placeM.get(pl.id) : ma ? this.choseM.get(ma[0])?.root : undefined, !!pl || !!ma, !!ma);
+      const la = (o: { x: number; y: number }) => Math.hypot(o.x - x, o.y - y) < 4, pl = this.map.places.find((q) => q.k === 'coffre' && la(q)), ma = this.der?.c.find((q) => q[1] === 'malle' && la({ x: q[2], y: q[3] })); this.coffres.ouvre(x, y, e.p < 0 || this.eqs[e.p]?.id === this.me, () => pl ? this.placeM.get(pl.id) : ma ? this.choseM.get(ma[0])?.root : undefined, !!ma);
     } else if (k === 'source' || k === 'autel') this.ring(x, y, 90, k === 'source' ? 0x4f8f86 : GOLD, .8, 8);
     else if (k === 'rassemble') this.rassemble(e.p, x, y);
     else if (k === 'pouf') { this.ring(x, y, 46, CREAM, .5, 8); for (let i = 0; i < 6; i++) this.bit('gemme', x, y - 14, 0xe8d3a0, .35, .5, (Math.random() - .5) * 120, -30 - Math.random() * 70, 120); }

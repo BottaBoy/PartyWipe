@@ -32,7 +32,7 @@
 - **Passifs visibles** : 4 places par héros (tête, main, pieds, autour). Une pastille par passif sous le portrait, toucher le portrait ouvre la fiche.
 - **Gaucher ou droitier** : réglage qui échange le côté des attaques et du joystick.
 - **Multijoueur et échanges entre joueurs dès la V1.** Les triches ne sont pas un souci pour l'instant.
-- **Périmètre V1** : 6 héros (3 à débloquer), 6 monstres, 3 boss, 1 région, taverne, comptes, 3 objets par héros, besoin / cupidité / passer.
+- **Périmètre V1** : 6 héros (3 à débloquer), 6 monstres, 3 boss, 1 région, taverne, comptes, 3 objets par héros. Le partage besoin / cupidité / passer a été retiré en 1.45.0 : chaque joueur a ses propres objets.
 
 ## Livré : V1.0.0 (25/12/2026)
 - Mettre à jour le jeu en ligne : `deploy/installer.sh` (contrôle, tests, construction, copie, relance ; une partie en cours reprend).
@@ -790,6 +790,25 @@ Retours de jeu du 30/12/2026. La règle qui en sort : **pendant une partie, on m
 **Au salon.** Le dessin de la carte se voit en entier à toutes les tailles d'écran, et rien n'est écrit dessus. En « Contre le Maître », le bouton « Devenir le Maître du Donjon » se voit toujours : on peut prendre la place avant l'arrivée d'un ami, et il est éteint, avec la raison, tant qu'on n'a pas battu le Maître une fois.
 
 **L'expérience des héros entre les parties** avance 20 % moins vite. Les niveaux déjà gagnés restent.
+
+## V1.45.0, des coups qui se voient
+Retours de jeu du 31/12/2026.
+
+**Le butin est à chacun.** « Besoin / Cupidité / Passer » n'existe plus. Quand un boss tombe, chaque joueur reçoit son propre objet, tiré avec sa propre chance (`offre`, dans `events.ts`). Une partie enregistrée avec un objet encore à partager le donne à tout le monde à la reprise (`reprise.ts`).
+
+**Un son par arme** (`game/armes.ts`). Chaque compétence de frappe a son bruit, fabriqué sans fichier : épée, arc, marteau, griffes, poêle… Les siennes s'entendent plus que celles des autres. Le volume de chacune est réglé d'après une mesure (`FORCE`).
+
+**Une pose par geste** (`art/poses.ts`). Chaque héros et chaque boss a une image de marche et une image de coup, tirées de son dessin : on déplace des morceaux, on ne redessine rien. Un nouveau héros ou un nouveau boss doit y avoir sa ligne ; `poses.test.ts` le vérifie.
+
+**La vue se règle.** Un curseur « Vue » dans les réglages, de près à de loin, gardé sur le compte. La feuille des réglages s'efface pendant qu'on glisse : on voit la partie changer. Le Maître du Donjon garde sa propre vue.
+
+**Donjons et missions : un symbole, pas un mot.** L'annonce, l'écriteau du bord et la flèche ne montrent que le dessin (`muet` et `annonceMuette`, dans `game/lisible.ts`). Un anneau rouge se vide avec le temps. Devant une porte, un point par équipe, plein quand elle est là. Un appui sur le symbole rangé au bord affiche le texte. Tout reste écrit pour les lecteurs d'écran.
+
+**L'œuf dans les bras, le nid se voit.** C'est la seule mission qui parle : une grande étiquette dorée avec la distance, des flèches qui courent au sol depuis le porteur, une colonne de lumière et une flèche au-dessus du nid (`versLeNid`, dans `render/scene.ts`).
+
+**Le coffre ouvert s'en va.** Son animation suivait le temps de la partie, et le choix d'une carte l'arrêtait au milieu. Elle suit maintenant l'horloge, et le coffre vide disparaît.
+
+Essai : `ECRAN=tel|pc npx tsx tools/coups.mts` (coffre, combat, vue, missions).
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.

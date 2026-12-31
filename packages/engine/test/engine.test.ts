@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, HERO_IDS, SKILLS, HEROES, PASSIVES, RESPAWN, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, worldOf, SWEET, addMob, vote, abandon, xpNeed, MOBS, REGIONS, openChest, orbPos, type MobId, type Game, type PlayerSetup, type HeroId } from '../src';
+import { BASE_HEROES, HERO_IDS, SKILLS, HEROES, PASSIVES, RESPAWN, choose, newGame, reroll, results, setInput, setOnline, snapshot, step, tap, worldOf, SWEET, addMob, abandon, xpNeed, MOBS, REGIONS, openChest, orbPos, type MobId, type Game, type PlayerSetup, type HeroId } from '../src';
 
 const setup = (id: string, heroes: HeroId[] = ['chevalier', 'archere']): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s * 30 && !g.over; i++) { f?.(); step(g); } };
@@ -43,11 +43,11 @@ describe('partie', () => {
       choose(g, 'a', 0); for (const h of p.heroes) { expect(h.sk.length).toBeLessThanOrEqual(3); for (const s of h.sk) expect(s.lvl).toBeLessThanOrEqual(5); }
     }
   });
-  it('à plusieurs : or partagé, butin de boss au jet, joueur absent qui suit', () => {
+  it('à plusieurs : or partagé, un objet de boss pour chacun, joueur absent qui suit', () => {
     const g = newGame(21, [setup('a'), setup('b')]); g.mobs = [];
     g.picks.push({ id: 9e5, k: 'or', x: g.players[0].x, y: g.players[0].y, v: 10, to: 0 }); step(g); expect(g.players[0].gold).toBe(g.players[1].gold); expect(g.players[0].gold).toBeGreaterThanOrEqual(10);
-    const b = addMob(g, 'roilapin', g.players[0].x + 60, g.players[0].y); b.born = 0; b.hp = 1; run(g, 3); expect(g.loot).toHaveLength(1); vote(g, 'a', g.loot[0].id, 'p'); vote(g, 'b', g.loot[0].id, 'b'); step(g);
-    expect(g.players[1].items).toHaveLength(1); expect(g.players[0].items).toHaveLength(0);
+    const b = addMob(g, 'roilapin', g.players[0].x + 60, g.players[0].y); b.born = 0; b.hp = 1; const vus: (string | undefined)[] = []; run(g, 3, () => { for (const e of g.ev) if (e.e === 'coffre' && e.quoi === 'butin') vus.push(e.to); g.ev.length = 0; });
+    for (const p of g.players) expect(p.items.length).toBeGreaterThan(0); expect(vus.sort()).toEqual(['a', 'b']);
     setOnline(g, 'b', false); run(g, 12, () => { for (const p of g.players) for (const h of p.heroes) h.hp = h.max; setInput(g, 'a', 1, 0); }); expect(Math.abs(g.players[0].x - g.players[1].x)).toBeLessThan(420);
   });
   it.each(HERO_IDS)('chaque attaque active se lance sans erreur, à tous les niveaux : %s', (id) => {

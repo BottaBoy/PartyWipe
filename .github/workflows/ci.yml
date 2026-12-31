@@ -89,6 +89,8 @@ jobs:
           - { nom: place libre à l'écran sur téléphone 1, outil: ecran, morceau: "1", ecran: tel }
           - { nom: place libre à l'écran sur téléphone 2, outil: ecran, morceau: "2", ecran: tel }
           - { nom: place libre à l'écran sur téléphone 3, outil: ecran, morceau: "3", ecran: tel }
+          - { nom: "coffre, coups, vue et missions sur téléphone", outil: coups, morceau: "", ecran: tel }
+          - { nom: "coffre, coups, vue et missions sur ordinateur", outil: coups, morceau: "", ecran: pc }
           - { nom: le salon à toutes les tailles, outil: salon, morceau: "" }
           - { nom: "le salon, en anglais", outil: salon, morceau: "", langue: en }
           - { nom: "le salon, en allemand", outil: salon, morceau: "", langue: de }
