@@ -75,8 +75,11 @@ export class App {
   }
   /** On est entré sans que le serveur réponde : tout vient de cet appareil */
   private hors = false;
+  /** La coupure dure : au salon, la colonne des amis le dit. Pas pour une seconde de réseau en moins, ni sous les doigts de quelqu'un qui écrit. */
+  private isole = false; private isoleT = 0;
+  private guetteSeul(up: boolean): void { if (up) { clearTimeout(this.isoleT); this.isoleT = 0; this.isole = false; return; } if (this.isole || this.isoleT) return; const f = (): void => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) { this.isoleT = window.setTimeout(f, 3000); return; } this.isoleT = 0; this.isole = true; if (!this.game && !this.lastWipe) this.draw(); }; this.isoleT = window.setTimeout(f, 6000); }
   /** Le bandeau du haut : la liaison est perdue, ou on joue seul en attendant */
-  private coupe(up: boolean): void { const seul = !this.net && (this.room?.seats.length ?? 1) < 2; document.body.classList.toggle('offline', !up); document.body.classList.toggle('seul', seul); document.body.dataset.coupe = tr(seul ? 'Pas de réseau : tu peux jouer seul.' : 'Connexion perdue, nouvel essai…'); }
+  private coupe(up: boolean): void { this.guetteSeul(up); const seul = !this.net && (this.room?.seats.length ?? 1) < 2; document.body.classList.toggle('offline', !up); document.body.classList.toggle('seul', seul); document.body.dataset.coupe = tr(seul ? 'Pas de réseau : tu peux jouer seul.' : 'Connexion perdue, nouvel essai…'); }
   /** Le serveur n'entend pas : ce qu'on peut faire seul se fait ici */
   private seul(m: { t: string } & Record<string, unknown>): void {
     if (!this.me || this.game || ['liste', 'seul', 'machine', 'ping', 'quit'].includes(m.t)) return; if (!this.room || this.room.seats.length > 1 || this.room.bat) { toast('Il faut du réseau pour ça.', true); return; }
@@ -245,7 +248,7 @@ export class App {
           r ? bande(table.filter((x) => !x.mj).flatMap((x) => x.team), table.flatMap((x) => x.epi ?? []), joue ? { la: this.poste, miens: Object.keys(me.heroes) as HeroId[], va: (p) => { this.poste = p; this.draw(); } } : undefined) : null,
           ...(joue ? this.grille(team, s && !play ? toggle : null) : [])], ferme),
         colonne('salon', ouvert('salon'), [h('h2', null, many ? 'Salon' : 'Avec des amis'), many ? h('code.code', null, r!.code) : null, many ? h('button.btn.sm.qui', { 'aria-label': 'Quitter le salon', onclick: async () => { if (await ask('Quitter le salon ?', 'Tu retrouves ton propre salon.', 'Quitter', 'Rester', true)) this.live!.send({ t: 'leave' }); } }, 'Quitter') : null], [
-          ...(!many && !this.up ? [h('p', null, 'Pas de réseau. Tes amis sont de l’autre côté du brouillard.'), h('p.hint', null, 'Tu peux partir seul : l’or, les héros et les objets gagnés iront à ta taverne quand le réseau reviendra.')] : [
+          ...(!many && !this.up && (this.hors || this.isole) ? [h('p', null, 'Pas de réseau. Tes amis sont de l’autre côté du brouillard.'), h('p.hint', null, 'Tu peux partir seul : l’or, les héros et les objets gagnés iront à ta taverne quand le réseau reviendra.')] : [
           many ? sieges(r!, me, !!s?.host, { gere: this.gere, ouvre: (id) => { this.gere = id; this.draw(); }, range: (x) => this.live!.send({ t: 'kick', id: x.id }), nomme: (x) => { this.gere = 0; this.live!.send({ t: 'host', id: x.id }); }, exclut: (x) => void exclure(x), gene: this.gene }) : h('p', null, `Jusqu’à ${B ? PLANS[B.n].max * B.n : MAX_PLAYERS} joueurs, et ${MAX_SPECTATEURS} spectateurs. Donne ce code, ou envoie le lien.`),
           many ? spectateurs(r!, s, { change: (v) => { son('clic'); this.live!.send({ t: 'spec', v }); }, exclure: (x) => void exclure(x), gene: this.gene }) : null,
           h(`div.inviter${many ? '.deux' : ''}`, null, many ? null : h('code.code', null, r?.code ?? '…'), h('button.btn', { disabled: !r, onclick: () => void this.copy(`${location.origin}/salon/${r!.code}`) }, 'Copier le lien'), h('button.btn', { onclick: () => this.go('amis') }, 'Inviter un ami')),
