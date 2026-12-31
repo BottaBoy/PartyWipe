@@ -1,7 +1,7 @@
 {
   "name": "party-wipe",
   "private": true,
-  "version": "1.46.0",
+  "version": "1.47.0",
   "type": "module",
   "workspaces": [
     "packages/engine",
@@ -28,6 +28,7 @@
     "encyclo": "tsx tools/encyclo.mts",
     "salon": "tsx tools/salon.mts",
     "textes": "tsx tools/textes.mts",
+    "start": "node --import tsx packages/server/src/index.ts",
     "admin": "tsx packages/server/src/admin.ts"
   },
   "devDependencies": {

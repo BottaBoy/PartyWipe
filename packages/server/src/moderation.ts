@@ -69,7 +69,7 @@ export function moderationRoutes(app: FastifyInstance): void {
   });
 
   // ---------- administrateur
-  const etat = () => ({ version: VERSION, signalements: db.prepare('SELECT s.id, s.raison, s.texte, s.causette, s.at, d.id de, d.name nom, d.muet, d.suspendu, q.name par, (SELECT count(*) FROM signalements x WHERE x.de=s.de) total FROM signalements s JOIN users d ON d.id=s.de LEFT JOIN users q ON q.id=s.qui WHERE s.clos IS NULL ORDER BY s.at DESC LIMIT 100').all(), punis: db.prepare('SELECT id, name nom, muet, suspendu FROM users WHERE muet>? OR suspendu>? ORDER BY name').all(Date.now(), Date.now()), plantages: db.prepare('SELECT * FROM plantages WHERE clos IS NULL ORDER BY dernier DESC LIMIT 100').all() });
+  const etat = () => ({ version: VERSION, signalements: db.prepare('SELECT s.id, s.raison, s.texte, s.causette, s.at, d.id de, d.name nom, d.muet, d.suspendu, q.name par, (SELECT count(*) FROM signalements x WHERE x.de=s.de) total FROM signalements s JOIN users d ON d.id=s.de LEFT JOIN users q ON q.id=s.qui WHERE s.clos IS NULL ORDER BY s.at DESC, s.id DESC LIMIT 100').all(), punis: db.prepare('SELECT id, name nom, muet, suspendu FROM users WHERE muet>? OR suspendu>? ORDER BY name').all(Date.now(), Date.now()), plantages: db.prepare('SELECT * FROM plantages WHERE clos IS NULL ORDER BY dernier DESC LIMIT 100').all() });
   on('GET', '/api/admin/moderation', etat, true);
   on('POST', '/api/admin/signalement/:i/clore', (_id, q) => { db.prepare('UPDATE signalements SET clos=? WHERE id=?').run(Date.now(), N(q, 'i')); return etat(); }, true);
   on('POST', '/api/admin/plantage/:c/clore', (_id, q) => { db.prepare('UPDATE plantages SET clos=? WHERE cle=?').run(Date.now(), (q.params as { c: string }).c); return etat(); }, true);

@@ -7397,5 +7397,6 @@
 "Ta discussion est coupée {0}.": "Dein Chat ist gesperrt {0}.",
 "Aucun robot ne veut céder sa place.": "Kein Roboter will seinen Platz hergeben.",
 "Les huit héros sont déjà en route. Tu peux regarder.": "Alle acht Helden sind schon unterwegs. Du kannst zuschauen.",
-"La partie vient de finir.": "Die Runde ist gerade zu Ende."
+"La partie vient de finir.": "Die Runde ist gerade zu Ende.",
+"La liaison directe entre amis montre ton adresse internet à ces amis, et demande son chemin à Google et à Cloudflare. Elle se coupe dans les réglages.": "Die direkte Verbindung unter Freunden zeigt diesen Freunden deine Internetadresse und fragt Google und Cloudflare nach dem Weg. In den Optionen kannst du sie ausschalten."
 }

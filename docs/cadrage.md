@@ -831,6 +831,38 @@ Demandes du 31/12/2026.
 
 Essais : `[CAS=foule,dernier,rage,victoire,wipe,leger] npx tsx tools/musiques.mts` mesure le son qui sort de Chrome ; `tools/salon.mts` pour le salon ; `bataille-maitres.test.ts` pour la bataille.
 
+## V1.47.0, la partie chez les joueurs
+Demandes du 31/12/2026 : dernière grosse mise à jour avant la sortie. Le serveur du jeu doit rester petit.
+
+**La partie tourne chez un joueur** (`PW_CALCUL=joueurs`). L'appareil d'un joueur calcule la partie de tout le salon. Le serveur garde les comptes, les tavernes et les salons.
+- *Qui héberge ?* Le meilleur appareil présent, ordinateur d'abord. L'hôte du salon peut en désigner un autre (« La partie tourne chez », dans `ui/chez.ts`).
+- *Comment ?* Le calcul se fait dans un ouvrier à part, qui continue quand la page est derrière une autre. Les appareils se parlent en direct (WebRTC) entre amis, ou par le serveur, qui passe alors les images sans les ouvrir. Jamais de liaison directe dans un salon ouvert à tous : elle montre l'adresse internet de chacun. Elle se coupe aussi dans les réglages.
+- *Si l'hôte s'en va*, la partie déménage. Il envoie la partie entière au serveur toutes les quatre secondes ; un autre appareil la reprend de là. Si personne ne peut, le serveur la calcule lui-même. Seul, on a une minute pour revenir.
+- *Les résultats* viennent de l'appareil d'un joueur : le serveur les borne d'après l'horloge et l'équipe (`solde`), et refuse ce qui est impossible. Un tricheur peut encore se vanter un peu ; il ne peut pas se donner une taverne.
+- *Un serveur à soi* : `Dockerfile` et `docs/heberger.md`.
+
+**Entrer dans une partie en cours.** On prend la place d'un robot, ou une place libre s'il reste moins de huit héros en route. L'équipe arrive près des autres, à leur niveau, avec quatre choix de cartes. Qui n'a pas ouvert la carte porte seul le malus : la partie des autres ne change pas.
+
+**Avec l'administrateur, pas d'équipe pressée.** Quand un compte administrateur joue dans le salon, personne ne perd 20 % sur une carte fermée. Rien ne l'écrit à l'écran.
+
+**Seul, sans réseau** (`ui/hors.ts`). L'appareil garde les fichiers du jeu (4 Mo, sans les musiques), la dernière équipe et la taverne telle qu'elle était. L'aventure en solo se lance sans serveur. Les résultats attendent sur l'appareil et partent au retour du réseau ; le serveur les accepte s'ils tiennent dans le temps écoulé (`POST /api/run/hors`). Tout le reste demande du réseau.
+
+**Manette** (`ui/manette.ts`). Menus et partie. Les boutons affichés changent avec l'appareil utilisé en dernier. Après l'ouverture des cartes, une demi-seconde sans effet : le pouce était encore sur l'attaque. **Touches** modifiables (`game/touches.ts`), et deux volumes, musique et bruits.
+
+**Couleurs et formes marquées** (`FORMES`, dans `art/art.ts`). Pour les daltoniens : palette sûre, double bord autour des ennemis, dents sur leurs pièges. Compte à partir de la partie suivante.
+
+**Vivre ensemble** (`server/moderation.ts`, `ui/moderation.ts`). Ne plus lire un joueur (sur l'appareil), le bloquer (messages, invitations, échanges, salons), le signaler avec ses derniers messages. Les insultes sont masquées par des étoiles, pas « merde » ni « zut ». L'administrateur lit les signalements dans `/moderation` et peut couper la parole ou fermer un compte. La discussion d'un salon n'est jamais gardée.
+
+**Supprimer son compte** se fait dans les réglages, avec son mot de passe, sans délai. Les sauvegardes de nuit s'effacent en deux semaines.
+
+**Les pannes** (`ui/panne.ts`). Quand le jeu casse chez quelqu'un, un rapport part sans dire chez qui. L'administrateur le copie ; `tools/pile.mts` retrouve la ligne dans le code.
+
+**32 succès** (`engine/succes.ts`), déduits de ce que le compte a déjà fait : les anciens joueurs reçoivent les leurs d'un coup. Leurs codes sont ceux de Steam et ne changent plus jamais. `tools/succes.mts` prépare le tableau et les images pour Steamworks. L'enveloppe Steam du jeu n'aura qu'à fournir `window.partyWipeSteam.succes(codes)`.
+
+**L'allemand** a été relu : le niveau est « Level », le cran « Stufe », le salon « Lobby », la partie « Runde », l'attaque « Attacke », l'hôte « Host ». Le Roi Lichen s'appelle « Flechtenkönig » : l'ancien nom appartenait à un autre jeu.
+
+Essais : `MORCEAU=1|2 npx tsx tools/duo-foyer.mts` (hébergement, déménagement, arrivée en cours), `MORCEAU=1|2|3 npx tsx tools/confort.mts` (manette et réglages, modération, sans réseau).
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
@@ -838,7 +870,7 @@ Proposés et non retenus : combos entre héros, défi de la semaine.
 D'autres boss, e-mail pour le mot de passe oublié.
 
 ## Technique
-- Solo calculé sur l'appareil. À plusieurs, le serveur fait foi et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.
+- Solo calculé sur l'appareil. À plusieurs, un seul appareil fait foi (celui d'un joueur, ou le serveur) et envoie les positions ; chaque appareil anticipe le mouvement de sa propre équipe.
 - Le décor doit rester valable dans toutes les directions : pas d'horizon en haut de l'écran (corrigé dans les variations).
 - Pas de calcul synchronisé entre appareils (lockstep) : il ajoute un délai à chaque commande, gênant au joystick, et la partie suit l'appareil le plus lent.
 - Toutes les parties dans un même processus (environ 0,2 ms de calcul par pas).

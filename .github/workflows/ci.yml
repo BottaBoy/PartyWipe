@@ -82,6 +82,11 @@ jobs:
           - { nom: bataille de château sur ordinateur, outil: duo-bataille, morceau: jeu, ecran: pc }
           - { nom: bataille à trois châteaux, outil: duo-bataille, morceau: fin, ecran: tel, chateaux: 3 }
           - { nom: bataille de château à deux joueurs, outil: duo-bataille, morceau: duo, ecran: pc }
+          - { nom: partie hébergée chez un joueur 1, outil: duo-foyer, morceau: "1" }
+          - { nom: partie hébergée chez un joueur 2, outil: duo-foyer, morceau: "2" }
+          - { nom: "manette, touches, réglages et panne", outil: confort, morceau: "1" }
+          - { nom: "signaler, bloquer, supprimer son compte", outil: confort, morceau: "2" }
+          - { nom: jouer seul sans réseau, outil: confort, morceau: "3" }
           - { nom: la musique de chaque lieu, outil: musiques, morceau: "" }
           - { nom: place libre à l'écran sur ordinateur 1, outil: ecran, morceau: "1", ecran: pc }
           - { nom: place libre à l'écran sur ordinateur 2, outil: ecran, morceau: "2", ecran: pc }

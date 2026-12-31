@@ -57,6 +57,6 @@ export * from './rng';
 export * from './robots';
 export * from './pilotes';
 export * from './moteur';
-export const VERSION = '1.46.0';
+export const VERSION = '1.47.0';
 export * from './succes';
 export * from './profil';
