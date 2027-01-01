@@ -1,6 +1,7 @@
 // Donjons, une fois la porte passée (voir portes.ts) : un tunnel, trois salles, des pièges, puis un boss dans son arène.
 import { coupsA } from './courbe';
 import { compte } from './contrats';
+import { laisse, leSac, soldeButin } from './trepas';
 import { retient } from './acces';
 import { disent } from './repliques';
 import { ITEMS, MOBS, type MobId } from './data';
@@ -90,6 +91,7 @@ export function guide(w: World, a: { x: number; y: number }, b: { x: number; y: 
 // ---------- entrer, sortir
 const dansEntree = (P: Plan, i: number, n: number) => { const r = P.rects[0]; return { x: r.x + r.w / 2 + (n > 1 ? (i - (n - 1) / 2) * Math.min(110, 330 / n) : 0), y: r.y + r.h * .6 }; };
 export function entre(g: Game, d: DonjonId, par?: Chose): void {
+  soldeButin(g); // un boss tombait dehors : son butin n'attend pas
   const c = par ?? find(g, 'porte'), graine = Math.floor(rand(g) * 1e9), P = planDonjon(graine, d), p0 = nearest(g, c ?? g.players[0]);
   g.dehors = { mobs: g.mobs, shots: g.shots.filter((s) => s.p >= 0), zones: [], picks: g.picks, neutres: g.neutres, choses: (g.choses ?? []).filter((x) => x !== c), x: c?.x ?? p0.x, y: (c?.y ?? p0.y) + 60 }; Object.assign(g, { mobs: [], shots: [], zones: [], picks: [], neutres: [], choses: [] });
   g.lieu = { k: 'donjon', d, graine, x: 0, y: 0, r: 0, t: 0, ph: 0, mob: 0, demon: '', salle: 1, calme: 30, att: 0, pieges: P.pieges.map((q) => ({ st: 0, t: q.alt === undefined ? between(g, .5, CYCLE[q.k][0] + .5) : .5 + q.alt * tour(q) / 2, d: 0, vus: [] })) }; if (g.porte?.l) g.porte.l = g.porte.l.filter((q) => q.id !== c?.id);
@@ -110,6 +112,8 @@ function peuple(g: Game, L: Donjon, P: Plan): void {
 }
 /** En sortant, les monstres du dehors laissent ce temps-là avant de revenir */
 export const TREVE = 8;
+/** Secondes entre la mort du gardien et la sortie : il tombe, son butin se voit, puis se gagne */
+const SORTIE = 5.4;
 /** À chaque pas, dehors : pendant le répit, rien n'arrive ; après, ils reviennent tous, mais pas sur les pieds de quelqu'un */
 export function treveStep(g: Game): void {
   if (!g.treve) return; g.treve -= DT; g.spawn = Math.max(g.spawn, .2); g.semi = Math.max(g.semi ?? 0, 4); g.wave = Math.max(g.wave, g.t + 5); g.bossT = Math.max(g.bossT, 3); if (g.evt && !g.evt.k) g.evt.next = Math.max(g.evt.next, 2); if (g.treve > 0) return;
@@ -147,9 +151,9 @@ export function donjonStep(g: Game): void {
     }
   } else if (L.ph === 2) {
     if (g.mobs.some((m) => m.id === L.mob && m.hp > 0)) return; const min = (g.t - g.hors!) / 60, r = P.rects[8], x = r.x + r.w / 2, y = r.y + r.h / 2;
-    L.ph = 3; L.att = 0; for (const m of g.mobs) if (m.hp > 0) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); fx(g, 'gagne', x, y); say(g, D.fin, 'bien'); disent(g, 'victoire');
-    for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); compte(g, p, 'donjon'); } retient(g, L.d); pluie(g, x, y, 20, 8 + Math.round(min * 2.1), 4 + Math.round(min), 120); offre(g, () => butin(g)); for (const p of g.players) givesLevels(g, p, 1);
-  } else { L.att += DT; if (L.att > 5) sors(g); }
+    L.ph = 3; L.att = 0; for (const m of g.mobs) if (m.hp > 0) { m.hp = 0; fx(g, 'pouf', m.x, m.y); } g.zones = g.zones.filter((z) => !z.foe); g.shots = g.shots.filter((s) => s.p >= 0); say(g, D.fin, 'bien'); disent(g, 'victoire');
+    for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); compte(g, p, 'donjon'); } retient(g, L.d); laisse(g, { id: L.mob, k: D.boss, x, y }, () => { const s = leSac()!; pluie(g, s.x, s.y, 20, 8 + Math.round(min * 2.1), 4 + Math.round(min), 120); offre(g, () => butin(g)); for (const p of g.players) givesLevels(g, p, 1); });
+  } else { L.att += DT; if (L.att > SORTIE) sors(g); }
 }
 /** Un tour complet : attente, annonce, frappe */
 const tour = (q: PiegePlan): number => CYCLE[q.k][0] + CYCLE[q.k][1] + (ROULE.includes(q.k) ? q.l / VITE[q.k]! : CYCLE[q.k][2]);

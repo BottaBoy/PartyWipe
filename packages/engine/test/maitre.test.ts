@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CRANS, DT, JETS, MAITRE_A, MAITRE_RETOUR, MAX_CRAN, MOBS, abandon, addMob, age, arene, arriveeMaitre, gainCran, healHero, hurtHero, hurtMob, maitre, newGame, objetsCran, paie, reroll, results, snapshot, step, type Game, type HeroId, type Mob } from '../src';
+import { CRANS, DT, JETS, MAITRE_A, MAITRE_RETOUR, MAX_CRAN, MOBS, abandon, addMob, age, arene, arriveeMaitre, gainCran, healHero, hurtHero, hurtMob, maitre, newGame, objetsCran, paie, reroll, results, snapshot, step, type Game, type HeroId, type Mob, AGONIE, ETALE, RAMASSE } from '../src';
+/** Un boss tombe, son butin se montre, et seulement après on le gagne */
+const BUTIN = AGONIE + ETALE + RAMASSE + .15;
 const setup = (id = 'a', heroes: HeroId[] = ['chevalier', 'archere', 'pretre']) => ({ id, name: id, owned: heroes, pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 5, force: 5, cadence: 5 }, items: [] })) });
 const jeu = (cran = 0, n = 1, seed = 33): Game => { const g = newGame(seed, Array.from({ length: n }, (_, i) => setup('abcdef'[i])), 0, null, cran); g.evt = { k: '', next: 1e9 } as never; g.porte = { next: 1e9 } as never; return g; };
 /** Rien que lui : pas de foule, pas d'autres boss, et une équipe qui ne tombe pas */
@@ -27,9 +29,9 @@ describe('le Maître du Donjon', () => {
   });
   it('battu, il ne compte pas le jet : récompenses, suite plus dure, et il revient', () => {
     const g = jeu(2, 2), m = venir(g); m.born = 0; const n0 = g.players.map((p) => p.lvl), dur = addMob(g, 'gelee', 100, 100).max; g.mobs.pop(); g.ev = []; hurtMob(g, m, 1e9, 0, { h: 0 });
-    expect(g.ev.some((e) => e.e === 't' && e.k === 'battu' && /Cran 3 ouvert/.test(e.t))).toBe(true); expect(g.over).toBeNull(); g.players.forEach((p, i) => { expect(p.lvl).toBeGreaterThanOrEqual(n0[i] + 2); expect(p.items.length).toBeGreaterThan(0); expect(p.bosses).toBe(1); });
+    expect(g.ev.some((e) => e.e === 't' && e.k === 'battu' && /Cran 3 ouvert/.test(e.t))).toBe(true); expect(g.over).toBeNull(); g.players.forEach((p) => { expect(p.items.length).toBeGreaterThan(0); expect(p.bosses).toBe(1); });
     expect(addMob(g, 'gelee', 100, 100).max).toBeCloseTo(dur * 1.24, 3); expect(g.maitre!.t).toBeCloseTo(age(g) + MAITRE_RETOUR, 1); expect(snapshot(g, 'a', []).ma).toBeUndefined();
-    g.t += MAITRE_RETOUR - 20; const v: string[] = []; avance(g, 30, () => { for (const e of g.ev) if (e.e === 't' && e.k) v.push(e.k); g.ev = []; }); expect(v).toContain('maitre'); abandon(g); expect(results(g).every((r) => r.maitre === 1 && r.cran === 2)).toBe(true);
+    avance(g, BUTIN); g.players.forEach((p, i) => expect(p.lvl).toBeGreaterThanOrEqual(n0[i] + 2)); g.t += MAITRE_RETOUR - 20; const v: string[] = []; avance(g, 30, () => { for (const e of g.ev) if (e.e === 't' && e.k) v.push(e.k); g.ev = []; }); expect(v).toContain('maitre'); abandon(g); expect(results(g).every((r) => r.maitre === 1 && r.cran === 2)).toBe(true);
   });
   it('il suit le chrono affiché : au retour d’un long donjon, le paravent prévient d’abord', () => {
     const g = jeu(); g.hors = 200; g.t = 700; g.maitre = { t: MAITRE_A, n: 0, vu: false, id: 0 }; expect(snapshot(g, 'a', []).ma).toBe(20); g.t = 760; const vus: string[] = []; avance(g, 5, () => { for (const e of g.ev) if (e.e === 't' && e.k) vus.push(e.k); g.ev = []; }); expect(vus).toEqual(['paravent']); avance(g, 11, () => { for (const e of g.ev) if (e.e === 't' && e.k) vus.push(e.k); g.ev = []; for (const p of g.players) for (const h of p.heroes) h.hp = h.max; }); expect(vus).toContain('maitre');

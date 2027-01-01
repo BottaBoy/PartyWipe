@@ -14,11 +14,17 @@ export function rang(q: But): Rang {
   if (q.k === 'salle' || q.s === 'boss') return 2; if (q.s.startsWith('porte:')) return 4; if (HISTOIRE.includes(q.s) || q.s.startsWith('chapitre:')) return 3;
   return MISSIONS.includes(q.s) || q.s === 'stele' ? 5 : q.s === 'coffre' ? 7 : 6;
 }
-/** Un donjon, une mission qui passe : un symbole suffit, sans un mot ni un chiffre. Le temps qui reste se lit sur l'anneau autour. */
-export const muet = (q: But): boolean => q.s.startsWith('porte:') || (q.s !== 'nid' && MISSIONS.includes(q.s));
-/** Pareil quand elle commence : son annonce n'est que son symbole. Un appui sur le symbole rangé au bord donne le texte à qui le veut. */
-export const annonceMuette = (k: string): boolean => EVTS.includes(k as EvtId) || k.startsWith('porte:') || k.startsWith('garde:');
-export const SIGNE_MS = 2200;
+/** Un donjon, une mission qui passe, un livre des Archives et l'endroit où le rapporter : un symbole suffit, sans un mot ni un chiffre. Le temps qui reste se lit sur l'anneau autour. */
+export const muet = (q: But): boolean => /^(porte|chapitre):/.test(q.s) || q.s === 'archives' || (q.s !== 'nid' && MISSIONS.includes(q.s));
+/** Une mission, un donjon : il reste rangé au bord, et un appui dessus donne le texte à qui le veut */
+export const auBord = (k: string): boolean => EVTS.includes(k as EvtId) || k.startsWith('porte:') || k.startsWith('garde:');
+/** Ce que le bandeau du haut montre déjà, ou ce qui se dessine mieux que ça ne s'écrit : livres, lanternes, escaliers, indices, pylônes */
+const DESSINES = ['archives', 'chapitre', 'rendu', 'complet', 'lanterne', 'lanternes', 'palier', 'indice', 'pilone', 'aube'];
+/** L'annonce n'est alors que son symbole */
+export const annonceMuette = (k: string): boolean => auBord(k) || DESSINES.includes(k.split(':')[0]);
+export const SIGNE_MS = 1900;
+/** La victoire : on voit les objets et les niveaux tomber, le titre suffit */
+export const titreSeul = (k: string): boolean => ['roman', 'lune', 'livree', 'roibattu', 'garoubattu'].includes(k);
 /** Combien de petites flèches, et combien d'amis, en plus du but principal */
 export const PLACE = { tel: { petits: 3, amis: 3, pareils: 1 }, grand: { petits: 6, amis: 7, pareils: 2 } } as const;
 /** Deux portes de donjon, c'est la même envie : au téléphone, seule la plus proche compte */
@@ -29,8 +35,8 @@ export function trie(l: But[], tel: boolean, la: (q: But) => boolean): Vu[] {
   const P = tel ? PLACE.tel : PLACE.grand, n = new Map<string, number>(), o = l.map((q, i) => ({ q, i, r: rang(q) })).sort((a, b) => a.r - b.r || (famille(a.q) === famille(b.q) ? (a.q.m ?? 0) - (b.q.m ?? 0) : 0) || a.i - b.i), out: Vu[] = []; let petits = 0, amis = 0;
   if (tel) { const A = o.filter((x) => x.r === 8).sort((a, b) => (a.q.m ?? 0) - (b.q.m ?? 0)); o.splice(o.length - A.length, A.length, ...A); }
   o.forEach(({ q, r }, i) => {
-    const f = famille(q), k = n.get(f) ?? 0, vu = la(q); /* au téléphone, celle qu'on voit déjà suffit ; ailleurs, il y a la place de montrer aussi les suivantes */ if (tel || !vu) n.set(f, k + 1); if (k >= P.pareils || vu) return; const gros = (i === 0 && r < 7) || q.s === 'nid'; /* l'œuf dans les bras, le nid se voit toujours en grand, même en pleine tempête */
-    if (gros) out.push({ ...q, gros }); else if (r === 8) { if (amis++ < P.amis) out.push({ ...q, gros }); } else if (petits++ < P.petits) out.push({ ...q, gros });
+    const f = famille(q), k = n.get(f) ?? 0, vu = la(q); /* au téléphone, celle qu'on voit déjà suffit ; ailleurs, il y a la place de montrer aussi les suivantes */ if (tel || !vu) n.set(f, k + 1); if (k >= P.pareils || vu) return; const livre = q.s.startsWith('chapitre:'), gros = (i === 0 && r < 7 && !livre) || q.s === 'nid'; /* l'œuf dans les bras, le nid se voit toujours en grand, même en pleine tempête */
+    if (gros) out.push({ ...q, gros }); else if (r === 8) { if (amis++ < P.amis) out.push({ ...q, gros }); } else if (livre /* les quatre comptent autant : on les voit toujours tous */ || petits++ < P.petits) out.push({ ...q, gros });
   }); return out;
 }
 /** Deux lettres pour un ami, dans une pastille à sa couleur */
@@ -40,7 +46,7 @@ const entre = (a: number, v: number, b: number) => Math.round(Math.max(a, Math.m
 export const tempsAnnonce = (a: { titre: string; texte: string; gain?: string; ms: number }, tel: boolean): number => Math.min(a.ms, entre(2000, 1100 + (tel ? 36 : 42) * (a.titre.length + a.texte.length + (a.gain?.length ?? 0)), tel ? 4200 : 5000));
 export const tempsNote = (t: string, attendent: number): number => attendent > 2 ? 1100 : entre(1400, 900 + 32 * t.length, 2600);
 /** La consigne se relit d'un appui : elle ne reste que ce temps-là. Un chiffre qui change n'en fait pas une nouvelle. */
-export const CONSIGNE_MS = 7000;
+export const CONSIGNE_MS = 4500;
 export const memeConsigne = (a: string, b: string): boolean => a.replace(/\d+/g, '#') === b.replace(/\d+/g, '#');
 /** Au téléphone, l'heure du boss ne sert que quand il approche */
 export const BOSS_PROCHE = 60;

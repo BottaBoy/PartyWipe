@@ -1,6 +1,7 @@
 // Les cartes qui racontent déjà une histoire. À Sainte-Méfiance et au Grand Déménagement, on a bien assez à lire : ni donjon, ni boss de passage, ni quête en plus. À la place des boss, une bande de petites ombres.
 import { addMob, butinBoss, chaque, givesLevels, spawnPos, type Game, type Mob } from './game';
 import { fx, say, up, type EvtId } from './events';
+import { laisse } from './trepas';
 import { regionDe } from './regions';
 import { disent } from './repliques';
 import { rand } from './rng';
@@ -29,4 +30,4 @@ export function ombresStep(g: Game): void {
   g.bossN++; g.bossT = chaque(g.mal, g.cran); say(g, 'Des petites ombres ! Chassez-les toutes : la dernière laisse un coffre.', 'boss'); disent(g, 'boss');
 }
 /** Une de moins. À la dernière, le même butin qu'un boss. */
-export function ombreChassee(g: Game, m: Mob): void { if (g.mobs.some((q) => q !== m && q.k === 'petiteombre' && q.hp > 0)) return; fx(g, 'gagne', m.x, m.y); for (const p of g.players) givesLevels(g, p, 1); butinBoss(g, m.x, m.y, 'Toutes les petites ombres sont chassées !'); }
+export function ombreChassee(g: Game, m: Mob): void { if (g.mobs.some((q) => q !== m && q.k === 'petiteombre' && q.hp > 0)) return; laisse(g, m, () => { for (const p of g.players) givesLevels(g, p, 1); butinBoss(g, m.x, m.y, 'Toutes les petites ombres sont chassées !'); }, .3); }

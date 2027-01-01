@@ -4,6 +4,7 @@ import { DT, addMob, alive, bounds, d2, dist, drop, givesLevels, hurtHero, inLin
 import { cocon, estDonjon, type Donjon, type DonjonId } from './donjon';
 import { SIZE, type World } from './map';
 import { compte } from './contrats';
+import { gain, laisse, leSac } from './trepas';
 import { retient } from './acces';
 import { histoire, objectif, porteDe } from './portes';
 import { SIMPLES, chapitre, histoireSeule, simple } from './ombres';
@@ -53,7 +54,7 @@ export const RAYON = 330;
 export const say = (g: Game, t: string, s: 'info' | 'boss' | 'bien' | 'evt' = 'info', to?: string) => g.ev.push(to ? { e: 't', t, s, to } : { e: 't', t, s });
 /** Annonce d'une mission secondaire. `k` : de quoi la dessiner */
 export const annonce = (g: Game, k: string, t: string) => g.ev.push({ e: 't', t, s: 'evt', k });
-export const fx = (g: Game, k: string, x: number, y: number, p = -1) => g.ev.push({ e: 'x', k, x: Math.round(x), y: Math.round(y), p });
+export const fx = (g: Game, k: string, x: number, y: number, p = -1): void => { if (k !== 'gagne' || !leSac()) /* un boss tombe : c'est son butin qui le dira */ g.ev.push({ e: 'x', k, x: Math.round(x), y: Math.round(y), p }); };
 /** On est resté assez longtemps à côté : l'objet gonfle, éclate, et dit ce que ça a donné */
 export const REUSSI = 1, FAUSSE = 0, RATE_G = 2, CHOISI = 3, MAUVAIS = 4, ENTRE = 5;
 export const tenu = (g: Game, o: { x: number; y: number }, quoi = REUSSI): void => { fx(g, 'objok', o.x, o.y, quoi); };
@@ -80,7 +81,7 @@ export function coin(g: Game, p: { x: number; y: number; dx?: number; dy?: numbe
 /** Or et expérience d'un événement : ils jaillissent, puis filent vers l'équipe la plus proche */
 export const pluie = (g: Game, x: number, y: number, n: number, or: number, xp: number, r = 60) => { const to = g.players.indexOf(nearest(g, { x, y })); for (let i = 0; i < n; i++) { const a = rand(g) * 6.283, q = 14 + rand(g) * r; drop(g, i % 2 && xp ? 'xp' : 'or', x + Math.cos(a) * q, y + Math.sin(a) * q * .8, i % 2 && xp ? xp : or, to); } };
 /** Un objet pour chaque joueur, tiré pour lui seul : pas de partage, pas de dispute */
-export function offre(g: Game, tirage: (p: Party) => Item): void { for (const p of g.players) { const it = tirage(p); p.items.push(it); g.ev.push({ e: 'coffre', to: p.id, quoi: 'butin', hero: null, or: 0, it }); } }
+export function offre(g: Game, tirage: (p: Party) => Item): void { for (const p of g.players) { const it = tirage(p); p.items.push(it); gain(g, { e: 'coffre', to: p.id, quoi: 'butin', hero: null, or: 0, it }); } }
 
 // ---------- déroulé
 export const newEvt = (next: number): Evt => ({ next, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 });
@@ -237,7 +238,7 @@ export function areneStep(g: Game): void {
     if (L.demon === 'feufollet') { pluie(g, L.x, L.y, 8, 3 + Math.round(min * .8), 0); say(g, 'C’était donc ça, le démon.', 'bien'); }
     else if (L.demon === 'demonmoyen') { pluie(g, L.x, L.y, 8, 3 + Math.round(min), 4 + Math.round(min)); say(g, 'Le démon moyen repasse au rattrapage.', 'bien'); ouvreCoffre(g, L.x, L.y + 30); }
     else if (L.demon !== 'belze') { if (L.demon && MOBS[L.demon].grand) say(g, `${MOBS[L.demon].nom} est vaincu !`, 'bien'); } // boss d'essai : pas le butin de Belzé
-    else { for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); } pluie(g, L.x, L.y, 18, 4 + Math.round(min * 1.2), 5 + Math.round(min)); say(g, 'Belzé Ki Buth a été buté. Deux niveaux de plus !', 'bien'); offre(g, () => ({ ...rollItem(g, 0), r: rand(g) < .4 ? 2 : 1 })); for (const p of g.players) givesLevels(g, p, 2); }
+    else laisse(g, { id: L.mob, k: 'belze', x: L.x, y: L.y }, () => { for (const p of g.players) { p.bosses++; compte(g, p, 'boss'); } const s = leSac()!; pluie(g, s.x, s.y, 18, 4 + Math.round(min * 1.2), 5 + Math.round(min)); say(g, 'Belzé Ki Buth a été buté. Deux niveaux de plus !', 'bien'); offre(g, () => ({ ...rollItem(g, 0), r: rand(g) < .4 ? 2 : 1 })); for (const p of g.players) givesLevels(g, p, 2); });
   } else if (L.ph === 2 && L.t > 2.2) fermeArene(g, L);
 }
 /** Fin de l'arène : le public se disperse avant de se souvenir qu'il est fâché */
