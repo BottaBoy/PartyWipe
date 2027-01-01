@@ -1,0 +1,74 @@
+# La grande série d'équilibrage, partagée entre plusieurs machines gratuites de GitHub. À lancer à la main seulement.
+# Depuis un terminal : gh workflow run equilibre.yml -f quoi="cartes heros" -f parties=50
+name: Équilibrage
+run-name: "Équilibrage : ${{ inputs.quoi }}, ${{ inputs.parties }} parties par combinaison"
+on:
+  workflow_dispatch:
+    inputs:
+      quoi: { description: "Ce qu'on teste : tout, ou cartes heros crans maledictions maitre bataille (séparés par des espaces)", type: string, default: cartes heros }
+      parties: { description: "Parties par combinaison", type: string, default: "20" }
+      options: { description: "Options, par exemple : cartes=trone,sommet heros=fee,mage joueurs=1,8 tolerance=10", type: string, default: "" }
+      machines: { description: "Machines en même temps", type: choice, options: ["5", "10", "15", "20"], default: "10" }
+      reprend: { description: "Numéro d'une série à compléter (celui dans l'adresse de sa page) : ses parties ne sont pas rejouées", type: string, default: "" }
+permissions:
+  contents: read
+  actions: read
+env:
+  QUOI: ${{ inputs.quoi }} ${{ inputs.parties }} ${{ inputs.options }}
+  REPREND: ${{ inputs.reprend }}
+  MACHINES: ${{ inputs.machines }}
+  GH_TOKEN: ${{ github.token }}
+  SORTIE: banc
+jobs:
+  plan:
+    name: Combien de parties
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs: { parts: "${{ steps.parts.outputs.parts }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      # « set -f » : les options sont des mots, pas des noms de fichiers
+      - run: set -f; npm run -s banc:equilibre -- $QUOI estime | tee -a "$GITHUB_STEP_SUMMARY"; exit ${PIPESTATUS[0]}
+      - id: parts
+        run: echo "parts=$(seq 1 "$MACHINES" | jq -cs .)" >> "$GITHUB_OUTPUT"
+  parties:
+    name: Part ${{ matrix.part }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix: { part: "${{ fromJSON(needs.plan.outputs.parts) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - if: ${{ inputs.reprend }}
+        run: gh run download "$REPREND" -n equilibre -D avant && { npm run -s banc:equilibre -- rapport avant > /dev/null || test $? -eq 1; }
+      # une machine s'arrête d'elle-même avant la limite de GitHub : ce qui est joué n'est jamais perdu. Code 1 : un bug du jeu, c'est le rapport final qui le dira.
+      - run: set -f; npm run -s banc:equilibre -- $QUOI minutes=330 || test $? -eq 1
+        env: { PART: "${{ matrix.part }}/${{ inputs.machines }}", OUVRIERS: "4" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "part-${{ matrix.part }}", path: banc, retention-days: 7, if-no-files-found: ignore }
+  rapport:
+    name: Rapport
+    needs: parties
+    if: ${{ !cancelled() && needs.parties.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { pattern: part-*, path: recu }
+      - run: set -f; npm run -s banc:equilibre -- $QUOI rapport recu | tee -a "$GITHUB_STEP_SUMMARY"; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: equilibre, path: banc/equilibre, retention-days: 90, if-no-files-found: ignore }
