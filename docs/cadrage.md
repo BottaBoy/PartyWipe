@@ -877,6 +877,26 @@ Essais : `MORCEAU=1|2 npx tsx tools/duo-foyer.mts` (hébergement, déménagement
 
 Essais : `MORCEAU=1|2|3 npx tsx tools/duo-vue.mts` (la vue, les boutons de l'admin chez un joueur, puis sur le serveur), `npx tsx tools/duo-archives.mts`.
 
+## V1.47.2, la mort des boss et l'écran allégé
+
+**Un boss tombe** (`engine/trepas.ts`, `render/trepas.ts`). Il vacille, bascule, tape le sol, se gonfle de lumière et éclate (1,3 s). Son or, ses cristaux et ses objets jaillissent en arc, retombent autour de lui et restent par terre 1,7 s, chacun sous un rayon à la couleur de sa rareté, avec son nom. Puis ils filent vers l'équipe, et c'est là seulement que tombent l'expérience, les niveaux et les coffres. Chacun voit ses propres objets. L'objet entre dans le sac dès le dernier coup : une partie coupée à ce moment ne perd rien. Entrer dans un donjon ou finir la partie donne tout de suite ce qui attendait. Plus de message « Récompense » : l'objet se voit. Le héros garde sa réplique pour après. Papy Romane ne s'écroule pas : il se recouche.
+
+Cela vaut pour tous les boss, ceux des donjons et des cartes à histoire, le Maître, et la dernière bande d'ombres. « Moins d'effets » enlève la chute, les secousses et la rotation, pas le butin.
+
+**Les Archives** : le bandeau n'est plus que quatre symboles de livres (à prendre, en main, par terre, rendu), sans panneau, sans compte ni consigne. Les flèches vers les livres sont petites et sans distance.
+
+**L'écran allégé**, partout :
+- l'expérience est un filet, le niveau tient dans une pastille au bout ;
+- le prochain boss est un symbole et un chiffre ; un appui dit la phrase entière ;
+- la vie d'un boss tient sur une ligne, nom à gauche, points à droite ;
+- bandeaux des cartes, annonces, messages, flèches, pause et Rassemblement plus petits ; la zone d'appui des boutons reste large ;
+- la consigne s'efface au bout de 4,5 s, sur ordinateur aussi, et revient d'un appui sur l'heure ;
+- le joystick est presque transparent tant qu'on n'y touche pas ;
+- sur ordinateur, les points de vie ne sont plus écrits sous les héros : les portraits les donnent ;
+- le nid reste grand quand on porte l'œuf.
+
+Essais : `ECRAN=tel|pc MORCEAU=1|2|3 npx tsx tools/ecran.mts` (part de l'écran couverte), `ECRAN=tel|pc [BOSS=roilapin|volcan] npx tsx tools/mort.mts` (la mort d'un boss image par image).
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

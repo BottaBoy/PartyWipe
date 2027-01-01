@@ -8,7 +8,7 @@ import { tx, type Tx } from './tex';
 const INK = 0x3a2010, GOLD = 0xf2c54b, CREAM = 0xfffbef;
 type Gain = Extract<Ev, { e: 'coffre' }>;
 /** Fond de la petite carte : la couleur de rareté pour un objet, une couleur par sorte de gain sinon */
-const FOND = [0xefe7d6, 0xcde0f8, 0xe6d0f7, 0xffdf95], RAYON = [0xffe58a, 0x93b8e8, 0xc195e4, 0xffb52e];
+export const FOND = [0xefe7d6, 0xcde0f8, 0xe6d0f7, 0xffdf95], RAYON = [0xffe58a, 0x93b8e8, 0xc195e4, 0xffb52e];
 /** Une bourse bien pleine, nouée d'un ruban */
 export const BOURSE = (): string => A.recol(`<path d="M-20,-6C-32,14 -24,28 0,28C24,28 32,14 20,-6Q10,-12 0,-12Q-10,-12 -20,-6Z" fill="#B5622E" stroke="#2B1840" stroke-width="4" stroke-linejoin="round"/><path d="M-14,-24L-8,-12H8L14,-24L5,-20L0,-27L-5,-20Z" fill="#B5622E" stroke="#2B1840" stroke-width="4" stroke-linejoin="round"/><path d="M-13,-11H13" stroke="#C5341F" stroke-width="6" stroke-linecap="round"/><circle cy="10" r="10" fill="#FFC933" stroke="#2B1840" stroke-width="3.5"/><path d="M0,5V15" stroke="#2B1840" stroke-width="3.5" stroke-linecap="round"/>`);
 /** Le symbole de ce qu'on a gagné, à dessiner en petit : dessin, cadre */

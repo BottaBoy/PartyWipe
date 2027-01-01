@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ABRI_C, ARENE_C, CHOIX, DT, FOND, MOBS, PORTE_S, REGIONS, SALADE, SEUL_C, SIZE, addMob, chaines, essaiConvoi, fouleC, graineDe, hurtMob, klaxonne, longueur, newGame, ouvertes, poidsDe, regionDe, snapshot, step, surRoute, tarif, trajet, voieDe, worldOf, type Arene, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index.ts';
+import { ABRI_C, ARENE_C, CHOIX, DT, FOND, MOBS, PORTE_S, REGIONS, SALADE, SEUL_C, SIZE, addMob, chaines, essaiConvoi, fouleC, graineDe, hurtMob, klaxonne, longueur, newGame, ouvertes, poidsDe, regionDe, snapshot, step, surRoute, tarif, trajet, voieDe, worldOf, type Arene, type Game, type HeroId, type MobId, type PlayerSetup, AGONIE, ETALE, RAMASSE } from '../src/index.ts';
+/** Un boss tombe, son butin se montre, et seulement après on le gagne */
+const BUTIN = AGONIE + ETALE + RAMASSE + .15;
 
 const V = (n: number) => graineDe('convoi', n);
 const setup = (id: string, heroes: HeroId[] = ['chevalier']): PlayerSetup => ({ id, name: id, owned: [...heroes], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
@@ -66,8 +68,8 @@ describe('Le Grand Déménagement : le péage', () => {
   });
   it('le klaxon lève tout ; mieux escortée, elle klaxonne plus souvent', () => { const { g, v, m } = peage(); v.bt = 0; m.stT = 99; v.aide = 99; run(g, 1); v.aide = 0; m.st = ''; g.ev = []; step(g); expect(m.st).toBe('chute'); expect(g.zones.some((z) => z.k === 'barriere')).toBe(false); expect(fxs(g, 'klaxon')).toHaveLength(1); run(g, 1); expect(m.vuln).toBeGreaterThan(0); expect(klaxonne(0)).toBeLessThan(klaxonne(3)); });
   it('battue : objets, niveaux, et la taverne reste ouverte', () => {
-    const { g, v, m } = peage(13, setup('a'), setup('b')), l0 = g.players.map((p) => p.lvl); run(g, 1.2, () => { m.stT = 9; }); hurtMob(g, m, 1e7, 0); expect(v.ph).toBe('fete'); for (const [i, p] of g.players.entries()) { expect(p.lvl).toBeGreaterThanOrEqual(l0[i] + 2); expect(p.items.map((x) => x.r)).toEqual(expect.arrayContaining([1, 2])); expect(p.bosses).toBe(1); }
-    run(g, 4, () => calme(g)); expect(g.lieu).toBeNull(); const x = v.x; run(g, 5, () => calme(g)); expect(v.x).toBe(x); expect(de(g, 'coquille')).toHaveLength(1); const h = g.players[0].heroes[0]; h.hp = h.max * .4; const a = h.hp; for (let i = 0; i < 60; i++) { va(g, v.x + 60, v.y + 60); step(g); } expect(h.hp).toBeGreaterThan(a + h.max * .015);
+    const { g, v, m } = peage(13, setup('a'), setup('b')), l0 = g.players.map((p) => p.lvl); run(g, 1.2, () => { m.stT = 9; }); hurtMob(g, m, 1e7, 0); expect(v.ph).toBe('fete'); for (const p of g.players) { expect(p.items.map((x) => x.r)).toEqual(expect.arrayContaining([1, 2])); expect(p.bosses).toBe(1); } run(g, BUTIN, () => calme(g)); for (const [i, p] of g.players.entries()) expect(p.lvl).toBeGreaterThanOrEqual(l0[i] + 2);
+    run(g, 1, () => calme(g)); expect(g.lieu).toBeNull(); const x = v.x; run(g, 5, () => calme(g)); expect(v.x).toBe(x); expect(de(g, 'coquille')).toHaveLength(1); const h = g.players[0].heroes[0]; h.hp = h.max * .4; const a = h.hp; for (let i = 0; i < 60; i++) { va(g, v.x + 60, v.y + 60); step(g); } expect(h.hp).toBeGreaterThan(a + h.max * .015);
   });
   it('à seize minutes, elle vient toute seule, là où est Dame Coquille', () => { const g = partie(14); loin(g); g.t = SEUL_C; run(g, .1); const L = g.lieu as Arene; expect(L.demon).toBe('barriere'); expect(L.x - L.r).toBeGreaterThan(20); expect(dits(g, 'peage')).toHaveLength(1); });
   it('la partie se garde et se reprend au milieu de l’escorte', () => { const g = partie(15); run(g, 6); const h = JSON.parse(JSON.stringify(g)) as Game; for (let i = 0; i < 300; i++) { step(g); step(h); } expect(h.conv).toEqual(g.conv); expect(h.players[0].x).toBe(g.players[0].x); });
