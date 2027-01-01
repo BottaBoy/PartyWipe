@@ -1,7 +1,7 @@
 // La partie qu'on héberge, calculée à part de l'affichage : elle continue au même pas quand la page est derrière une autre, ou quand le dessin rame.
-import { EN_JEU, Moteur, archive, demarre, relit, solde, type Depart, type EnJeu, type Ordre, type PlayerSetup, type Siege, type Snap, type Solde } from '@pw/engine';
+import { EN_JEU, Moteur, archive, demarre, essaie, relit, solde, type Depart, type EnJeu, type Ordre, type PlayerSetup, type Siege, type Snap, type Solde } from '@pw/engine';
 import { Encodeur, desserre, serre } from './codec';
-export type Demande = { k: 'depart'; moi: string; d: Depart; S: Siege[] } | { k: 'suite'; moi: string; b: Uint8Array; S: Siege[] } | { k: 'sieges'; S: Siege[] } | { k: 'ordre'; de: string; m: Ordre } | { k: 'entre'; setup: PlayerSetup; c: number } | { k: 'neuf'; id: string } | { k: 'pleins'; l: string[] } | { k: 'garde' } | { k: 'la' };
+export type Demande = { k: 'depart'; moi: string; d: Depart; S: Siege[] } | { k: 'suite'; moi: string; b: Uint8Array; S: Siege[] } | { k: 'sieges'; S: Siege[] } | { k: 'ordre'; de: string; m: Ordre } | { k: 'essai'; de: string; quoi: string } | { k: 'entre'; setup: PlayerSetup; c: number } | { k: 'neuf'; id: string } | { k: 'pleins'; l: string[] } | { k: 'garde' } | { k: 'la' };
 export type Reponse = { k: 'moi'; s: Snap } | { k: 'image'; id: string; b: Uint8Array } | { k: 'garde'; t: number; b: Uint8Array } | { k: 'fin'; solde: Solde } | { k: 'panne'; m: string } | { k: 'la' } | { k: 'tour' };
 /** Un pas toutes les 33 ms, et la partie entière mise de côté toutes les 4 secondes */
 const PAS = 33, GARDE = 4000;
@@ -23,6 +23,7 @@ self.onmessage = (e: MessageEvent<Demande>) => {
       case 'suite': { moi = m.moi; const q = relit(desserre(m.b)); if (!q) throw new Error('partie illisible'); part(q, m.S); return; }
       case 'sieges': assis(m.S); return;
       case 'ordre': if (r && EN_JEU.has(m.m.t)) M.ordre(r, S, m.de, m.m); return;
+      case 'essai': if (r?.game) essaie(r.game, m.de, m.quoi); return;
       case 'entre': if (r) { M.rejoint(r, m.setup, m.c); la.set(m.setup.id, true); } return;
       case 'neuf': codes.get(m.id)?.neuf(); return; case 'pleins': pleins = new Set(m.l); return; case 'garde': met(); return; case 'la': dis({ k: 'la' }); return;
     }

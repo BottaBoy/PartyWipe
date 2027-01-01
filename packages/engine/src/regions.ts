@@ -33,8 +33,8 @@ export const REGIONS: Record<RegionId, Region> = {
     mobs: { carton: 12, limace: 8, douanier: 7, lapin: 5, gelee: 4, belier: 5, squelette: 4, gobelin: 7, taupe: 4, gargouille: 3, pigeon: 6, dragonneau: 5, lion: 4 },
   },
   archives: {
-    id: 'archives', nom: 'Les Archives sans fin', effet: 'Un labyrinthe d’étagères, quatre chapitres à retrouver, et leur auteur. Or +40 %.', blague: 'Chut.',
-    but: 'Retrouvez les quatre chapitres du roman, rapportez-les au catalogue, et battez l’Auteur.', etapes: ['Restez près du catalogue, au milieu. Sa fiche donne un rayon, et l’objet posé sur la bonne étagère.', 'Trouvez cette étagère, et restez devant deux secondes.', 'Rapportez le chapitre au catalogue. Au quatrième, l’Auteur arrive.'], or: .4, vie: 1.12, coups: 1.02, sortie: 'sort du cabinet', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['dico', 'troll', 'noir'],
+    id: 'archives', nom: 'Les Archives sans fin', effet: 'Un labyrinthe d’étagères, quatre livres à rapporter, et leur auteur. Or +40 %.', blague: 'Chut.',
+    but: 'Allez chercher les quatre livres, rapportez-les au milieu, et battez l’Auteur.', etapes: ['Quatre flèches montrent les quatre livres. Restez deux secondes devant l’étagère pour en prendre un.', 'Rapportez-le au catalogue, au milieu de la carte. Une équipe porte un seul livre à la fois.', 'Au quatrième livre rendu, l’Auteur arrive.'], or: .4, vie: 1.12, coups: 1.02, sortie: 'sort du cabinet', bosses: ['roilapin', 'roiescargot', 'dragon'], semis: ['dico', 'troll', 'noir'],
     mobs: { rat: 12, avion: 8, livre: 7, chut: 7, encrier: 5, plume: 5, gelee: 4, squelette: 4, gobelin: 6, taupe: 3, gargouille: 3, pigeon: 5, dragonneau: 5, lion: 4 },
   },
   bois: {

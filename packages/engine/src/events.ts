@@ -6,7 +6,7 @@ import { SIZE, type World } from './map';
 import { compte } from './contrats';
 import { retient } from './acces';
 import { histoire, objectif, porteDe } from './portes';
-import { SIMPLES, chapitre, simple } from './ombres';
+import { SIMPLES, chapitre, histoireSeule, simple } from './ombres';
 import { fantome } from './tombes';
 import { disent, vante } from './repliques';
 import { between, pick, rand } from './rng';
@@ -18,7 +18,7 @@ import { areneSommet, crachat, enLit, papy } from './sommet';
 import { etageDe, surPlat } from './falaises';
 import { VERSAILLES, areneBois, eteignoir, eteint, nuee, timide, versailles } from './bois';
 import { auCentre } from './labyrinthe';
-import { braises, silence, tisse } from './salles';
+import { REPIT_LAVE, braises, silence, sousLave, tisse } from './salles';
 
 export type EvtId = 'poule' | 'cage' | 'oeuf' | 'autel' | 'tombes' | 'procession';
 export const EVTS: EvtId[] = ['poule', 'cage', 'oeuf', 'autel', 'tombes', 'procession'];
@@ -87,15 +87,15 @@ export const newEvt = (next: number): Evt => ({ next, k: '', last: '', t: 0, par
 export function evenements(g: Game): void {
   const e = (g.evt ??= newEvt(histoire(g) ? between(g, 70, 140) : between(g, 25, 40))); e.next -= DT;
   // un boss occupe déjà bien assez, sauf s'il n'y a plus rien d'autre à faire
-  if (!e.k) { if (e.next <= 0 && up(g).length && !chapitre(g) && (!objectif(g) || !g.mobs.some((m) => MOBS[m.k].boss))) lance(g); return; }
+  if (!e.k) { if (e.next <= 0 && !histoireSeule(g) && up(g).length && !chapitre(g) && (!objectif(g) || !g.mobs.some((m) => MOBS[m.k].boss))) lance(g); return; }
   e.t -= DT; SUITE[e.k](g, e);
   if (g.evt?.k && e.t <= 0) { if (e.k === 'poule' || e.k === 'tombes') for (const m of ofKind(g, 'pouledor', 'tombeau')) { fx(g, 'pouf', m.x, m.y); m.hp = 0; } fin(g, RATE[e.k]); }
 }
-/** Démarre un événement, au hasard ou choisi (essais de l'admin). Il remplace celui en cours. */
-export function lance(g: Game, id?: EvtId): boolean {
+/** Démarre un événement, au hasard ou choisi (essais de l'admin), près d'une équipe. Il remplace celui en cours. */
+export function lance(g: Game, id?: EvtId, pres?: Party): boolean {
   if (g.lieu || g.over) return false; const e = (g.evt ??= newEvt(0)), act = up(g); if (!act.length) return false; if (e.k) { for (const m of ofKind(g, 'pouledor', 'tombeau')) m.hp = 0; fin(g); }
   const libres = HEROS_COFFRES.filter((h) => !g.players.some((p) => p.heroes.some((q) => q.id === h))), l = (simple(g) ? SIMPLES : EVTS).filter((k) => k !== e.last && (k !== 'autel' || !g.mj) && (k !== 'cage' || libres.length) && !(worldOf(g.seed).murs && ALLEES.includes(k)) && !(worldOf(g.seed).fal && TERRASSES.includes(k))), k = id ?? pick(g, l); if (k === 'cage' && !libres.length) return false;
-  const p = pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: simple(g) ? between(g, 130, 170) : histoire(g) ? between(g, 105, 140) : between(g, 65, 90), par: -1, s: 0, a: 0 });
+  const p = pres ?? pick(g, act), min = Math.floor(g.t / 60), n = g.players.length - 1; Object.assign(e, { k, last: k, t: DUREE[k], next: simple(g) ? between(g, 130, 170) : histoire(g) ? between(g, 105, 140) : between(g, 65, 90), par: -1, s: 0, a: 0 });
   if (k === 'poule') { const q = coin(g, p, 190, 250, 40); const m = addMob(g, 'pouledor', q.x, q.y); m.fixe = true; fx(g, 'apparait', q.x, q.y); }
   if (k === 'cage') { const c = coin(g, p, 400, 520, 120), nb = 5 + Math.min(4, Math.floor(min / 3)) + n; chose(g, 'cage', c.x, c.y, { hero: pick(g, libres) }); for (let i = 0; i < nb; i++) { const a = i / nb * 6.283 + .4, m = addMob(g, 'geolier', c.x + Math.cos(a) * 66, c.y + Math.sin(a) * 50); m.fixe = m.dort = true; m.face = Math.cos(a) > 0 ? 1 : -1; } }
   if (k === 'oeuf') {
@@ -381,7 +381,7 @@ const RAIS = [0, 1.26, 2.51, -1.26, -2.51];
 export const RAGE_DONJON = .58;
 /** Vrai : il est occupé, il ne marche pas */
 export function grand(g: Game, m: Mob, l: number): boolean {
-  const J = m.k === 'auteur' ? joue(g, m) : null, list = J ? CHAPITRES[J.k] : m.k === 'papy' ? PAPY[g.som?.f ?? 0] : GRANDS[m.k]!, c = list[m.n % list.length], rage = J ? 1.15 - .1 * J.f : (estDonjon(g.lieu) ? m.hp < m.max * .5 ? RAGE_DONJON : 1 : m.hp < m.max * .4 ? .72 : 1) / (1 + .12 * (m.cafe ?? 0)); m.stT -= DT;
+  const J = m.k === 'auteur' ? joue(g, m) : null, list = J ? CHAPITRES[J.k] : m.k === 'papy' ? PAPY[g.som?.f ?? 0] : GRANDS[m.k]!, c = list[m.n % list.length], rage = J ? 1.15 - .1 * J.f : (estDonjon(g.lieu) ? m.hp < m.max * .5 ? RAGE_DONJON : 1 : m.hp < m.max * .4 ? .72 : 1) / (1 + .12 * (m.cafe ?? 0)); m.stT -= DT; if (m.k === 'golem' && !m.st && sousLave(g)) m.stT = REPIT_LAVE;
   const fini = () => { m.st = ''; m.n++; m.stT = c.repos * rage; m.tp = nextFoe(g, m); };
   if (m.st === 'arme') {
     if (m.stT > 0) return true;

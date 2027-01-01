@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import type { WebSocket } from 'ws';
 import zlib from 'node:zlib';
-import { PARTIE_MIN, reprise, REGIONS, tenueSure, minuteParis, CLES, MAX_CRAN, HERO_IDS, MAL_IDS, REGION_IDS, graineDe, regionDe, MJ_REGIONS, type RegionId, type MalId, MAX_HEROES, MAX_SOLO, herosMax, tableMax, MAX_PLAYERS, MAX_SPECTATEURS, VERSION, type Ev, type Game, type HeroId, repriseB, type Bataille, type FinB, type NiveauB, EN_JEU, Moteur, demarre, relit, rythme, solde, type Depart, type EnJeu, type PlayerSetup, type Result, type Siege, type Solde } from '@pw/engine';
+import { PARTIE_MIN, reprise, REGIONS, tenueSure, minuteParis, CLES, MAX_CRAN, HERO_IDS, MAL_IDS, REGION_IDS, graineDe, regionDe, MJ_REGIONS, type RegionId, type MalId, MAX_HEROES, MAX_SOLO, herosMax, tableMax, MAX_PLAYERS, MAX_SPECTATEURS, VERSION, type Ev, type Game, type HeroId, repriseB, essaie, type Bataille, type FinB, type NiveauB, EN_JEU, Moteur, demarre, relit, rythme, solde, type Depart, type EnJeu, type PlayerSetup, type Result, type Siege, type Solde } from '@pw/engine';
 export { rythme };
 import { token, type Store } from './db';
 import { ROBOTS, ROBOT_MAITRE, equipeRobot, estRobot } from './robots';
@@ -144,6 +144,7 @@ export class Hub {
       case 'chez': { const q = r.seats.find((y) => y.uid === num(m.id)); if (!s.host || g || !this.chez || (num(m.id) && (!q || !this.apte(q)))) return; r.chez = q?.uid; break; }
       case 'h-oui': case 'h-non': case 'h-pong': case 'h-passe': case 'h-fin': this.hote(r, uid, m); return;
       case 'h-perdu': { const L = r.loin; if (play && L && !L.appel && L.hote !== uid) { L.appel = Date.now(); this.tell(L.hote, { t: 'h-ping', p: L.p }); } return; }
+      case 'essai': if (!play || !this.admin(uid) || r.bt || r.loin?.bat) return; if (r.loin) this.tell(r.loin.hote, { t: 'h-essai', p: r.loin.p, de: id, k: String(m.k).slice(0, 40) }); else if (r.game) essaie(r.game, id, m.k); return; // pas dans EN_JEU : un invité ne peut pas l'envoyer droit à l'hôte, qui ne sait pas qui est admin
       case 'neuf': if (play && r.loin && r.loin.hote !== uid) this.tell(r.loin.hote, { t: 'h-neuf', p: r.loin.p, de: uid }); return; // il a raté une image, la suivante doit se lire toute seule
       case 'voie': case 'rtc': this.signal(r, uid, m); return;
       case 'quit': if (play) { this.la(r, id, false); s.where = 'salon'; if (r.pause === id) r.pause = undefined; if (this.vide(r)) this.finish(r); else if (r.loin?.hote === uid) this.demenage(r); this.push(r); } return;

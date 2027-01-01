@@ -1,7 +1,7 @@
 {
   "name": "party-wipe",
   "private": true,
-  "version": "1.47.0",
+  "version": "1.47.1",
   "type": "module",
   "workspaces": [
     "packages/engine",

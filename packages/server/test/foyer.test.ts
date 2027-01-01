@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import type { FastifyInstance } from 'fastify';
-import { Moteur, VERSION, archive, demarre, relit, solde, type EnJeu, type Siege } from '@pw/engine';
+import { EN_JEU, Moteur, VERSION, archive, demarre, relit, solde, type EnJeu, type Siege } from '@pw/engine';
 import { Decodeur, Encodeur, desserre, sain, serre } from '../../client/src/heberge/codec';
 import { buildApp } from '../src/app';
 import { loadConfig } from '../src/config';
@@ -40,6 +40,12 @@ describe('une partie hébergée par un joueur', () => {
     b.send({ t: 'neuf', p: h.p }); expect(await a.wait('h-neuf')).toMatchObject({ de: b.id });
     // le bilan : borné par l'horloge, et chacun reçoit le sien
     e.game!.over = { killer: 'gelee', hero: null, cause: 'x', t: 60 }; const s = solde(e); s.all[0].gold = 9e6; s.all[1].gold = 12; s.all[1].t = 9000; a.send({ t: 'h-fin', p: h.p, n: 1, solde: s }); expect(await a.wait('h-recu')).toMatchObject({ p: h.p }); const fa = await a.wait('fin'), fb = await b.wait('fin'); expect(fa.r).toHaveLength(2); expect(fa.r[0].gold).toBeLessThan(5000); expect(fb.r[1]).toMatchObject({ gold: 12 }); expect(fb.r[1].t).toBeLessThan(60); expect((await b.call('GET', '/api/me')).me).toMatchObject({ gold: 12, runs: 1 }); expect(a.salle().loin).toBeFalsy(); for (const q of [a, b]) q.ws.close();
+  });
+  it('les essais de l’admin passent par le serveur, qui vérifie que c’est lui ; un invité ne les donne pas à l’hôte', async () => {
+    const [a, b] = await table(['Accueil', 'Veilleur']); app.store.db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(b.id); a.send({ t: 'chez', id: a.id }); await a.wait('salon', (m) => m.room.voulu); a.send({ t: 'start' }); const h = await a.wait('heberge'); await b.wait('partie');
+    a.send({ t: 'essai', k: 'golem' }); b.send({ t: 'essai', k: 'pose:lion' }); expect(await a.wait('h-essai')).toEqual({ t: 'h-essai', p: h.p, de: String(b.id), k: 'pose:lion' }); expect(a.msgs.some((m) => m.t === 'h-essai')).toBe(false); b.send({ t: 'essai', k: 'z'.repeat(900) }); expect((await a.wait('h-essai')).k).toHaveLength(40); expect(EN_JEU.has('essai')).toBe(false);
+    // la même chose quand c'est le serveur qui calcule
+    a.send({ t: 'h-non', p: h.p, n: 1 }); await b.wait('heberge', (m) => m.n === 2); a.send({ t: 'machine', v: '0.0.1', pc: true, c: 8 }); await a.wait('salon', (m) => !m.room.seats.find((s: any) => s.id === a.id).machine); b.send({ t: 'h-non', p: h.p, n: 2 }); await b.wait('partie', (m) => !m.p); const g = b.salle().game!; b.send({ t: 'essai', k: 'pose:lion' }); await expect.poll(() => g.mobs.filter((m) => m.k === 'lion').length).toBeGreaterThan(1); const n = g.mobs.filter((m) => m.k === 'dragonneau').length; a.send({ t: 'essai', k: 'pose:dragonneau' }); await dors(120); expect(g.mobs.filter((m) => m.k === 'dragonneau').length).toBe(n); for (const q of [a, b]) q.ws.close();
   });
   it('l’hôte s’en va : la partie reprend chez un autre là où elle en était, puis sur le serveur s’il ne reste aucun appareil', async () => {
     const [a, b, c] = await table(['Partante', 'Suivant', 'Vieille']); c.send({ t: 'machine', v: '0.0.1', pc: true, c: 8 }); a.send({ t: 'chez', id: a.id }); await a.wait('salon', (m) => m.room.voulu); a.send({ t: 'start' }); const h = await a.wait('heberge'), { e } = joue(h.depart, h.l, 3); a.octets(2, Math.round(e.game!.t * 10), serre(archive(e))); await expect.poll(() => a.salle().loin?.etat).toBeTruthy(); await b.wait('partie');

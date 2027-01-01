@@ -121,8 +121,8 @@ export function eteignoirBattu(g: Game, m: Mob): void {
 /** Des papillons de nuit, tout autour de l'arène */
 export function nuee(g: Game, m: Mob): boolean { if (g.mobs.filter((q) => q.k === 'papillon' && q.hp > 0).length > 7 + g.players.length * 2) return false; const L = g.lieu, A = L?.k === 'arene' ? L : { x: m.x, y: m.y, r: 330 }, n = 5 + g.players.length; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rand(g), q = addMob(g, 'papillon', A.x + Math.cos(a) * (A.r - 44), A.y + Math.sin(a) * (A.r - 44)); q.fixe = true; } return true; }
 /** Boutons d'essai */
-export function essaiBois(g: Game, k: 'torche' | 'lanterne' | 'eteignoir' | 'bougies' | 'versailles' | 'luciole'): void {
-  if (!enBois(g)) return; const B = etat(g), p = g.players[0], b = g.mobs.find((m) => m.k === 'eteignoir' && m.hp > 0);
+export function essaiBois(g: Game, k: 'torche' | 'lanterne' | 'eteignoir' | 'bougies' | 'versailles' | 'luciole', pi = 0): void {
+  if (!enBois(g)) return; const B = etat(g), p = g.players[pi], b = g.mobs.find((m) => m.k === 'eteignoir' && m.hp > 0);
   if (k === 'torche') { for (const q of g.players) prend(g, q, TORCHE_T); return; } if (k === 'luciole') { const q = spawnPos(g, p, 0, 130); addMob(g, 'luciole', q.x, q.y); return; }
   if (g.lieu) { if (k === 'bougies') for (const c of de(g, 'bougie')) if (c.st !== 2) { c.st = 1; c.pr = 1; } if (k === 'versailles' && b) { b.n = 0; b.st = ''; b.stT = 0; } return; }
   if (B.ph === 'fete') { B.ph = 'cherche'; B.n = 0; B.seul = false; for (const c of de(g, 'lanterne')) { c.st = 0; c.pr = 0; } }

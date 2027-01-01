@@ -17,8 +17,8 @@ function route(v: NonNullable<Snap['conv']>, moi: number): string {
 }
 function archives(v: NonNullable<Snap['arch']>, moi: number): string {
   if (v.p === 1) return 'Soignez-vous près du catalogue : l’Auteur arrive'; if (v.p) return ''; const st = (n: number) => v.c.filter((c) => c[0] === n);
-  if (v.c.every((c) => !c[0])) return 'Restez près du catalogue pour avoir une fiche'; if (st(2).some((c) => c[2] === moi)) return 'Rapportez le chapitre au catalogue'; if (st(3).length) return 'Ramassez le chapitre tombé par terre';
-  return st(1).length ? st(1).length > 1 ? 'Trouvez les étagères des fiches, et restez devant' : 'Trouvez l’étagère de la fiche, et restez devant' : st(2).length ? 'Protégez l’équipe qui porte le chapitre' : 'Le catalogue cherche la fiche suivante';
+  if (st(2).some((c) => c[2] === moi)) return 'Rapportez le livre au catalogue, au milieu'; if (st(3).length) return 'Ramassez le livre tombé par terre'; if (!st(1).length) return 'Protégez l’équipe qui porte le livre';
+  const n = 4 - st(4).length; return n > 3 ? 'Allez chercher les 4 livres, et rapportez-les au milieu' : n > 1 ? `Encore ${n} livres à rapporter au milieu` : 'Encore un livre à rapporter au milieu';
 }
 /** Au Bois, même pendant l'arène : c'est là qu'il faut penser aux bougies */
 function bois(s: Snap, v: NonNullable<Snap['bois']>, moi: number): string {

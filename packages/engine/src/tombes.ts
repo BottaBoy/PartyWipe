@@ -4,6 +4,7 @@ import { DT, addMob, d2, dist, drop, hurtHero, worldOf, type Game, type Mob } fr
 import { annonce, chose, find, fx, nearest, up } from './events';
 import { SIZE } from './map';
 import { auCentre } from './labyrinthe';
+import { histoireSeule } from './ombres';
 import { accessible, surPlat } from './falaises';
 import { between, pick, rand } from './rng';
 
@@ -54,7 +55,7 @@ const siens = (g: Game, q: EtatTombe): Mob[] => g.mobs.filter((m) => m.k === 'fa
 /** Hors d'un donjon ou d'une arène, à chaque pas */
 export function tombes(g: Game): void {
   for (const q of g.tombes ?? []) {
-    if (!q.st) { if (g.t >= q.t && !g.mobs.some((m) => MOBS[m.k].boss) && !(g.tombes ?? []).some((o) => o.st === 1 || o.st === 2)) pose(g, q); continue; }
+    if (!q.st) { if (g.t >= q.t && !histoireSeule(g) && !g.mobs.some((m) => MOBS[m.k].boss) && !(g.tombes ?? []).some((o) => o.st === 1 || o.st === 2)) pose(g, q); continue; }
     const c = g.choses?.find((o) => o.id === q.cid);
     if (q.st === 1 && c && up(g).some((p) => d2(p, c) < PRES_TOMBE * PRES_TOMBE)) {
       q.st = 2; c.st = 1; const n = Math.min(6, q.team.length), a0 = rand(g) * 6.283;
@@ -81,6 +82,6 @@ export function fantome(g: Game, m: Mob): boolean {
   else hurtHero(g, pi, g.players[pi].heroes[hi], m.dmg, 'fantome'); return true;
 }
 /** Une tombe pour les essais de l'administrateur */
-export const essaiTombe = (g: Game): void => { const p = g.players[0], q: EtatTombe = { id: -g.next++, nom: 'Paul', t: Math.max(TOMBE_MIN, g.t), x: p.x + between(g, 200, 260) * (rand(g) < .5 ? 1 : -1), y: p.y + between(g, -90, 90), par: 'poule', team: p.heroes.map((h) => h.id), st: 0, cid: 0 }; (g.tombes ??= []).push(q); pose(g, q); };
+export const essaiTombe = (g: Game, pi = 0): void => { const p = g.players[pi], q: EtatTombe = { id: -g.next++, nom: 'Paul', t: Math.max(TOMBE_MIN, g.t), x: p.x + between(g, 200, 260) * (rand(g) < .5 ? 1 : -1), y: p.y + between(g, -90, 90), par: 'poule', team: p.heroes.map((h) => h.id), st: 0, cid: 0 }; (g.tombes ??= []).push(q); pose(g, q); };
 /** Où l'équipe est tombée. Dans un donjon : devant sa porte. */
 export const lieuChute = (g: Game, p: { x: number; y: number }): [number, number] => [Math.round(g.dehors?.x ?? p.x), Math.round(g.dehors?.y ?? p.y)];

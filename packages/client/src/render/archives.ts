@@ -43,12 +43,12 @@ interface Rang { s: Sprite; x: number; y: number; face: boolean; id: number; o?:
 /** Durée d'un glissement à l'écran */
 const DUREE = .85;
 export class Rayonnage {
-  private l = new Map<number, Rang>(); private cle = ''; private tour = -1; private tombees = new Set<number>(); private et: Map<number, number>; private lus = 0; private ring: number[] = [];
-  constructor(private w: World, private seed: number, private bind: (s: Sprite, t: Tx, k: number) => void, private ents: Container, private ground: Container, private enfle: Enfle) { this.et = new Map(w.arch!.et.map((e, i) => [e.id, i])); }
+  private l = new Map<number, Rang>(); private cle = ''; private tour = -1; private tombees = new Set<number>(); private et: Map<number, number>; /** Celles des quatre livres */ private ch: Set<number>; private lus = 0; private ring: number[] = [];
+  constructor(private w: World, private seed: number, private bind: (s: Sprite, t: Tx, k: number) => void, private ents: Container, private ground: Container, private enfle: Enfle) { this.et = new Map(w.arch!.et.map((e, i) => [e.id, i])); this.ch = new Set(w.arch!.et.flatMap((e, i) => /^c\d$/.test(e.q) ? [i] : [])); }
   /** Une étagère, dans les couleurs du rayon d'en face */
   private tex(id: number): Tx {
     const a = murA(id), v = id * 7 % 3; if (!a.face) return tx(`et:c${v}`, () => B.etagereCote(v), B.CADRE_L, 1.05);
-    const i = (a.x - MARGE) / C, j = Math.min(CASES - 1, Math.round((a.y - MARGE) / C)), k = this.et.get(id), r = this.w.arch!.ray[quartier(i, j)], f = k !== undefined, lue = f && !!(this.lus & 1 << k!); return tx(`et:f${r}${v}${f ? lue ? 'l' : 'f' : ''}`, () => B.etagereFace(r, v, f, lue), B.CADRE_F, 1.05);
+    const i = (a.x - MARGE) / C, j = Math.min(CASES - 1, Math.round((a.y - MARGE) / C)), k = this.et.get(id), r = this.w.arch!.ray[quartier(i, j)], f = k !== undefined && this.ch.has(k), lue = f && !!(this.lus & 1 << k!); return tx(`et:f${r}${v}${f ? lue ? 'l' : 'f' : ''}`, () => B.etagereFace(r, v, f, lue), B.CADRE_F, 1.05);
   }
   private ajoute(id: number): Rang {
     const a = murA(id), s = new Sprite(), x = a.face ? a.x + C / 2 : a.x, q: Rang = { s, x, y: a.y, face: a.face, id, bas: 0, voit: 1 }; this.bind(s, this.tex(id), 1); s.position.set(x, a.y); s.zIndex = a.face ? a.y : a.y + 1; this.ents.addChild(s);
@@ -83,9 +83,9 @@ export class Rayonnage {
       const to = bouge?.get(q.id); if (to !== undefined) { const n = murA(to), al = .5 + (calme ? 0 : Math.sin(now * 8) * .2); if (n.face) low.roundRect(n.x + 4, n.y - 20, C - 8, 38, 6); else low.roundRect(n.x - 18, n.y + 4, 36, C - 8, 6); low.fill({ color: RED, alpha: .2 }).stroke({ color: RED, width: 4, alpha: al }); const dx = Math.sign(n.x - murA(q.id).x), dy = Math.sign(n.y - murA(q.id).y), cx = n.face ? n.x + C / 2 : n.x, cy = n.face ? n.y : n.y + C / 2; for (const e of [-26, 0, 26]) low.moveTo(cx + dx * e - dx * 9 - dy * 11, cy + dy * e - dy * 9 - dx * 11).lineTo(cx + dx * e, cy + dy * e).lineTo(cx + dx * e - dx * 9 + dy * 11, cy + dy * e - dy * 9 + dx * 11); low.stroke({ color: RED, width: 5, alpha: al, cap: 'round', join: 'round' }); }
     }
     if (!A || b.lieu) return; const moi = b.pl.find((p) => p.id === me);
-    for (const [k, e] of this.w.arch!.et.entries()) { // à fouiller : un rond au pied, plus net quand on approche
-      if (A.l & 1 << k || !this.l.has(e.id) || !inV(e.x, e.y, 120)) continue; const d = moi ? Math.hypot(moi.x - e.x, moi.y - e.y) : 999, al = d < 240 ? .95 : .5, r = PRES_ET - 12 + (calme ? 0 : Math.sin(now * 2.6 + k) * 3), u = Math.max(0, ...A.q.map(([q, v]) => q === k ? v / 100 : 0));
-      low.circle(e.x, e.y + 6, r).fill({ color: 0xffe08a, alpha: d < 240 ? .24 : .12 }).stroke({ color: 0xd99a1c, width: 4, alpha: al }); if (u > 0) { low.circle(e.x, e.y + 6, r * u).fill({ color: GOLD, alpha: .4 }); cadran(high, e.x, e.y - 128, 17, u, 0xd99a1c); }
+    for (const [st, k] of A.c) { // les livres à prendre : un grand rond au pied de leur étagère, et d'elle seule
+      const e = this.w.arch!.et[k]; if (st !== 1 || !this.l.has(e.id) || !inV(e.x, e.y, 120)) continue; const d = moi ? Math.hypot(moi.x - e.x, moi.y - e.y) : 999, al = d < 240 ? 1 : .8, r = PRES_ET - 12 + (calme ? 0 : Math.sin(now * 2.6 + k) * 3), u = Math.max(0, ...A.q.map(([q, v]) => q === k ? v / 100 : 0));
+      low.circle(e.x, e.y + 6, r).fill({ color: 0xffe08a, alpha: d < 240 ? .34 : .24 }).stroke({ color: 0xd99a1c, width: 6, alpha: al }); if (u > 0) { low.circle(e.x, e.y + 6, r * u).fill({ color: GOLD, alpha: .4 }); cadran(high, e.x, e.y - 214, 18, u, 0xd99a1c); }
     }
   }
 }
@@ -112,9 +112,7 @@ export function areneB(g: Graphics, x: number, y: number, r: number, ph: number,
 const eclats = (o: Outils, x: number, y: number, n: number, c: number, v = 190): void => { for (let i = 0; i < n; i++) o.bit('page' + i % 2, x, y, c, .9, .8, Math.cos(i * 2.4) * v * (.4 + Math.random() * .7), Math.sin(i * 2.4) * v * .5 - 110, 300); };
 export function petitB(o: Outils, k: string, x: number, y: number, p: number): boolean {
   switch (k) {
-    case 'fiche': o.ring(x, y, 96, GOLD, .6, 9); o.pop(x, y - 118, 'Ding !', 'pwO', 30, 1.2, 24); break;
     case 'feuillette': o.pop(x, y - 96, auHasard(['Frrrt', 'Flip flap', 'Tiens tiens…']), 'pwK', 20, .9, 20); eclats(o, x, y - 40, 5, 0xffffff, 120); break;
-    case 'bonlivre': o.ring(x, y + 6, 92, 0x7fb04a, .6, 9); o.pop(x, y - 118, auHasard(['Bon livre !', 'À garder !', 'Quel talent !']), 'pwG', 27, 1.4, 26); break;
     case 'm-horreur': o.secoue(.5); o.pop(x, y - 118, 'BOUH !', 'pwR', 44, 1.6, 26); o.fx(.9, (g, q) => g.circle(x, y, 40 + q * 900).stroke({ color: 0x1a1022, width: 150 * (1 - q) + 6, alpha: .55 * (1 - q) }), true); break;
     case 'm-fleuve': o.secoue(.5); o.pop(x, y - 118, 'PLOUF !', 'pwK', 44, 1.6, 26); o.fx(1.1, (g, q) => { for (let i = 0; i < 4; i++) { const e = q * 1.4 - i * .13; if (e > 0 && e < 1) g.circle(x, y, 30 + e * 620).stroke({ color: i % 2 ? 0xdff2f8 : 0x4f9cc0, width: 34 * (1 - e) + 3, alpha: 1 - e }); } }, true); break;
     case 'm-cuisine': o.pop(x, y - 118, 'À TABLE !', 'pwR', 44, 1.6, 26); o.fx(1.6, (g, q) => { for (let i = 0; i < 4; i++) { const e = q * 1.3 - i * .12; if (e > 0 && e < 1) for (const d of [-34, 0, 34]) g.moveTo(x + d, y - 60 - e * 70).bezierCurveTo(x + d + 14, y - 78 - e * 70, x + d - 14, y - 90 - e * 70, x + d, y - 108 - e * 70); } g.stroke({ color: 0xf0a03c, width: 7, alpha: 1 - q, cap: 'round' }); }); break;
@@ -122,7 +120,7 @@ export function petitB(o: Outils, k: string, x: number, y: number, p: number): b
     case 'patatras': { o.secoue(1); const s = p ? 1 : -1; o.pop(x, y - 60, 'PATATRAS !', 'pwR', 44, 1.7, 28); for (let i = 0; i < 12; i++) o.bit(`pile${i % 3}`, x + (i - 5.5) * 20, y + s * 20, 0xffffff, .34, .9, (Math.random() - .5) * 200, -120 - Math.random() * 120, 420); o.fx(.8, (g, q) => { for (let i = 0; i < 9; i++) g.circle(x + (i - 4) * 32, y + s * (30 + q * 60) + (i % 2) * 12, 18 + q * 34).fill({ color: 0xd9c8a0, alpha: .5 * (1 - q) }); }, true); break; }
     case 'tremble': o.secoue(.45); break;
     case 'glisse': o.secoue(.7); break;
-    case 'trouve': o.ring(x, y, 130, GOLD, .8, 13); o.pop(x, y - 168, 'Un chapitre !', 'pwO', 34, 1.9, 28); eclats(o, x, y - 60, 12, 0xffffff, 240); break;
+    case 'trouve': o.ring(x, y, 130, GOLD, .8, 13); o.pop(x, y - 168, 'Un livre !', 'pwO', 34, 1.9, 28); eclats(o, x, y - 60, 12, 0xffffff, 240); break;
     case 'tombechap': o.ring(x, y, 62, RED, .5, 8); break;
     case 'reprend': o.ring(x, y, 70, GOLD, .5, 8); o.pop(x, y - 150, auHasard(['Je l’ai !', 'À moi !', 'Ramassé !']), 'pwO', 24, 1, 24); break;
     case 'ciseaux': o.pop(x, y - 118, auHasard(['On coupe !', 'Trop long !', 'Passage inutile !']), 'pwR', 22, 1, 20); break;

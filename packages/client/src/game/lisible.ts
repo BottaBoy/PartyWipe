@@ -10,8 +10,8 @@ const HISTOIRE = ['proces', 'dame', 'panneau0', 'panneau1', 'torche', 'eteinte',
 /** Du plus pressé au moins pressé : 0 on va mourir, 1 on porte quelque chose, 2 boss et salle du donjon, 3 l'histoire de la carte, 4 un donjon, 5 une mission, 6 les pylônes et de quoi se soigner, 7 un coffre, 8 les amis */
 export function rang(q: But): Rang {
   if (q.c === 'ally') return 8; if (q.k === 'feu' || q.k === 'abri' || q.k === 'porteV' || (q.k === 'elle' && q.c === 'foe')) return 0;
-  if (q.s === 'nid' || q.s === 'dentier' || q.s === 'bougie' || q.k === 'cat' || q.k === 'voleur' || q.k.startsWith('re') || q.s.startsWith('chapitre:')) return 1;
-  if (q.k === 'salle' || q.s === 'boss') return 2; if (q.s.startsWith('porte:')) return 4; if (HISTOIRE.includes(q.s) || q.s.startsWith('objet:')) return 3;
+  if (q.s === 'nid' || q.s === 'dentier' || q.s === 'bougie' || q.k === 'cat' || q.k === 'voleur' || q.k.startsWith('re') || (q.s.startsWith('chapitre:') && q.c === 'foe')) return 1;
+  if (q.k === 'salle' || q.s === 'boss') return 2; if (q.s.startsWith('porte:')) return 4; if (HISTOIRE.includes(q.s) || q.s.startsWith('chapitre:')) return 3;
   return MISSIONS.includes(q.s) || q.s === 'stele' ? 5 : q.s === 'coffre' ? 7 : 6;
 }
 /** Un donjon, une mission qui passe : un symbole suffit, sans un mot ni un chiffre. Le temps qui reste se lit sur l'anneau autour. */
@@ -22,7 +22,7 @@ export const SIGNE_MS = 2200;
 /** Combien de petites flèches, et combien d'amis, en plus du but principal */
 export const PLACE = { tel: { petits: 3, amis: 3, pareils: 1 }, grand: { petits: 6, amis: 7, pareils: 2 } } as const;
 /** Deux portes de donjon, c'est la même envie : au téléphone, seule la plus proche compte */
-const famille = (q: But): string => q.c === 'ally' ? q.k : q.s.startsWith('porte:') ? 'porte' : q.s.startsWith('objet:') ? q.s : q.s || q.k;
+const famille = (q: But): string => q.c === 'ally' ? q.k : q.s.startsWith('porte:') ? 'porte' : q.s || q.k;
 /** Un but, une fois trié. `gros` : le but principal, un seul, plus le nid quand on porte l'œuf. `la` : il est déjà à l'écran, on n'a pas besoin de le montrer. */
 export interface Vu extends But { gros: boolean }
 export function trie(l: But[], tel: boolean, la: (q: But) => boolean): Vu[] {

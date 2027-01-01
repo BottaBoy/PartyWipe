@@ -863,6 +863,20 @@ Demandes du 31/12/2026 : dernière grosse mise à jour avant la sortie. Le serve
 
 Essais : `MORCEAU=1|2 npx tsx tools/duo-foyer.mts` (hébergement, déménagement, arrivée en cours), `MORCEAU=1|2|3 npx tsx tools/confort.mts` (manette et réglages, modération, sans réseau).
 
+## V1.47.1, retours du 1er janvier
+
+**Les Archives sans fin** (`engine/archives.ts`). Le but n'était pas clair. Plus de fiches à demander au catalogue : dès le départ, quatre flèches mènent aux quatre livres, un livre flotte au-dessus de chaque bonne étagère, et le bandeau compte « 0 sur 4 ». Une seule phrase : « Allez chercher les 4 livres, et rapportez-les au milieu ». Un livre dans les bras, il ne reste que la flèche du catalogue. Les autres étagères ne servent que de décor. Prendre un livre réveille son rayon : noir, crue, rats, étagère qui tombe, ou livres qui mordent. Sur cette carte, ni porte de donjon, ni événement, ni tombe (`histoireSeule`). Les boss de passage restent. Une partie gardée d'avant reprend avec les quatre livres montrés.
+
+**Braséro** (`REPIT_LAVE`). Quand la lave est montée, il attend 3 secondes avant sa prochaine attaque, même blessé : le temps de quitter les dalles.
+
+**Elfonse Danlanuit**. Chaque dégât qu'il fait le soigne : 5 % de ce qu'il inflige, jamais plus de 0,8 % de sa vie par coup. « Dix mille ans » devient « Tour de lune » : il fonce sur le plus gros groupe, frappe deux fois en cercle, et revient à sa place. Rien ne le touche pendant ce temps.
+
+**Les essais de l'admin à plusieurs** (`engine/essais.ts`). Les boutons du menu pause marchent aussi quand la partie tourne sur le serveur ou chez un autre joueur. Le serveur vérifie le rôle, puis transmet à celui qui calcule ; un joueur ne peut pas envoyer l'ordre tout droit à l'hôte. Ce qui est demandé arrive près de l'équipe de l'admin. Rien en Bataille.
+
+**La vue** (`ui/app.ts`, `game/survol.ts`). Le curseur « Vue » efface la feuille des réglages pendant qu'on glisse : elle revient maintenant dans tous les cas (geste repris par le téléphone, valeur revenue au départ, doigt oublié). Quand l'équipe tombe : le doigt encore posé n'emmène plus le regard, la hauteur réglée par le joueur reste la même, et le regard suit quand les autres passent une porte.
+
+Essais : `MORCEAU=1|2|3 npx tsx tools/duo-vue.mts` (la vue, les boutons de l'admin chez un joueur, puis sur le serveur), `npx tsx tools/duo-archives.mts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 

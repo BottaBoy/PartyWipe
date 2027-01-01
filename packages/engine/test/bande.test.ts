@@ -27,7 +27,7 @@ describe('les treize nouveaux', () => {
   });
   it('la même graine rejoue exactement la même partie', () => { const f = () => { const g = newGame(21, [setup('a', ['beta', 'anna', 'voyante', 'marionnette', 'maillard', 'pierre'])], 200); for (let i = 0; i < 25 * 30; i++) { step(g); g.players[0].cards = null; g.ev = []; } return JSON.stringify([g.mobs, g.players, g.minions, g.rs]); }; expect(f()).toBe(f()); });
   it('toutes leurs attaques qui frappent touchent, à tous les niveaux, avec et sans objet légendaire', () => {
-    const doux: SkillId[] = ['correctif', 'rembobinage', 'dixmille', 'bandages', 'tirage', 'jelesavais', 'bouchee', 'chant'];
+    const doux: SkillId[] = ['correctif', 'rembobinage', 'bandages', 'tirage', 'jelesavais', 'bouchee', 'chant'];
     for (const leg of [false, true]) for (const lvl of [1, 5]) for (const id of BANDE) for (const s of HEROES[id].skills) { const { g, h, m, muet } = scene([id, 'mage'], [['gobelin', 70, 0], ['gobelin', 84, 16], ['gobelin', 60, -20]], leg); h.b = { faim: 1e9, pul: 1e9 }; muet(); lance(g, s, lvl); run(g, 3, muet); if (!doux.includes(s)) expect([s, leg, lvl, m.some((q) => q.hp < q.max)]).toEqual([s, leg, lvl, true]); expect(Number.isFinite(h.x + h.y + h.hp)).toBe(true); }
   });
 });
@@ -65,7 +65,16 @@ describe('Anna Chronique', () => {
 
 describe('Elfonse Danlanuit', () => {
   it('le premier coup sur chaque ennemi fait trois fois plus mal, le deuxième non', () => { const { g, h, m } = scene(['elfe'], [['troll', 34, 0]]); h.m.crit = -9; const d: number[] = []; let v = m[0].hp; run(g, 6, () => { m[0].x = h.x + 34; m[0].y = h.y; if (m[0].hp < v) { d.push(v - m[0].hp); v = m[0].hp; } }); expect(d.length).toBeGreaterThan(2); expect(d[0] / d[1]).toBeGreaterThan(PREMIER * .8); expect(d[2] / d[1]).toBeLessThan(1.3); });
-  it('dix mille feuilles : tout s’endort, et chacun peut être surpris de nouveau', () => { const { g, m, muet } = scene(['elfe'], [['gobelin', 60, 0]]); muet(); m[0].elf = [0]; lance(g, 'dixmille'); expect(m[0].stun).toBeGreaterThan(1.5); expect(m[0].elf).toEqual([]); });
+  it('Tour de lune : il fonce sur le groupe, frappe deux fois en cercle sans rien craindre, et retrouve sa place', () => {
+    const { g, p, h, m, muet } = scene(['elfe', 'mage'], [['gobelin', 190, 0], ['gobelin', 230, 40], ['gobelin', 250, -40], ['gobelin', -240, 0]]); muet(); const bouge = () => { muet(); m.forEach((q, i) => { [q.x, q.y] = lieux[i]; }); }, lieux = m.map((q) => [q.x, q.y] as const), dx = h.x - p.x, dy = h.y - p.y; g.ev = [];
+    lance(g, 'dixmille'); let loin = 0, tours = 0; const v = h.hp; run(g, .3, () => { bouge(); loin = Math.max(loin, Math.hypot(h.x - p.x, h.y - p.y)); hurtHero(g, 0, h, 50, 'troll'); }); tours = vus(g, 'tourlune').length; expect(loin).toBeGreaterThan(140); expect(h.hp).toBe(v); expect(tours).toBeGreaterThan(0);
+    expect(m.slice(0, 3).every((q) => q.hp < q.max)).toBe(true); expect(m[3].hp).toBe(m[3].max); run(g, .6, bouge); expect(vus(g, 'tourlune')).toHaveLength(2); expect(h.b?.tour).toBeUndefined(); expect(Math.hypot(h.x - p.x - dx, h.y - p.y - dy)).toBeLessThan(45);
+  });
+  it('l’équipe a bougé pendant la charge : il revient près d’elle, pas d’où il est parti', () => { const { g, p, h, m, muet } = scene(['elfe', 'mage'], [['gobelin', 200, 0]]); muet(); lance(g, 'dixmille'); setInput(g, 'a', -1, 0); run(g, .9, () => { muet(); m[0].stun = 9; }); expect(h.b?.tour).toBeUndefined(); expect(Math.hypot(h.x - p.x, h.y - p.y)).toBeLessThan(110); });
+  it('ses coups le soignent un peu, ceux de ses attaques aussi ; jamais beaucoup d’un coup', () => {
+    const { g, h, m, muet } = scene(['elfe'], [['troll', 34, 0]]), reste = () => { m[0].x = h.x + 34; m[0].y = h.y; }; h.m.regen = -.45; h.hp = h.max * .5; const a = h.hp; run(g, 6, reste); expect(h.hp).toBeGreaterThan(a + 2); expect(h.hp).toBeLessThan(a + h.max * .2);
+    muet(); const b = h.hp; lance(g, 'dixmille', 5); run(g, .8, () => { muet(); reste(); }); expect(h.hp).toBeGreaterThan(b); expect(h.hp).toBeLessThanOrEqual(b + h.max * .02); const c = scene(['berserk'], [['troll', 34, 0]]); c.h.m.regen = -.45; c.h.hp = c.h.max * .5; const d = c.h.hp; run(c.g, 4, () => { c.m[0].x = c.h.x + 34; c.m[0].y = c.h.y; }); expect(c.h.hp).toBeCloseTo(d, 1);
+  });
 });
 
 describe('Pierre Kiroule', () => {
