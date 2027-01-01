@@ -185,7 +185,7 @@ export class Play {
   }
   /** Ce qui arrive bientôt, sous le chrono : un symbole et un chiffre. Le troisième est la phrase, pour qui écoute l'écran. */
   private rendezVous(s: Snap, boss: boolean): [string, string, string] | null {
-    const te = s.met, TR = this.trone; if (te) return te[3] ? ['feu', `${te[1]} s`, `À l’abri, ${te[1]} s`] : ['tempete', `${te[1]} s`, te[0] === 1 ? `${TR ? 'Pics' : 'Tempête'} dans ${te[1]} s` : `${TR ? 'Ça tombe' : 'Tempête'}, ${te[1]} s`];
+    const te = s.met, TR = this.trone; if (te) return te[3] && te[0] !== 1 ? ['feu', `${te[1]} s`, `À l’abri, ${te[1]} s`] : ['tempete', `${te[1]} s`, te[0] === 1 ? `${TR ? 'Pics' : 'Tempête'} dans ${te[1]} s` : `${TR ? 'Ça tombe' : 'Tempête'}, ${te[1]} s`];
     if (s.lieu || (boss && !s.mj)) return null; if (s.mj) return s.mj[1] === 2 ? null : ['maitre', clock(s.mj[2]), `Duel dans ${clock(s.mj[2])}`];
     if (s.ma !== undefined) return ['maitre', clock(s.ma), `Le Maître, ${clock(s.ma)}`]; if (s.om === undefined) return ['boss', clock(s.bt), `Boss dans ${clock(s.bt)}`];
     return s.om ? ['nuit', String(s.om), `Encore ${s.om} ${s.om > 1 ? 'ombres' : 'ombre'}`] : s.bt ? ['nuit', clock(s.bt), `Ombres dans ${clock(s.bt)}`] : null;
