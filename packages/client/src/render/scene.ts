@@ -24,6 +24,7 @@ import { coupTroupe, etagere, etatMonstre, etatTroupe, petitTroupe, rayon, zoneT
 import { LISSE_C, auraC, coupC, etatC, humeurC, jaugeC, monstreC, petitC, pisteC, posesC, vassalC, zoneC } from './cour';
 import { LISSE, auraR, coupR, etatR, jaugeR, petitR, posesR, zoneR } from './renfort';
 import { LISSE_BA, auraBA, coupBA, filsBA, jaugeBA, petitBA, posesBA, zoneBA } from './bande';
+import { criDuo, departDuo, estDuo, lisse, petitDuo, posesDuo, secondes, zoneDuoR } from './duos';
 import { LISSE_O, auraO, coupO, jaugeO2, perduO, petitO, posesO, zoneO } from './ombeline';
 import { Noirceur, areneN, petitN, rondBoug, rondLant } from './bois';
 import { CADRE_BO } from '../art/bois';
@@ -35,6 +36,8 @@ import { Calque } from './calque';
 import { CAMP_B, LISERE_B, LieuxB, MursB, TOMBE_B, VIE_B, petitRap, eclatB, rangM, solB, surRoute } from './bataille';
 import { Noms, bouclier, couleurDe, impact, lien, teinte } from './liens';
 
+/** Le cadre des grands objets des duos */
+const BD: [number, number, number, number] = [-140, -170, 280, 196];
 const HS = .58, BOX: [number, number, number, number] = [-92, -142, 184, 158], BU: [number, number, number, number] = [-124, -182, 250, 202], BV: [number, number, number, number] = [-68, -60, 144, 106], MB: [number, number, number, number] = [-70, -124, 140, 138], MG: [number, number, number, number] = [-84, -136, 178, 152];
 const INK = 0x3a2010, CREAM = 0xfffbef, RED = 0xc5341f, GOLD = 0xf2c54b, LEAF = 0x9ccb5a, BLUE = 0x5f9be0;
 interface Ent { /** Hauteur au-dessus du sol : il vole, ou une soucoupe le soulève */ vol?: number; /** Hauteur de la bulle, si ce n'est pas la tête : le Maître parle derrière son paravent */ haut?: number; root: Container; sp: Sprite; key: string; ph: number; sw: number; sx: number; sy: number; x: number; y: number; seen: number; face: number; extra: Sprite[]; pv?: BitmapText; /** Ses autres images, le pas et la frappe, et de quel dessin elles viennent */ po?: Partial<Record<Pose, Tx>>; pk?: string; /** Temps qu'il reste à montrer la frappe ; négatif : il reprend son souffle */ cp?: number; /** Il préparait un coup */ arme?: boolean }
@@ -459,6 +462,7 @@ export class Scene {
         if (h[3] > 0) { // tombe avec le temps restant
           const T = this.decoTx('tombe'), e = this.ent(this.heroes as never, id, T, 'tombe', .56); e.sp.tint = this.mursB ? TOMBE_B[p.en ?? 0] : 0xffffff; /* la pierre prend la couleur de l'équipe */ e.sp.alpha = 1; this.pose(e, x, y, 1, 0, dt, false, 0, 0, .56, T); this.setExtra(e, []); if (e.pv) e.pv.visible = false; return;
         }
+        if (p.sc?.includes(i)) { const T = this.heroTx(p.ids[i], p.v[i], camp), e = this.ent(this.heroes as never, id, T, `${p.ids[i]}|${p.v[i]}`, HS); this.pose(e, x, y, 1, 0, dt, false, 0, 0, HS, T); e.sp.alpha = 0; this.setExtra(e, []); if (e.pv) e.pv.visible = false; return; } // il joue dans une attaque en duo : c'est elle qui le dessine
         const ours = !!(h[4] & HF.ours), nu = p.ids[i] === 'mouton' && !!(h[4] & HF.masque), vis = p.v[i] + (nu ? ',nu:1' : ''), ult = vis.includes('ult:'), taille = (ours ? HS * 1.22 : HS) * (ult ? 1.14 : 1) * (p.ids[i] === 'prince' ? 1 + .025 * (h[9] ?? 0) : 1), boule = p.ids[i] === 'pierre' && !ours && (h[9] ?? 0) >= 1000, T = ours ? this.autreTx('ours', camp) : boule ? this.autreTx('pierreboule', camp) : this.heroTx(p.ids[i], vis, camp), e = this.ent(this.heroes as never, id, T, ours ? 'ours' : boule ? 'pierreboule' : `${p.ids[i]}|${vis}`, taille), saut = step(e.ph, moving), C = this.frappe(e, dt, !!(h[4] & HF.swing)), Th = boule ? T : this.anime(e, T, `${ours ? 'ours' : p.ids[i]}|${vis}|${camp}`, h[4] & HF.feint ? null : C ? 'coup' : moving && saut !== 0 ? 'marche' : null, (z) => ours ? this.autreTx('ours', camp, z) : this.heroTx(p.ids[i], vis, camp, z));
         if (C === 2 && !boule && Math.abs(x - this.cx) < 760 && Math.abs(y - this.cy) < 640) this.coupDe(ours ? 'ours' : p.ids[i], mine);
         if (ult) rayonsSol(low, x, y, A.rayonsUlt(p.ids[i]), this.tick, this.reduced); low.ombre(x, y + 1, 23, 9, col, .9); const O = p.o?.find((z) => z[0] === i), P = O && (o?.o?.find((z) => z[0] === i) ?? [i, x, y]), cx = O && P ? P[1] + (O[1] - P[1]) * k : x, cy = O && P ? P[2] + (O[2] - P[2]) * k : y, part = !!O && Math.hypot(cx - x, cy - y) > 14; this.aura(vis, x, y, low, high, part ? { x: cx, y: cy } : undefined);
@@ -475,7 +479,7 @@ export class Scene {
           if (!e.pv) { e.pv = new BitmapText({ text: '', style: { fontFamily: 'pwN', fontSize: 15 } }); e.pv.anchor.set(.5, 0); this.nums.addChild(e.pv); } const n = `${h[7]}/${h[8]}`; if (e.pv.text !== n) e.pv.text = n; e.pv.visible = true; e.pv.position.set(x, y + 14);
         } else if (mine && e.pv) e.pv.visible = false;
         if (mine) { // cercle qui se referme : le bon moment, c'est quand il touche le héros
-          const sk = b.me.h[i]?.sk ?? []; let best = 0; for (const s of sk) if (s.q > best) best = s.q; const last = this.ringQ.get(id) ?? 0, q2 = best > 0 ? Math.max(best, last > best || best - last > .3 ? best : last + dt / 1.7) : 0; this.ringQ.set(id, q2);
+          const sk = b.me.h[i]?.sk ?? []; let best = 0; for (const s of sk) if (s.q > best) best = s.q; for (const d of b.me.du ?? []) if (d[3] > best && (d[4] === i || d[5] === i)) best = d[3]; const last = this.ringQ.get(id) ?? 0, q2 = best > 0 ? Math.max(best, last > best || best - last > .3 ? best : last + dt / 1.7) : 0; this.ringQ.set(id, q2);
           if (q2 > 0) { const ok = q2 >= .68 && q2 <= .94, r = 34 + Math.max(0, .81 - q2) * 62; low.ellipse(x, y, 34, 14).stroke({ color: INK, width: 6 }).ellipse(x, y, 34, 14).stroke({ color: ok ? GOLD : CREAM, width: 3.2 }); low.ellipse(x, y, r, r * .42).stroke({ color: ok ? RED : 0xd9705a, width: ok ? 5 : 4, alpha: .55 + q2 * .45 }); }
         }
       });
@@ -533,6 +537,7 @@ export class Scene {
     if (this.mursB) for (const z of b.z) { const en = b.pl[z[8]]?.en; if (z[4] > 24 && en) g.ellipse(z[2], z[3], z[4], z[4] * .92).fill({ color: en > 1 ? CAMP_B[2] : RED, alpha: .1 }).stroke({ color: en > 1 ? CAMP_B[2] : RED, width: 4, alpha: .75 }); } // ce qui vient d'en face est cerclé de sa couleur
     if (A.FORMES.on) for (const z of b.z) if (z[8] === -1 || (this.mursB && b.pl[z[8]]?.en)) dents(g, z);
     for (let z of b.z) {
+      if (estDuo(z)) { z = lisse(z, a0.z.find((q) => q[0] === z[0]), k0); this.duo(z, b, t); zoneDuoR(g, haut, z, t, this.reduced); continue; }
       if (z[1] === 'cheval' || z[1] === 'sainte') { const o = a0.z.find((q) => q[0] === z[0]); if (o) { z = [...z]; for (const i of [2, 3, 5]) z[i as 2] = o[i as 2] + (z[i as 2] - o[i as 2]) * k0; } }
       if (LISSE.has(z[1]) || LISSE_C.has(z[1]) || LISSE_O.has(z[1]) || LISSE_BA.has(z[1])) { const o = a0.z.find((q) => q[0] === z[0]); if (o) { z = [...z]; for (const i of [2, 3, 4, 5, 7]) z[i as 2] = o[i as 2] + (z[i as 2] - o[i as 2]) * k0; } }
       [...posesR(z, t, this.reduced), ...posesC(z, t, this.reduced), ...posesO(z, t, this.reduced), ...posesBA(z, t, this.reduced)].forEach((o, i) => { const id = z[0] * 8 + i + .5; let e = this.meubles.get(id); if (e && e.k !== o.k) { e.sp.destroy(); e = undefined; } if (!e) { e = { k: o.k, sp: new Sprite(), vu: 0 }; this.meubles.set(id, e); this.ents.addChild(e.sp); } this.bind(e.sp, tx(`r:${o.k}`, () => A.border(A.autreBody(o.k), 'neutre', .7), o.k === 'epouvantail' || o.k === 'navetgeant' ? [-96, -132, 192, 166] : [-96, -106, 192, 166], 1.1), o.z); if (o.face === -1) e.sp.scale.x *= -1; e.sp.position.set(o.x, o.y + o.dy); e.sp.rotation = o.rot; e.sp.alpha = o.al; e.sp.zIndex = o.y; e.vu = this.tick; });
@@ -549,6 +554,16 @@ export class Scene {
     }
     for (const [id, e] of this.meubles) if (e.vu !== this.tick) { e.sp.destroy(); this.meubles.delete(id); }
   }
+  /** Une attaque en duo : ses objets, et les héros qui jouent dedans, dans leur tenue du moment */
+  private duo(z: Snap['z'][number], b: Snap, t: number): void {
+    const s = secondes(z), vu = this.duoS.get(z[0]) ?? (z[7] < .2 ? -1 : s); if (s > vu) { criDuo(this.outils, z, vu, this.reduced); this.duoS.set(z[0], s); if (this.duoS.size > 60) this.duoS.delete(this.duoS.keys().next().value!); }
+    posesDuo(z, t, this.reduced).forEach((o, i) => {
+      const al = o.al ?? 1; if (al <= .01) return; const id = z[0] * 32 + i + .25, cle = o.h ?? o.k!, e0 = this.meubles.get(id); let e = e0 && e0.k !== cle ? (e0.sp.destroy(), undefined) : e0; if (!e) { e = { k: cle, sp: new Sprite(), vu: 0 }; this.meubles.set(id, e); this.ents.addChild(e.sp); }
+      const camp: A.Camp = z[8] >= 0 && z[8] === this.moiPi ? 'moi' : 'allie'; let T: Tx, k = o.z ?? 1; if (o.h) { let v = ''; for (const p of b.pl) { const j = p.ids.indexOf(o.h); if (j >= 0 && (!v || p === b.pl[z[8]])) v = p.v[j]; } T = this.heroTx(o.h, v, camp, o.coup ? 'coup' : o.pas && Math.floor(o.pas * 2) % 2 ? 'marche' : undefined); if (!T.ready) T = this.heroTx(o.h, v, camp); k *= HS; } else T = tx(`du:${o.k}`, () => A.border(A.autreBody(o.k!), 'neutre', .7), BD, 1.3);
+      this.bind(e.sp, T, k); if (o.face === -1) e.sp.scale.x *= -1; const r = o.rot ?? 0, c = (o.c ?? 0) * k; e.sp.rotation = r; e.sp.position.set(o.x + Math.sin(r) * c, o.y - (o.dy ?? 0) - Math.cos(r) * c); e.sp.alpha = al; e.sp.tint = o.tint ?? 0xffffff; e.sp.zIndex = o.zi ?? o.y; e.vu = this.tick;
+    });
+  }
+  /** Jusqu'où chaque effet de duo a déjà parlé */ private duoS = new Map<number, number>();
   /** Meubles posés par une attaque : la bibliothèque qui tombe, la marmite */
   private meuble(z: Snap['z'][number], t: number): void {
     const m = z[1] === 'marmite', o = m ? { k: 'marmite', x: z[2], y: z[3] + 6, rot: 0, al: z[7] > .9 ? (1 - z[7]) * 10 : 1, k2: .72 * Math.min(1, z[7] * 18) } : etagere(z, t); let e = this.meubles.get(z[0]); if (e && e.k !== o.k) { e.sp.destroy(); e = undefined; }
@@ -607,8 +622,9 @@ export class Scene {
       case 'j': this.plusXp(e.x, e.y - 58, e.v); break;
       case 'ult': { const p = b.pl[e.p]; if (p) transforme(this.outils, e.x, e.y, A.rayonsUlt(p.ids[e.h]), p.id === this.me); break; }
       case 'l': { if (e.c < 0) { estoc(this.outils, e.x, e.y, e.x2, e.y2); break; } const w = 3 + e.c * .07; this.fx.push({ t: 0, d: .13, f: (g, k) => { rayon(g, e.x, e.y, e.x2, e.y2, w * (1 - k * .5), 1 - k * .6); if (e.c > 60) g.star(e.x2, e.y2, 6, 7 + e.c * .08, 4, k * 3).fill({ color: CREAM, alpha: 1 - k }).stroke({ color: RED, width: 2, alpha: 1 - k }); } }); break; }
-      case 'x': if (e.k === 'objok') { this.gonfle.eclate(e.x, e.y, e.p, this.reduced); break; } if (this.mursB && (petitRap(this.outils, e.k, e.x, e.y, b.pl[e.p]?.en ?? 0, this.reduced) || eclatB(this.outils, e.k, e.x, e.y, this.reduced))) break; if (!petitS2(this.outils, e.k, e.x, e.y, e.p) && !this.bruitN(e) && !this.bruitB(e) && !petitO(this.outils, e.k, e.x, e.y, e.p) && !petitTombe(this.outils, e.k, e.x, e.y) && !petitUltime(this.outils, e.k, e.x, e.y, e.p) && !petitMaitre(this.outils, e.k, e.x, e.y, e.p) && !petitTroupe(this.outils, e.k, e.x, e.y, e.p) && !petitTrone(this.outils, e.k, e.x, e.y, e.p) && !this.bruitV(e) && !this.bruitD(e) && !petitR(this.outils, e.k, e.x, e.y, e.p) && !petitC(this.outils, e.k, e.x, e.y, e.p) && !petitBA(this.outils, e.k, e.x, e.y, e.p)) this.small(e); break;
+      case 'x': if (petitDuo(this.outils, e.k, e.x, e.y, e.p, this.reduced)) break; if (e.k === 'objok') { this.gonfle.eclate(e.x, e.y, e.p, this.reduced); break; } if (this.mursB && (petitRap(this.outils, e.k, e.x, e.y, b.pl[e.p]?.en ?? 0, this.reduced) || eclatB(this.outils, e.k, e.x, e.y, this.reduced))) break; if (!petitS2(this.outils, e.k, e.x, e.y, e.p) && !this.bruitN(e) && !this.bruitB(e) && !petitO(this.outils, e.k, e.x, e.y, e.p) && !petitTombe(this.outils, e.k, e.x, e.y) && !petitUltime(this.outils, e.k, e.x, e.y, e.p) && !petitMaitre(this.outils, e.k, e.x, e.y, e.p) && !petitTroupe(this.outils, e.k, e.x, e.y, e.p) && !petitTrone(this.outils, e.k, e.x, e.y, e.p) && !this.bruitV(e) && !this.bruitD(e) && !petitR(this.outils, e.k, e.x, e.y, e.p) && !petitC(this.outils, e.k, e.x, e.y, e.p) && !petitBA(this.outils, e.k, e.x, e.y, e.p)) this.small(e); break;
       case 's': this.skill(e, b); break;
+      case 'duo': departDuo(this.outils, e, this.reduced); break;
     }
   }
   private small(e: Extract<Ev, { e: 'x' }>): void {

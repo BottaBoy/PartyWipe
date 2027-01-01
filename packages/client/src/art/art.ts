@@ -19,6 +19,7 @@ import { COIFFE_C, GROS_C, HEROS_C, PASS_C, TENU_C, TETE_C, TIRS_C as TIRS_CO, T
 import { GLYPHES_C } from './courtenues';
 import { COIFFE_O, GLYPHES_O, HERO_O, PASS_O, TENU_O, TETE_O, TIRS_O, TOURNE_O } from './ombeline';
 import { HERO_BA, TETE_BA, beta } from './bande';
+import { GLYPHES_DUO, POSES_DUO } from './duos';
 import { COIFFE_BA, GLYPHES_BA, GROS_BA, PASS_BA, POSES_BA, TENU_BA, TIRS_BA, TOURNE_BA } from './bandetenues';
 import { CADRE_BO, CADRE_BOUG, CADRE_LANT, CADRE_TORCHE, CHOSES_BO, DECOR_BO, MONSTRES_BO, cueilleur } from './bois';
 import { CADRE_SO, CHOSES_SO, DECOR_SO, MONSTRES_SO, TIRS_SO } from './sommet';
@@ -26,7 +27,7 @@ import { COIFFE_R, GLYPHES_R, GROS_R, HEROS_R, PASS_R, TENU_R, TETE_R, TIRS_R, T
 import { COIFFE_T, GLYPHES, GROS_T, HEROS_T, PASS_T, TETE_T, TIRS_T, TOURNE_T, arme as armeT } from './troupe';
 export { K, LA, VE, OR, VT, BC, MA, PA, glyph };
 export { CADRE_BOUG, CADRE_LANT, CADRE_MAISON, CADRE_TORCHE };
-Object.assign(HEROS, HEROS_T, HEROS_R, HEROS_C, HERO_O, HERO_BA, POSES_BA); Object.assign(COIFFE, COIFFE_T, COIFFE_R, COIFFE_C, COIFFE_O, COIFFE_BA); Object.assign(TOURNE, TOURNE_T, TOURNE_R, TOURNE_C, TOURNE_O, TOURNE_BA); Object.assign(glyph, GLYPHES, GLYPHES_R, GLYPHES_C, GLYPHES_O, GLYPHES_BA);
+Object.assign(HEROS, HEROS_T, HEROS_R, HEROS_C, HERO_O, HERO_BA, POSES_BA, POSES_DUO); Object.assign(COIFFE, COIFFE_T, COIFFE_R, COIFFE_C, COIFFE_O, COIFFE_BA); Object.assign(TOURNE, TOURNE_T, TOURNE_R, TOURNE_C, TOURNE_O, TOURNE_BA); Object.assign(glyph, GLYPHES, GLYPHES_R, GLYPHES_C, GLYPHES_O, GLYPHES_BA, GLYPHES_DUO);
 const I = '#2B1840', C = { steel: '#DCE6F2', gold: '#FFC933', wood: '#A8643A', main: '#2F7BFF', pot: '#38C6B4', fire: '#FF6B2C', fire2: '#FFE05C', bone: '#FFF6E3', dark: I };
 const PIGM = PIG as Record<string, string>, F = FIG as Record<string, () => string>;
 export const recol = (s: string) => s.replace(/#[0-9A-Fa-f]{6}|#fff\b/g, (c) => PIGM[c] ?? c);
