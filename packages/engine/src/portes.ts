@@ -1,5 +1,5 @@
 // Portes de donjon : elles s'ouvrent souvent, plusieurs à la fois, et restent là jusqu'à ce qu'on y entre. Ni le temps ni un boss ne les referment.
-import { DT, addMob, d2, type Game } from './game';
+import { DT, addMob, d2, type Game, type Party } from './game';
 import { ECLOT, ENTRE, chose, coin, annonce, fx, tenu, up, type Chose } from './events';
 import { sansDonjon } from './ombres';
 import { DONJONS, DONJON_IDS, entre, tireDonjon, type DonjonId } from './donjon';
@@ -30,10 +30,10 @@ export function portes(g: Game): void {
 }
 function deverrouille(g: Game, q: PorteOuverte, c: Chose): void { c.st = 1; q.garde = 0; fx(g, 'porte', c.x, c.y); annonce(g, `porte:${q.d}`, g.players.length > 1 ? 'La porte reste ouverte. Il faut être tous devant pour entrer.' : 'La porte reste ouverte. Reste devant pour entrer.'); }
 /** Fait apparaître une porte, gardée une fois sur deux. Jamais deux fois le même donjon en même temps, tant qu'il en reste un autre. */
-export function ouvre(g: Game, d?: DonjonId, garde?: boolean): boolean {
+export function ouvre(g: Game, d?: DonjonId, garde?: boolean, pres?: Party): boolean {
   if (g.lieu || g.over) return false; const e = (g.porte ??= newPorte(0)), l = posees(e), act = up(g); if (!act.length) return false; let q = d ?? tireDonjon(g, e.last);
   if (!d && l.some((x) => x.d === q)) { const libres = DONJON_IDS.filter((x) => !l.some((y) => y.d === x) && (x !== 'mine' || ['montagne', 'trone'].includes(regionDe(g.seed)))); if (libres.length) q = pick(g, libres); }
-  e.last = q; e.next = attente(g); const c = coin(g, pick(g, act), 430, 560, 110, 260), o = chose(g, 'porte', c.x, c.y, { d: q }), n: PorteOuverte = { id: o.id, d: q, garde: 0, pres: 0 }; l.push(n);
+  e.last = q; e.next = attente(g); const c = coin(g, pres ?? pick(g, act), 430, 560, 110, 260), o = chose(g, 'porte', c.x, c.y, { d: q }), n: PorteOuverte = { id: o.id, d: q, garde: 0, pres: 0 }; l.push(n);
   if (garde ?? rand(g) < .5) { const team = g.players.reduce((a, p) => a + p.heroes.length, 0), m = addMob(g, 'gardien', c.x, c.y + 62); m.fixe = true; m.hp = m.max = m.max * (.55 + .16 * team); n.garde = m.id; annonce(g, `garde:${q}`, 'Il y a quelqu’un devant. Quelqu’un de violet. Bats-le pour ouvrir.'); } else deverrouille(g, n, o);
   return true;
 }

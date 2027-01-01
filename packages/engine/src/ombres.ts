@@ -8,7 +8,9 @@ import { rand } from './rng';
 /** Ici, seulement des vagues, des tombes et des processions */
 export const simple = (g: { seed: number }): boolean => ['village', 'convoi'].includes(regionDe(g.seed));
 /** Ici, aucune porte de donjon ne s'ouvre toute seule : la montagne du Dragon non plus n'a pas besoin de caves */
-export const sansDonjon = (g: { seed: number }): boolean => simple(g) || regionDe(g.seed) === 'sommet';
+export const sansDonjon = (g: { seed: number }): boolean => simple(g) || histoireSeule(g) || regionDe(g.seed) === 'sommet';
+/** Ici, rien ne détourne de l'histoire : ni porte de donjon, ni événement, ni tombe d'une autre équipe */
+export const histoireSeule = (g: { seed: number }): boolean => regionDe(g.seed) === 'archives';
 /** Les seuls événements qui restent sur une carte simple */
 export const SIMPLES: EvtId[] = ['tombes', 'procession'];
 /** Le loup-garou est battu, ou le péage est passé : la suite n'est plus que de la survie */

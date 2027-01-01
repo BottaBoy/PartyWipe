@@ -13,6 +13,8 @@ interface Ou { x: number; y: number; r: number }
 export interface Bond { k: 'ventre' | 'abordage'; t: number; dur: number; x0: number; y0: number; x: number; y: number; r: number; d: number; f: number }
 /** Une suite de coups : il passe d'un ennemi à l'autre */
 export interface Suite { k: 'pasprets' | 'entrechat' | 'attrape'; ids: number[]; t: number; d: number; x0: number; y0: number; f: number }
+/** Une charge aller et retour : il fonce (0), frappe en cercle (1), revient à sa place dans l'équipe, qui a pu bouger (2). `dx`, `dy` : cette place, vue de l'équipe. */
+export interface ToursLune { ph: 0 | 1 | 2; t: number; n: number; x0: number; y0: number; x: number; y: number; dx: number; dy: number; r: number; d: number }
 /** Ce que chacun de ces héros garde en tête. Nombres simples : l'état voyage tel quel. */
 export interface EtatB {
   /** Bêta : coups depuis le dernier bug, et bugs déjà vus */ n?: number; bug?: number;
@@ -23,7 +25,7 @@ export interface EtatB {
   /** Voyante : ennemis annoncés, et secondes pour chacun */ cib?: [number, number][];
   /** Chat : vies perdues */ morts?: number;
   /** Chevalier-sirène : dernière flaque */ fx?: number; fy?: number;
-  bond?: Bond; suite?: Suite;
+  bond?: Bond; suite?: Suite; tour?: ToursLune;
 }
 /** Goût d'un monstre : 1 piquant, 2 glacé, 3 croquant, 4 sucré */
 export type Gout = 1 | 2 | 3 | 4;
@@ -43,8 +45,8 @@ const B = (h: Hero): EtatB => h.b ??= {};
 const force = (g: Game, h: Hero) => (1 + h.m.force * .7) * (h.bless > 0 ? 1.25 : 1) * vieillit(g);
 
 // ---------- ce qui les rend uniques
-/** Bêta : un coup sur tant bugue. Ogre : secondes entre deux bouchées, durée d'un goût. Anna : secondes de retard du double, et sa force. Elfe : force du premier coup. */
-export const BUG = 6, BUG_LEG = 4, FAIM = 12, FAIM_LEG = 6, GOUT = 10, HIER = 4, DOUBLE = .5, PREMIER = 3, PREMIER_LEG = 4;
+/** Bêta : un coup sur tant bugue. Ogre : secondes entre deux bouchées, durée d'un goût. Anna : secondes de retard du double, et sa force. Elfe : force du premier coup, part des dégâts qui le soigne, et le plus qu'un seul coup peut rendre. */
+export const BUG = 6, BUG_LEG = 4, FAIM = 12, FAIM_LEG = 6, GOUT = 10, HIER = 4, DOUBLE = .5, PREMIER = 3, PREMIER_LEG = 4, BOIT = .05, BOIT_MAX = .008;
 /** Golem : secondes pour que la mousse pousse, et pour la perdre. Pirate : secondes collé. Momie : part donnée par soin, secondes pour tout retrouver, vitesse et fragilité quand il n'en reste plus. */
 export const POUSSE = 6, PERD = 1.5, COLLE = 2, BANDE = .16, REPOUSSE = 40, VITE_MOMIE = .45, FRAGILE = .35;
 /** Voyante : secondes pour que ça arrive. Marionnettiste : secondes entre deux pantins, et combien de temps il joue. Chat : ses vies, et ce que chacune coûte. Goûteur : dégâts en moins, à deux doigts de tomber. Archer : ricochets. */
@@ -65,15 +67,19 @@ export const hateB = (h: Hero): number => h.id === 'momie' ? 1 + VITE_MOMIE * (h
 export const boude = (h: Hero, m: Mob, pi: number): number => h.id === 'elfe' && m.elf?.includes(pi) ? 90 : 0;
 /** Son premier coup sur cet ennemi-là. Les suivants sont ordinaires. */
 export function premier(g: Game, h: Hero, m: Mob, pi: number): number { if (h.id !== 'elfe' || m.elf?.includes(pi)) return 1; (m.elf ??= []).push(pi); fx(g, 'surpris', m.x, m.y - 16, pi); return h.leg ? PREMIER_LEG : PREMIER; }
+/** Chaque coup de l'elfe le soigne un peu, qu'il vienne de ses lames ou d'une attaque active */
+export function boit(g: Game, h: Hero | undefined, fait: number): void { if (h?.id === 'elfe' && fait > 0) healHero(g, h, Math.min(h.max * BOIT_MAX, fait * BOIT), true, h); }
 /** L'archer aux yeux bandés : n'importe lequel, à portée */
 export function viseB(g: Game, h: Hero, t: Mob, reach: number): Mob { if (h.id !== 'maillard') return t; const l = mobsIn(g, h.x, h.y, reach).filter((m) => vrai(m) && !m.noir); return l.length ? l[Math.floor(rand(g) * l.length) % l.length] : t; }
 export const rebB = (h: Hero): number => h.id === 'maillard' ? RICOCHETS + (h.leg ? 2 : 0) : 0;
 /** Il est en l'air */
 export const enBond = (h: Hero): boolean => !!h.b?.bond;
+/** Il est parti charger tout seul : les autres ne le bousculent pas */
+export const enTour = (h: Hero): boolean => !!h.b?.tour;
 
 /** Ce qui reste d'un coup reçu */
 export function encaisseB(g: Game, pi: number, h: Hero, v: number, killer: string): number {
-  if (h.b?.bond) return 0;
+  if (h.b?.bond || h.b?.tour) return 0;
   if ((h.prev ?? 0) > 0) { h.prev!--; fx(g, 'prevu', h.x, h.y, pi); return 0; } // elle l'avait dit
   if (h.id === 'gouteur') v *= 1 - IMMUNISE * (1 - Math.max(0, h.hp) / h.max);
   if (h.id === 'momie' && !h.leg) v *= 1 + FRAGILE * (h.jg ?? 0);
@@ -143,7 +149,7 @@ export const BANDE_SK: Partial<Record<SkillId, (c: Lancer) => Ou>> = {
   // ---------- Elfonse Danlanuit
   pasprets: (c) => { const l = proches(c, 240, 5 + Math.floor((c.L - 1) / 2), true); suite(c, 'pasprets', l.map((m) => m.id), (15 + 7 * c.L) * c.F * c.K); return { x: l[0]?.x ?? c.h.x, y: l[0]?.y ?? c.h.y, r: 50 }; },
   chouette: (c) => { const { g, h, L } = c, a = vers(h, densest(g, h, 300, 80) ?? c.pres[0]), l = 340 + 10 * L; zone(g, { k: 'chouette', x: h.x, y: h.y, r: 36 + 2 * L, a, w: l, dur: 1.5, dmg: (20 + 9 * L) * c.F * c.K, p: c.pi, h: c.hi, px: h.x, py: h.y, vus: [] }); return { x: h.x + Math.cos(a) * l, y: h.y + Math.sin(a) * l, r: 38 }; },
-  dixmille: (c) => { const { g, h, L } = c, r = 172 + 6 * L; for (const m of mobsIn(g, h.x, h.y, r)) { if (!vrai(m)) continue; if (m.elf) m.elf = m.elf.filter((q) => q !== c.pi); if (lourd(m)) { m.slow = Math.max(m.slow, 3); if (!MOBS[m.k].solide) m.vuln = Math.max(m.vuln, 4 * c.D); } else fige(g, m, (1.9 + .18 * L) * c.D); fx(g, 'ronfle', m.x, m.y - 20, c.pi); } return moi(h, r); },
+  dixmille: (c) => { const { h, p, L } = c, m = densest(c.g, h, TOUR_LOIN, 90) ?? c.pres[0], a = vers(h, m), l = m ? Math.min(TOUR_LOIN, dist(h, m)) : 0, r = 104 + 5 * L, b = B(h), x = h.x + Math.cos(a) * l, y = h.y + Math.sin(a) * l; delete b.bond; delete b.suite; b.tour = { ph: 0, t: TOUR_VA, n: 0, x0: h.x, y0: h.y, x, y, dx: h.x - p.x, dy: h.y - p.y, r, d: (17 + 8 * L) * c.F * c.K }; if (m) h.face = Math.cos(a) >= 0 ? 1 : -1; return { x, y, r }; },
   // ---------- Pierre Kiroule
   boulet: (c) => { const { g, h, L } = c, a = vers(h, densest(g, h, 260, 70) ?? c.pres[0]), l = 240, C = Math.cos(a), S = Math.sin(a), x0 = h.x, y0 = h.y; h.x += C * l; h.y += S * l; h.dash = .35; h.face = C >= 0 ? 1 : -1; for (const m of [...g.mobs]) if (m.hp > 0 && m.born <= 0 && inLine(m, x0, y0, C, S, l + 24, 34 + MOBS[m.k].r)) { const q = (m.y - y0) * C - (m.x - x0) * S >= 0 ? 1 : -1; hurtMob(g, m, (17 + 8 * L) * c.F * c.K, c.pi, { h: c.hi, kx: -S * q + C * .4, ky: C * q + S * .4, k: 330 }); if (m.hp > 0) fige(g, m, .5 * c.D); } return { x: h.x, y: h.y, r: 36 }; },
   eboulis: (c) => { const { g, h, L } = c, n = 3 + Math.floor(L / 2), o = densest(g, h, 270, 110) ?? c.pres[0] ?? h, l = mobsIn(g, o.x, o.y, 130).filter(vrai); for (let i = 0; i < n; i++) { const m = l[i % Math.max(1, l.length)] ?? o, u = i >= l.length ? 46 : 0, x = m.x + Math.cos(i * 2.4) * u, y = m.y + Math.sin(i * 2.4) * u; eboule(g, c.pi, c.hi, x, y, 60 + 2 * L, (19 + 8 * L) * c.F * c.K, i * .16); } return { x: o.x, y: o.y, r: 110 }; },
@@ -211,7 +217,20 @@ export function etatsB(g: Game, pi: number, hi: number, h: Hero, p: Party, w: Wo
     g.ev.push({ e: 'x', k: `s-${q.k}`, x: Math.round(m.x), y: Math.round(m.y), p: Math.round(Math.atan2(y0 - m.y, x0 - m.x) * 100) });
     if (q.k === 'entrechat') for (const o of mobsIn(g, m.x, m.y, 50)) hurtMob(g, o, o === m ? q.d : q.d * .6, pi, { h: hi, kx: o.x - m.x, ky: o.y - m.y, k: 70 }); else hurtMob(g, m, q.d, pi, { h: hi, crit: true }); if (q.k === 'attrape' && m.hp > 0) { fige(g, m, q.f); m.slow = Math.max(m.slow, q.f + 1); } return true;
   }
+  if (b?.tour) { chargeLune(g, pi, hi, h, p, b, b.tour, w); return true; }
   const D = DONS[h.id]; if (D) D(g, pi, hi, h, p, h.b ??= {}, w); return false;
+}
+/** « Tour de lune » : jusqu'où il va, et les secondes de l'aller, entre ses deux coups, et du retour */
+export const TOUR_LOIN = 250, TOUR_VA = .2, TOUR_COUP = .17, TOUR_REVIENT = .24;
+function chargeLune(g: Game, pi: number, hi: number, h: Hero, p: Party, b: EtatB, q: ToursLune, w: World): void {
+  const la = (k: number, x: number, y: number) => { k = Math.max(0, Math.min(1, k)); h.x = q.x0 + (x - q.x0) * k; h.y = q.y0 + (y - q.y0) * k; bounds(h, w, 6, true); }; h.dash = .22; q.t -= DT;
+  if (q.ph === 0) { la(1 - q.t / TOUR_VA, q.x, q.y); if (q.t > 0) return; q.ph = 1; q.t = 0; }
+  if (q.ph === 1) {
+    if (q.t > 0) return;
+    if (q.n < 2) { q.n++; q.t = TOUR_COUP; h.swing = .2; h.sx = q.n > 1 ? -h.face : h.face; h.sy = 0; for (const m of mobsIn(g, h.x, h.y, q.r)) hurtMob(g, m, q.d, pi, { h: hi, kx: m.x - h.x, ky: m.y - h.y, k: q.n > 1 ? 190 : 0 }); fx(g, 'tourlune', h.x, h.y, Math.round(q.r) * 10 + q.n); return; }
+    q.ph = 2; q.t = TOUR_REVIENT; q.x0 = h.x; q.y0 = h.y; return;
+  }
+  la(1 - q.t / TOUR_REVIENT, p.x + q.dx, p.y + q.dy); if (q.t > 0) return; delete b.tour; bounds(h, w, 6);
 }
 type Don = (g: Game, pi: number, hi: number, h: Hero, p: Party, b: EtatB, w: World) => void;
 const DONS: Partial<Record<HeroId, Don>> = {

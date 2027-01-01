@@ -391,11 +391,11 @@ export class Scene {
     if (st === 7) { const q = 206 + Math.sin(now * 2) * 3; low.circle(cx, cy, q).fill({ color: LEAF, alpha: .15 }).stroke({ color: 0x5c9a3a, width: 4, alpha: .7 }); return; } if (st > 4) return;
     const i = b.pl.findIndex((p) => p.id === this.me); rondCat(low, high, cx, cy, u, !st || !!b.arch?.c.some((c) => c[0] === 2 && c[2] === i), now, this.reduced);
   }
-  /** Les chapitres : au-dessus de l'équipe qui les porte, ou tombés par terre */
+  /** Les quatre livres : au-dessus de leur étagère, de l'équipe qui les porte, ou tombés par terre */
   private chapitres(a: Snap, b: Snap, k: number, dt: number, low: Calque, off: { x: number; y: number }, inV: (x: number, y: number, r: number) => boolean): void {
     if (b.lieu) return; b.arch!.c.forEach(([st, , par, X, Y], i) => {
-      if (st !== 2 && st !== 3) return; const p = st === 2 ? b.pl[par] : null, o = p ? a.pl[par] ?? p : null, mine = p?.id === this.me, x = p ? o!.x + (p.x - o!.x) * k + (mine ? off.x : 0) : X, y = p ? o!.y + (p.y - o!.y) * k + (mine ? off.y : 0) + 46 : Y, S = .92, t = tx(`c:chap${i}`, () => A.border(A.chapitreBody(i), 'neutre', .6), [-34, -46, 68, 78], 1.5), e = this.ent(this.choseM as never, -(i + 1), t, `chap${i}`, S), v = this.reduced ? 0 : Math.sin(this.tick * 3.4 + i);
-      e.root.visible = inV(x, y, 150); if (!e.root.visible) return; this.pose(e, x, y, 1, p ? -204 + v * 5 : -30 - Math.abs(v) * 7, dt, false, 0, 0, S, t); if (!this.reduced) e.sp.rotation = v * .09; if (p) return;
+      if (st > 3) return; const et = st === 1, p = st === 2 ? b.pl[par] : null, o = p ? a.pl[par] ?? p : null, mine = p?.id === this.me, x = p ? o!.x + (p.x - o!.x) * k + (mine ? off.x : 0) : X, y = p ? o!.y + (p.y - o!.y) * k + (mine ? off.y : 0) + 46 : Y, S = .92, t = tx(`c:chap${i}`, () => A.border(A.chapitreBody(i), 'neutre', .6), [-34, -46, 68, 78], 1.5), e = this.ent(this.choseM as never, -(i + 1), t, `chap${i}`, S), v = this.reduced ? 0 : Math.sin(this.tick * 3.4 + i);
+      e.root.visible = inV(x, y, 150); if (!e.root.visible) return; this.pose(e, x, y, 1, et ? -138 + v * 7 : p ? -204 + v * 5 : -30 - Math.abs(v) * 7, dt, false, 0, 0, S, t); if (!this.reduced) e.sp.rotation = v * .09; if (et) e.root.zIndex = y + 2; if (p || et) return;
       low.ombre(x, y + 2, 22, 8, INK, .26); const q = 50 + v * 3; low.circle(x, y, q).fill({ color: GOLD, alpha: .2 }).stroke({ color: 0xd99a1c, width: 4.5, alpha: .95 });
     });
   }

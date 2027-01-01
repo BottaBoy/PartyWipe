@@ -71,6 +71,10 @@ describe('Le sol est de la lave', () => {
   });
   it('l’écran reçoit les places de chaque dalle et qui les occupe', () => { const { g } = salle('lave', 3); pas(g, .2); seuls(g); pas(g, 9, () => R(g).st === 1); const o = R(g).o.find((q) => q.st)!; pas(g, .2, () => false, () => pose(g, 2, o.x, o.y)); const v = snapshot(g, 'j0', []).re!.o.find((q) => q[0] === o.id)!; expect(v[5]).toBe(o.pl); expect(v[6]).toEqual([2]); });
   it('Braséro renverse ses braises pendant le combat', () => { const { g } = boss('volcan'); expect(pas(g, 60, () => R(g).st === 2, () => fort(g))).toContain('chauffe'); expect(R(g).st).toBe(2); });
+  it('après la lave, Braséro laisse trois secondes pour descendre des dalles, même blessé', () => {
+    for (const vie of [1, .3]) { const { g, b } = boss('volcan'); let fin = -1, n = 0; const reprises: number[] = []; for (let i = 0; i < 90 / DT && n < 2; i++) { fort(g); b.max = 1e6; b.hp = 1e6 * vie; const st = R(g).st, ids = new Set(g.zones.map((z) => z.id)); step(g); g.ev.length = 0; for (const p of g.players) { p.cards = null; p.pend = 0; } if (st === 2 && R(g).st === 0) { fin = g.t; n++; } if (fin < 0) continue; if (b.st || g.zones.some((z) => z.foe && !ids.has(z.id))) { reprises.push(g.t - fin); fin = -1; } }
+      expect(n, `vie ${vie}`).toBe(2); expect(reprises.length).toBeGreaterThan(0); for (const r of reprises) expect(r).toBeGreaterThanOrEqual(2.95); expect(reprises[0]).toBeLessThan(5); }
+  });
 });
 
 describe('Ne réveillez pas Mamie', () => {

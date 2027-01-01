@@ -37,7 +37,7 @@ import { fouleS, murailles, papyBattu, sommetStep, zoneSommet, type Sommet } fro
 import { boussole } from './falaises';
 import { OMBRES, doublure, egare, zoneOmbre } from './ombeline';
 import { HATE, SERRES, place } from './ralliement';
-import { BANDE_SK, apresCoupB, bonusB, boude, calmeB, enBond, encaisseB, etatsB, hateB, noteTir, predit, premier, rebB, sursisB, viseB, zoneBande, type EtatB } from './bande';
+import { BANDE_SK, apresCoupB, boit, bonusB, boude, calmeB, enBond, enTour, encaisseB, etatsB, hateB, noteTir, predit, premier, rebB, sursisB, viseB, zoneBande, type EtatB } from './bande';
 import { fouleV, garouBattu, ombreBattue, villageStep, type Village } from './village';
 import { ANNONCES, cause } from './texts';
 import { lieuChute, prepare, tombes, type EtatTombe, type Tombe } from './tombes';
@@ -191,10 +191,10 @@ function deal(g: Game, p: Party, avoid = new Set<string>()): void {
 
 // ---------- dégâts, soins, récompenses
 export function hurtMob(g: Game, m: Mob, v: number, pi: number, o: { crit?: boolean; kx?: number; ky?: number; k?: number; quiet?: boolean; /** Passe entre les plaques d'armure */ fin?: boolean; h?: number } = {}): number {
-  const d = MOBS[m.k]; if (m.hp <= 0 || m.born > 0 || d.invincible) return 0; if (assis(m) || m.prot) { if (!o.quiet) clang(g, m); return 0; } if (g.bat !== undefined && m.b) { const n = coupB(g, m, v, pi, o); if (n !== null) return n; v *= poidsB(g, m); }
+  const d = MOBS[m.k]; if (m.hp <= 0 || m.born > 0 || d.invincible) return 0; if (assis(m) || m.prot) { if (!o.quiet) clang(g, m); return 0; } if (g.bat !== undefined && m.b) { const n = coupB(g, m, v, pi, o); if (n !== null) { if (o.h !== undefined) boit(g, g.players[pi]?.heroes[o.h], n); return n; } v *= poidsB(g, m); }
   const du = o.h !== undefined ? g.players[pi]?.heroes[o.h] : undefined; if (du?.duel === m.id) v *= 1.5; if (du?.id === 'elfe' && !o.quiet) v *= premier(g, du, m, pi); if (g.presse && pi >= 0) v *= 1 - MALUS;
   const n = Math.max(1, v * (m.vuln > 0 ? 1.3 : 1) * abriPar(m) * garde(m) - ((m.nu ?? 0) > 0 ? 0 : d.armure ?? 0) * (o.quiet || o.fin ? .3 : 1));
-  const par = o.h !== undefined ? g.players[pi]?.heroes[o.h] : undefined; if (par) par.deg = (par.deg ?? 0) + Math.min(n, m.hp);
+  const par = o.h !== undefined ? g.players[pi]?.heroes[o.h] : undefined; if (par) { par.deg = (par.deg ?? 0) + Math.min(n, m.hp); boit(g, par, Math.min(n, m.hp)); }
   m.hp -= n; m.hit = .12;
   if (m.k === 'pouledor' && m.stT <= 0) { m.stT = .32; drop(g, 'or', m.x, m.y, 1 + Math.round(age(g) / 100)); }
   if (d.solide && (o.k ?? 0) > 200) clang(g, m);
@@ -615,7 +615,7 @@ function moveParty(g: Game, pi: number, w: World): void {
     if ((h.inv ?? 0) > 0) { h.inv! -= DT; h.toile = 0; if (h.inv! <= 0) delete h.inv; }
     heroStep(g, pi, hi, h, p, ux, uy, rows, v, w);
   });
-  for (let i = 0; i < p.heroes.length; i++) for (let j = i + 1; j < p.heroes.length; j++) { const a = p.heroes[i], b = p.heroes[j]; if (a.dead > 0 || b.dead > 0 || a.gal || b.gal || a.ac || b.ac || enBond(a) || enBond(b)) continue; const dx = b.x - a.x, dy = (b.y - a.y) * .8, l = Math.hypot(dx, dy) || 1, E = (a.ras ?? 0) > 0 && (b.ras ?? 0) > 0 ? SERRES : (p.serre ?? 0) > 0 || (a.ras ?? 0) > 0 || (b.ras ?? 0) > 0 ? 30 : APART; if (l < E) { const k = (E - l) * .16; if (!((a.toile ?? 0) > 0)) { a.x -= dx / l * k; a.y -= dy / l * k; } if (!((b.toile ?? 0) > 0)) { b.x += dx / l * k; b.y += dy / l * k; } } }
+  for (let i = 0; i < p.heroes.length; i++) for (let j = i + 1; j < p.heroes.length; j++) { const a = p.heroes[i], b = p.heroes[j]; if (a.dead > 0 || b.dead > 0 || a.gal || b.gal || a.ac || b.ac || enBond(a) || enBond(b) || enTour(a) || enTour(b)) continue; const dx = b.x - a.x, dy = (b.y - a.y) * .8, l = Math.hypot(dx, dy) || 1, E = (a.ras ?? 0) > 0 && (b.ras ?? 0) > 0 ? SERRES : (p.serre ?? 0) > 0 || (a.ras ?? 0) > 0 || (b.ras ?? 0) > 0 ? 30 : APART; if (l < E) { const k = (E - l) * .16; if (!((a.toile ?? 0) > 0)) { a.x -= dx / l * k; a.y -= dy / l * k; } if (!((b.toile ?? 0) > 0)) { b.x += dx / l * k; b.y += dy / l * k; } } }
 }
 /** Vitesse d'un tir de héros */
 const vite = (k: ShotKind) => k === 'fleche' || k === 'rayonvert' || k === 'flecheperdue' ? 430 : 300;

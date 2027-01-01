@@ -4,7 +4,7 @@ import { Decodeur } from './codec';
 import type { Demande, Reponse } from './ouvrier';
 import { Pair } from './pair';
 /** Ce que le serveur dit d'une partie hébergée par un joueur */
-export type DuFoyer = { t: 'heberge'; p: string; n: number; l: Siege[]; depart?: Depart; suite?: 1 } | { t: 'h-la'; p: string; n: number } | { t: 'h-sieges'; p: string; n: number; l: Siege[] } | { t: 'h-de'; p: string; de: string; m: Ordre } | { t: 'h-entre'; p: string; setup: PlayerSetup; c: number } | { t: 'h-ping'; p: string } | { t: 'h-stop'; p: string; n: number } | { t: 'h-recu'; p: string } | { t: 'h-neuf'; p: string; de: number } | { t: 'voie'; p: string; de: number } | { t: 'rtc'; p: string; de: number; d: unknown };
+export type DuFoyer = { t: 'heberge'; p: string; n: number; l: Siege[]; depart?: Depart; suite?: 1 } | { t: 'h-la'; p: string; n: number } | { t: 'h-sieges'; p: string; n: number; l: Siege[] } | { t: 'h-de'; p: string; de: string; m: Ordre } | { t: 'h-essai'; p: string; de: string; k: string } | { t: 'h-entre'; p: string; setup: PlayerSetup; c: number } | { t: 'h-ping'; p: string } | { t: 'h-stop'; p: string; n: number } | { t: 'h-recu'; p: string } | { t: 'h-neuf'; p: string; de: number } | { t: 'voie'; p: string; de: number } | { t: 'rtc'; p: string; de: number; d: unknown };
 export interface Maison { moi: string; /** Un ordinateur garde sa partie en arrière-plan ; un téléphone, non */ pc: boolean; dis(m: unknown): void; octets(b: Uint8Array): void; /** Octets qui attendent de partir vers le serveur */ attente(): number; image(s: Snap): void; /** Les images arrivent sans passer par le serveur, ou de nouveau par lui */ voie(directe: boolean): void; panne(m: string): void }
 /** Octets en attente au-delà desquels on saute une image */
 const PLEIN_DIRECT = 48e3, PLEIN_RELAIS = 128e3;
@@ -34,6 +34,7 @@ export class Foyer {
       case 'h-la': if (C && C.p === m.p && C.n === m.n) { this.o.dis({ t: 'h-oui', p: m.p, n: m.n }); this.demande(C, { k: 'garde' }); } else if (this.solde?.p === m.p) this.o.dis({ t: 'h-fin', ...this.solde }); else this.o.dis({ t: 'h-non', p: m.p, n: m.n, vide: true }); return;
       case 'h-sieges': if (C && C.p === m.p) { C.S = m.l; for (const [id, x] of C.pairs) if (!m.l.some((s) => s.id === id && s.la)) { x.q.ferme(); C.pairs.delete(id); } this.sieges(C); } return;
       case 'h-de': if (C && C.p === m.p) this.demande(C, { k: 'ordre', de: m.de, m: m.m }); return;
+      case 'h-essai': if (C && C.p === m.p) this.demande(C, { k: 'essai', de: m.de, quoi: m.k }); return; // le serveur a vérifié que c'est l'admin
       case 'h-entre': if (C && C.p === m.p) this.demande(C, { k: 'entre', setup: m.setup, c: m.c }); return;
       case 'h-ping': if (C && C.p === m.p) this.demande(C, { k: 'la' }); return;
       case 'h-stop': if (C && C.p === m.p) this.sort(); return;

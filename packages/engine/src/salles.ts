@@ -177,6 +177,10 @@ function lave(g: Game, R: Regle, act: Party[]): void {
 }
 /** Trois dalles, quatre au-delà de cinq équipes ; deux places de trop la première fois, une ensuite */
 function chauffe(g: Game, R: Regle, act: Party[], d: number): void { const i = Math.min(2, R.n), n = act.length > 5 ? 4 : i < 2 || R.boss || act.length > 1 ? 3 : 2; R.st = 1; R.t = R.d = d; allume(g, R, act, n, ILOTS[i], placesDalles(act.length, n, i || R.boss ? 1 : 2)); fx(g, 'chauffe', act[0].x, act[0].y); }
+/** Secondes laissées après la lave pour descendre des dalles : Braséro ne prépare aucune attaque spéciale avant, même blessé */
+export const REPIT_LAVE = 3;
+/** Le sol chauffe ou coule pendant le combat contre Braséro */
+export const sousLave = (g: Game): boolean => { const R = g.lieu?.k === 'donjon' ? g.lieu.regle : null; return !!R?.boss && R.k === 'lave' && R.st > 0; };
 /** Braséro renverse ses braises */
 export function braises(g: Game, d: number): boolean { const R = regleBoss(g, 'lave'); if (!R) return false; chauffe(g, R, up(g), d); return true; }
 

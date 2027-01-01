@@ -17,10 +17,10 @@ export const but = (g: Game, pi: number): { x: number; y: number } | null => {
     if (C.ph === 'choix') return (g.choses ?? []).find((c) => c.k === 'panneau' && c.st === (process.env.OSE ? 1 : 0)) ?? null; const n = C.port[pi] ?? 0, s = pres((g.choses ?? []).filter((c) => c.k === 'salade'));
     if (C.ph !== 'coquille' && n && (n >= 3 || C.faim < 9 || !s) && C.faim < 50) return Math.hypot(C.x - p.x, C.y - p.y) < 110 ? p : C; if (s && n < 3) return s; return Math.hypot(C.x - p.x, C.y - p.y) < 150 ? p : C;
   }
-  const A = g.arch; if (A && A.ph === 'cherche' && !process.env.SANSV) { // les Archives : le catalogue, l'étagère de la fiche, et retour. FOUILLE=1 : il ouvre tout ce qu'il trouve dans le bon rayon
+  const A = g.arch; if (A && A.ph === 'cherche' && !process.env.SANSV) { // les Archives : l'étagère d'un livre, le catalogue, et retour
     const p = g.players[pi], cat = f('catalogue')!, E = worldOf(g.seed).arch!.et, m = placeOf(g).murs!, vers = (e: { x: number; y: number }) => { const l = [54, -54].map((d) => ({ x: e.x, y: e.y + d })).sort((a, b) => trajetM(m, p, a) - trajetM(m, p, b))[0]; return Math.hypot(l.x - p.x, l.y - p.y) < 26 ? p : l; };
-    if (!A.ouv || A.ch.some((c) => c.st === 2 && c.par === pi)) return cat; const sol = A.ch.find((c) => c.st === 3); if (sol) return sol; const l = A.ch.filter((c) => c.st === 1).map((c) => E[c.e]).sort((a, b) => trajetM(m, p, a) - trajetM(m, p, b))[pi % 2 && A.ch.filter((c) => c.st === 1).length > 1 ? 1 : 0];
-    if (l) return vers(process.env.FOUILLE ? E.filter((e, i) => e.r === l.r && !(A.lus & 1 << i) && !A.bas.includes(e.id)).sort((a, b) => trajetM(m, p, a) - trajetM(m, p, b))[0] ?? l : l);
+    if (A.ch.some((c) => c.st === 2 && c.par === pi)) return cat; const sol = A.ch.find((c) => c.st === 3); if (sol) return sol; const l = A.ch.filter((c) => c.st === 1).map((c) => E[c.e]).sort((a, b) => trajetM(m, p, a) - trajetM(m, p, b))[pi % 2 && A.ch.filter((c) => c.st === 1).length > 1 ? 1 : 0];
+    if (l) return vers(l);
   }
   const porte = f('porte'); if (porte && !process.env.SANSD) return porte.st ? porte : { x: porte.x, y: porte.y + 120 }; if (!e?.k) { const p = g.players[pi], l = g.t < Number(process.env.PYL ?? 150) ? [] : (g.choses ?? []).filter((c) => c.k === 'pilone' && !c.st).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)); return l[0] ? { x: l[0].x, y: l[0].y + 125 } : null; } // SANS=1 : il ignore les événements. Au trône, il va casser les pylônes à partir de 150 s (PYL=…)
   if (e.k === 'oeuf') return e.par === pi ? f('nid') ?? null : e.par < 0 ? f('oeuf') ?? null : null;

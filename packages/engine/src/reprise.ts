@@ -9,5 +9,6 @@ const connus = (l: Mob[]): Mob[] => l.filter((m) => { const k = RELEVE[m.k]; if 
 export function reprise(g: Game): Game {
   g.mobs = connus(g.mobs); if (g.dehors) g.dehors.mobs = connus(g.dehors.mobs); if (g.neutres) g.neutres = connus(g.neutres);
   const V = g as Game & { loot?: { it: Item }[] }; for (const l of V.loot ?? []) for (const p of g.players) p.items.push({ ...l.it }); delete V.loot; // on ne tire plus les objets au sort entre joueurs : celui qui attendait est pour tout le monde
+  if (g.arch) { for (const c of g.arch.ch) if (!(c.st as number)) c.st = 1; const C = g.choses?.find((c) => c.k === 'catalogue'); if (C && !C.st) { C.st = 1; C.pr = 0; } } // le catalogue ne donne plus de fiches : on sait tout de suite où sont les livres
   const s = g.mj?.suite as Record<string, string | undefined> | undefined; if (s) for (const k of Object.keys(s)) if (s[k] && RELEVE[s[k]!]) s[k] = RELEVE[s[k]!]; return g;
 }

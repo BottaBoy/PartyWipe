@@ -1,7 +1,7 @@
 // D'où vient la partie : calculée ici (solo) ou reçue du serveur (à plusieurs). L'affichage ne voit pas la différence.
-import { DT, reprise, essaiArchives, essaiBois, essaiConvoi, essaiSommet, essaiVillage, minuteParis, essaiTombe, type Tombe, ultime, appelleMaitre, appelleRoi, tempete, EVTS, addMob, hurtMob, spawnPos, type MalId, MOBS, ouvre, abandon, arene, coin, lance, choose, newGame, rassemble, reroll, results, setInput, snapshot, step, tap, type Ev, type DonjonId, type EvtId, type Game, type MobId, type PlayerSetup, type Result, type CarteId, type Snap } from '@pw/engine';
+import { DT, reprise, essaie, minuteParis, type Tombe, type MalId, abandon, choose, newGame, rassemble, reroll, results, setInput, snapshot, step, tap, type Ev, type Game, type PlayerSetup, type Result, type CarteId, type Snap } from '@pw/engine';
 export interface View { a: Snap; b: Snap; k: number; off: { x: number; y: number }; cam: { x: number; y: number } }
-export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; /** « Rassemblement ! » : toute l'équipe sur un point */ rassemble(): void; quit(): void; save(): void; close(): void; /** « Bataille de château » : rentrer, ou rester ; viser d'abord les héros, ou le plus proche */ rappel?(): void; vise?(): void; /** Solo, admin : déclenche un événement */ essai?: (k: string) => void }
+export interface Source { me: string; seed: number; solo: boolean; paused: boolean; dynamic: boolean; onEvents: (ev: Ev[], s: Snap) => void; onOver: (r: Result[]) => void; view(dt: number): View | null; input(x: number, y: number): void; tap(h: number, s: number, q: number): void; choose(i: number): void; reroll(): void; /** « Rassemblement ! » : toute l'équipe sur un point */ rassemble(): void; quit(): void; save(): void; close(): void; /** « Bataille de château » : rentrer, ou rester ; viser d'abord les héros, ou le plus proche */ rappel?(): void; vise?(): void; /** Admin : fait venir ce qu'il veut, près de son équipe. À plusieurs, c'est le serveur qui vérifie que c'est bien lui. */ essai?: (k: string) => void }
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 /** Un retour au château, ou au combat : l'équipe change de place d'un coup, elle ne glisse pas */
 export const bond = (a: { x: number; y: number }, b: { x: number; y: number }): boolean => Math.hypot(a.x - b.x, a.y - b.y) > 400;
@@ -28,7 +28,7 @@ export class Local implements Source {
   choose(i: number): void { choose(this.g, this.me, i); this.refresh(); }
   reroll(): void { reroll(this.g, this.me); this.refresh(); }
   rassemble(): void { if (!this.paused) rassemble(this.g, this.me); }
-  essai = (k: string): void => { const p = this.g.players[0], [a, b] = k.split(':'); if (a === 'n') { essaiBois(this.g, b as 'torche'); return; } if (a === 's' && b) { essaiSommet(this.g, b as 'palier'); return; } if (this.g.lieu) return; if (a === 'v') essaiVillage(this.g, b as 'nuit'); else if (a === 'c') essaiConvoi(this.g, b as 'salade'); else if (a === 'b') essaiArchives(this.g, b as 'fiche'); else if (a === 'pose') { for (let i = 0; i < 2; i++) { const q = spawnPos(this.g, p, i * 3.1, 230); addMob(this.g, b as MobId, q.x, q.y); } } else if (b !== undefined) ouvre(this.g, (b || undefined) as DonjonId | undefined, a === 'garde'); else if (k === 'maitre') appelleMaitre(this.g); else if (k === 'tombe') essaiTombe(this.g); else if (k === 'roi') appelleRoi(this.g); else if (k === 'pylones') { for (const m of [...this.g.mobs]) if (m.k === 'pilone') hurtMob(this.g, m, 1e9, 0); } else if (k === 'ultimes') p.heroes.forEach((h) => ultime(this.g, 0, h)); else if (k === 'legendes') p.heroes.forEach((h) => { h.leg = true; }); else if (k === 'tempete') tempete(this.g, 3); else if (EVTS.includes(k as EvtId)) lance(this.g, k as EvtId); else if (k in MOBS) arene(this.g, coin(this.g, p, 60, 160, 150, 400), k as MobId); this.refresh(); };
+  essai = (k: string): void => { essaie(this.g, this.me, k); this.refresh(); };
   quit(): void { abandon(this.g); this.finish(); }
   close(): void { this.save(); }
 }
@@ -66,6 +66,7 @@ export class Net implements Source {
   rassemble(): void { this.send({ t: 'rass' }); }
   rappel(): void { this.send({ t: 'rap' }); }
   vise(): void { this.send({ t: 'vis' }); }
+  essai = (k: string): void => { this.send({ t: 'essai', k }); };
   quit(): void { this.send({ t: 'quit' }); }
   save(): void { /* le serveur garde la partie */ }
   close(): void { /* idem */ }
