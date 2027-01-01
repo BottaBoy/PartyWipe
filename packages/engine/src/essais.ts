@@ -4,6 +4,8 @@ import { essaiBois } from './bois';
 import { essaiConvoi } from './convoi';
 import { MOBS, type MobId } from './data';
 import { DONJON_IDS, type DonjonId } from './donjon';
+import { DUOS, type DuoId } from './duoliste';
+import { essaiDuo, essaiDuos } from './duos';
 import { EVTS, arene, coin, lance, type EvtId } from './events';
 import { addMob, hurtMob, spawnPos, type Game } from './game';
 import { appelleMaitre } from './maitre';
@@ -28,6 +30,7 @@ export function essaie(g: Game, id: string, k: unknown): boolean {
   if (Object.hasOwn(SUITES, a)) {
     if (!(SUITES[a as Lettre] as readonly string[]).includes(b)) return false; if (a === 'n') essaiBois(g, b as Un<'n'>, pi); else if (a === 's') essaiSommet(g, b as Un<'s'>); else if (g.lieu && b !== 'point') return false; else if (a === 'v') essaiVillage(g, b as Un<'v'>); else if (a === 'c') essaiConvoi(g, b as Un<'c'>); else essaiArchives(g, b as Un<'b'>, pi); return true;
   }
+  if (k === 'duos') return essaiDuos(g, pi) > 0; if (a === 'duo') { if (!b || !Object.hasOwn(DUOS, b)) return false; essaiDuo(g, pi, b as DuoId); return true; }
   if (k === 'ultimes') { p.heroes.forEach((h) => ultime(g, pi, h)); return true; } if (k === 'legendes') { p.heroes.forEach((h) => { h.leg = true; }); return true; }
   if (g.lieu) return false;
   if (a === 'pose') { if (!Object.hasOwn(MOBS, b)) return false; for (let i = 0; i < 2; i++) { const q = spawnPos(g, p, i * 3.1, 230); addMob(g, b as MobId, q.x, q.y); } return true; }
