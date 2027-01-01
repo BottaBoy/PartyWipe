@@ -883,7 +883,7 @@ Essais : `MORCEAU=1|2|3 npx tsx tools/duo-vue.mts` (la vue, les boutons de l'adm
 
 Cela vaut pour tous les boss, ceux des donjons et des cartes à histoire, le Maître, et la dernière bande d'ombres. « Moins d'effets » enlève la chute, les secousses et la rotation, pas le butin.
 
-**Les Archives** : le bandeau n'est plus que quatre symboles de livres (à prendre, en main, par terre, rendu), sans panneau, sans compte ni consigne. Les flèches vers les livres sont petites et sans distance.
+**Les Archives** : le bandeau n'est plus que quatre symboles de livres (à prendre, en main, par terre, rendu), sans panneau, sans compte ni consigne. Les flèches vers les livres sont petites et sans distance. Les phrases qui accompagnaient un livre, le Censeur ou les étagères ont disparu de cette carte.
 
 **L'écran allégé**, partout :
 - l'expérience est un filet, le niveau tient dans une pastille au bout ;
@@ -893,6 +893,7 @@ Cela vaut pour tous les boss, ceux des donjons et des cartes à histoire, le Ma�
 - la consigne s'efface au bout de 4,5 s, sur ordinateur aussi, et revient d'un appui sur l'heure ;
 - le joystick est presque transparent tant qu'on n'y touche pas ;
 - sur ordinateur, les points de vie ne sont plus écrits sous les héros : les portraits les donnent ;
+- l'annonce d'une victoire n'est plus que son titre : les récompenses se voient tomber ;
 - le nid reste grand quand on porte l'œuf.
 
 Essais : `ECRAN=tel|pc MORCEAU=1|2|3 npx tsx tools/ecran.mts` (part de l'écran couverte), `ECRAN=tel|pc [BOSS=roilapin|volcan] npx tsx tools/mort.mts` (la mort d'un boss image par image).

@@ -610,7 +610,7 @@ export class Scene {
     }
   }
   private small(e: Extract<Ev, { e: 'x' }>): void {
-    const { k, x, y } = e; if (this.dj && petitS(this.outils, k, x, y)) return;
+    const { k, x, y } = e; if ((this.dj || k === 'reussi') && petitS(this.outils, k, x, y)) return;
     if (k === 'impact') { if (!this.reduced && this.fx.length < 70) impact(this.outils, x, y, e.p / 100); return; }
     if (k === 'clang') { if (Math.random() < .5) this.pop(x, y - 58, 'Clang !', 'pwK', 17, .6, 16); return; }
     if (k === 'epee' || k === 'hache') { const a = e.p / 100, r = k === 'hache' ? 42 : 36; this.fx.push({ t: 0, d: .16, f: (g, q) => { const s = a - 1.05 + q * .5, n = a + 1.05; g.moveTo(x + Math.cos(s) * r, y + Math.sin(s) * r).arc(x, y, r, s, n).quadraticCurveTo(x + Math.cos(a) * r * .35, y + Math.sin(a) * r * .35, x + Math.cos(s) * r, y + Math.sin(s) * r).fill({ color: CREAM, alpha: 1 - q * .5 }).stroke({ color: INK, width: 1.6, alpha: 1 - q }); } }); }
