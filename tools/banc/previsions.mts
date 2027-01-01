@@ -20,5 +20,6 @@ export function prevision(d: Demande, reste: Fiche[]): Prevision {
 }
 /** Combien de parties pour trancher, quand il reste des héros « pas sûrs » ? La fourchette rétrécit comme la racine du nombre de parties. */
 export function conseil(H: Heros, tol: number): string {
+  const vus = H.lignes.map((h) => h.n); if (Math.max(...vus) > Math.min(...vus) * 3) return ''; // quelques héros testés à part : les autres n'ont servi que de voisins
   const par = H.lignes.length ? Math.round(H.lignes.reduce((a, h) => a + h.n, 0) / H.lignes.length / H.cartes.length) : 0, faut = Math.ceil(par * (H.flou / (tol * .6)) ** 2 / 10) * 10; return faut > par * 1.1 && H.lignes.some((h) => verdict(h.role_, tol) === 'pas sûr') ? `Pour conclure sur presque tous : ${faut} parties par héros et par carte, contre ${par} ici.` : '';
 }
