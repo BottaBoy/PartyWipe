@@ -109,7 +109,7 @@ A('repos', 'reprendre son souffle', 'part = g.mj ? SOUFFLE_MJ : SOUFFLE', 'alive
 A('convoi', 'le Jardinier', '< OCCUPE_J', 'if (l > SEL_R)', 'V.pv - SEL');
 A('bois', 'le Tireur timide', 'LOIN_T = 206, TIR_T = 300, VISE_T = .9, MAX_T = 3', 'if (torche || l > TIR_T + 60)');
 A('maitre', 'le dé d’un vrai joueur, et sa visite au village et sur la route', '1 + Math.floor(rand(g) * 20)', 'simple(g) && !histoireFinie(g)');
-A('sommet', 'Papy Romane', 'ENVOL = .68, VOLCAN = .34, COURSE = 9', '1 + .3 * S.ev / 100', '1 + .12 * S.ev / 100 + (S.tot ? .08 : 0)', 'S.chu = 6', 'm.vuln = Math.max(m.vuln, .1)', 'PREVIENT_LAVE = 2.6', '[0, 1, 3] : [0, 2, 4]', 'L.t > 6.5');
+A('sommet', 'Papy Romane', 'ENVOL = .68, VOLCAN = .34, COURSE = 9', '1 + .3 * S.ev / 100', '1 + .12 * S.ev / 100 + (S.tot ? .08 : 0)', 'S.chu = 6', 'm.vuln = Math.max(m.vuln, .1)', 'PREVIENT_LAVE = 2.6', '[0, 1, 3] : [0, 2, 4]', 'L.t > 7.5');
 A('ultimes', 'formes ultimes', 'ULT_PV = .25, ULT_FORCE = .2');
 A('contrats', 'primes des contrats', 'or: 400, objet: 2', 'or: 300');
 A('tombes', 'tombes d’amis', 'PRES_TOMBE = 105', '40 + 8 * Math.min(15');
