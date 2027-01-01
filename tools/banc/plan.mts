@@ -26,7 +26,7 @@ export const FORCES: Puissance[] = [
 ];
 /** Force des équipes de quatre pour juger les héros : on vise une victoire sur deux, carte par carte. Une carte toujours gagnée ou toujours perdue ne départage personne. Le rapport prévient quand une carte s'en éloigne. */
 export const REGLAGE: Record<RegionId, { or: number; objets: number; niv: number }> = {
-  plaine: { or: 5, objets: 1, niv: 1 }, montagne: { or: 8, objets: 1, niv: 1 }, trone: { or: 10, objets: 2, niv: 10 }, village: { or: 1, objets: -1, niv: 1 }, convoi: { or: 4, objets: 1, niv: 1 }, archives: { or: 5, objets: 1, niv: 1 }, bois: { or: 2, objets: -1, niv: 1 }, sommet: { or: 10, objets: 2, niv: 5 },
+  plaine: { or: 4, objets: 1, niv: 1 }, montagne: { or: 8, objets: 1, niv: 1 }, trone: { or: 10, objets: 2, niv: 10 }, village: { or: 0, objets: -1, niv: 1 }, convoi: { or: 3, objets: 1, niv: 1 }, archives: { or: 5, objets: 1, niv: 1 }, bois: { or: 2, objets: -1, niv: 1 }, sommet: { or: 10, objets: 2, niv: 5 },
 };
 export const ADRESSE_H = .65;
 

@@ -1,10 +1,10 @@
 // Le carnet d'une grande série : une ligne par partie jouée, écrite aussitôt. On peut arrêter, reprendre, ajouter des parties ou réunir le travail de plusieurs machines.
 // Un carnet ne vaut que pour une version précise du jeu : changer une règle du moteur en ouvre un nouveau, l'ancien reste à sa place.
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
-import { VERSION } from '../../packages/engine/src/index.ts'; import type { Bilan } from './partie.mts'; import { cle } from './plan.mts';
+import { VERSION } from '../../packages/engine/src/index.ts'; import type { Bilan } from './partie.mts'; import { ADRESSE_H, FORCES, REGLAGE, cle } from './plan.mts';
 const ICI = path.dirname(fileURLToPath(import.meta.url)), MOTEUR = path.join(ICI, '../../packages/engine/src');
-/** Empreinte de ce qui décide d'une partie : le moteur, le robot qui joue, et la façon de jouer du banc */
-export const empreinte = (): string => { const h = createHash('sha1'); for (const f of [...fs.readdirSync(MOTEUR).filter((x) => x.endsWith('.ts')).sort().map((x) => path.join(MOTEUR, x)), path.join(ICI, '../pilote.mts'), path.join(ICI, 'partie.mts'), path.join(ICI, 'bataille.mts')]) h.update(path.basename(f)).update(fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')); return `${VERSION}-${h.digest('hex').slice(0, 8)}`; };
+/** Empreinte de ce qui décide d'une partie : le moteur, le robot qui joue, la façon de jouer du banc et la force donnée aux équipes */
+export const empreinte = (): string => { const h = createHash('sha1').update(JSON.stringify([FORCES, REGLAGE, ADRESSE_H])); for (const f of [...fs.readdirSync(MOTEUR).filter((x) => x.endsWith('.ts')).sort().map((x) => path.join(MOTEUR, x)), path.join(ICI, '../pilote.mts'), path.join(ICI, 'partie.mts'), path.join(ICI, 'bataille.mts')]) h.update(path.basename(f)).update(fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')); return `${VERSION}-${h.digest('hex').slice(0, 8)}`; };
 interface Ligne { v: string; c: string; b: Bilan }
 const NOM = 'parties.jsonl';
 /** Sans ce que le rapport n'utilise pas : une partie tient dans un kilo-octet */

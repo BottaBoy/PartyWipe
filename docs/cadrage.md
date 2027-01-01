@@ -877,6 +877,32 @@ Essais : `MORCEAU=1|2 npx tsx tools/duo-foyer.mts` (hébergement, déménagement
 
 Essais : `MORCEAU=1|2|3 npx tsx tools/duo-vue.mts` (la vue, les boutons de l'admin chez un joueur, puis sur le serveur), `npx tsx tools/duo-archives.mts`.
 
+## La grande série d'équilibrage (01/01/2027)
+
+Demande : tester l'équilibre des cartes et des héros avec un nombre de parties par combinaison au choix, pour une dernière grande série avant la sortie. Outils seulement : rien ne change dans le jeu, pas de numéro de version.
+
+**Une commande**, `npm run banc:equilibre -- CE-QU'ON-TESTE PARTIES [options]`. Sans rien, elle affiche la liste des choix. « estime » dit le nombre de parties, la durée et la précision, sans jouer.
+
+| Ce qu'on teste | Une combinaison |
+|---|---|
+| `cartes` | carte × force de l'équipe (4) × nombre de joueurs (1, 2, 4, 8) |
+| `heros` | héros × carte |
+| `crans`, `maledictions` | carte × cran, carte × malédiction |
+| `maitre` | carte × nombre de joueurs, « Contre le Maître » |
+| `bataille` | héros × format, « Bataille de château » |
+
+Options : `cartes=`, `heros=`, `forces=`, `joueurs=`, `crans=`, `maledictions=`, `formats=`, `tolerance=` (10 points), `minutes=`.
+
+- **Rien ne se perd** (`carnet.mts`) : chaque partie est écrite aussitôt. Ctrl + C puis la même commande reprend ; passer de 20 à 50 ne rejoue que les 30 qui manquent. Les combinaisons avancent ensemble : une série arrêtée en route reste équilibrée. Un carnet ne vaut que pour une version exacte du moteur ; changer une règle en ouvre un autre.
+- **Sur GitHub** : `.github/workflows/equilibre.yml`, à la main, partagé entre 5 à 20 machines. `reprend` complète une série déjà faite. Rouge à la fin veut dire que le jeu a cassé quelque part, pas qu'il est déséquilibré.
+- **Les héros** : équipes de quatre tirées au sort, chacun joue exactement le même nombre de fois sur chaque carte. Le calcul met de côté les voisins et la carte, puis compare chaque héros à ceux de son rôle. Moins de dix héros demandés : chacun joue avec les mêmes voisins que les autres, et des équipes témoins donnent le niveau moyen.
+- **Trois réponses** : à revoir (écart presque sûr et au-delà de la tolérance), dans la tolérance, ou « pas sûr », qui demande plus de parties. Précision : environ 104 / √(parties × cartes) points pour un héros en général, 98 / √parties sur une seule carte.
+- **Les cartes** : débutants trop à l'aise, équipe au maximum qui perd encore, écart entre seul et à plusieurs, cran plus facile que le précédent, malédiction impossible. Les seuils sont dans `statistiques.mts`.
+- `REGLAGE` (`plan.mts`) fixe la force des équipes de quatre sur chaque carte, pour gagner près d'une fois sur deux. Le rapport prévient quand une carte s'en éloigne.
+- Corrigé au passage : l'incertitude de `banc:bataille` comptait en trop le niveau commun à tous les héros. À 1 560 parties, la fourchette est d'environ 7 points au lieu de 10.
+
+Tests : `banc-equilibre.test.ts`, sur des résultats inventés dont on connaît la réponse.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : combos entre héros, défi de la semaine.
 
