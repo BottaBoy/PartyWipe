@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HEROES, EVTS, MOBS, RAYON, age, arene, hurtMob, lance, newGame, graineDe, objectif, setInput, snapshot, step, type EvtId, type Game, type HeroId, type MobId, type PlayerSetup } from '../src/index';
+import { BASE_HEROES, EVTS, MOBS, RAYON, age, arene, hurtMob, lance, newGame, graineDe, objectif, setInput, snapshot, step, type EvtId, type Game, type HeroId, type MobId, type PlayerSetup, AGONIE, ETALE, RAMASSE } from '../src/index';
+/** Un boss tombe, son butin se montre, et seulement après on le gagne */
+const BUTIN = AGONIE + ETALE + RAMASSE + .15;
 const setup = (id: string, heroes: HeroId[] = ['chevalier', 'archere']): PlayerSetup => ({ id, name: id, owned: [...BASE_HEROES], pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const solide = (g: Game) => { for (const p of g.players) for (const h of p.heroes) { h.hp = h.max; h.dead = 0; } };
 const run = (g: Game, s: number, f?: () => void) => { for (let i = 0; i < s * 30 && !g.over; i++) { f?.(); step(g); } };
@@ -47,7 +49,7 @@ describe('événements', () => {
   it('chaque démon sort à sa fréquence et donne sa récompense', () => {
     const n: Record<string, number> = {}; for (let s = 1; s <= 300; s++) { const g = newGame(s * 17, [setup('a')]); arene(g, { x: 2100, y: 1500 }); run(g, 2, () => solide(g)); n[g.lieu!.demon] = (n[g.lieu!.demon] ?? 0) + 1; }
     expect(n.demonmoyen).toBeGreaterThan(150); expect(n.demonmoyen).toBeLessThan(210); for (const k of ['feufollet', 'belze']) { expect(n[k]).toBeGreaterThan(35); expect(n[k]).toBeLessThan(90); }
-    const r = new Set<number>(); for (let s = 1; s < 12; s++) { const g = newGame(s, [setup('a')]), p = g.players[0]; arene(g, { x: 2100, y: 1500 }, 'belze'); run(g, 2.5, () => solide(g)); const l = p.lvl; for (const m of g.mobs) m.hp = 0; run(g, .1); expect(p.items).toHaveLength(1); r.add(p.items[0].r); expect(p.lvl).toBe(l + 2); expect(p.cards).toHaveLength(3); } expect([...r].sort()).toEqual([1, 2]);
+    const r = new Set<number>(); for (let s = 1; s < 12; s++) { const g = newGame(s, [setup('a')]), p = g.players[0]; arene(g, { x: 2100, y: 1500 }, 'belze'); run(g, 2.5, () => solide(g)); const l = p.lvl; for (const m of g.mobs) m.hp = 0; run(g, .1); expect(p.items).toHaveLength(1); r.add(p.items[0].r); expect(p.lvl).toBe(l); /* il s'écroule d'abord */ run(g, BUTIN, () => solide(g)); expect(p.lvl).toBeGreaterThanOrEqual(l + 2); expect(p.lvl).toBeLessThan(l + 5); expect(p.cards).toHaveLength(3); } expect([...r].sort()).toEqual([1, 2]);
   });
   it('tombes : des squelettes jusqu’à leur destruction, puis de l’or', () => {
     const g = seul(14, 'tombes'), e = g.evt!, p = g.players[0]; p.x = e.px - 300; p.y = e.py; run(g, 9, () => { solide(g); for (const m of g.mobs) if (m.k === 'tombeau') m.hp = m.max; }); expect(g.mobs.filter((m) => m.k === 'squelette').length).toBeGreaterThan(2);

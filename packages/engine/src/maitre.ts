@@ -4,6 +4,7 @@ import { DT, addMob, dist, givesLevels, inLine, ouvreCoffre, rollItem, strike, t
 import { chanceLegende } from './legendes';
 import { age, annonce, chose, coin, find, fx, nearest, offre, pluie, up } from './events';
 import { compte } from './contrats';
+import { gain } from './trepas';
 import { regionDe } from './regions';
 import { histoireFinie, simple } from './ombres';
 import { disent } from './repliques';
@@ -113,7 +114,7 @@ export function maitreBattu(g: Game, m: Mob): void {
 }
 /** Dans les crans élevés, il laisse parfois un objet légendaire : d'abord pour un héros de l'équipe qui n'a pas encore le sien */
 function legende(g: Game, c: number): void {
-  for (const p of g.players) { if (rand(g) >= chanceLegende(c)) continue; const l = p.heroes.map((h) => h.id), neufs = l.filter((h) => !p.leg?.includes(h)), h = pick(g, neufs.length ? neufs : l), it: Item = { tpl: `l-${h}`, r: 3 }; (p.leg ??= []).push(h); p.items.push(it); g.ev.push({ e: 'coffre', to: p.id, quoi: 'butin', hero: null, or: 0, it }); }
+  for (const p of g.players) { if (rand(g) >= chanceLegende(c)) continue; const l = p.heroes.map((h) => h.id), neufs = l.filter((h) => !p.leg?.includes(h)), h = pick(g, neufs.length ? neufs : l), it: Item = { tpl: `l-${h}`, r: 3 }; (p.leg ??= []).push(h); p.items.push(it); gain(g, { e: 'coffre', to: p.id, quoi: 'butin', hero: null, or: 0, it }); }
 }
 /** Bouton d'essai : il arrive tout de suite */
 export function appelleMaitre(g: Game): void { if (g.lieu || maitreLa(g)) return; const M = etat(g); M.vu = true; M.t = g.t; }
