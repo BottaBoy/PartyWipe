@@ -45,7 +45,7 @@ describe('le calcul', () => {
   it('à la Bataille, plus de parties donnent une réponse plus sûre', () => { const f = (n: number) => { const r = hasard(3), F = forces(de(`bataille ${n}`).map((x) => ({ ...invente([x], () => 0)[0], camp: Math.floor(r() * x.camps!.equipes.length) }))); return F.reduce((a, q) => a + (q.max - q.min) / 2, 0) / F.length * 100; }; expect(f(20)).toBeCloseTo(FLOU.bataille / Math.sqrt(20), -1); expect(f(80)).toBeLessThan(f(20) * .6); });
   it('les cartes : trop facile, trop dure, plus facile à plusieurs, cran à l’envers', () => {
     const A = alertesCartes(resultats([...invente(de('cartes 40'), (f) => f.carte === 'village' ? 3 : f.carte === 'trone' ? -3 : f.carte === 'bois' ? (f.equipes.length > 2 ? 2 : -1) : 0), ...invente(de('crans 60 cartes=plaine'), (f) => f.cran === 5 ? 3 : 1 - (f.cran ?? 0) * .3, 9)])), dit = (r: RegExp) => A.some((a) => r.test(a));
-    expect(dit(/Sainte-Méfiance : des débutants la gagnent/)).toBe(true); expect(dit(/Le trône givré : même au maximum/)).toBe(true); expect(dit(/Le Bois Éteint : bien plus facile à 4 joueurs .*, à 8 joueurs/)).toBe(true); expect(dit(/plaine.*cran 5 est plus facile que le 4/)).toBe(true); expect(A.filter((a) => /Grand Déménagement|Archives|cimes/.test(a))).toEqual([]);
+    expect(dit(/Sainte-Méfiance : des débutants seuls la gagnent/)).toBe(true); expect(dit(/Le Bois Éteint : des débutants seuls/)).toBe(false); expect(dit(/Le trône givré : même au maximum/)).toBe(true); expect(dit(/Le Bois Éteint : bien plus facile à 4 joueurs .*, à 8 joueurs/)).toBe(true); expect(dit(/plaine.*cran 5 est plus facile que le 4/)).toBe(true); expect(A.filter((a) => /Grand Déménagement|Archives|cimes/.test(a))).toEqual([]);
   });
 });
 describe('le carnet et la page', () => {
