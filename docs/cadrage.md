@@ -865,7 +865,7 @@ Essais : `MORCEAU=1|2 npx tsx tools/duo-foyer.mts` (hébergement, déménagement
 
 ## V1.47.1, retours du 1er janvier
 
-**Les Archives sans fin** (`engine/archives.ts`). Le but n'était pas clair. Plus de fiches à demander au catalogue : dès le départ, quatre flèches mènent aux quatre livres, un livre flotte au-dessus de chaque bonne étagère, et le bandeau compte « 0 sur 4 ». Une seule phrase : « Allez chercher les 4 livres, et rapportez-les au milieu ». Un livre dans les bras, il ne reste que la flèche du catalogue. Les autres étagères ne servent que de décor. Prendre un livre réveille son rayon : noir, crue, rats, étagère qui tombe, ou livres qui mordent. Sur cette carte, ni porte de donjon, ni événement, ni tombe (`histoireSeule`). Les boss de passage restent. Une partie gardée d'avant reprend avec les quatre livres montrés.
+**Les Archives sans fin** (`engine/archives.ts`). Le but n'était pas clair. Plus de fiches à demander au catalogue : dès le départ, quatre flèches mènent aux quatre livres, un livre flotte au-dessus de chaque bonne étagère, et le bandeau compte « 0 sur 4 ». Pas d'autre flèche, même vers les coffres. Une seule phrase : « Allez chercher les 4 livres, et rapportez-les au milieu ». Un livre dans les bras, il ne reste que la flèche du catalogue. Les autres étagères ne servent que de décor. Prendre un livre réveille son rayon : noir, crue, rats, étagère qui tombe, ou livres qui mordent. Sur cette carte, ni porte de donjon, ni événement, ni tombe (`histoireSeule`). Les boss de passage restent. Une partie gardée d'avant reprend avec les quatre livres montrés.
 
 **Braséro** (`REPIT_LAVE`). Quand la lave est montée, il attend 3 secondes avant sa prochaine attaque, même blessé : le temps de quitter les dalles.
 
