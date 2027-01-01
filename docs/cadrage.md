@@ -898,8 +898,21 @@ Cela vaut pour tous les boss, ceux des donjons et des cartes à histoire, le Ma�
 
 Essais : `ECRAN=tel|pc MORCEAU=1|2|3 npx tsx tools/ecran.mts` (part de l'écran couverte), `ECRAN=tel|pc [BOSS=roilapin|volcan] npx tsx tools/mort.mts` (la mort d'un boss image par image).
 
+## V1.48.0, les attaques en duo
+
+Demande de l'utilisateur : retrouver le plaisir de Vampire Survivors quand deux armes se combinent, mais avec deux coéquipiers.
+
+- **Vingt-cinq duos**, seulement entre des héros qui vont bien ensemble. La liste est dans `packages/engine/src/duoliste.ts` : pour chaque duo, deux héros et l'attaque que chacun doit avoir.
+- **Trois parfaits**, avec n'importe laquelle de leurs attaques, dont au moins un de chaque héros. Une charge se garde tant que les deux héros sont là ; un héros tombé la met en attente.
+- **Une case violette** paraît au-dessus des portraits dès le premier parfait, avec un « ? ». Son bord tourne et brille plus à chaque parfait. Pleine, elle se joue comme une attaque normale : un cercle, un parfait à prendre, et elle part toute seule si personne ne la touche. Sans personne en face, elle attend.
+- **Secrets** : rien à la taverne, rien au salon, rien dans le guide. Le nom paraît au premier lancement ; ensuite la case porte le dessin du duo pour ce joueur (fait `d_<duo>`, rangé avec les autres découvertes, sans migration).
+- **À plusieurs**, les deux héros peuvent être à deux joueurs : chacun voit la case, le premier qui la touche la lance.
+- **Pas de duo** dans la bataille de château ni pendant la leçon.
+- Les deux héros qui jouent dans un duo ne sont plus touchables et sont dessinés par le duo (`h.scene`). Pas de bulle de dialogue pendant ce temps.
+- Essais de l'administrateur : « Charger mes duos », et un bouton par duo. Photos des vingt-cinq : `ECRAN=pc|tel npx tsx tools/duos.mts DOSSIER`.
+
 ## Idées proposées (26/12/2026)
-Proposés et non retenus : combos entre héros, défi de la semaine.
+Proposés et non retenus : défi de la semaine.
 
 ## Plus tard
 D'autres boss, e-mail pour le mot de passe oublié.

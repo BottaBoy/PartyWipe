@@ -1,6 +1,7 @@
 // Ce qui s'ouvre en jouant : les régions, ce que le jeu retient d'une partie à l'autre, et le prix à payer quand on est pressé.
 import { d2, type Game, type Party } from './game';
 import { SIZE } from './map';
+import { DUO_IDS, cleDuo } from './duoliste';
 import { HEROES, MOBS, SECRETS, type HeroId, type MobId } from './data';
 import { dit } from './repliques';
 import { REGION_IDS, regionDe, type RegionId } from './regions';
@@ -10,7 +11,7 @@ export const SUIVIS: MobId[] = ['balourd', 'lichen', 'roiescargot', 'roilapin', 
 /** Les grands boss des cartes. Trois différents, et la montagne du Dragon s'ouvre ; chacun de ceux qu'on a battus y donne un coup de main. */
 export const GARDIENS: MobId[] = ['lichen', 'garou', 'barriere', 'auteur', 'eteignoir'], GARDIENS_N = 3;
 export const gardiens = (f: Faits = {}): number => GARDIENS.filter((k) => (f[k] ?? 0) >= 1).length;
-export const FAITS: string[] = [...new Set([...SUIVIS, ...SECRETS.flatMap((h) => HEROES[h].faut!.map(([k]) => k))])];
+export const FAITS: string[] = [...new Set([...SUIVIS, ...SECRETS.flatMap((h) => HEROES[h].faut!.map(([k]) => k)), ...DUO_IDS.map(cleDuo)])];
 export type Faits = Record<string, number>;
 /** Un indice par héros qui ne se trouve pas dans les coffres. Jamais la réponse. */
 export const INDICES: Partial<Record<HeroId, string>> = {
