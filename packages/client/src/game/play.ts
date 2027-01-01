@@ -402,12 +402,12 @@ export class Play {
   }
   // ---------- répliques des héros, en bulles
   protected bulle(e: Extract<Ev, { e: 'dit' }>): void {
-    if (this.scene.trepas.joue) { if (e.m === undefined && !e.c) this.tait = e; return; } /* un boss tombe, son butin jaillit : on regarde, on parlera après */ if (this.o.bulles === false || this.over || (e.m !== undefined && this.view?.b.lieu?.[0] === 'donjon')) return; /* un boss de donjon se bat sans bulle : elle cachait la salle */ const k = e.c ? 'c' : e.m !== undefined ? `m${e.m}` : `${this.view?.b.pl[e.p!]?.id}/${e.h}`, i = this.bulles.findIndex((b) => b.k === k); if (i >= 0) this.bulles.splice(i, 1)[0].el.remove(); while (this.bulles.length > (this.wide ? 2 : 0)) this.bulles.shift()!.el.remove();
+    if (this.scene.trepas?.joue) { if (e.m === undefined && !e.c) this.tait = e; return; } /* un boss tombe, son butin jaillit : on regarde, on parlera après */ if (this.o.bulles === false || this.over || (e.m !== undefined && this.view?.b.lieu?.[0] === 'donjon')) return; /* un boss de donjon se bat sans bulle : elle cachait la salle */ const k = e.c ? 'c' : e.m !== undefined ? `m${e.m}` : `${this.view?.b.pl[e.p!]?.id}/${e.h}`, i = this.bulles.findIndex((b) => b.k === k); if (i >= 0) this.bulles.splice(i, 1)[0].el.remove(); while (this.bulles.length > (this.wide ? 2 : 0)) this.bulles.shift()!.el.remove();
     const el = h(`div.bulle${e.c ? '.elle' : e.m !== undefined ? '.vil' : k.startsWith(`${this.src.me}/`) ? '' : '.lui'}`, null, e.t); this.hud.bulles.append(el); this.bulles.push({ el, k, t: 2.1 + e.t.length * .032, w: el.offsetWidth / 2, h: el.offsetHeight }); this.suitBulles(0);
   }
   /** Une bulle suit celui qui parle, sans jamais sortir de l'écran */
   protected suitBulles(dt: number): void {
-    if (this.tait && !this.scene.trepas.joue) { const e = this.tait; this.tait = null; this.bulle(e); }
+    if (this.tait && !this.scene.trepas?.joue) { const e = this.tait; this.tait = null; this.bulle(e); }
     this.bulles = this.bulles.filter((b) => {
       b.t -= dt; const p = this.scene.ouEst(b.k); if (b.t <= 0 || !p) { b.el.remove(); return false; }
       const W = this.scene.w, x = Math.max(b.w + 6, Math.min(W - b.w - 6, p.x)), fl = this.posees.find(([ax, ay, aw]) => Math.abs(ax - x) < aw + b.w + 4 && ay + 18 > p.y - b.h - 8 && ay - 18 < p.y + 6), y = Math.max(b.h + this.bas + 10, fl && p.y - fl[1] < 64 ? fl[1] - 29 : p.y); b.el.hidden = this.scene.couvre(x, y, b.w, b.h) || p.x < -40 || p.x > W + 40 || p.y < 40 || p.y > this.scene.h + 60 || y > p.y + 46; b.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; b.el.style.setProperty('--q', `${Math.max(-b.w + 16, Math.min(b.w - 16, p.x - x))}px`); b.el.classList.toggle('part', b.t < .25); return true;
