@@ -197,7 +197,7 @@ export function compte(g: Game, p: Party, fait: Fait, v = 1, quoi?: string): voi
   for (const e of p.ct) {
     const c = contrat(e.id); if (!c || c.fait !== fait || e.n >= c.but || (c.quoi && c.quoi !== quoi) || (c.avec && !p.heroes.some((h) => h.id === c.avec))) continue;
     e.n = c.une ? Math.max(e.n, v) : e.n + v;
-    if (e.n >= c.but) { e.n = c.but; g.ev.push({ e: 't', t: `Contrat rempli : ${c.nom}`, s: 'bien', to: p.id }); g.ev.push({ e: 'x', k: 'niveau', x: p.x, y: p.y, p: g.players.indexOf(p) }); }
+    if (e.n >= c.but) { e.n = c.but; g.ev.push({ e: 't', t: `Contrat rempli : ${c.nom}`, s: 'bien', to: p.id }); g.ev.push({ e: 'x', k: 'reussi', x: p.x, y: p.y, p: g.players.indexOf(p) }); }
   }
 }
 /** Les contrats qui comptent le temps, une fois par seconde */

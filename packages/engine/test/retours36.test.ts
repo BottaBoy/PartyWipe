@@ -1,6 +1,8 @@
 // Les retours de la 1.36 : cartes à histoire allégées, petites ombres, Jardinier, Tireur timide, Dragobert, repos, objectifs tenus, et le mode Maître.
 import { describe, expect, it } from 'vitest';
-import { APRES, BANDES, CALME, CALME_MJ, DT, ECLOT, ENTRE, FAUSSE, LOIN_T, MAX_T, MOBS, PAR_BANDE, PIEGE_D, PIEGE_R, PRES_DANGER, RATE_G, REGIONS, REUSSI, SEL_R, SEUL_MJ, SIMPLES, SOUFFLE, addMob, dist, encreA, essaiSommet, estBete, graineDe, hurtHero, hurtMob, jetDe, joueCarte, lance, newGame, ouvre, ouvreTable, prend, reprise, resteOmbres, snapshot, step, worldOf, type Game, type HeroId, type Mob, type MobId, type PlayerSetup, type RegionId } from '../src';
+import { APRES, BANDES, CALME, CALME_MJ, DT, ECLOT, ENTRE, FAUSSE, LOIN_T, MAX_T, MOBS, PAR_BANDE, PIEGE_D, PIEGE_R, PRES_DANGER, RATE_G, REGIONS, REUSSI, SEL_R, SEUL_MJ, SIMPLES, SOUFFLE, addMob, dist, encreA, essaiSommet, estBete, graineDe, hurtHero, hurtMob, jetDe, joueCarte, lance, newGame, ouvre, ouvreTable, prend, reprise, resteOmbres, snapshot, step, worldOf, type Game, type HeroId, type Mob, type MobId, type PlayerSetup, type RegionId, AGONIE, ETALE, RAMASSE } from '../src';
+/** Un boss tombe, son butin se montre, et seulement après on le gagne */
+const BUTIN = AGONIE + ETALE + RAMASSE + .15;
 const setup = (id = 'a', heroes: HeroId[] = ['chevalier', 'archere', 'pretre']): PlayerSetup => ({ id, name: id, owned: heroes, pity: 0, heroes: heroes.map((h) => ({ id: h, up: { pv: 0, force: 0, cadence: 0 }, items: [] })) });
 const soigne = (g: Game) => { for (const p of g.players) { p.cards = null; p.pend = 0; for (const h of p.heroes) { h.hp = h.max; h.dead = 0; } } };
 const seul = (g: Game) => { g.spawn = g.wave = g.semi = g.bossT = 1e9; g.evt = { next: 1e9, k: '', last: '', t: 0, par: -1, s: 0, px: 0, py: 0, a: 0 }; g.porte = { next: 1e9, last: '', l: [] }; };
@@ -25,7 +27,7 @@ describe('les cartes qui ont déjà une histoire', () => {
 describe('les petites ombres', () => {
   it('à l’heure du boss, plusieurs bandes ; la dernière laisse le butin d’un boss', () => {
     const g = partie('village', 8); g.vil!.t = 99; g.bossT = 0; g.ev = []; run(g, DT); expect(resteOmbres(g)).toBe(BANDES[0] * PAR_BANDE[0]); expect(g.bossT).toBeGreaterThan(100); expect(g.ev.some((e) => e.e === 't' && e.s === 'boss')).toBe(true);
-    const l = mob(g, 'petiteombre'); for (const m of l) { expect(dist(m, g.players[0])).toBeGreaterThan(300); m.born = 0; } const n = g.players[0].items.length; for (const m of l.slice(1)) hurtMob(g, m, 1e6, 0, { fin: true }); expect(g.players[0].items).toHaveLength(n); expect(g.players[0].bosses).toBe(0); hurtMob(g, l[0], 1e6, 0, { fin: true }); expect(g.players[0].items).toHaveLength(n + 1); expect(g.players[0].bosses).toBe(1); expect(g.cof?.length || g.players[0].chests).toBeTruthy();
+    const l = mob(g, 'petiteombre'); for (const m of l) { expect(dist(m, g.players[0])).toBeGreaterThan(300); m.born = 0; } const n = g.players[0].items.length; for (const m of l.slice(1)) hurtMob(g, m, 1e6, 0, { fin: true }); expect(g.players[0].items).toHaveLength(n); expect(g.players[0].bosses).toBe(0); hurtMob(g, l[0], 1e6, 0, { fin: true }); expect(g.players[0].items).toHaveLength(n + 1); expect(g.players[0].bosses).toBe(1); run(g, BUTIN, () => soigne(g)); expect(g.cof?.length || g.players[0].chests).toBeTruthy();
   });
   it('elles attendent la fin de la nuit, et ne débordent pas à six équipes', () => {
     const g = partie('village', 8); g.vil!.ph = 'nuit'; g.vil!.t = 30; g.bossT = 0; run(g, 1, () => soigne(g)); expect(resteOmbres(g)).toBe(0); g.vil!.ph = 'jour'; g.vil!.t = 99; run(g, .1); expect(resteOmbres(g)).toBeGreaterThan(0);
