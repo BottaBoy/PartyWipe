@@ -46,8 +46,8 @@ export function joue(f: Fiche): Bilan {
     const J = G.players.map((p) => pilote(G, p.id, f.adresse)), guette = guetteur(G, F), t0 = G.t, met = Math.floor((20 + r() * Math.min(300, f.jusqua * .5)) * PAS_S), seul = !!(f.donjon || f.evt || f.demon); G.players.forEach((p, i) => { bas[i] = p.heroes.map(() => 0); chutes[i] = p.heroes.map(() => 0); }); const etait = G.players.map((p) => p.heroes.map((h) => h.dead > 0));
     while (!G.over && G.t - t0 < f.jusqua) {
       if (!seul && !f.contre && gagne(G, f.carte)) { fin = 'gagné'; break; } if (seul && !G.lieu && !G.evt?.k && G.t - t0 > 1) { fin = 'gagné'; break; }
-      const avant = f.chaos ? null : G.players.map((p) => p.cards && p.pend); if (f.chaos && r() < .12) absurde(G, r); if (!f.chaos || r() < .8) for (const j of J) j(); if (seul) calme();
-      if (avant) G.players.forEach((p, i) => { if (avant[i] && p.cards && p.pend >= (avant[i] as number)) note(F, G, 'choisir une carte ne ferme pas le menu', `équipe ${i}`); });
+      const avant = f.chaos ? null : G.players.map((p) => p.cards && p.pend - p.lvl /* un coup du robot peut aussi faire gagner un niveau : il ne compte pas */); if (f.chaos && r() < .12) absurde(G, r); if (!f.chaos || r() < .8) for (const j of J) j(); if (seul) calme();
+      if (avant) G.players.forEach((p, i) => { if (typeof avant[i] === 'number' && p.cards && p.pend - p.lvl >= (avant[i] as number)) note(F, G, 'choisir une carte ne ferme pas le menu', `équipe ${i}`); });
       const bourse = G.players[0].gold, a = performance.now(); step(G); const d = performance.now() - a; ms += d; pas++;
       { const coffre = G.ev.reduce((s, e) => s + (e.e === 'coffre' && e.to === 'j0' ? e.or ?? 0 : 0), 0), plus = G.players[0].gold - bourse; gains.coffres += Math.min(plus, coffre); gains.pieces += plus - Math.min(plus, coffre); if (pas % (PAS_S * 60) === 0) gains.minutes.push(G.players[0].gold); } if (pas > 200) pire = Math.max(pire, d);
       for (const e of G.ev) if (e.e === 't' || e.e === 'dit') { if (!textes.has(e.t)) { textes.add(e.t); phrase(G, F, e.t); } }
