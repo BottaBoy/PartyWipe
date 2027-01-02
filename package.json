@@ -18,6 +18,7 @@
     "banc:bataille": "tsx tools/banc/index.mts bataille-heros",
     "banc:carriere": "tsx tools/banc/carriere.mts",
     "banc:charge": "tsx tools/banc/charge.mts",
+    "banc:equilibre": "tsx tools/banc/equilibre.mts",
     "banc:menus": "tsx tools/banc/menus.mts",
     "banc:or": "tsx tools/banc/index.mts or",
     "banc:reseau": "tsx tools/banc/reseau.mts",

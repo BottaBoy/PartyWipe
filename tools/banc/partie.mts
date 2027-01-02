@@ -7,15 +7,16 @@ import { joueBataille, type Camps } from './bataille.mts';
 export type { Faute };
 /** Une partie à jouer. Tout ce qui la décide est ici : copier la fiche suffit pour rejouer un problème. */
 export interface Fiche {
-  suite: string; nom: string; carte: RegionId; graine: number; /** Les héros de chaque joueur */ equipes: HeroId[][]; /** Niveau d'entraînement des héros, et rareté de leurs trois objets (−1 sans) */ or: number; objets: number;
+  suite: string; nom: string; carte: RegionId; graine: number; /** Les héros de chaque joueur */ equipes: HeroId[][]; /** Niveau d'entraînement des héros, et rareté de leurs trois objets (−1 sans, 3 épiques avec l'objet légendaire) */ or: number; objets: number;
   /** Part des attaques parfaites réussies */ adresse: number; cran?: number; mal?: MalId; /** Commencer à cette seconde */ depuis?: number; /** Temps de jeu au plus */ jusqua: number;
   donjon?: DonjonId; evt?: EvtId; demon?: MobId; /** Contre le Maître */ contre?: boolean; /** Ordres absurdes en plus */ chaos?: boolean; /** Toutes les attaques au niveau 5 dès le départ, avec l'objet légendaire */ complet?: boolean; /** « Bataille de château » : les équipes de chaque camp, et le niveau de leurs robots */ camps?: Camps;
+  /** Niveau d'expérience des héros, de 1 à 10 */ niv?: number; /** Grandes séries : sans la reprise ni les images envoyées, déjà vérifiées par les autres suites. Un quart de calcul en moins. */ leger?: boolean;
 }
 export type Fin = 'gagné' | 'tombé' | 'trop long' | 'planté';
 export interface Compte { id: HeroId; /** « Bataille de château » : son camp */ c?: number; deg: number; soin: number; vaincus: number; chutes: number; /** Part du temps passée debout */ debout: number }
 /** L'or du premier joueur : ce qu'il a à la fin de chaque minute, d'où il vient, et ce que vaudraient ses objets revendus à la taverne */
 export interface Gains { minutes: number[]; coffres: number; pieces: number; objets: number }
-export interface Bilan { gains?: Gains; fiche: Fiche; fin: Fin; /** « Bataille de château » : le camp qui gagne, −1 si personne */ camp?: number; t: number; tueur: string; niveau: number; or: number; heros: Compte[]; fautes: Faute[]; textes: string[]; /** Calcul moyen d'un pas, le plus lourd, et la plus grosse image envoyée */ ms: number; pire: number; photo: number; pile?: string }
+export interface Bilan { gains?: Gains; fiche: Fiche; fin: Fin; /** « Bataille de château » : le camp qui gagne, −1 si personne */ camp?: number; t: number; tueur: string; niveau: number; or: number; heros: Compte[]; fautes: Faute[]; textes: string[]; /** Calcul moyen d'un pas, le plus lourd, et la plus grosse image envoyée */ ms: number; pire: number; photo: number; pile?: string; /** Secondes de calcul, tout compris */ cpu?: number }
 
 const hasard = (n: number): (() => number) => { let s = (n * 2654435761) >>> 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** Le grand but de chaque carte est atteint ? */
@@ -36,8 +37,8 @@ export function joue(f: Fiche): Bilan {
   const F: Fautes = new Map(), textes = new Set<string>(), max = { photo: 0 }, r = hasard(f.graine + 17), up: Record<Track, number> = { pv: f.or, force: f.or, cadence: f.or }; Math.random = hasard(f.graine);
   const gains: Gains = { minutes: [], coffres: 0, pieces: 0, objets: 0 }; let g: Game | null = null, ms = 0, pire = 0, pas = 0, fin: Fin = 'trop long', pile: string | undefined; const bas: number[][] = [], chutes: number[][] = [];
   try {
-    const objets = (h: HeroId) => [...(f.objets < 0 ? [] : ['epeeb', 'bouclier', 'carotte'].map((tpl) => ({ tpl, r: f.objets }))), ...(f.complet ? LEGENDAIRES.filter((l) => l.pour === h).map((l) => ({ tpl: l.id, r: 3 })) : [])].slice(-3);
-    g = newGame(graineDe(f.carte, f.graine), f.equipes.map((e, i) => ({ id: `j${i}`, name: `Zx${'abcdefgh'[i]}`, owned: BASE_HEROES, pity: 0, heroes: e.map((id) => ({ id, up, items: objets(id) })) })), f.depuis ?? 0, f.mal ?? null, f.cran ?? 0);
+    const objets = (h: HeroId) => [...(f.objets < 0 ? [] : ['epeeb', 'bouclier', 'carotte'].map((tpl) => ({ tpl, r: Math.min(2, f.objets) }))), ...(f.complet || f.objets > 2 ? LEGENDAIRES.filter((l) => l.pour === h).map((l) => ({ tpl: l.id, r: 3 })) : [])].slice(-3);
+    g = newGame(graineDe(f.carte, f.graine), f.equipes.map((e, i) => ({ id: `j${i}`, name: `Zx${'abcdefgh'[i]}`, owned: BASE_HEROES, pity: 0, heroes: e.map((id) => ({ id, up, items: objets(id), ...(f.niv ? { niv: f.niv } : {}) })) })), f.depuis ?? 0, f.mal ?? null, f.cran ?? 0);
     const G = g; if (f.contre) ouvreTable(G, 'mj', 'Zxm').on = false; step(G);
     const calme = () => { G.bossT = Math.max(G.bossT, 400); if (G.evt) G.evt.next = 1e9; if (G.porte) G.porte.next = 1e9; };
     if (f.complet) for (const p of G.players) { givesLevels(G, p, 260); for (let k = 0; k < 400 && p.cards; k++) choose(G, p.id, Math.max(0, p.cards.findIndex((c) => c.k === 's'))); if (p.cards) note(F, G, 'menu de niveau jamais refermé', `encore ${p.pend} après 400 choix`); }
@@ -51,7 +52,7 @@ export function joue(f: Fiche): Bilan {
       { const coffre = G.ev.reduce((s, e) => s + (e.e === 'coffre' && e.to === 'j0' ? e.or ?? 0 : 0), 0), plus = G.players[0].gold - bourse; gains.coffres += Math.min(plus, coffre); gains.pieces += plus - Math.min(plus, coffre); if (pas % (PAS_S * 60) === 0) gains.minutes.push(G.players[0].gold); } if (pas > 200) pire = Math.max(pire, d);
       for (const e of G.ev) if (e.e === 't' || e.e === 'dit') { if (!textes.has(e.t)) { textes.add(e.t); phrase(G, F, e.t); } }
       G.players.forEach((p, i) => p.heroes.forEach((h, k) => { const m = h.dead > 0; if (m) { bas[i][k]++; if (!etait[i][k]) chutes[i][k]++; } etait[i][k] = m; }));
-      if (pas % PAS_S === 0) { controle(G, F); guette(); if (pas % (PAS_S * 5) === 0) photos(G, F, max); } if (pas === met) reprise(G, F); G.ev.length = 0;
+      if (pas % PAS_S === 0) { controle(G, F); guette(); if (!f.leger && pas % (PAS_S * 5) === 0) photos(G, F, max); } if (pas === met && !f.leger) reprise(G, F); G.ev.length = 0;
     }
     if (G.over && fin !== 'gagné') fin = f.contre && G.mj?.gagne === 'heros' ? 'gagné' : 'tombé'; controle(G, F); photos(G, F, max); if (G.over) phrase(G, F, G.over.cause); else abandon(G);
     gains.objets = results(G)[0].items.reduce((s, i) => s + (i.r < 3 ? RARITY[i.r].vente : 0), 0);

@@ -9,7 +9,9 @@ export const SUITES: Record<string, string> = {
   donjons: 'Chaque donjon et chaque événement va-t-il jusqu’au bout, à 1, 3 et 8 joueurs ?', maitre: '« Contre le Maître » : chaque camp peut-il gagner ?', attaques: 'Les 50 héros, toutes leurs attaques au maximum et leur objet légendaire : rien ne casse ?', chaos: 'Des ordres absurdes, des joueurs qui coupent : la partie tient-elle ?',
   bataille: '« Bataille de château » : la partie finit-elle, et les châteaux se valent-ils ?', [SUITE_B]: '« Bataille de château » : un héros fait-il trop gagner son camp, ou jamais assez ?', or: 'À quelle vitesse gagne-t-on de l’or, sur quelle carte, et d’où vient-il ?',
 };
-const BASE: HeroId[] = ['chevalier', 'archere', 'mage', 'pretre'], CINQ: HeroId[] = ['chevalier', 'berserk', 'archere', 'mage', 'pretre'], HUIT: HeroId[] = [...CINQ, 'necro', 'voleuse', 'roi'], LONG: Record<RegionId, number> = { plaine: 1200, montagne: 1200, trone: 1500, village: 1200, convoi: 1500, archives: 1200, bois: 1200, sommet: 1500 };
+const BASE: HeroId[] = ['chevalier', 'archere', 'mage', 'pretre'], CINQ: HeroId[] = ['chevalier', 'berserk', 'archere', 'mage', 'pretre'], HUIT: HeroId[] = [...CINQ, 'necro', 'voleuse', 'roi'];
+/** Au-delà, une partie ne finira plus */
+export const LONG: Record<RegionId, number> = { plaine: 1200, montagne: 1200, trone: 1500, village: 1200, convoi: 1500, archives: 1200, bois: 1200, sommet: 1500 };
 /** Trois équipes de référence, de plus en plus fortes. Les noms servent au rapport. */
 export const PROFILS = [
   { nom: 'débutants', equipes: [['chevalier', 'archere', 'pretre']] as HeroId[][], or: 1, objets: -1, adresse: .4 }, { nom: 'habitués', equipes: [BASE], or: 5, objets: 1, adresse: .6 }, { nom: 'équipés', equipes: [CINQ], or: 10, objets: 2, adresse: .75 }, { nom: 'trois joueurs', equipes: [['chevalier', 'mage'], ['archere', 'pretre'], ['berserk', 'necro']] as HeroId[][], or: 5, objets: 1, adresse: .6 },
