@@ -25,13 +25,13 @@ export const DUOS: Record<DuoId, Duo> = {
   chut: D('chut', 'CHUT !', ['barde', 'bis'], ['bibliothecaire', 'ikoa'], 'foule', 2.2),
   cloches: D('cloches', 'Deux cloches', ['chevalier', 'cloche'], ['ecchymose', 'glas'], 'foule', 2.4),
   moutons: D('moutons', 'Compter les moutons', ['mouton', 'troupeau'], ['fee', 'sieste'], 'foule', 3.6),
-  soleil: D('soleil', 'Un, deux, trois, soleil', ['maillard', 'untroissoleil'], ['soleil', 'coupdesoleil'], 'foule', 5),
+  soleil: D('soleil', 'Soleil !', ['maillard', 'untroissoleil'], ['soleil', 'coupdesoleil'], 'foule', 5),
   canards: D('canards', 'Mare aux canards', ['sirene', 'bainmoussant'], ['arcaniste', 'poudre'], 'foule', 5.2),
   spectacle: D('spectacle', 'Grand spectacle', ['ombeline', 'chinoises'], ['marionnette', 'guignol'], 'foule', 3.4),
   buffet: D('buffet', 'Buffet à volonté', ['ogre', 'atable'], ['cuisiniere', 'marmite'], 'foule', 3.8),
   the: D('the', 'Thé-kwon-do', ['tatane', 'sandales'], ['pretre', 'the'], 'foule', 3.6),
   urgences: D('urgences', 'Les urgences', ['momie', 'bandages'], ['vampire', 'transfusion'], 'soin', 3.2),
-  heuressup: D('heuressup', 'Heures supplémentaires', ['necro', 'releve'], ['faucheuse', 'moisson'], 'foule', 8),
+  heuressup: D('heuressup', 'Prime de nuit', ['necro', 'releve'], ['faucheuse', 'moisson'], 'foule', 8),
   impots: D('impots', 'Levée d’impôts', ['roi', 'autravail'], ['paysan', 'jacquerie'], 'foule', 4.2),
 };
 /** La clé sous laquelle une découverte est gardée d'une partie à l'autre */
