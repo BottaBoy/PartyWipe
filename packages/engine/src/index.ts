@@ -43,6 +43,7 @@ export * from './sommet';
 export * from './bande';
 export * from './duoliste';
 export * from './duos';
+export * from './marche';
 export * from './legendes';
 export * from './ultimes';
 export * from './tombes';
