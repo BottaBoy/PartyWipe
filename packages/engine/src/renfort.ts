@@ -130,7 +130,7 @@ export function etatsR(g: Game, pi: number, hi: number, h: Hero, p: Party, w: Wo
   if ((h.masq ?? 0) > 0) h.masq! -= DT; if ((h.agonR ?? 0) > 0) h.agonR! -= DT;
   if ((h.gn ?? 0) > 0) { h.gn! -= DT; if (h.gn! <= 0) { const r = h.gnR ?? 120, d = (h.gnF ?? 30) + Math.min((h.gnF ?? 30) * 3, (h.gnD ?? 0) * 1.6); h.gnD = 0; fx(g, 'gardenoire', h.x, h.y, r); for (const m of mobsIn(g, h.x, h.y, r)) hurtMob(g, m, d, pi, { h: hi, kx: m.x - h.x, ky: m.y - h.y, k: 300 }); } }
   if ((h.agon ?? 0) > 0) { h.agon! -= DT; if (h.hp >= h.max * .3) { h.agon = 0; h.agonR = REPOS_EGRATIGNURE; fx(g, 'tenu', h.x, h.y, pi); } else if (h.agon! <= 0) { h.agonR = REPOS_EGRATIGNURE; tombeHero(g, pi, h, h.agonK ?? 'escargot'); return true; } }
-  const q = h.act; if (!q) return false; q.t -= DT; h.tgt = 0; for (const s of h.sk) if (s.cd > 0) s.cd -= DT;
+  const q = h.act; if (!q) return false; if (q.k === 'envol' && Math.hypot(q.x - p.x, q.y - p.y) > 900) { delete h.act; h.x = p.x; h.y = p.y; return false; } /* l'équipe a passé une porte pendant qu'il volait : il atterrit avec elle */ q.t -= DT; h.tgt = 0; for (const s of h.sk) if (s.cd > 0) s.cd -= DT;
   if (q.k === 'nuee') {
     const m = densest(g, h, 280, 80), but = m && dist(m, p) < 330 ? m : p, l = dist(but, h) || 1, v = Math.min(l, 290 * DT); h.x += (but.x - h.x) / l * v; h.y += (but.y - h.y) / l * v; if (Math.abs(but.x - h.x) > 4) h.face = but.x > h.x ? 1 : -1;
     q.n -= DT; if (q.n <= 0) { q.n += .2; let n = 0; for (const o of mobsIn(g, h.x, h.y, q.r)) { hurtMob(g, o, q.d, pi, { h: hi }); n++; } if (n) poche(g, h, .006 * Math.min(6, n)); }

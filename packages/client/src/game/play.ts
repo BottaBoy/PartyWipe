@@ -304,7 +304,7 @@ export class Play {
   private gens(s: Snap): HeroId[] { return s.pl.find((q) => q.id === this.src.me)?.ids ?? []; }
   protected card(c: Card, i: number, big: boolean, s: Snap): HTMLElement {
     const deja = this.deja(c, s), f = famille(c, deja), ult = f === 'ult', sk = c.k === 's' ? SKILLS[c.id as SkillId] : null, pa = sk ? null : PASSIVES[c.id as PassiveId], porte = pa && (pa.slot === 'tete' || pa.slot === 'main') ? [c.id] : [], g = f === 'sta' ? gains(c) : [];
-    const pic = c.h ? h('span.cpic', { html: A.heroFull(c.h, ult ? ['ult'] : porte) }, sk ? h('span.cglyph', { html: A.pic(c.id) }) : h('span.cglyph.clair', { html: g[0] ? signeStat(g[0].s) : A.icon(A.passiveIcon(c.id)) })) : h('span.cpic', { html: coeur(c, f) });
+    const pic = c.h ? h('span.cpic', { html: (big ? A.heroFull : A.portrait)(c.h, ult ? ['ult'] : porte) }, sk ? h('span.cglyph', { html: A.pic(c.id) }) : h('span.cglyph.clair', { html: g[0] ? signeStat(g[0].s) : A.icon(A.passiveIcon(c.id)) })) : h('span.cpic', { html: coeur(c, f) });
     return h(`button.card${big ? '' : '.mini'}.f-${f}${c.m ? `.d-${c.m}` : ''}`, { onclick: () => this.pick(i), 'aria-keyshortcuts': String(i + 1), style: `--i:${i}` }, kbd(`carte${i + 1}` as Action, '.ctou'), pic, h('span.ctxt', null, h('b', null, nomDe(c)), big ? h('span.cwho', null, c.h ? HEROES[c.h].nom : 'Équipe') : null,
       g.length ? h('span.cgain', null, ...g.slice(0, 2).map((q) => h('span', null, h('i', { html: signeStat(q.s) }), q.v))) : h('span.ctype', null, typeDe(c, f)),
       h('span.ceff', null, ult ? ULTIMES[c.h!].effet : sk ? !deja && c.lvl === MAX_SKILL_LVL - 1 ? 'Encore un niveau après, et c’est la forme ultime.' : sk.texte : effetDe(c)), marche(c, true), big ? h('em', null, sk?.blague ?? pa!.blague) : null));

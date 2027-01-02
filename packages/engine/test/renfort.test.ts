@@ -77,6 +77,7 @@ describe('Blasphemouser Mockery', () => {
 });
 describe('Dragobert', () => {
   it('l’or le fait grandir, avec de la vie en plus, douze crans au plus', () => { const { g, p, h } = scene(['prince']); const v = h.max; tresor(g, p, orTaille(1)); expect(h.jg).toBe(1); tresor(g, p, orTaille(3) - orTaille(1)); expect(h.jg).toBe(3); expect(h.max).toBeGreaterThan(v * 1.09); tresor(g, p, 1e6); expect(h.jg).toBe(12); });
+  it('Envol : l’équipe passe une porte pendant le vol, il atterrit avec elle', () => { const { g, h } = scene(['prince'], [['gobelin', 200, 0]]); lance(g, 'envol'); expect(h.act?.k).toBe('envol'); const p = g.players[0]; p.x += p.x > 2000 ? -1700 : 1700; run(g, .1); expect(Math.hypot(h.x - p.x, h.y - p.y)).toBeLessThan(60); expect(h.act).toBeUndefined(); });
   it('Envol : en l’air rien ne le touche, il retombe et laisse du feu', () => { const { g, h, m, muet } = scene(['prince'], [['gobelin', 200, 0]]); lance(g, 'envol'); run(g, .3, muet); const v = h.hp; hurtHero(g, 0, h, 90, 'gobelin'); expect(h.hp).toBe(v); run(g, .6, muet); expect(m[0].hp).toBeLessThan(1e6); expect(g.zones.some((z) => z.k === 'feuami')).toBe(true); });
   it('Coup de queue : deux fois plus fort derrière', () => { const { g, m } = scene(['prince'], [['gobelin', 60, 0], ['gobelin', -80, 0]]); lance(g, 'queue'); expect(1e6 - m[1].hp).toBeGreaterThan((1e6 - m[0].hp) * 1.8); });
 });

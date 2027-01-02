@@ -952,7 +952,11 @@ Demande de l'utilisateur : voir d'un coup d'œil ce que donne une amélioration,
 
 Équilibre, en simulation (chevalier, mage, prêtre, 30 parties par ligne, à une minute près) : au hasard 8 min 01 contre 8 min 29 avant, toujours sûr 7 min 47, toujours plus tard 8 min 33, toujours cupide 7 min 50 avec plus de formes ultimes et moins d'or. Aucun marché ne gagne à tous les coups.
 
-Essais : `npx tsx tools/cartes.mts dossier [tel|pc|cote] [fr|en|de] [gauche]` (arrivée, survol, envol, relances), tests `marche.test.ts` et `cartes.test.ts`.
+Sur les huit cartes (2 560 parties identiques avant et après, `banc:equilibre -- cartes 20`, robots qui choisissent au hasard) : victoires 83 % avant, 87 % après ; débutants 58 % puis 67 %. Le jeu est donc un peu plus facile, parce qu'une carte double donne un niveau de plus. En moyenne 1,1 niveau de plus par partie, et un cinquième d'or en moins à cause du prix « la moitié de son or ». Si c'est trop facile en jeu : allonger `DELAI` ou durcir `PRIX` dans `marche.ts`.
+
+Corrigé au passage : si l'équipe passait une porte pendant l'Envol de Dragobert, il restait 0,7 s à l'ancien endroit.
+
+Essais : `npx tsx tools/cartes.mts dossier [tel|couche|pc|cote] [fr|en|de] [gauche]` (arrivée, survol, envol, relances), tests `marche.test.ts` et `cartes.test.ts`.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : défi de la semaine.
