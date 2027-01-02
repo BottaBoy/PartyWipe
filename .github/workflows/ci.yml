@@ -102,6 +102,10 @@ jobs:
           - { nom: "coffre, coups, vue et missions sur ordinateur", outil: coups, morceau: "", ecran: pc }
           - { nom: attaques en duo sur téléphone, outil: duos, morceau: "panneau,formes", ecran: tel }
           - { nom: attaques en duo sur ordinateur, outil: duos, morceau: "panneau,formes", ecran: pc }
+          - { nom: cartes d’amélioration sur téléphone, outil: cartes, morceau: "", ecran: tel }
+          - { nom: cartes d’amélioration sur téléphone couché, outil: cartes, morceau: "", ecran: couche, langue: de }
+          - { nom: cartes d’amélioration sur ordinateur, outil: cartes, morceau: "", ecran: pc }
+          - { nom: cartes d’amélioration au bord de l’écran, outil: cartes, morceau: "", ecran: cote, langue: en }
           - { nom: le salon à toutes les tailles, outil: salon, morceau: "" }
           - { nom: "le salon, en anglais", outil: salon, morceau: "", langue: en }
           - { nom: "le salon, en allemand", outil: salon, morceau: "", langue: de }
