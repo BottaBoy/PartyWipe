@@ -13,7 +13,7 @@
 - **Attaques actives** : 3 au plus par héros. Un panneau, une ligne par héros (symbole + un minuteur par attaque). Réussir le timing donne un bonus ; rater ne coûte rien.
 - **Passifs** : certains se voient sur le héros (aura, couronne, arme plus grande, petit compagnon qui tourne autour).
 - **Expérience** : niveau d'équipe. Améliorations aléatoires pour l'équipe ou pour un héros. Remis à zéro à chaque partie.
-- **Améliorations** : 3 cartes, pour au moins 2 héros différents, 1 relance par niveau. En solo, au choix, pause ou mode dynamique sans pause. À plusieurs, panneau latéral sans pause, comme Fantasy Survivors.
+- **Améliorations** : 3 cartes, pour au moins 2 héros différents : une sûre, une « plus tard », une « cupide » (V1.49.0). 1 relance gratuite par niveau, les suivantes se paient en or. En solo, au choix, pause ou mode dynamique sans pause. À plusieurs, panneau latéral sans pause, comme Fantasy Survivors.
 - **Mort d'un héros** : il revient après 20 s, délai réductible par des améliorations.
 - **Or** : tout l'or ramassé est gardé. L'or investi dans un héros est récupérable en totalité.
 - **Combos entre héros** : oui. Invocations hors taille d'équipe, limitées à 2 ou 3.
@@ -938,6 +938,21 @@ Options : `cartes=`, `heros=`, `forces=`, `joueurs=`, `crans=`, `maledictions=`,
 - Corrigé au passage : l'incertitude de `banc:bataille` comptait en trop le niveau commun à tous les héros. À 1 560 parties, la fourchette est d'environ 7 points au lieu de 10.
 
 Tests : `banc-equilibre.test.ts`, sur des résultats inventés dont on connaît la réponse.
+
+## V1.49.0, des améliorations qui se lisent et de vrais choix
+
+Demande de l'utilisateur : voir d'un coup d'œil ce que donne une amélioration, surtout au téléphone à plusieurs, et donner une raison de choisir. Les joueurs prenaient au hasard.
+
+- **Le fond et la forme disent ce que c'est** : carré rouge, une attaque ; rond vert, un effet autour du héros ; écusson bleu, une statistique ; rayons dorés, la forme ultime. Un signe par statistique, le même partout (`packages/client/src/art/stats.ts`). En haut à gauche, combien ; en bas à droite, pour qui. Mêmes couleurs sur les cases de téléphone, le panneau de côté et les grandes cartes (`game/cartes.ts`).
+- **Trois marchés, toujours à la même place** (`packages/engine/src/marche.ts`), à partir du troisième choix : sûr, un niveau ; plus tard, deux niveaux au bout de 90 secondes ; cupide, deux niveaux tout de suite et un prix. Un sablier sur le portrait dit qu'une carte est en route.
+- **Les prix sont immédiats et ne touchent que celui qui choisit** : trois costauds, cible des monstres pendant 60 s, la moitié de son or, le boss 30 s plus tôt (seul en partie). Plus rares, jusqu'à la fin : 25 % de soins en moins, 10 % de vie en moins. Un prix sans effet n'est jamais proposé.
+- **Relances payées** : une gratuite par niveau, puis 15, 30, 60, 120 pièces… Le prix double à chaque relance payée de la partie. Aucune à partir du cran 8, ni dans la Bataille de château (l'or n'y existe pas).
+- **Les cartes arrivent** du bord de l'écran, à un dixième de seconde d'écart. Sous la souris, elles brillent et grossissent un peu. Choisie, une carte brille, s'avance et part en éclats vers le portrait de son héros, qui montre ce qu'il gagne ; les deux autres s'effacent (`game/envol.ts`). Tout se joue sur des copies : la partie n'attend pas. « Moins d'animations » les coupe toutes.
+- Pas de marché dans la première leçon ni dans la Bataille de château. Celui qui rejoint une partie en cours a ses premiers choix faits sans marché.
+
+Équilibre, en simulation (chevalier, mage, prêtre, 30 parties par ligne, à une minute près) : au hasard 8 min 01 contre 8 min 29 avant, toujours sûr 7 min 47, toujours plus tard 8 min 33, toujours cupide 7 min 50 avec plus de formes ultimes et moins d'or. Aucun marché ne gagne à tous les coups.
+
+Essais : `npx tsx tools/cartes.mts dossier [tel|pc|cote] [fr|en|de] [gauche]` (arrivée, survol, envol, relances), tests `marche.test.ts` et `cartes.test.ts`.
 
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : défi de la semaine.

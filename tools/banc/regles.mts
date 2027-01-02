@@ -23,7 +23,9 @@ export function controle(g: Game, F: Fautes): void {
     const qui = `équipe ${i}`; if (p.gold < 0) note(F, g, 'or négatif', `${qui} : ${p.gold}`); if (p.xp < 0 || p.pend < 0) note(F, g, 'expérience négative', `${qui} : ${p.xp}, ${p.pend} niveau(x) en attente`);
     if (p.cards && !p.cards.length) note(F, g, 'menu de niveau sans carte', qui);
     if (!donjon && (p.x < -60 || p.y < -60 || p.x > SIZE + 60 || p.y > SIZE + 60)) note(F, g, 'équipe hors de la carte', `${qui} : ${Math.round(p.x)}, ${Math.round(p.y)}`);
+    if ((p.att?.length ?? 0) > 40 || (p.att ?? []).some((q) => q.t < g.t - 1)) note(F, g, 'carte en route jamais arrivée', `${qui} : ${p.att!.length}`); if (p.cards?.some((c) => c.lvl > (c.k === 's' ? MAX_SKILL_LVL : MAX_PASSIVE_LVL))) note(F, g, 'carte au-delà du niveau maximum', qui);
     for (const h of p.heroes) {
+      if (h.sk.length > 3) note(F, g, 'plus de trois attaques', h.id); if ((h.mpv ?? 0) > .7 || !(h.max > 0)) note(F, g, 'prix de vie démesuré', `${h.id} : ${h.mpv}`);
       if (h.hp > h.max * 1.001 + 1) note(F, g, 'vie au-dessus du maximum', `${h.id} : ${h.hp} sur ${h.max}`); if (h.hp <= 0 && h.dead <= 0) note(F, g, 'héros debout sans vie', h.id);
       if (h.dead <= 0 && Math.hypot(h.x - p.x, h.y - p.y) > 1500) note(F, g, 'héros perdu loin de son équipe', `${h.id} à ${Math.round(Math.hypot(h.x - p.x, h.y - p.y))} px`);
       for (const s of h.sk) if (s.lvl > MAX_SKILL_LVL || s.lvl < 1) note(F, g, 'attaque au-delà du niveau maximum', `${h.id}, ${s.id} : ${s.lvl}`); if (new Set(h.sk.map((s) => s.id)).size !== h.sk.length) note(F, g, 'attaque en double', h.id);

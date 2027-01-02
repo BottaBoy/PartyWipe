@@ -80,6 +80,7 @@ A('game', 'timing parfait', '(ok ? 1.6 : 1)');
 A('game', 'attaques prêtes plus tôt', '(1 - .05 * (L - 1)) * (1 - Math.min(.4, h.m.recharge ?? 0))');
 A('game', 'niveau : 6 % de vie rendue', 'h.hp + h.max * .06)');
 A('game', 'cartes : poids', '[1, 1, 1.7, 3.2, 6]', 'p.reroll >= 1');
+A('marche', 'les trois marchés et leurs prix', 'SANS_MARCHE = 2', 'RELANCE * 2 **', 'g.players.length === 1 && !simple(g)', 'p.gold * PRIX.or.v');
 A('game', 'coffres', '.16 + p.pity * .16', 'r < .15', 'r < .48', 'r < .72', 'r < .88', '34 + min * 7', '20 + min * 4');
 A('game', 'raretés', 'r < .06 + luck * .08 + chance ? 2 : r < .28 + luck * .22 + chance * 2 ? 1 : 0', 'Math.min(1.5, g.t / 900) + (g.cran ?? 0) * .08');
 A('game', 'sources et autels', 'g.t + 80', 'g.t + 95', 'h.bless = 22', 'h.haste = 22');
