@@ -84,6 +84,7 @@ jobs:
           - { nom: bataille de château à deux joueurs, outil: duo-bataille, morceau: duo, ecran: pc }
           - { nom: partie hébergée chez un joueur 1, outil: duo-foyer, morceau: "1" }
           - { nom: partie hébergée chez un joueur 2, outil: duo-foyer, morceau: "2" }
+          - { nom: partie que tout le monde a quittée, outil: duo-foyer, morceau: "3" }
           - { nom: vue quand l’équipe tombe, outil: duo-vue, morceau: "1" }
           - { nom: essais de l’admin chez un joueur, outil: duo-vue, morceau: "2" }
           - { nom: essais de l’admin sur le serveur, outil: duo-vue, morceau: "3" }

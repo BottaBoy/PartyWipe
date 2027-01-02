@@ -958,6 +958,15 @@ Corrigé au passage : si l'équipe passait une porte pendant l'Envol de Dragober
 
 Essais : `npx tsx tools/cartes.mts dossier [tel|couche|pc|cote] [fr|en|de] [gauche]` (arrivée, survol, envol, relances), tests `marche.test.ts` et `cartes.test.ts`.
 
+## V1.49.1, une partie que tout le monde a quittée se ferme
+
+Bug signalé le 02/01/2027 : après une partie à plusieurs, un joueur revenu au salon ne pouvait que « Revenir dans la partie », même quand tous les autres étaient partis. Le serveur comptait comme présent toute personne encore connectée au salon, et un joueur qui avait coupé sans quitter gardait sa place pour toujours.
+
+- **Joue encore** celui qui est devant la partie. Revenir au salon, c'est ne plus jouer.
+- **Une liaison coupée** compte encore un moment : 15 secondes si quelqu'un attend au salon, une minute si tout le monde a coupé (un tunnel, une page rechargée, une mise à jour du serveur ne coûtent pas la partie).
+- **Ensuite la partie se ferme** : chacun garde l'or et les objets gagnés, et voit sa page de fin en revenant. Ceux qui ne sont plus connectés rendent leur place au salon, et l'un des présents devient hôte s'il n'y en a plus : on peut relancer tout de suite.
+- Dans `rooms.ts` : `vide` dit si quelqu'un joue encore, `ferme` termine et fait le ménage. Essai à deux écrans : `MORCEAU=3 npx tsx tools/duo-foyer.mts`.
+
 ## Idées proposées (26/12/2026)
 Proposés et non retenus : défi de la semaine.
 
