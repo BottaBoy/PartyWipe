@@ -20,7 +20,7 @@ describe('la liste', () => {
     expect(DUO_IDS).toHaveLength(25); for (const id of DUO_IDS) { const d = DUOS[id]; expect(d.id).toBe(id); expect(d.a[0]).not.toBe(d.b[0]); for (const [h, s] of [d.a, d.b]) { expect(HEROES[h].skills).toContain(s); expect(SKILLS[s].hero).toBe(h); } }
     expect(new Set(DUO_IDS.map((d) => DUOS[d].nom)).size).toBe(25);
   });
-  it('rien ne trahit un duo dans ce qu’on lit à la taverne', () => { const lu = JSON.stringify([HEROES, SKILLS, INDICES]); for (const id of DUO_IDS) if (id !== 'taverne' && id !== 'soleil') expect(lu).not.toContain(DUOS[id].nom); }); // la quatrième taverne est dans l’histoire de Pyrus, et « Un, deux, trois, soleil » est déjà l’attaque de Colin
+  it('rien ne trahit un duo dans ce qu’on lit à la taverne', () => { const lu = JSON.stringify([HEROES, SKILLS, INDICES]); for (const id of DUO_IDS) if (id !== 'taverne') expect(lu).not.toContain(DUOS[id].nom); }); // la quatrième taverne est dans l’histoire de Pyrus
   it('chaque découverte a sa place dans les compteurs gardés, avec une clé assez courte', () => { for (const id of DUO_IDS) { expect(FAITS).toContain(cleDuo(id)); expect(cleDuo(id).length).toBeLessThanOrEqual(20); } });
 });
 
@@ -78,7 +78,7 @@ describe('ce que fait chacun', () => {
     for (const d of ['buffet', 'navet', 'the', 'urgences'] as DuoId[]) { const { g, p, muet } = scene(d, FOULE, 40); for (const h of p.heroes) h.hp = h.max * .3; effetDuo(g, d, [0, 0], [0, 1], false); run(g, DUOS[d].dur, muet); expect(p.heroes.reduce((a, h) => a + h.hp / h.max, 0) / 2, d).toBeGreaterThan(.5); }
     const g = newGame(7, [setup('a', ['momie', 'vampire', 'mage'])]); g.mobs = []; const o = g.players[0].heroes[2]; o.dead = 20; o.hp = 0; effetDuo(g, 'urgences', [0, 0], [0, 1], false); run(g, 3.4); expect(o.dead).toBeLessThanOrEqual(0); expect(o.hp).toBeGreaterThan(o.max * .4);
   });
-  it('en heures supplémentaires, les vaincus changent de camp', () => { const { g, p } = scene('heuressup', FOULE, 1); effetDuo(g, 'heuressup', [0, 0], [0, 1], false); run(g, 4, () => { for (const h of p.heroes) h.hp = h.max; }); expect(g.minions.filter((m) => m.p === 0).length).toBeGreaterThanOrEqual(5); expect(g.minions.length).toBeLessThanOrEqual(16); });
+  it('pour une prime de nuit, les vaincus changent de camp', () => { const { g, p } = scene('heuressup', FOULE, 1); effetDuo(g, 'heuressup', [0, 0], [0, 1], false); run(g, 4, () => { for (const h of p.heroes) h.hp = h.max; }); expect(g.minions.filter((m) => m.p === 0).length).toBeGreaterThanOrEqual(5); expect(g.minions.length).toBeLessThanOrEqual(16); });
   it('les impôts rentrent, mais pas à l’infini', () => { const { g, muet } = scene('impots', FOULE, 30); const or = g.players[0].gold; effetDuo(g, 'impots', [0, 0], [0, 1], false); run(g, 5, muet); const n = g.players[0].gold - or + g.picks.filter((q) => q.k === 'or').reduce((a, q) => a + q.v, 0); expect(n).toBeGreaterThanOrEqual(8); expect(n).toBeLessThan(60); });
 });
 
