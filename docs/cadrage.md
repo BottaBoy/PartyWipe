@@ -911,6 +911,8 @@ Demande de l'utilisateur : retrouver le plaisir de Vampire Survivors quand deux 
 - Les deux héros qui jouent dans un duo ne sont plus touchables et sont dessinés par le duo (`h.scene`). Pas de bulle de dialogue pendant ce temps.
 - Essais de l'administrateur : « Charger mes duos », et un bouton par duo. Photos des vingt-cinq : `ECRAN=pc|tel npx tsx tools/duos.mts DOSSIER`.
 
+**V1.48.1** : deux duos portaient un nom déjà pris ailleurs dans le jeu. « Un, deux, trois, soleil » (aussi l'attaque de Colin) devient « Soleil ! », « Heures supplémentaires » (aussi un contrat de la taverne) devient « Prime de nuit ». Les découvertes déjà faites restent, elles sont rangées par identifiant.
+
 ## La grande série d'équilibrage (01/01/2027)
 
 Demande : tester l'équilibre des cartes et des héros avec un nombre de parties par combinaison au choix, pour une dernière grande série avant la sortie. Outils seulement : rien ne change dans le jeu, pas de numéro de version.

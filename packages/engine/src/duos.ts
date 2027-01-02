@@ -262,7 +262,7 @@ const VIT: Record<Exclude<Extract<Zone['k'], `d_${string}`>, 'd_trace'>, Vie> = 
 export function zoneDuo(g: Game, z: Zone): boolean {
   if (!z.k.startsWith('d_')) return false; if (z.k === 'd_trace' || !z.duo) return true; if (!g.players[z.p]) { z.t = z.dur; return true; } let w: World | null = null; VIT[z.k as keyof typeof VIT](g, z, () => w ??= placeOf(g)); return true;
 }
-/** Heures supplémentaires : un monstre vaincu se relève, et change de camp */
+/** Prime de nuit : un monstre vaincu se relève, et change de camp */
 export function mortDuo(g: Game, m: Mob): void {
   if (!g.duos && !g.zones.some((z) => z.k === 'd_heuressup')) return; const z = g.zones.find((q) => q.k === 'd_heuressup' && q.duo && q.t < q.dur && d2(q, m) < ECRAN * ECRAN); if (!z || m.small) return; const d = z.duo!, n = MOBS[m.k].semi || m.elite || MOBS[m.k].boss ? 2 : 1;
   for (let i = 0; i < n; i++) { const l = g.minions.filter((q) => q.p === z.p && !q.hero && !q.k && !q.geant); if (l.length >= 16) return; const v = (80 + m.max * .35) * d.K, o = g.players[z.p].heroes[z.h]; g.minions.push({ id: g.next++, p: z.p, h: z.h, x: m.x + i * 14, y: m.y, hp: v, max: v, ttl: 11, atk: .4, dmg: (18 * d.F + m.max * .1) * d.K * (1 + (o?.m.invoc ?? 0)), face: 1, swing: 0 }); } fx(g, 'os', m.x, m.y, z.p);
