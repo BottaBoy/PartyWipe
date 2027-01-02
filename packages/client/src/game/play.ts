@@ -189,7 +189,7 @@ export class Play {
     const s = this.view?.b, c = s?.me.cards?.[i]; if (!s || !c || this.prise || performance.now() - this.donneA < 300) return; play('bon');
     const f = famille(c, this.deja(c, s)), la = [...(this.hud.cards.querySelectorAll<HTMLElement>('.card').length ? this.hud.cards.querySelectorAll<HTMLElement>('.card') : this.hud.rapt.querySelectorAll<HTMLElement>('.rc'))];
     envole(this.root, la, i, this.receveurs(c, s), [TEINTES[f], '#F2C54B', c.m === 'tard' ? '#5FB7B0' : '#FFFBEF'], () => { if (!this.gone && this.view) this.montreGain(c, this.view.b, c.m === 'tard'); });
-    this.prise = { k: this.donneDe(s.me), t: performance.now() }; this.src.choose(i); this.hudAt = 0; this.cardsKey = '?'; if (s.me.pend <= 1) this.open = false;
+    this.prise = { k: this.donneDe(s.me), t: performance.now() }; this.hud.cards.classList.add('vol'); this.hud.rapt.classList.add('vol'); /* tout de suite : leurs copies volent déjà */ this.src.choose(i); this.hudAt = 0; this.cardsKey = '?'; if (s.me.pend <= 1) this.open = false;
   }
 
   /** Un dernier mot sur ce que montre la caméra */
