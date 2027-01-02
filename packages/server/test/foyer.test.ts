@@ -72,6 +72,28 @@ it('tout le monde est parti : la partie attend, puis repart chez le premier reve
   await h.entre(true, ''); await dors(1400); /* le serveur est passé voir au moins une fois */ expect(h.salle().loin).toMatchObject({ hote: 0 }); expect(h.salle().game).toBeFalsy(); h.send({ t: 'machine', v: VERSION, pc: true, c: 8 }); expect(await h.wait('heberge')).toMatchObject({ p: d.p, suite: 1 }); expect(h.salle().loin!.hote).toBe(h.id);
   for (const q of [a, b]) q.ws.close();
 }, 15000);
+describe('plus personne dans la partie', () => {
+  const menage = () => (app.hub as unknown as { clean(): void }).clean(), loin = (q: Bot, s: number) => { q.salle().seats.find((x) => x.uid === q.id)!.left -= s * 1000; };
+  /** Une partie lancée, et sauvée une fois chez le serveur */
+  const lancee = async (noms: string[]) => { const l = await table(noms), a = l[0]; a.send({ t: 'start' }); await expect.poll(() => a.salle().loin).toBeTruthy(); const h = l.find((q) => q.id === a.salle().loin!.hote)!, d = await h.wait('heberge'), { e } = joue(d.depart, d.l, 3); e.game!.players.forEach((p) => { p.gold = 20; }); h.octets(2, 30, serre(archive(e))); await expect.poll(() => a.salle().loin?.etat).toBeTruthy(); return l; };
+  it('l’un a coupé, l’autre est revenu au salon : la partie se ferme, et il peut en lancer une autre', async () => {
+    const [a, b] = await lancee(['Parti', 'Restante']), r = a.salle(); a.ws.close(); await expect.poll(() => r.seats[0].on).toBe(false); b.send({ t: 'quit' }); await b.wait('salon', (m) => m.room.play && m.room.seats[1].where === 'salon');
+    menage(); expect(r.loin).toBeTruthy(); /* une coupure de quelques secondes ne coûte pas la partie */ loin(a, 16); menage(); expect(r.loin).toBeFalsy();
+    expect((await b.wait('info')).m).toContain('Plus personne'); const s = (await b.wait('salon', (m) => !m.room.play && m.room.seats.length === 1)).room; expect(s.seats[0]).toMatchObject({ id: b.id, host: true }); expect((await b.call('GET', '/api/me')).me).toMatchObject({ gold: 20, runs: 1 }); b.send({ t: 'start' }); await b.wait('solo');
+    await a.entre(); expect((await a.wait('fin')).r).toHaveLength(2); expect(a.room).toMatchObject({ play: false }); expect(a.room.seats).toHaveLength(1); expect((await a.call('GET', '/api/me')).me).toMatchObject({ gold: 20, runs: 1 }); for (const q of [a, b]) q.ws.close();
+  });
+  it('les autres sont loin depuis longtemps : le dernier qui sort ferme la partie tout de suite', async () => {
+    const [a, b, c] = await lancee(['Loin', 'Dernier', 'Ailleurs']), r = a.salle(); for (const q of [a, c]) { q.ws.close(); await expect.poll(() => r.seats.find((s) => s.uid === q.id)!.on).toBe(false); loin(q, 20); } menage(); expect(r.loin).toBeTruthy(); b.msgs = []; // il joue encore
+    b.send({ t: 'quit' }); const s = (await b.wait('salon', (m) => !m.room.play && m.room.seats.length === 1)).room; expect(s.seats[0]).toMatchObject({ id: b.id, host: true }); expect(r.loin).toBeFalsy(); b.ws.close();
+  });
+  it('tout le monde a coupé : une minute pour revenir, puis la partie et le salon s’effacent', async () => {
+    const [a, b] = await lancee(['Coupe', 'Coupee']), r = a.salle(), code = r.code; for (const q of [a, b]) { q.ws.close(); await expect.poll(() => r.seats.find((s) => s.uid === q.id)!.on).toBe(false); loin(q, 50); } menage(); expect(r.loin).toBeTruthy(); for (const q of [a, b]) loin(q, 15); menage(); expect(r.loin).toBeFalsy(); expect(app.hub.rooms.has(code)).toBe(false);
+    b.msgs = []; await b.entre(); expect((await b.wait('fin')).r).toHaveLength(2); expect(b.room).toMatchObject({ play: false }); expect(b.room.seats).toHaveLength(1); b.ws.close();
+  });
+  it('un joueur est encore dans la partie : elle continue, même si les autres attendent au salon', async () => {
+    const [a, b] = await lancee(['Attend', 'Joue']), r = a.salle(); a.send({ t: 'quit' }); await a.wait('salon', (m) => m.room.seats[0].where === 'salon'); menage(); expect(r.loin).toBeTruthy(); a.send({ t: 'back' }); await a.wait('partie'); for (const q of [a, b]) q.ws.close();
+  });
+});
 describe('rejoindre une partie en cours', () => {
   it('un ami arrive au milieu : il a son équipe, à l’abri, et sa partie compte', async () => {
     const [a, b] = await table(['Debut', 'Milieu']); a.send({ t: 'start' }); await expect.poll(() => a.salle().loin).toBeTruthy(); const hote = a.salle().loin!.hote === a.id ? a : b, h = await hote.wait('heberge'), { e } = joue(h.depart, h.l, 90); hote.octets(2, 900, serre(archive(e))); const c = await new Bot('Retard').entre(); await c.wait('salon'); c.send({ t: 'join', code: a.salle().code }); expect((await c.wait('salon', (m) => m.room.seats.length === 3)).room).toMatchObject({ play: true, inside: false, place: true });
